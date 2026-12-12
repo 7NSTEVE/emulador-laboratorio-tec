@@ -38,8 +38,12 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
     f_xs = fnt(19, False)
 
     sc = state.get("scope", {})
-    ch1_trace = sc.get("ch1_trace") or state.get("trace") or [state.get("v_mid_dc", 0.0)]
-    ch2_trace = sc.get("ch2_trace") or []
+    if sc:
+        ch1_trace = sc.get("ch1_trace") or [0.0, 0.0]
+        ch2_trace = sc.get("ch2_trace") or []
+    else:
+        ch1_trace = state.get("trace") or [state.get("v_mid_dc", 0.0)]
+        ch2_trace = []
     ch2_on = bool(sc.get("ch2_on", False)) and len(ch2_trace) >= 2
     vdiv1 = float(sc.get("vdiv1", vdiv)) if sc else vdiv
     vdiv2 = float(sc.get("vdiv2", 2.0)) if sc else 2.0
@@ -89,44 +93,49 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
 
     scale1 = factor if "scope" not in state else 1.0
     if ch2_on:
-        draw_vpo_trace(ch2_trace, vdiv2, (205, 232, 68), (118, 148, 32), (48, 66, 16))
-    draw_vpo_trace(ch1_trace, vdiv1, (74, 208, 255), (28, 125, 188), (10, 56, 98), scale_f=scale1)
+        draw_vpo_trace(ch2_trace, vdiv2, (74, 208, 255), (28, 125, 188), (10, 56, 98))
+    draw_vpo_trace(ch1_trace, vdiv1, (255, 224, 62), (168, 142, 24), (72, 60, 12), scale_f=scale1)
 
-    # Marcadores de tierra / nivel en el borde izquierdo (1 y 2)
+    # Marcadores de tierra / nivel en el borde izquierdo (1=amarillo, 2=cian, fiel a GDS-1202B)
     y0_1 = y_of(0, vdiv1)
     d.polygon([(gx0 - 32, y0_1 - 11), (gx0 - 6, y0_1 - 11), (gx0 + 2, y0_1), (gx0 - 6, y0_1 + 11), (gx0 - 32, y0_1 + 11)],
-              fill=(58, 188, 245))
+              fill=(245, 214, 58))
     d.text((gx0 - 27, y0_1 - 10), "1", fill=(10, 14, 22), font=f_xs)
     if ch2_on:
         y0_2 = y_of(0, vdiv2)
         d.polygon([(gx0 - 32, y0_2 - 11), (gx0 - 6, y0_2 - 11), (gx0 + 2, y0_2), (gx0 - 6, y0_2 + 11), (gx0 - 32, y0_2 + 11)],
-                  fill=(212, 234, 72))
+                  fill=(58, 188, 245))
         d.text((gx0 - 27, y0_2 - 10), "2", fill=(10, 14, 22), font=f_xs)
 
-    # Barra superior GW INSTEK | 10k pts | 1GSa/s | memoria | Trig'd
+    # Barra superior GW INSTEK | puntos reales | tasa de muestreo real | memoria | Trig'd/Stop
+    rec_len = int(sc.get("record_length", len(ch1_trace))) if sc else len(ch1_trace)
+    fs_hz = float(sc.get("sample_rate_hz", 0.0)) if sc else 0.0
+    fs_txt = f"{fmt_si(fs_hz, 'Sa/s')}" if fs_hz > 0 else "DC/Step"
     d.text((22, 18), "GW INSTEK", fill=(235, 242, 255), font=f_logo)
-    d.text((260, 22), "10k pts", fill=(210, 226, 250), font=f_sm)
-    d.text((400, 22), "1GSa/s", fill=(210, 226, 250), font=f_sm)
+    d.text((255, 22), f"{rec_len} pts", fill=(210, 226, 250), font=f_sm)
+    d.text((390, 22), fs_txt, fill=(210, 226, 250), font=f_sm)
     d.rectangle([575, 16, 860, 48], fill=(8, 14, 28), outline=(210, 155, 78), width=2)
-    d.text((868, 20), "10Mpts", fill=(210, 226, 250), font=f_sm)
+    d.text((868, 20), "Mem", fill=(210, 226, 250), font=f_sm)
     d.rectangle([685, 22, 745, 42], fill=(55, 125, 210))
     d.polygon([(715, 50), (707, 60), (723, 60)], fill=(235, 120, 45))
     d.line([(970, 44), (988, 44), (988, 22), (1006, 22), (1006, 44), (1024, 44)], fill=(230, 238, 255), width=3)
-    d.text((1048, 20), "Trig'd" if sc.get("run", True) else "Stop", fill=(235, 245, 255), font=f_md)
+    trig_st = "Stop" if not sc.get("run", True) else ("Trig'd" if sc.get("triggered", True) else "Auto")
+    d.text((1048, 20), trig_st, fill=(235, 245, 255) if sc.get("run", True) else (255, 118, 96), font=f_md)
     d.text((1145, 20), "Edge", fill=(150, 190, 240), font=f_xs)
-    d.text((1145, 46), "Normal", fill=(150, 190, 240), font=f_xs)
+    d.text((1145, 46), "Normal" if sc.get("trig_mode", 0) == 1 else "Auto", fill=(150, 190, 240), font=f_xs)
     d.text((880, 20), "2Vcal", fill=(150, 190, 240), font=f_xs)
-    probe_lbl = state.get("probe_mode", sc.get("probe1", "off"))
+    probe_lbl = sc.get("probe1", "off") if sc else state.get("probe_mode", "off")
     d.text((1370, 20), f"Probe {probe_lbl}", fill=(255, 216, 118), font=f_sm)
-    d.text((1370, 46), "1MΩ", fill=(150, 190, 240), font=f_xs)
+    rin_txt = "10MΩ" if probe_lbl == "10x" else ("OPEN" if probe_lbl == "off" else ("1MΩ//14pF" if probe_lbl == "bnc" else "1MΩ//46pF"))
+    d.text((1370, 46), rin_txt, fill=(150, 190, 240), font=f_xs)
     d.text((1210, 20), "USB", fill=(150, 190, 240), font=f_xs)
     d.text((1320, 20), "Ext", fill=(150, 190, 240), font=f_xs)
     d.text((1210, 46), "Save", fill=(150, 190, 240), font=f_xs)
     d.text((1210, 72), "LAN", fill=(150, 190, 240), font=f_xs)
     d.text((1210, 98), "Recall", fill=(150, 190, 240), font=f_xs)
 
-    # Badges de medidas automáticas encima de la barra inferior (como IMG_0088)
-    v_shown = state.get("v_mid_dc", sc.get("ch1_dc", 0.0)) * scale1
+    # Badges de medidas automáticas encima de la barra inferior (H01: nunca lee v_mid_dc en modo lab_cli)
+    v_shown = (sc.get("ch1_displayed_dc", sc.get("ch1_dc", 0.0)) if sc else state.get("v_mid_dc", 0.0) * scale1)
     vmax = sc.get("ch1_vmax", v_shown) * scale1
     vmean = sc.get("ch1_mean", v_shown) * scale1
     vrms = sc.get("ch1_rms", abs(v_shown)) * scale1
@@ -176,7 +185,21 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
         d.text((mx0 + 14, gy1 - 62), "FFT: --- Hz  Peak ---", fill=(190, 220, 255), font=f_xs)
         d.text((mx0 + 14, gy1 - 90), "X1 ---  X2 ---", fill=(190, 220, 255), font=f_xs)
         d.text((gx0 + 10, gy1 - 84), "Wave Inspector  Acq: Normal  Roll: OFF", fill=(150, 190, 240), font=f_xs)
-    d.text((gx1 - 190, gy1 - 84), "XY OFF", fill=(150, 190, 240), font=f_xs)
+    # Cursores ΔV / ΔT reales si están activos
+    if sc and sc.get("cursors_on", False):
+        cx1_px = gx0 + (float(sc.get("cx1_div", -2.0)) + 5.0) / 10.0 * gw
+        cx2_px = gx0 + (float(sc.get("cx2_div", 2.0)) + 5.0) / 10.0 * gw
+        cy1_px = cy - float(sc.get("cy1_div", -1.0)) * (gh / 8.0)
+        cy2_px = cy - float(sc.get("cy2_div", 1.0)) * (gh / 8.0)
+        d.line([(cx1_px, gy0), (cx1_px, gy1)], fill=(255, 195, 72), width=2)
+        d.line([(cx2_px, gy0), (cx2_px, gy1)], fill=(255, 195, 72), width=2)
+        d.line([(gx0, cy1_px), (gx1, cy1_px)], fill=(120, 235, 190), width=2)
+        d.line([(gx0, cy2_px), (gx1, cy2_px)], fill=(120, 235, 190), width=2)
+        cdt = float(sc.get("cursor_dt", 0.0))
+        cdv = float(sc.get("cursor_dv", 0.0))
+        d.rectangle([gx0 + 16, gy0 + 12, gx0 + 470, gy0 + 68], fill=(12, 22, 46), outline=(120, 180, 240), width=1)
+        d.text((gx0 + 24, gy0 + 16), f"dT={fmt_si(cdt, 's')}  1/dT={fmt_si(sc.get('cursor_freq_hz', 0.0), 'Hz')}", fill=(255, 224, 130), font=f_xs)
+        d.text((gx0 + 24, gy0 + 42), f"dV={cdv:.3f}V", fill=(150, 245, 200), font=f_xs)
 
     # 7 softkeys inferiores (fiel a IMG_0073: 7 botones físicos bajo la pantalla)
     atten_txt = f"Voltage {sc.get('screen_attn1', 1)}x"

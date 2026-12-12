@@ -317,13 +317,20 @@
   function acquireScopeChannel(rawTrace, dt, cfg) {
     cfg = cfg || {};
     const n = rawTrace.length;
-    if (!n) return { samples: [], stats: {}, clipped: false };
+    const effDt = dt > 0 ? dt : 1e-6;
+    const sampleRateHz = 1 / effDt;
+    const nyquistHz = 0.5 * sampleRateHz;
+    const aliased = !!(cfg.expectedSignalMaxFreqHz > 0 && cfg.expectedSignalMaxFreqHz >= nyquistHz);
+    if (!n) return { samples: [], stats: {}, clipped: false, dt: effDt, sampleRateHz, nyquistHz, recordLength: 0, triggered: false, trigIndex: 0, aliased };
     const coupling = cfg.coupling || 'dc';
     const probeScale = cfg.probeScale == null ? 1.0 : cfg.probeScale;
     const vdiv = cfg.voltsPerDiv > 0 ? cfg.voltsPerDiv : 1.0;
+    const invert = !!cfg.invert;
+    const trigLevel = cfg.trigLevel == null ? 0.0 : cfg.trigLevel;
+    const trigSlope = cfg.trigSlope || 'rising';
     if (coupling === 'gnd') {
       const z = new Array(n).fill(0);
-      return { samples: z, stats: analyzeTrace(z, dt > 0 ? dt : 1e-6), clipped: false };
+      return { samples: z, stats: analyzeTrace(z, effDt), clipped: false, dt: effDt, sampleRateHz, nyquistHz, recordLength: n, triggered: false, trigIndex: 0, aliased };
     }
     let mean = 0;
     for (let i = 0; i < n; i++) mean += rawTrace[i] * probeScale;
@@ -332,12 +339,20 @@
     for (let i = 0; i < n; i++) {
       let v = rawTrace[i] * probeScale;
       if (coupling === 'ac') v -= mean;
+      if (invert) v = -v;
       samples[i] = v;
     }
     if (cfg.bwLimit20MHz && dt > 0) {
       const rc = 1 / (2 * Math.PI * 20e6);
       const alpha = dt / (rc + dt);
       for (let i = 1; i < n; i++) samples[i] = samples[i - 1] + alpha * (samples[i] - samples[i - 1]);
+    }
+    let triggered = false, trigIndex = 0;
+    for (let i = 1; i < n; i++) {
+      const hit = trigSlope === 'falling'
+        ? (samples[i - 1] > trigLevel && samples[i] <= trigLevel)
+        : (samples[i - 1] < trigLevel && samples[i] >= trigLevel);
+      if (hit) { triggered = true; trigIndex = i; break; }
     }
     const lsb = (8.0 * vdiv) / 256.0;
     const clipLim = 4.2 * vdiv;
@@ -350,7 +365,9 @@
     }
     const skip = n > 100 ? Math.floor(n / 100) : 0;
     const stats = dt > 0 && n >= 4 ? analyzeTrace(samples.slice(skip), dt) : {};
-    return { samples, stats, clipped };
+    const usableRms = Math.hypot(0.5 * lsb, 3 * Math.max(0, cfg.noiseSigmaDiv || 0) * vdiv);
+    if (stats.rmsAc <= usableRms) stats.freq = stats.period = 0;
+    return { samples, stats, clipped, dt: effDt, sampleRateHz, nyquistHz, recordLength: n, triggered, trigIndex, aliased };
   }
 
   function computeFFT(y, dt) {
@@ -412,19 +429,21 @@
       { fs: 5.0, res: 1e-4, unit: 'A', scale: 1, dec: 4, label: '5 A' },
       { fs: 10.0, res: 1e-3, unit: 'A', scale: 1, dec: 3, label: '10 A' },
     ];
+    if (mode === 'ACV') vRanges[4] = { ...vRanges[4], fs: 750, label: '750 V' };
+    const limit = fs => fs * (isI && fs === 10 ? 1.20 : 1.02);
     const pick = (list, val) => {
       const av = Math.abs(val);
       if (manualFullScale > 0) return list.find(x => Math.abs(x.fs - manualFullScale) <= x.fs * 0.25) || list[list.length - 1];
       for (let i = 0; i < list.length; i++) {
-        const lim = i + 1 < list.length ? list[i].fs * 1.05 : list[i].fs;
+        const lim = limit(list[i].fs);
         if (av <= lim) return list[i];
       }
       return null;
     };
     const isI = mode === 'DCI' || mode === 'ACI';
     const spec = pick(isI ? iRanges : vRanges, rawValue);
-    if (!spec || !Number.isFinite(rawValue) || Math.abs(rawValue) > spec.fs * 1.05) {
-      return { overload: true, formatted: 'OL', unit: spec ? spec.unit : '', shuntOhms: isI ? 0.05 : 0, inputOhms: isI ? 0 : 10e6 };
+    if (!spec || !Number.isFinite(rawValue) || Math.abs(rawValue) > limit(spec.fs)) {
+      return { overload: true, formatted: 'OL', unit: spec ? spec.unit : '', shuntOhms: isI ? 0.05 : 0, inputOhms: isI ? 0 : mode === 'ACV' ? 1e6 : 10e6 };
     }
     let q = Math.round(rawValue / spec.res) * spec.res;
     if (Math.abs(q) < spec.res * 0.5) q = 0;
@@ -435,7 +454,7 @@
       unit: spec.unit,
       fullScale: spec.fs,
       shuntOhms: isI ? dmmShuntOhms(spec.fs) : 0,
-      inputOhms: isI ? 0 : dmmInputOhms(spec.fs),
+      inputOhms: isI ? 0 : mode === 'ACV' ? 1e6 : dmmInputOhms(spec.fs),
     };
   }
 

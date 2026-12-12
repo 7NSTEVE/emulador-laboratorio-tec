@@ -71,11 +71,18 @@ def main():
         check(audit["all_passed"] is True and len(audit["checks"]) == 3,
               f"audit_precision 10V/1M/1M pasa: {audit['checks']}")
 
-        # Flujo real: quitar puntas DMM, conectar sonda 1x, medir caída real, leer pantalla PNG
+        # Flujo real (H01 + H05): con probe off, osciloscopio desconectado (=0V) y nodo teórico=5V; al conectar 1x cae a 3.333333V
         cli.call_tool("set_preset", {"preset_id": 0})
         cli.call_tool("set_dmm_mode", {"probes": "off"})
+        m_off = cli.call_tool("set_probe", {"ch": 1, "mode": "off"})
+        check(abs(m_off["circuit"]["node_mid_v"] - 5.0) < 1e-4 and abs(m_off["scope"]["ch1_dc"]) < 1e-9,
+              f"H01 off via MCP -> node={m_off['circuit']['node_mid_v']:.4f}V scope={m_off['scope']['ch1_dc']:.4f}V")
         m = cli.call_tool("set_probe", {"ch": 1, "mode": "1x"})
         check(abs(m["scope"]["ch1_dc"] - 10.0 / 3.0) < 1e-4, f"sonda 1x via MCP -> {m['scope']['ch1_dc']:.6f} V")
+        m_psu = cli.call_tool("set_psu", {"mode": "series", "voltage": 10.0})
+        check(abs(m_psu["psu"]["series_vout"] - 20.0) < 0.05, f"H05 GPE-2323 series via MCP -> {m_psu['psu']['series_vout']:.4f} V")
+        cli.call_tool("set_psu", {"mode": "indep", "voltage": 10.0})
+        cli.call_tool("set_probe", {"ch": 1, "mode": "1x"})
         m_scr = cli.call_tool("read_screen", {"instrument": "scope"})
         check(os.path.exists(m_scr["image_path"]), f"read_screen genera {m_scr['image_path']}")
 

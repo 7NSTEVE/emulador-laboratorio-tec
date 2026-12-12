@@ -1,9 +1,14 @@
 #pragma once
-// lab_circuit — modelo unificado de mesa de laboratorio del TEC (C++17 STL puro).
+// lab_circuit — modelo unificado de mesa de laboratorio del TEC (C++23 STL puro).
 // Comparte topología de protoboard, presets de prácticas, cadena metrológica de
-// instrumentos (GDS-1202B, GDM-8341, Hantek HDG3000B serie, PSU provisional)
+// instrumentos (GDS-1202B, GDM-8341, Hantek HDG3000B serie, GW Instek GPE-2323)
 // y diagnósticos térmicos entre lab_cli, lab_3d (Qt Quick 3D) y el servidor MCP.
 #include "engine.h"
+#include <expected>
+
+#if __cplusplus <= 202002L || !defined(__cpp_lib_expected) || __cpp_lib_expected < 202202L
+#error "labengine requires C++23 with std::expected; on MSVC also use /Zc:__cplusplus"
+#endif
 #include <map>
 #include <string>
 #include <vector>
@@ -20,6 +25,10 @@ struct BenchComp {
     double esr = 0.2;
     double potPos = 0.5; // 0..1 para POT
     std::string tag;
+    std::string lifted;   // "a" / "b": retained physical position, no electrical contact
+    std::string failure;  // latched teaching state of a polarized capacitor
+    double ratingV = 10.;
+    std::string ledHex = "#F13E36";
 };
 
 struct BenchWire {
@@ -29,10 +38,20 @@ struct BenchWire {
 };
 
 struct PsuState {
-    bool on = true;
-    double voltage = 10.0;
-    double ilimit = 0.5;
-    bool provisional = true; // Referencia provisional (modelo real pendiente)
+    // GPE-2323 manual pp.45-46: 3.200 A is LCD full scale, not the supply rating.
+    // Retain the simulator's 10 mA minimum until the solver models true zero limit.
+    static constexpr double ratedA = 3.0;
+    static constexpr double limitA(double a) {
+        return !(a >= .01) ? .01 : (a > ratedA ? ratedA : a);
+    }
+    bool on = true;              // Interruptor principal OUTPUT (GW Instek GPE-2323)
+    bool ch1On = true;           // Salida canal 1 activa
+    bool ch2On = true;           // Salida canal 2 activa
+    int mode = 0;                // 0 = Independent, 1 = Series (CH1+..CH2-), 2 = Parallel (CH1+||CH2+)
+    double voltage = 10.0;       // CH1 Set V [0..32.0 V]
+    double ilimit = 0.5;         // CH1 Set I [0.01..3.0 A]
+    double ch2Voltage = 5.0;     // CH2 Set V [0..32.0 V]
+    double ch2Ilimit = 0.5;      // CH2 Set I [0.01..3.0 A]
 };
 
 struct GenState {
@@ -48,9 +67,10 @@ struct GenState {
 
 struct ScopeState {
     bool run = true;
+    bool singleArmed = false;
     bool ch1On = true;
     bool ch2On = false;
-    std::string probe1 = "off"; // "off", "1x", "10x"
+    std::string probe1 = "off"; // "off", "bnc" (14pF), "1x" (46pF), "10x" (10pF)
     std::string probe2 = "off";
     int screenAttn1 = 1;
     int screenAttn2 = 1;
@@ -58,11 +78,28 @@ struct ScopeState {
     double vdiv2 = 2.0;
     double sdiv = 0.001;
     double trigLevel = 0.0;
-    int coupling1 = 0; // 0 DC, 1 AC, 2 GND
+    int trigSlope = 0;  // 0 = Rising, 1 = Falling
+    int trigMode = 0;   // 0 = Auto, 1 = Normal
+    int trigSource = 1; // 1 = CH1, 2 = CH2
+    int coupling1 = 0;  // 0 DC, 1 AC, 2 GND
     int coupling2 = 0;
     bool bwLimit = false;
+    bool invert1 = false;
+    bool invert2 = false;
+    double offset1Div = 0.0;
+    double offset2Div = 0.0;
+    double hPosDiv = 0.0;
+    bool highResAcq = false;
     bool measureMenu = false;
     bool fftOn = false;
+    int mathMode = 0; // 0 off, 1 subtraction, 2 addition (after each channel ADC)
+    int mathA = 1, mathB = 2;
+    double mathVdiv = 1., mathY = 0.;
+    bool cursorsOn = false;
+    double cx1Div = -2.0;
+    double cx2Div = 2.0;
+    double cy1Div = -1.0;
+    double cy2Div = 1.0;
     std::string tip1, gnd1;
     std::string tip2, gnd2;
 };
@@ -71,6 +108,11 @@ struct DmmState {
     std::string mode = "DCV"; // DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ
     double manualFullScale = 0.0; // 0 = AUTO
     bool hold = false;
+    double holdPct = 1.0;
+    // Physical input is independent of the measurement selected on the panel.
+    bool lowJack = false;
+    bool fuseOpen = false;
+    std::string secondary; // only simultaneous V/Hz combinations, no fabricated current jack
     bool rel = false;
     double relRef = 0.0;
     std::string probeR;
@@ -79,11 +121,14 @@ struct DmmState {
 
 struct LabBenchState {
     int presetId = 0;
+    double sensorC = 25.; // common imposed bead temperature, no thermal feedback
     int opMode = 1; // 0 Real, 1 Aprendizaje, 2 Diagnóstico
     std::vector<BenchComp> comps;
     std::vector<BenchWire> wires;
     PsuState psu;
     GenState gen;
+    GenState gen2 = []{ GenState g; g.on = false; return g; }();
+    bool genPower = true;
     ScopeState scope;
     DmmState dmm;
 };
@@ -94,31 +139,61 @@ struct CompDiag {
     double currentA = 0.0;
     ThermalResult thermal;
     bool reverseCap = false;
+    bool openBranch = false;
+    double ledLight = 0.;
+    double sensorOhms = 0.;
 };
 
 struct LabBenchOutput {
     bool ok = false;
     Solution dc;
     TransientResult tr;
-    // PSU
+    // PSU GW Instek GPE-2323 (Dual 0-32V / 3A)
     bool psuConnected = false;
+    bool psuCh1Connected = false;
+    bool psuCh2Connected = false;
     bool psuCC = false;
+    bool psuCh2CC = false;
     double psuVout = 0.0;
     double psuIout = 0.0;
+    double psuCh2Vout = 0.0;
+    double psuCh2Iout = 0.0;
+    double psuSeriesVout = 0.0;
     // DMM GDM-8341
     bool dmmConnected = false;
+    bool jackMismatch = false;
+    bool sharedGround = false;
+    double shuntRms = 0.;
     DmmReading dmmMain;
     DmmReading dmmSub;
     double dmmRawV = 0.0;
-    // Scope GDS-1202B
+    // Scope GDS-1202B (H01 + H07: separación estricta nodo vs entrada vs pantalla)
     ScopeAcqResult ch1Acq;
     ScopeAcqResult ch2Acq;
     FFTResult ch1Fft;
+    // Simultaneous inputs before conditioning, for independent numerical QA only.
+    std::vector<double> physical1, physical2;
+    std::vector<double> mathSamples;
+    TraceStats mathStats;
+    bool phaseValid = false;
+    double phase21Deg = 0.;
+    bool ch1Connected = false;
+    bool ch2Connected = false;
+    double ch1InputDc = 0.0;
+    double ch2InputDc = 0.0;
+    double ch1DisplayedDc = 0.0;
+    double ch2DisplayedDc = 0.0;
     double ch1Dc = 0.0;
     double ch2Dc = 0.0;
+    double nodeMidVoltage = 0.0;
+    std::string nodeMidLabel;
     double dt = 0.0;
+    double cursorDeltaT = 0.0;
+    double cursorFreqHz = 0.0;
+    double cursorDeltaV = 0.0;
     // Gen Hantek
-    std::vector<double> genPreview;
+    std::vector<double> genPreview, genPreview2;
+    bool triggerCrossed = false; // real raw crossing, before ADC noise or auto-trigger
     // Divisor telemetry (cuando aplica R1/R2)
     bool hasDivisor = false;
     double divNoLoadV = 0.0;
@@ -132,8 +207,16 @@ struct LabBenchOutput {
 std::string rawNetOfEndpoint(const std::string& key);
 std::string endpointLabel(const std::string& key);
 LabBenchState makePresetBench(int presetId);
-LabBenchOutput solveBench(const LabBenchState& st);
+double ntcResistance(double r25, double celsius);
+void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out);
+LabBenchOutput solveBench(const LabBenchState& st); // pure snapshot without latching faults
+LabBenchOutput advanceBench(LabBenchState& st); // settle latched classroom faults, then re-solve
+bool replaceVirtualFuse(LabBenchState& st);
+bool replaceVirtualCap(LabBenchState& st, const std::string& id);
 std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out);
+// Parse into a new state. A failure never mutates the running experiment.
+[[nodiscard]] std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string& jsonText);
+// Compatibility entry point for existing C++ clients.
 bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState, std::string& err);
 std::string benchStateToJson(const LabBenchState& st);
 

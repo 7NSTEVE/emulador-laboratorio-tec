@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <set>
 #include <sstream>
+#include <utility>
 
 namespace lab {
 namespace {
@@ -64,7 +65,7 @@ DmmMode parseDmmMode(const std::string& m) {
     if (m == "CONT" || m == "Continuidad") return DmmMode::CONT;
     if (m == "DIODE" || m == "Diodo") return DmmMode::DIODE;
     if (m == "CAP" || m == "Capacitancia") return DmmMode::CAP;
-    if (m == "FREQ" || m == "Frecuencia") return DmmMode::FREQ;
+    if (m == "FREQ" || m == "PERIOD" || m == "Frecuencia") return DmmMode::FREQ;
     return DmmMode::DCV;
 }
 
@@ -193,7 +194,8 @@ std::string rawNetOfEndpoint(const std::string& key) {
         if (p.size() >= 3) {
             int col = std::atoi(p[1].c_str());
             int row = std::atoi(p[2].c_str());
-            return "S" + std::to_string(row) + (col < 5 ? "L" : "R");
+            // Second strip has independent clips. Keep first-strip net IDs.
+            return (col < 10 ? "S" : "B2S") + std::to_string(row) + (col % 10 < 5 ? "L" : "R");
         }
     }
     if (key.rfind("RAIL:", 0) == 0) {
@@ -204,6 +206,10 @@ std::string rawNetOfEndpoint(const std::string& key) {
             return "RAIL" + std::to_string(idx) + "_" + std::to_string(row / 21);
         }
     }
+    // Bench convention: both BNC shields share the grounded return.
+    if (key == "GEN2_GND") return "GEN_GND";
+    if (key == "PSU_POS") return "PSU_CH1_POS";
+    if (key == "PSU_NEG") return "PSU_CH1_NEG";
     return key;
 }
 
@@ -213,17 +219,21 @@ std::string endpointLabel(const std::string& key) {
         if (p.size() >= 3) {
             int col = std::atoi(p[1].c_str());
             int row = std::atoi(p[2].c_str()) + 1;
-            return std::string(1, static_cast<char>('a' + std::max(0, std::min(9, col)))) + std::to_string(row);
+            return (col < 10 ? "" : "II:") + std::string(1, static_cast<char>('a' + std::clamp(col,0,19) % 10)) + std::to_string(row);
         }
     }
     if (key.rfind("RAIL:", 0) == 0) {
         auto p = splitColon(key);
         if (p.size() >= 3) {
-            static const char* nm[] = {"+izq", "-izq", "+der", "-der"};
-            int idx = std::max(0, std::min(3, std::atoi(p[1].c_str())));
+            static const char* nm[] = {"I:superior +", "I:superior -", "I:inferior -", "II:inferior -", "I:inferior +", "II:superior +", "II:superior -", "II:inferior +"};
+            int idx = std::clamp(std::atoi(p[1].c_str()),0,7);
             return std::string(nm[idx]) + " r" + std::to_string(std::atoi(p[2].c_str()) + 1);
         }
     }
+    // Bench convention: both BNC shields share the grounded return.
+    if (key == "GEN2_GND") return "GEN_GND";
+    if (key == "PSU_POS") return "PSU_CH1_POS";
+    if (key == "PSU_NEG") return "PSU_CH1_NEG";
     return key;
 }
 
@@ -267,7 +277,8 @@ LabBenchState makePresetBench(int presetId) {
         mkW("W2", "GEN_GND", "H:0:11", 3);
         st.scope.probe1 = "1x"; st.scope.tip1 = "H:4:6"; st.scope.gnd1 = "H:4:11";
         st.scope.ch2On = true; st.scope.probe2 = "1x"; st.scope.tip2 = "H:0:1"; st.scope.gnd2 = "H:0:11";
-        st.scope.vdiv1 = 1.0; st.scope.vdiv2 = 2.0; st.scope.sdiv = 0.2;
+        st.scope.vdiv1 = 1.0; st.scope.vdiv2 = 2.0; st.scope.sdiv = 0.5;
+        st.scope.trigLevel = 2.0; st.scope.trigSource = 2;
         st.dmm.mode = "DCV"; st.dmm.probeR = "H:4:6"; st.dmm.probeB = "H:4:11";
     } else if (presetId == 2) {
         // Puente de Wheatstone equilibrado: 1k/2k y 500/1k a 10 V
@@ -295,6 +306,80 @@ LabBenchState makePresetBench(int presetId) {
         st.scope.ch2On = true; st.scope.probe2 = "1x"; st.scope.tip2 = "H:4:6"; st.scope.gnd2 = "H:4:11";
         st.scope.vdiv1 = 5.0; st.scope.vdiv2 = 2.0; st.scope.sdiv = 0.002;
         st.dmm.mode = "ACV"; st.dmm.probeR = "H:4:6"; st.dmm.probeB = "H:4:11";
+    } else if (presetId == 10) {
+        // TEC Lab 8, figure 1 only. Same frequency and topology, reduced amplitude.
+        st.psu.on = false;
+        st.gen.freq = 1.e4; st.gen.vpp = 4.;
+        mkC("Rm","R","H:4:18","H:4:26",1.e3,0.);
+        mkC("C1","C","H:2:26","H:2:34",1.e-8,0.);
+        mkW("W1","GEN_OUT","H:0:18",0);
+        mkW("W2","GEN_GND","H:0:34",1);
+        auto& s=st.scope;
+        s.ch2On=true;
+        s.tip1="H:2:18"; s.gnd1="H:1:34";
+        s.tip2="H:0:26"; s.gnd2="H:4:34";
+        s.probe1=s.probe2="1x";
+        s.vdiv1=s.vdiv2=s.mathVdiv=1.; s.sdiv=20.e-6;
+        s.highResAcq=true; s.mathMode=1;
+    } else if (presetId == 11) {
+        // Generic beta-model NTC in a loaded divider, DCV on the sensor.
+        st.gen.on=false;
+        st.psu.voltage=5.; st.psu.ilimit=.05; st.psu.ch2On=false;
+        mkC("R1","R","H:4:18","H:4:26",1.e4,0.);
+        mkC("RT1","NTC","H:2:26","H:2:34",1.e4,0.);
+        mkW("W1","PSU_POS","H:0:18",0);
+        mkW("W2","PSU_NEG","H:0:34",1);
+        st.dmm.probeR="H:0:26"; st.dmm.probeB="H:4:34";
+    } else if (presetId >= 6 && presetId <= 9) {
+        // Fictional 5 V classroom fixture, not a procedure for real hardware.
+        st.psu.voltage=5.; st.psu.ilimit=presetId==7 ? .8 : .1;
+        st.gen.on=st.gen2.on=false;
+        st.scope.probe1="off"; st.scope.ch2On=false;
+        mkW("W1","PSU_POS","H:0:24",0);
+        mkW("W2","PSU_NEG","H:0:40",1);
+        st.dmm.probeR="H:2:32"; st.dmm.probeB="H:2:40";
+        if (presetId == 6) {
+            mkC("R1","R","H:4:24","H:4:32",330.,0.);
+            st.dmm.lowJack=true; st.dmm.mode="DCI";
+        } else if (presetId == 7) {
+            // Prepare a mismatch: no current path until a physical port is selected.
+            mkC("RL","R","H:4:24","H:4:40",1000.,0.);
+            st.dmm.probeR="H:2:24"; st.dmm.mode="DCI";
+        } else if (presetId==8) {
+            mkC("R1","R","H:4:24","H:3:32",330.,0.);
+            mkC("LED1","LED","H:4:32","H:4:40",1.90,0.);
+            mkC("CP1","CP","H:8:25","H:8:38",100e-6,0.);
+            mkW("W3","H:1:24","H:5:25",2);
+            mkW("W4","H:1:40","H:5:38",4);
+        } else {
+            // Additive RGB assembly: three electrically independent junctions.
+            mkC("R1","R","H:4:24","H:4:30",330.,0.);
+            mkC("R2","R","H:3:24","H:3:32",330.,0.);
+            mkC("R3","R","H:2:24","H:2:34",330.,0.);
+            mkC("LED_R","LED","H:1:30","H:1:40",1.90,0.,"RGB");
+            st.comps.back().ledHex="#F33A32";
+            mkC("LED_G","LED","H:1:32","H:1:40",2.35,0.,"RGB");
+            st.comps.back().ledHex="#1ED868";
+            mkC("LED_B","LED","H:1:34","H:1:40",3.05,0.,"RGB");
+            st.comps.back().ledHex="#3778F5";
+        }
+    } else if (presetId == 5) {
+        // Two independent 50-ohm generators. Test loads on separate strips.
+        st.psu.on = false;
+        st.gen.on = true; st.gen.freq = 1000; st.gen.vpp = 4;
+        st.gen2.on = true; st.gen2.freq = 500; st.gen2.vpp = 2; st.gen2.phaseDeg = 90;
+        mkC("R1","R","H:4:8","H:4:18",50.,0.,"CH1");
+        mkC("R2","R","H:14:27","H:14:37",50.,0.,"CH2");
+        mkW("W1","GEN_OUT","H:0:8",2);
+        mkW("W2","GEN_GND","H:0:18",1);
+        mkW("W3","GEN2_OUT","H:10:27",3);
+        mkW("W4","GEN2_GND","H:10:37",1);
+        st.scope.ch2On = true; st.scope.probe1 = st.scope.probe2 = "1x";
+        st.dmm.mode="ACV"; st.dmm.probeR="H:1:8"; st.dmm.probeB="H:1:18";
+        st.scope.tip1 = "H:3:8"; st.scope.gnd1 = "H:3:18";
+        st.scope.tip2 = "H:13:27"; st.scope.gnd2 = "H:13:37";
+        st.scope.vdiv1 = st.scope.vdiv2 = .5; st.scope.sdiv = .0005;
+        st.scope.offset1Div = 1.5; st.scope.offset2Div = -1.5;
     } else {
         // Cortocircuito / sobrecarga CC: 10 V, limite 100 mA, carga 10 Ohm
         st.psu.on = true; st.psu.voltage = 10.0; st.psu.ilimit = 0.1; st.gen.on = false;
@@ -306,6 +391,97 @@ LabBenchState makePresetBench(int presetId) {
         st.scope.vdiv1 = 1.0; st.scope.sdiv = 0.001;
     }
     return st;
+}
+
+double ntcResistance(double r25, double celsius) {
+    // Murata, NTC Basic Characteristics: temperatures in K. These parameter
+    // values specify a fictitious component, not a commercial part or curve.
+    const double tempK=std::clamp(celsius,-20.,80.) + 273.15;
+    return r25*std::exp(3950.*(1./tempK - 1./298.15));
+}
+
+namespace {
+// Estimate the period from the acquisition itself, not a setpoint. A 20%
+// Schmitt band rejects ADC chatter near the midpoint. Only stable periods count.
+double measuredPeriod(const std::vector<double>& y) {
+    if (y.size()<32) return 0.;
+    auto bounds=std::minmax_element(y.begin(),y.end());
+    const double span=*bounds.second-*bounds.first;
+    const double mid=(*bounds.second+*bounds.first)*.5;
+    bool rise=false,fall=false;
+    std::vector<double> intervals;
+    double up=-1.,down=-1.;
+    for (size_t i=1;i<y.size();++i) {
+        if (y[i-1]<mid-.1*span) rise=true;
+        if (y[i-1]>mid+.1*span) fall=true;
+        const bool rising=rise && y[i-1]<mid && y[i]>=mid;
+        const bool falling=fall && y[i-1]>mid && y[i]<=mid;
+        if (!rising && !falling) continue;
+        const double t=i-1+(mid-y[i-1])/(y[i]-y[i-1]);
+        double& prev=rising?up:down;
+        if (prev>=0.) intervals.push_back(t-prev);
+        prev=t;
+        if (rising) rise=false;
+        else fall=false;
+    }
+    if (intervals.empty()) return 0.;
+    double period=0.;
+    for(double d:intervals) period+=d;
+    period/=intervals.size();
+    if (period<16) return 0.;
+    for (double d:intervals) if (std::abs(d-period)>.04*period) return 0.;
+    return period;
+}
+
+// Fit sine + cosine + DC via the two centred normal equations. Reject weak,
+// clipped, non-sinusoidal or unrelated channels rather than printing 0 degrees.
+bool sinePhase(const ScopeAcqResult& ch, double period, double& phase) {
+    const auto& y=ch.samples;
+    if (ch.clipped || ch.aliased || period<16.) return false;
+    const double omega=6.283185307179586/period;
+    double a=0.,b=0.,aa=0.,ab=0.,bb=0.,s=0.,ss=0.,as=0.,bs=0.;
+    for (size_t i=0;i<y.size();++i) {
+        const double u=std::cos(omega*i),v=std::sin(omega*i);
+        a+=u; b+=v; aa+=u*u; ab+=u*v; bb+=v*v;
+        s+=y[i]; ss+=y[i]*y[i]; as+=u*y[i]; bs+=v*y[i];
+    }
+    const double inv=1./y.size();
+    aa-=a*a*inv; ab-=a*b*inv; bb-=b*b*inv;
+    as-=a*s*inv; bs-=b*s*inv; ss-=s*s*inv;
+    const double det=aa*bb-ab*ab;
+    if (det<=1.e-12 || ss<=1.e-12) return false;
+    const double u=(bb*as-ab*bs)/det, v=(aa*bs-ab*as)/det;
+    if (u*as+v*bs<.985*ss) return false;
+    phase=std::atan2(u,v);
+    return true;
+}
+}
+
+void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out) {
+    out.mathSamples.clear(); out.mathStats={}; out.ch1Fft={};
+    out.phaseValid=false; out.phase21Deg=0.;
+    if (sc.fftOn && out.ch1Connected && !out.ch1Acq.samples.empty())
+        out.ch1Fft=computeFFT(out.ch1Acq.samples,out.dt);
+    if (!sc.ch1On || !sc.ch2On || !out.ch1Connected || !out.ch2Connected ||
+        out.ch1Acq.samples.size()!=out.ch2Acq.samples.size()) return;
+    double p1=0., p2=0.;
+    const double period=measuredPeriod(out.ch1Acq.samples);
+    if (out.ch1Acq.stats.vpp>.15*sc.vdiv1 && out.ch2Acq.stats.vpp>.15*sc.vdiv2 &&
+        sinePhase(out.ch1Acq,period,p1) && sinePhase(out.ch2Acq,period,p2)) {
+        out.phase21Deg=std::remainder((p2-p1)*57.29577951308232,360.);
+        out.phaseValid=true;
+        // At exactly two cycles the record can contain only one rising edge.
+        // Stable falling edges carry the same timing information.
+        out.ch1Acq.stats.period=period*out.ch1Acq.dt;
+        out.ch1Acq.stats.freq=1./out.ch1Acq.stats.period;
+    }
+    if (sc.fftOn || !sc.mathMode) return;
+    const auto& a=(sc.mathA==1?out.ch1Acq:out.ch2Acq).samples;
+    const auto& b=(sc.mathB==1?out.ch1Acq:out.ch2Acq).samples;
+    out.mathSamples.resize(a.size());
+    for (size_t i=0;i<a.size();++i)
+        out.mathSamples[i]=sc.mathMode==1 ? a[i]-b[i] : a[i]+b[i];
+    out.mathStats=analyzeTrace(out.mathSamples,out.dt);
 }
 
 LabBenchOutput solveBench(const LabBenchState& st) {
@@ -322,16 +498,23 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     for (const auto& c : st.comps) { reg(c.a); reg(c.b); }
     for (const auto* ep : {&st.scope.tip1, &st.scope.gnd1, &st.scope.tip2, &st.scope.gnd2, &st.dmm.probeR, &st.dmm.probeB})
         reg(*ep);
-    for (const char* t : {"PSU_POS", "PSU_NEG", "GEN_OUT", "GEN_GND", "DMM_HI", "DMM_LO"}) reg(t);
+    for (const char* t : {"PSU_CH1_POS", "PSU_CH1_NEG", "PSU_CH2_POS", "PSU_CH2_NEG", "PSU_GND",
+                          "GEN_OUT", "GEN2_OUT", "GEN_GND", "DMM_HI", "DMM_LO"}) reg(t);
 
-    bool psuNegWired = false, genGndWired = false;
+    bool psuCh1NegWired = false, psuCh2NegWired = false, genGndWired = false;
     for (const auto& w : st.wires) {
-        if (w.a == "PSU_NEG" || w.b == "PSU_NEG") { psuNegWired = true; out.psuConnected = true; }
-        if (w.a == "PSU_POS" || w.b == "PSU_POS") out.psuConnected = true;
-        if (w.a == "GEN_GND" || w.b == "GEN_GND") genGndWired = true;
+        std::string wa = rawNetOfEndpoint(w.a), wb = rawNetOfEndpoint(w.b);
+        if (wa == "PSU_CH1_NEG" || wb == "PSU_CH1_NEG") { psuCh1NegWired = true; out.psuCh1Connected = true; }
+        if (wa == "PSU_CH1_POS" || wb == "PSU_CH1_POS") out.psuCh1Connected = true;
+        if (wa == "PSU_CH2_NEG" || wb == "PSU_CH2_NEG") { psuCh2NegWired = true; out.psuCh2Connected = true; }
+        if (wa == "PSU_CH2_POS" || wb == "PSU_CH2_POS") out.psuCh2Connected = true;
+        if (wa == "GEN_GND" || wb == "GEN_GND") genGndWired = true;
     }
+    out.psuConnected = out.psuCh1Connected || out.psuCh2Connected;
     std::string refCanon = "0";
-    if (psuNegWired) refCanon = canonOf["PSU_NEG"];
+    if (st.psu.mode == 1 && psuCh2NegWired) refCanon = canonOf["PSU_CH2_NEG"];
+    else if (psuCh1NegWired) refCanon = canonOf["PSU_CH1_NEG"];
+    else if (psuCh2NegWired) refCanon = canonOf["PSU_CH2_NEG"];
     else if (genGndWired) refCanon = canonOf["GEN_GND"];
 
     auto CN = [&](const std::string& ep) -> std::string {
@@ -342,35 +525,75 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     };
 
     std::vector<Element> els;
-    if (st.psu.on) {
-        Element vs; vs.id = "PSU_V"; vs.kind = Element::Kind::VSource;
-        vs.a = "PSU_INT"; vs.b = CN("PSU_NEG");
-        vs.source.type = SourceDesc::Type::Dc; vs.source.value = st.psu.voltage; vs.ilimit = st.psu.ilimit;
+    const double v1Set = std::max(0.0, std::min(32.0, st.psu.voltage));
+    const double i1Set = PsuState::limitA(st.psu.ilimit);
+    const double v2Set = (st.psu.mode == 0) ? std::max(0.0, std::min(32.0, st.psu.ch2Voltage)) : v1Set;
+    const double i2Set = (st.psu.mode != 2) ? PsuState::limitA(st.psu.ch2Ilimit) : i1Set;
+
+    if (st.psu.on && st.psu.ch1On) {
+        Element vs; vs.id = "PSU_CH1_V"; vs.kind = Element::Kind::VSource;
+        vs.a = "PSU_CH1_INT"; vs.b = CN("PSU_CH1_NEG");
+        vs.source.type = SourceDesc::Type::Dc; vs.source.value = v1Set; vs.ilimit = i1Set;
         els.push_back(vs);
-        Element rs; rs.id = "PSU_RS"; rs.kind = Element::Kind::Resistor;
-        rs.a = "PSU_INT"; rs.b = CN("PSU_POS"); rs.R = 0.05;
+        Element rs; rs.id = "PSU_CH1_RS"; rs.kind = Element::Kind::Resistor;
+        rs.a = "PSU_CH1_INT"; rs.b = CN("PSU_CH1_POS"); rs.R = 0.05;
         els.push_back(rs);
     }
-    if (st.gen.on) {
-        Element g; g.id = "GEN_V"; g.kind = Element::Kind::VSource;
-        g.a = "GEN_INT"; g.b = CN("GEN_GND");
-        g.source.type = parseWaveType(st.gen.wave);
-        g.source.freq = st.gen.freq;
-        g.source.vpp = st.gen.vpp * (st.gen.load50 ? 2.0 : 1.0);
-        g.source.offset = st.gen.offset * (st.gen.load50 ? 2.0 : 1.0);
-        g.source.phaseDeg = st.gen.phaseDeg;
-        g.source.duty = st.gen.duty;
-        els.push_back(g);
-        Element rg; rg.id = "GEN_RS"; rg.kind = Element::Kind::Resistor;
-        rg.a = "GEN_INT"; rg.b = CN("GEN_OUT"); rg.R = 50.0;
-        els.push_back(rg);
+    if (st.psu.on && st.psu.ch2On) {
+        Element vs; vs.id = "PSU_CH2_V"; vs.kind = Element::Kind::VSource;
+        vs.a = "PSU_CH2_INT"; vs.b = CN("PSU_CH2_NEG");
+        vs.source.type = SourceDesc::Type::Dc; vs.source.value = v2Set; vs.ilimit = i2Set;
+        els.push_back(vs);
+        Element rs; rs.id = "PSU_CH2_RS"; rs.kind = Element::Kind::Resistor;
+        rs.a = "PSU_CH2_INT"; rs.b = CN("PSU_CH2_POS"); rs.R = 0.05;
+        els.push_back(rs);
     }
+    if (st.psu.on && st.psu.ch1On && st.psu.ch2On) {
+        if (st.psu.mode == 1) { // Series tracking relay: CH1- tied to CH2+ (1 mOhm contact)
+            std::string c1n = CN("PSU_CH1_NEG"), c2p = CN("PSU_CH2_POS");
+            if (c1n != c2p) {
+                Element rel; rel.id = "PSU_RELAY_SER"; rel.kind = Element::Kind::Resistor;
+                rel.a = c1n; rel.b = c2p; rel.R = 1e-3;
+                els.push_back(rel);
+            }
+        } else if (st.psu.mode == 2) { // Parallel tracking relays: CH1+||CH2+ and CH1-||CH2-
+            std::string c1p = CN("PSU_CH1_POS"), c2p = CN("PSU_CH2_POS");
+            if (c1p != c2p) {
+                Element rp; rp.id = "PSU_RELAY_PAR_P"; rp.kind = Element::Kind::Resistor;
+                rp.a = c1p; rp.b = c2p; rp.R = 1e-3;
+                els.push_back(rp);
+            }
+            std::string c1n = CN("PSU_CH1_NEG"), c2n = CN("PSU_CH2_NEG");
+            if (c1n != c2n) {
+                Element rn; rn.id = "PSU_RELAY_PAR_N"; rn.kind = Element::Kind::Resistor;
+                rn.a = c1n; rn.b = c2n; rn.R = 1e-3;
+                els.push_back(rn);
+            }
+        }
+    }
+    auto stampGenerator = [&](const GenState& cfg, const std::string& id) {
+        if (!st.genPower || !cfg.on) return;
+        Element g; g.id = id + "_V"; g.kind = Element::Kind::VSource;
+        g.a = id + "_INT"; g.b = CN("GEN_GND");
+        const double scale = cfg.load50 ? 2.0 : 1.0;
+        g.source.type = parseWaveType(cfg.wave); g.source.freq = cfg.freq;
+        g.source.vpp = cfg.vpp * scale; g.source.offset = cfg.offset * scale;
+        g.source.phaseDeg = cfg.phaseDeg; g.source.duty = cfg.duty;
+        els.push_back(g);
+        Element rg; rg.id = id + "_RS"; rg.kind = Element::Kind::Resistor;
+        rg.a = g.a; rg.b = CN(id + "_OUT"); rg.R = 50.0;
+        els.push_back(rg);
+    };
+    stampGenerator(st.gen, "GEN");
+    stampGenerator(st.gen2, "GEN2");
 
     bool anyDiode = false;
     for (const auto& c : st.comps) {
+        if (!c.lifted.empty() || !c.failure.empty()) continue;
         std::string na = CN(c.a), nb = CN(c.b);
         double val = c.actual > 0.0 ? c.actual : c.nominal;
-        if (c.kind == "R") {
+        if (c.kind == "R" || c.kind == "NTC") {
+            if (c.kind=="NTC") val=ntcResistance(val,st.sensorC);
             Element e; e.id = c.id; e.kind = Element::Kind::Resistor; e.a = na; e.b = nb; e.R = std::max(1e-3, val);
             els.push_back(e);
         } else if (c.kind == "POT") {
@@ -379,7 +602,7 @@ LabBenchOutput solveBench(const LabBenchState& st) {
             Element r1; r1.id = c.id + "_A"; r1.kind = Element::Kind::Resistor; r1.a = na; r1.b = mid; r1.R = val * p;
             Element r2; r2.id = c.id + "_B"; r2.kind = Element::Kind::Resistor; r2.a = mid; r2.b = nb; r2.R = val * (1.0 - p);
             els.push_back(r1); els.push_back(r2);
-        } else if (c.kind == "C") {
+        } else if (c.kind == "C" || c.kind == "CP") {
             std::string mid = c.id + "_ESR";
             Element es; es.id = mid + "_r"; es.kind = Element::Kind::Resistor; es.a = na; es.b = mid; es.R = c.esr;
             Element e; e.id = c.id; e.kind = Element::Kind::Capacitor; e.a = mid; e.b = nb; e.C = val;
@@ -387,6 +610,15 @@ LabBenchOutput solveBench(const LabBenchState& st) {
         } else if (c.kind == "L") {
             Element e; e.id = c.id; e.kind = Element::Kind::Inductor; e.a = na; e.b = nb; e.L = val;
             els.push_back(e);
+        } else if (c.kind == "LED") {
+            anyDiode = true;
+            // Illustrative diode curve normalized at 10 mA; color is not a datasheet.
+            Element e; e.id=c.id; e.kind=Element::Kind::Diode; e.a=na;
+            e.b=c.id+"_LED_K"; e.n=3.;
+            e.Is=.01/std::expm1(std::clamp(c.nominal,1.5,3.6)/(e.n*kVt));
+            Element lead; lead.id=c.id+"_RS"; lead.kind=Element::Kind::Resistor;
+            lead.a=e.b; lead.b=nb; lead.R=8.;
+            els.push_back(e); els.push_back(lead);
         } else if (c.kind == "D") {
             anyDiode = true;
             Element e; e.id = c.id; e.kind = Element::Kind::Diode; e.a = na; e.b = nb;
@@ -404,34 +636,77 @@ LabBenchOutput solveBench(const LabBenchState& st) {
         std::string nt = CN(tip), ng = CN(gnd);
         if (nt == ng) return;
         const bool is10x = (mode == "10x");
+        const bool isBnc = (mode == "bnc");
         Element r; r.id = std::string(pid) + "_R"; r.kind = Element::Kind::Resistor; r.a = nt; r.b = ng;
         r.R = is10x ? 10.0e6 : 1.0e6;
         Element c; c.id = std::string(pid) + "_C"; c.kind = Element::Kind::Capacitor; c.a = nt; c.b = ng;
-        c.C = (is10x ? 10.0 : 16.0) * 1e-12; // 1 MOhm || 16 pF oficial punta 1x GDS-1202B
+        // Entrada desnuda BNC GDS-1202B = 1 MOhm || 14 pF; sonda pasiva 1x con cable ~46 pF; sonda 10x ~10 pF
+        c.C = (is10x ? 10.0 : (isBnc ? 14.0 : 46.0)) * 1e-12;
         els.push_back(r); els.push_back(c);
     };
     addScopeProbe("SC1", st.scope.tip1, st.scope.gnd1, st.scope.probe1);
-    if (st.scope.ch2On) addScopeProbe("SC2", st.scope.tip2, st.scope.gnd2, st.scope.probe2);
+    // Hiding a trace is not physically unplugging a BNC or opening a clip.
+    addScopeProbe("SC2", st.scope.tip2, st.scope.gnd2, st.scope.probe2);
+
+    // Two scope ground clips share a return, not two isolated inputs.
+    // The small link resistance models the virtual clip pair, not a safety rating.
+    const auto& sc=st.scope;
+    auto ground = [&](const char* id,const std::string& lhs,const std::string& rhs) {
+        if (lhs.empty() || rhs.empty() || CN(lhs)==CN(rhs)) return;
+        Element link; link.id=id; link.kind=Element::Kind::Resistor;
+        link.a=CN(lhs); link.b=CN(rhs); link.R=.10;
+        els.push_back(link); out.sharedGround=true;
+        out.warnings.push_back("Retornos comunes: las pinzas unen nodos distintos");
+    };
+    if (sc.probe1!="off" && sc.probe2!="off")
+        ground("SCOPE_GROUND_LINK",sc.gnd1,sc.gnd2);
+    if (genGndWired) {
+        if (sc.probe1!="off" && !sc.gnd1.empty()) ground("GEN_SCOPE_RETURN",sc.gnd1,"GEN_GND");
+        else if (sc.probe2!="off") ground("GEN_SCOPE_RETURN",sc.gnd2,"GEN_GND");
+    }
 
     // DMM GDM-8341 dentro del circuito (con impedancia o shunt real del rango)
     DmmMode dm = parseDmmMode(st.dmm.mode);
-    if (!st.dmm.probeR.empty() && !st.dmm.probeB.empty()) {
+    const bool wantsI = dm==DmmMode::DCI || dm==DmmMode::ACI;
+    // GDM-834X p.153: fixed test current in continuity/diode, not all Ω ranges.
+    const double testCurrent = (dm==DmmMode::CONT || dm==DmmMode::DIODE) ? .00083 : .001;
+    const bool bothLeads = !st.dmm.probeR.empty() && !st.dmm.probeB.empty();
+    out.jackMismatch = bothLeads && (wantsI != st.dmm.lowJack);
+    const double shunt = dmmShuntOhms(st.dmm.manualFullScale>0 && st.dmm.manualFullScale<=.5 && wantsI
+                                        ? st.dmm.manualFullScale : .05);
+    if (st.dmm.fuseOpen) out.warnings.push_back("Fusible virtual de mA abierto");
+    if (out.jackMismatch) out.warnings.push_back("Función y borne no coinciden: revise las puntas");
+    if (st.dmm.probeR.empty()!=st.dmm.probeB.empty()) out.warnings.push_back("Falta una punta del multímetro");
+    if (bothLeads) {
         std::string nr = CN(st.dmm.probeR), nb = CN(st.dmm.probeB);
         if (nr != nb) {
-            out.dmmConnected = true;
-            if (dm == DmmMode::DCV || dm == DmmMode::ACV || dm == DmmMode::FREQ) {
+            out.dmmConnected = !out.jackMismatch && !(st.dmm.lowJack && st.dmm.fuseOpen);
+            if (st.dmm.lowJack) {
+                if (!st.dmm.fuseOpen) {
+                    Element e; e.id="DMM_BURDEN"; e.kind=Element::Kind::Resistor;
+                    e.a=nr; e.b=nb; e.R=shunt; els.push_back(e);
+                    if (st.psu.on && ((nr==CN("PSU_POS") && nb==CN("PSU_NEG")) ||
+                        (nb==CN("PSU_POS") && nr==CN("PSU_NEG"))))
+                        out.warnings.push_back("La rama de corriente puentea la fuente en el modelo");
+                }
+            } else if (wantsI) {
+                // A current function on the V jack must not move the red lead.
+            } else if (dm == DmmMode::DCV || dm == DmmMode::ACV || dm == DmmMode::FREQ) {
                 Element e; e.id = "DMM_RIN"; e.kind = Element::Kind::Resistor; e.a = nr; e.b = nb;
                 e.R = st.dmm.manualFullScale > 0.0 ? dmmInputOhms(st.dmm.manualFullScale) : 10.0e6;
+                if (dm==DmmMode::ACV) {
+                    // GW Instek GDM-834X p.152: primary ACV 1 MΩ || 100 pF.
+                    // Stamp once, independently of range/REL and secondary display selection.
+                    e.R = 1.e6;
+                    Element c; c.id="DMM_CIN"; c.kind=Element::Kind::Capacitor;
+                    c.a=nr; c.b=nb; c.C=100.e-12; els.push_back(c);
+                }
                 els.push_back(e);
             } else if (dm == DmmMode::OHM || dm == DmmMode::CONT || dm == DmmMode::DIODE) {
-                Element e; e.id = "DMM_ITEST"; e.kind = Element::Kind::ISource; e.a = nb; e.b = nr; e.I = 0.001;
-                els.push_back(e);
-            } else if (dm == DmmMode::DCI || dm == DmmMode::ACI) {
-                Element e; e.id = "DMM_BURDEN"; e.kind = Element::Kind::Resistor; e.a = nr; e.b = nb;
-                e.R = dmmShuntOhms(st.dmm.manualFullScale > 0.0 ? st.dmm.manualFullScale : 0.05);
+                Element e; e.id = "DMM_ITEST"; e.kind = Element::Kind::ISource; e.a = nb; e.b = nr; e.I = testCurrent;
                 els.push_back(e);
             }
-        }
+        } else out.warnings.push_back("Puntas en el mismo nodo: diferencia nula");
     }
 
     out.dc = solveDC(els);
@@ -441,34 +716,81 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     for (const auto* ep : {&st.scope.tip1, &st.scope.gnd1, &st.scope.tip2, &st.scope.gnd2, &st.dmm.probeR, &st.dmm.probeB})
         if (!ep->empty()) watch.insert(CN(*ep));
 
-    double tEnd = std::max(60e-6, std::min(10.0, 10.0 * st.scope.sdiv));
-    if (st.gen.on && st.gen.freq > 0 && st.presetId == 1) tEnd = 4.0 / st.gen.freq;
-    int steps = anyDiode ? 480 : 600;
-    out.tr = solveTransient(els, tEnd, steps, std::vector<std::string>(watch.begin(), watch.end()));
+    const double tSpan = std::max(60e-6, std::min(10.0, 10.0 * st.scope.sdiv));
+    double tSim = tSpan;
+    double maxGenFrequency = 0;
+    for (const GenState* gen : {&st.gen, &st.gen2}) {
+        if (!st.genPower || !gen->on || gen->freq <= 0) continue;
+        maxGenFrequency = std::max(maxGenFrequency, gen->freq);
+        tSim = std::min(15., std::max(tSim, tSpan + 1.5 / gen->freq));
+    }
+    int steps=1200;
+    double settling=0.;
+    // A single sine through a linear RC network: reserve three cycles for the
+    // startup transient and refine backward Euler. Never key this on MATH or
+    // channel visibility: reading or hiding a trace must not change the load.
+    const auto& gen=st.gen;
+    if (!anyDiode && st.genPower && gen.on && !st.gen2.on && gen.wave=="sine" &&
+        gen.freq>0. && tSpan*gen.freq>=1.5 && tSpan*gen.freq<=8. &&
+        std::any_of(st.comps.begin(),st.comps.end(),[](const auto& c){return c.kind=="C";})) {
+        settling=3./gen.freq;
+        tSim=std::min(15.,tSim+settling);
+        steps=std::clamp(static_cast<int>(std::ceil(1000.*tSim*gen.freq-1.e-8)),1200,6500);
+    }
+    out.tr = solveTransient(els, tSim, steps, std::vector<std::string>(watch.begin(), watch.end()));
     out.dt = out.tr.dt;
     out.ok = out.dc.ok;
-
-    // PSU readouts
-    out.psuCC = std::find(out.dc.limited.begin(), out.dc.limited.end(), "PSU_V") != out.dc.limited.end();
-    if (st.psu.on) {
-        out.psuVout = std::fabs(out.dc.V(CN("PSU_POS")) - out.dc.V(CN("PSU_NEG")));
-        out.psuIout = std::fabs(out.dc.currents.count("PSU_V") ? out.dc.currents.at("PSU_V") : 0.0);
+    if (out.dc.currents.count("DMM_BURDEN")) {
+        out.shuntRms=std::abs(out.dc.currents.at("DMM_BURDEN"));
+        const std::string r=CN(st.dmm.probeR), b=CN(st.dmm.probeB);
+        auto x=out.tr.traces.find(r), y=out.tr.traces.find(b);
+        if (out.tr.ok && x!=out.tr.traces.end() && y!=out.tr.traces.end()) {
+            const auto n=std::min(x->second.size(),y->second.size());
+            double ss=0.;
+            for (size_t i=0;i<n;++i) {
+                double current=(x->second[i]-y->second[i])/shunt;
+                ss+=current*current;
+            }
+            if (n) out.shuntRms=std::max(out.shuntRms,std::sqrt(ss/n));
+        }
     }
 
-    // Scope CH1 / CH2
-    auto buildScopeTrace = [&](const std::string& tip, const std::string& gnd, const std::string& probe,
-                               int screenAttn, double vdiv, int coupling, ScopeAcqResult& acq, double& dcOut) {
+    // GPE-2323 readouts (CH1, CH2 y serie)
+    out.psuCC = std::find(out.dc.limited.begin(), out.dc.limited.end(), "PSU_CH1_V") != out.dc.limited.end();
+    out.psuCh2CC = std::find(out.dc.limited.begin(), out.dc.limited.end(), "PSU_CH2_V") != out.dc.limited.end();
+    if (st.psu.on && st.psu.ch1On) {
+        out.psuVout = out.dc.V(CN("PSU_CH1_POS")) - out.dc.V(CN("PSU_CH1_NEG"));
+        out.psuIout = std::fabs(out.dc.currents.count("PSU_CH1_V") ? out.dc.currents.at("PSU_CH1_V") : 0.0);
+    }
+    if (st.psu.on && st.psu.ch2On) {
+        out.psuCh2Vout = out.dc.V(CN("PSU_CH2_POS")) - out.dc.V(CN("PSU_CH2_NEG"));
+        out.psuCh2Iout = std::fabs(out.dc.currents.count("PSU_CH2_V") ? out.dc.currents.at("PSU_CH2_V") : 0.0);
+    }
+    if (st.psu.on && st.psu.ch1On && st.psu.ch2On) {
+        out.psuSeriesVout = std::fabs(out.dc.V(CN("PSU_CH1_POS")) - out.dc.V(CN("PSU_CH2_NEG")));
+    }
+
+    // Referencia teórica explícita de nodo (H01: separada estrictamente de entradas del osciloscopio)
+    if (st.presetId == 0) {
+        out.nodeMidLabel = "H:4:6";
+        out.nodeMidVoltage = out.dc.V(CN("H:4:6")) - out.dc.V(CN("H:4:11"));
+    } else if (!st.comps.empty()) {
+        out.nodeMidLabel = st.comps.front().b;
+        out.nodeMidVoltage = out.dc.V(CN(st.comps.front().b));
+    }
+
+    // Scope CH1 / CH2 con ventana sincronizada al trigger real
+    auto extractRawDiff = [&](const std::string& tip, const std::string& gnd, const std::string& probe, bool& isConn, double& dcIn) {
+        std::vector<double> raw;
         if (probe == "off" || tip.empty() || gnd.empty()) {
-            dcOut = (st.presetId == 0 && &acq == &out.ch1Acq) ? out.dc.V(CN("H:4:6")) : 0.0;
-            std::vector<double> flat(200, 0.0);
-            ScopeAcqConfig cfg; cfg.voltsPerDiv = vdiv; cfg.coupling = static_cast<ScopeCoupling>(coupling);
-            acq = acquireScopeChannel(flat, out.dt > 0 ? out.dt : 1e-6, cfg);
-            return;
+            isConn = false;
+            dcIn = 0.0;
+            return raw;
         }
         std::string nt = CN(tip), ng = CN(gnd);
-        dcOut = out.dc.V(nt) - out.dc.V(ng);
+        isConn = (nt != ng);
+        dcIn = out.dc.V(nt) - out.dc.V(ng);
         auto itA = out.tr.traces.find(nt), itB = out.tr.traces.find(ng);
-        std::vector<double> raw;
         if (itA != out.tr.traces.end()) {
             raw.resize(itA->second.size());
             for (size_t i = 0; i < raw.size(); ++i) {
@@ -476,22 +798,121 @@ LabBenchOutput solveBench(const LabBenchState& st) {
                 raw[i] = itA->second[i] - vb;
             }
         }
+        return raw;
+    };
+
+    std::vector<double> raw1 = extractRawDiff(st.scope.tip1, st.scope.gnd1, st.scope.probe1, out.ch1Connected, out.ch1InputDc);
+    std::vector<double> raw2;
+    if (st.scope.ch2On) {
+        raw2 = extractRawDiff(st.scope.tip2, st.scope.gnd2, st.scope.probe2, out.ch2Connected, out.ch2InputDc);
+    }
+
+    const size_t totalPts = std::max(raw1.size(), raw2.size());
+    const size_t winPts = (out.dt > 0.0 && totalPts > 0)
+        ? std::min(totalPts, std::max<size_t>(64, static_cast<size_t>(std::llround(tSpan / out.dt))))
+        : 200;
+
+    // Buscar cruce real de trigger en el canal seleccionado
+    size_t winStart = (totalPts > winPts) ? (totalPts - winPts) / 2 : 0;
+    bool trigFound = false;
+    {
+        const bool useCh2Trig = (st.scope.trigSource == 2);
+        const auto& trigRaw = useCh2Trig ? raw2 : raw1;
+        const int couplingTrig = useCh2Trig ? st.scope.coupling2 : st.scope.coupling1;
+        const int scrAttnTrig = useCh2Trig ? st.scope.screenAttn2 : st.scope.screenAttn1;
+        const std::string& prTrig = useCh2Trig ? st.scope.probe2 : st.scope.probe1;
+        const double physAttnTrig = (prTrig == "10x") ? 10.0 : 1.0;
+        const double scaleTrig = double(scrAttnTrig) / physAttnTrig;
+
+        if (!trigRaw.empty() && couplingTrig != 2 && trigRaw.size() >= winPts) {
+            double meanTrig = 0.0;
+            if (couplingTrig == 1) {
+                for (double v : trigRaw) meanTrig += v * scaleTrig;
+                meanTrig /= static_cast<double>(trigRaw.size());
+            }
+            const size_t halfW = winPts / 2;
+            const size_t scanBeg = std::max<size_t>(1, halfW+static_cast<size_t>(std::llround(settling/out.dt)));
+            const size_t scanEnd = trigRaw.size() - (winPts - halfW);
+            for (size_t i = scanBeg; i <= scanEnd; ++i) {
+                double vPrev = trigRaw[i - 1] * scaleTrig - (couplingTrig == 1 ? meanTrig : 0.0);
+                double vCurr = trigRaw[i] * scaleTrig - (couplingTrig == 1 ? meanTrig : 0.0);
+                bool hit = (st.scope.trigSlope == 0)
+                    ? (vPrev < st.scope.trigLevel && vCurr >= st.scope.trigLevel)
+                    : (vPrev > st.scope.trigLevel && vCurr <= st.scope.trigLevel);
+                if (hit) {
+                    long long shiftPts = static_cast<long long>(std::llround((st.scope.hPosDiv / 10.0) * winPts));
+                    long long base = static_cast<long long>(i) - static_cast<long long>(halfW) - shiftPts;
+                    long long maxStart = static_cast<long long>(std::max<size_t>(0, totalPts - winPts));
+                    winStart = static_cast<size_t>(std::max<long long>(0, std::min(maxStart, base)));
+                    trigFound = true;
+                    out.triggerCrossed = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    auto acquireWindow = [&](const std::vector<double>& rawAll, bool isConn, double dcIn,
+                             const std::string& probe, int screenAttn, double vdiv, int coupling,
+                             bool invert, double offsetDiv, ScopeAcqResult& acq, double& dcOut, double& dispDcOut) {
+        dcOut = dcIn;
+        if (!isConn || rawAll.empty()) {
+            dcOut = 0.0;
+            dispDcOut = 0.0;
+            std::vector<double> flat(winPts, 0.0);
+            ScopeAcqConfig cfg;
+            cfg.voltsPerDiv = vdiv;
+            cfg.coupling = static_cast<ScopeCoupling>(coupling);
+            cfg.trigLevel = st.scope.trigLevel;
+            cfg.trigSlope = static_cast<TrigSlope>(st.scope.trigSlope);
+            cfg.trigMode = static_cast<TrigMode>(st.scope.trigMode);
+            acq = acquireScopeChannel(flat, out.dt > 0.0 ? out.dt : (tSpan / winPts), cfg);
+            acq.triggered = false;
+            return;
+        }
+        std::vector<double> win(winPts, 0.0);
+        for (size_t k = 0; k < winPts && (winStart + k) < rawAll.size(); ++k) {
+            win[k] = rawAll[winStart + k];
+        }
+        const bool second=&acq==&out.ch2Acq;
+        (second ? out.physical2 : out.physical1)=win;
         double physAttn = (probe == "10x") ? 10.0 : 1.0;
+        double scale = double(screenAttn) / physAttn;
+        dispDcOut = (coupling == 2 || coupling == 1) ? 0.0 : dcIn * scale * (invert ? -1.0 : 1.0);
         ScopeAcqConfig cfg;
         cfg.voltsPerDiv = vdiv;
         cfg.coupling = static_cast<ScopeCoupling>(coupling);
         cfg.bwLimit20MHz = st.scope.bwLimit;
-        cfg.probeScale = double(screenAttn) / physAttn;
-        cfg.noiseSigmaDiv = 0.012;
-        acq = acquireScopeChannel(raw, out.dt, cfg);
+        cfg.probeScale = scale;
+        cfg.invert = invert;
+        cfg.offsetDiv = offsetDiv;
+        cfg.seed=second?2:1; // independent front ends; subtraction does not cancel identical pseudo-noise
+        cfg.noiseSigmaDiv = st.scope.highResAcq ? 0.004 : 0.012;
+        cfg.trigLevel = st.scope.trigLevel;
+        cfg.trigSlope = static_cast<TrigSlope>(st.scope.trigSlope);
+        cfg.trigMode = static_cast<TrigMode>(st.scope.trigMode);
+        cfg.expectedSignalMaxFreqHz = maxGenFrequency;
+        acq = acquireScopeChannel(win, out.dt, cfg);
+        acq.triggered = trigFound || (rawAll.empty() ? false : acq.triggered);
     };
-    buildScopeTrace(st.scope.tip1, st.scope.gnd1, st.scope.probe1, st.scope.screenAttn1,
-                    st.scope.vdiv1, st.scope.coupling1, out.ch1Acq, out.ch1Dc);
+
+    acquireWindow(raw1, out.ch1Connected, out.ch1InputDc, st.scope.probe1, st.scope.screenAttn1,
+                  st.scope.vdiv1, st.scope.coupling1, st.scope.invert1, st.scope.offset1Div,
+                  out.ch1Acq, out.ch1Dc, out.ch1DisplayedDc);
     if (st.scope.ch2On) {
-        buildScopeTrace(st.scope.tip2, st.scope.gnd2, st.scope.probe2, st.scope.screenAttn2,
-                        st.scope.vdiv2, st.scope.coupling2, out.ch2Acq, out.ch2Dc);
+        acquireWindow(raw2, out.ch2Connected, out.ch2InputDc, st.scope.probe2, st.scope.screenAttn2,
+                      st.scope.vdiv2, st.scope.coupling2, st.scope.invert2, st.scope.offset2Div,
+                      out.ch2Acq, out.ch2Dc, out.ch2DisplayedDc);
     }
-    if (st.scope.fftOn && !out.ch1Acq.samples.empty()) out.ch1Fft = computeFFT(out.ch1Acq.samples, out.dt);
+    evaluateScopeMath(st.scope,out);
+    if (st.scope.cursorsOn) {
+        out.cursorDeltaT = (st.scope.cx2Div - st.scope.cx1Div) * st.scope.sdiv;
+        out.cursorFreqHz = std::fabs(out.cursorDeltaT) > 1e-12 ? 1.0 / std::fabs(out.cursorDeltaT) : 0.0;
+        out.cursorDeltaV = (st.scope.cy2Div - st.scope.cy1Div) * st.scope.vdiv1;
+    }
+    if (out.ch1Acq.aliased) {
+        out.warnings.push_back("Osciloscopio: frecuencia de señal supera límite Nyquist de f_s/2 (reduzca s/div)");
+    }
 
     // DMM GDM-8341 reading
     if (out.dmmConnected) {
@@ -508,34 +929,68 @@ LabBenchOutput solveBench(const LabBenchState& st) {
             }
         }
         TraceStats ts = diff.size() >= 4 ? analyzeTrace(diff, out.dt) : TraceStats{};
+        // GDM-834X manual pp.50-52,57,154. Use the measured trace, never the source dial.
+        // The RMS sine sensitivity table is a conservative educational validity gate;
+        // no calibrated counter, current input or extrapolation beyond supported cells.
+        auto counter = [&](bool period, const DmmReading& volts) {
+            auto reading = measureDmm(ts.freq, DmmMode::FREQ);
+            const double fs = volts.fullScale;
+            const int col = ts.freq <= 100000. ? 0 : ts.freq <= 500000. ? 1 : 2;
+            const int row = fs <= .5 ? 0 : fs <= 5 ? 1 : fs <= 50 ? 2 : fs <= 500 ? 3 : 4;
+            constexpr double sensitivity[][3] = {{.035,.2,.5},{.25,.5,1.},{2.5,5.,5.},{25.,-1.,-1.},{50.,-1.,-1.}};
+            const double minRms = sensitivity[row][col];
+            reading.fullScale = fs;   // nominal input range in V, not frequency or period
+            reading.rangeLabel = volts.rangeLabel;
+            if (volts.overload || !(fs > 0.) || minRms < 0. || ts.rmsAc < minRms ||
+                reading.formatted == "----" || ts.freq * out.dt >= .5) {
+                reading.value = 0.; reading.formatted = "----"; reading.unit = period ? "ms" : "Hz";
+                out.warnings.push_back("GDM: contador fuera de banda, sin ciclos válidos o sensibilidad insuficiente en ese rango V");
+            } else if (period) {
+                reading.value = 1. / ts.freq;
+                const bool milli = reading.value >= .001;
+                reading.unit = milli ? "ms" : "us";
+                const double disp = reading.value * (milli ? 1e3 : 1e6);
+                char buf[48];
+                std::snprintf(buf, sizeof(buf), "%.*f", disp >= 100. ? 2 : disp >= 10. ? 3 : 4, disp);
+                reading.formatted = buf;
+            }
+            return reading;
+        };
         if (dm == DmmMode::DCV) {
-            out.dmmMain = measureDmm(vdc - (st.dmm.rel ? st.dmm.relRef : 0.0), DmmMode::DCV, st.dmm.manualFullScale);
+            out.dmmMain = measureDmm(vdc, DmmMode::DCV, st.dmm.manualFullScale);
             out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, 0.0);
         } else if (dm == DmmMode::ACV) {
             out.dmmMain = measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale);
             out.dmmSub = measureDmm(vdc, DmmMode::DCV, 0.0);
         } else if (dm == DmmMode::OHM || dm == DmmMode::CONT) {
-            out.dmmMain = measureDmm(vdc / 0.001, dm, st.dmm.manualFullScale);
+            out.dmmMain = measureDmm(vdc / testCurrent, dm, st.dmm.manualFullScale);
             out.dmmSub = measureDmm(vdc, DmmMode::DCV, 0.0);
         } else if (dm == DmmMode::DIODE) {
             out.dmmMain = measureDmm(vdc, DmmMode::DIODE, 5.0);
         } else if (dm == DmmMode::DCI) {
             double i = out.dc.currents.count("DMM_BURDEN") ? out.dc.currents.at("DMM_BURDEN") : 0.0;
             out.dmmMain = measureDmm(i, DmmMode::DCI, st.dmm.manualFullScale);
-            out.dmmSub = measureDmm(ts.rmsAc / dmmShuntOhms(out.dmmMain.fullScale), DmmMode::ACI, 0.0);
+            out.dmmSub = measureDmm(ts.rmsAc / shunt, DmmMode::ACI, 0.0);
         } else if (dm == DmmMode::ACI) {
-            double sh = dmmShuntOhms(st.dmm.manualFullScale > 0.0 ? st.dmm.manualFullScale : 0.05);
+            double sh = shunt;
             out.dmmMain = measureDmm(ts.rmsAc / sh, DmmMode::ACI, st.dmm.manualFullScale);
         } else if (dm == DmmMode::FREQ) {
-            out.dmmMain = measureDmm(ts.freq, DmmMode::FREQ, 0.0);
-            out.dmmSub = measureDmm(ts.vpp, DmmMode::ACV, 0.0);
+            out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale);
+            out.dmmMain = counter(st.dmm.mode == "PERIOD", out.dmmSub);
         } else if (dm == DmmMode::CAP) {
             double cVal = -1.0;
             for (const auto& c : st.comps)
-                if (c.kind == "C" && ((CN(c.a) == nr && CN(c.b) == nb) || (CN(c.a) == nb && CN(c.b) == nr)))
+                if ((c.kind=="C" || c.kind=="CP") && c.failure.empty() && c.lifted.empty() && ((CN(c.a) == nr && CN(c.b) == nb) || (CN(c.a) == nb && CN(c.b) == nr)))
                     cVal = c.actual > 0 ? c.actual : c.nominal;
-            out.dmmMain = measureDmm(cVal, DmmMode::CAP, 0.0);
+            out.dmmMain = measureDmm(cVal, DmmMode::CAP, st.dmm.manualFullScale);
         }
+        // GDM 834x pp.57-59. Both readings must come from this pair of terminals.
+        if ((st.dmm.secondary == "FREQ" || st.dmm.secondary == "PERIOD") && dm == DmmMode::ACV)
+            out.dmmSub = counter(st.dmm.secondary == "PERIOD", out.dmmMain);
+        // REL is a delta after conversion, not the DC node voltage subtracted from an AC reading.
+        if (st.dmm.rel && !out.dmmMain.overload && (dm == DmmMode::DCV || dm == DmmMode::ACV ||
+                                                dm == DmmMode::DCI || dm == DmmMode::ACI))
+            out.dmmMain = measureDmm(out.dmmMain.value - st.dmm.relRef, dm, out.dmmMain.fullScale);
     } else {
         out.dmmMain.formatted = "----";
         out.dmmMain.unit = (dm == DmmMode::DCI || dm == DmmMode::ACI) ? "mA" : (dm == DmmMode::OHM ? "Ω" : "V");
@@ -543,14 +998,17 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     }
 
     // Gen preview (240 puntos, 2 periodos)
-    Element genEl; genEl.id = "GEN"; genEl.kind = Element::Kind::VSource;
-    genEl.source.type = parseWaveType(st.gen.wave);
-    genEl.source.freq = st.gen.freq; genEl.source.vpp = st.gen.vpp;
-    genEl.source.offset = st.gen.offset; genEl.source.phaseDeg = st.gen.phaseDeg; genEl.source.duty = st.gen.duty;
-    const double span = st.gen.freq > 0.0 ? 2.0 / st.gen.freq : 1.0;
-    out.genPreview.resize(240);
-    for (int i = 0; i < 240; ++i)
-        out.genPreview[i] = st.gen.on ? sourceValue(genEl, span * i / 239.0) : 0.0;
+    auto preview = [&](const GenState& cfg, std::vector<double>& y) {
+        Element e; e.kind = Element::Kind::VSource;
+        e.source.type = parseWaveType(cfg.wave);
+        e.source.freq = cfg.freq; e.source.vpp = cfg.vpp;
+        e.source.offset = cfg.offset; e.source.phaseDeg = cfg.phaseDeg; e.source.duty = cfg.duty;
+        const double span = cfg.freq > 0.0 ? 2.0 / cfg.freq : 1.0;
+        y.resize(240);
+        for (int i=0; i<240; ++i) y[i] = st.genPower && cfg.on ? sourceValue(e, span*i/239.) : 0.;
+    };
+    preview(st.gen, out.genPreview);
+    preview(st.gen2, out.genPreview2);
 
     // Divisor telemetry
     const BenchComp *r1c = nullptr, *r2c = nullptr;
@@ -580,17 +1038,29 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     }
     for (const auto& c : st.comps) {
         CompDiag d; d.id = c.id;
+        if (c.kind=="NTC") d.sensorOhms=ntcResistance(c.actual>0?c.actual:c.nominal,st.sensorC);
         double va = out.dc.V(CN(c.a)), vb = out.dc.V(CN(c.b));
         d.voltageV = va - vb;
+        if (!c.lifted.empty() || !c.failure.empty()) {
+            d.openBranch=true;
+            d.voltageV=0.; // voltage across the free lead is undefined
+            out.warnings.push_back(c.id + (c.lifted.empty() ? ": capacitor averiado, rama abierta" : ": patilla al aire, rama abierta"));
+            out.compDiags.push_back(d); continue;
+        }
         if (c.kind == "POT") {
             double ia = out.dc.currents.count(c.id + "_A") ? out.dc.currents.at(c.id + "_A") : 0.0;
             d.currentA = ia;
         } else {
             d.currentA = out.dc.currents.count(c.id) ? out.dc.currents.at(c.id) : 0.0;
         }
-        double rated = c.kind == "D" ? 0.2 : (c.kind == "C" ? 1e6 : 0.25);
+        if (c.kind=="LED") {
+            d.ledLight=std::clamp(d.currentA/.01,0.,1.);
+            if (d.currentA>.020) out.warnings.push_back(c.id+": corriente alta en el modelo de LED");
+        }
+        double rated = c.kind == "D" ? 0.2 : (c.kind=="C" || c.kind=="CP" ? 1e6 : 0.25);
         d.thermal = computeThermal(d.voltageV, d.currentA, rated);
-        if (c.kind == "C" && d.voltageV < -0.1) {
+        if (c.kind=="NTC") d.thermal.tempC=st.sensorC; // imposed externally, no self-heating feedback
+        if (c.kind == "CP" && d.voltageV < -0.1) {
             d.reverseCap = true;
             out.warnings.push_back(c.id + ": polaridad inversa (" + fmtNum(d.voltageV, 2) + " V)");
         }
@@ -598,9 +1068,58 @@ LabBenchOutput solveBench(const LabBenchState& st) {
         else if (d.thermal.hot) out.warnings.push_back(c.id + ": calentamiento (" + fmtNum(d.thermal.tempC, 0) + " C)");
         out.compDiags.push_back(d);
     }
-    if (st.psu.on && out.psuCC)
-        out.warnings.push_back(out.psuVout < 0.5 ? "Cortocircuito: fuente en CC (Vout~0 V)" : "Fuente limitando corriente (CC)");
+    if (st.psu.on && st.psu.ch1On && out.psuCC)
+        out.warnings.push_back(out.psuVout < 0.5 ? "Cortocircuito CH1: GPE-2323 en CC (Vout~0 V)" : "GPE-2323 CH1 limitando corriente (CC)");
+    if (st.psu.on && st.psu.ch2On && out.psuCh2CC)
+        out.warnings.push_back(out.psuCh2Vout < 0.5 ? "Cortocircuito CH2: GPE-2323 en CC (Vout~0 V)" : "GPE-2323 CH2 limitando corriente (CC)");
     return out;
+}
+
+LabBenchOutput advanceBench(LabBenchState& st) {
+    // Normalize legacy state imports and CLI overrides before reporting or serializing.
+    st.psu.ilimit = PsuState::limitA(st.psu.ilimit);
+    st.psu.ch2Ilimit = PsuState::limitA(st.psu.ch2Ilimit);
+    // Educational latch; no claim about a real fuse curve, venting or timing.
+    // At most one new fuse and N open branches can be latched in a step.
+    for (size_t pass=0;pass<=st.comps.size()+1;++pass) {
+        LabBenchOutput out=solveBench(st);
+        if (!out.dc.ok || !out.dc.converged) {
+            out.warnings.push_back("Sin convergencia: no se aplican nuevos fallos");
+            return out;
+        }
+        if (st.dmm.lowJack && !st.dmm.fuseOpen && out.shuntRms>.5) {
+            st.dmm.fuseOpen=true;
+            st.dmm.hold=false;
+            continue; // restamp without shunt; do not expose stale measurements
+        }
+        bool opened=false;
+        for (size_t i=0;i<st.comps.size();++i) {
+            auto& c=st.comps[i];
+            if (c.kind!="CP" || !c.failure.empty() || !c.lifted.empty()) continue;
+            const auto& d=out.compDiags[i];
+            if (d.voltageV<-.5 || d.voltageV>c.ratingV) {
+                c.failure=d.voltageV<0 ? "reverse" : "overvoltage";
+                opened=true;
+            }
+        }
+        if (!opened) return out;
+    }
+    return solveBench(st);
+}
+
+bool replaceVirtualFuse(LabBenchState& st) {
+    if (!st.dmm.fuseOpen || !st.dmm.probeR.empty() || !st.dmm.probeB.empty()) return false;
+    st.dmm.fuseOpen=false;
+    return true;
+}
+
+bool replaceVirtualCap(LabBenchState& st, const std::string& id) {
+    if (st.psu.on || (st.genPower && (st.gen.on || st.gen2.on))) return false;
+    for (auto& c : st.comps) if (c.id==id && c.kind=="CP" && !c.failure.empty()) {
+        c.failure.clear();
+        return true;
+    }
+    return false;
 }
 
 std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out) {
@@ -619,18 +1138,24 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "{\n";
     os << "  \"ok\": " << (out.ok ? "true" : "false") << ",\n";
     os << "  \"preset_id\": " << st.presetId << ",\n";
+    os << "  \"sensor_c\": " << st.sensorC << ",\n";
     os << "  \"op_mode\": " << st.opMode << ",\n";
-    os << "  \"loaded\": " << (st.scope.probe1 != "off" ? "true" : "false") << ",\n";
+    os << "  \"loaded\": " << (out.ch1Connected ? "true" : "false") << ",\n";
     os << "  \"probe_mode\": " << jsonEscape(st.scope.probe1) << ",\n";
-    os << "  \"v_mid_dc\": " << fmtNum(out.ch1Dc, 6) << ",\n";
-    os << "  \"v_ideal_no_load\": " << fmtNum(out.hasDivisor ? out.divNoLoadV : 5.0, 6) << ",\n";
+    os << "  \"v_mid_dc\": " << fmtNum(out.nodeMidVoltage, 6) << ",\n";
+    os << "  \"v_ideal_no_load\": " << fmtNum(out.hasDivisor ? out.divNoLoadV : out.nodeMidVoltage, 6) << ",\n";
     os << "  \"loading_error_pct\": " << fmtNum(out.divLoadErrPct, 4) << ",\n";
+    os << "  \"circuit\": {\"node_mid_label\": " << jsonEscape(out.nodeMidLabel)
+       << ", \"node_mid_v\": " << fmtNum(out.nodeMidVoltage, 6) << ", \"theoretical_only\": true},\n";
     os << "  \"dt\": " << out.dt << ",\n";
     os << "  \"trace\": "; writeArr(out.ch1Acq.samples, 200); os << ",\n";
     os << "  \"scope\": {\n";
     os << "    \"run\": " << (st.scope.run ? "true" : "false") << ",\n";
+    os << "    \"single_armed\": " << (st.scope.singleArmed ? "true" : "false") << ",\n";
     os << "    \"ch1_on\": " << (st.scope.ch1On ? "true" : "false") << ",\n";
     os << "    \"ch2_on\": " << (st.scope.ch2On ? "true" : "false") << ",\n";
+    os << "    \"ch1_connected\": " << (out.ch1Connected ? "true" : "false") << ",\n";
+    os << "    \"ch2_connected\": " << (out.ch2Connected ? "true" : "false") << ",\n";
     os << "    \"probe1\": " << jsonEscape(st.scope.probe1) << ",\n";
     os << "    \"probe2\": " << jsonEscape(st.scope.probe2) << ",\n";
     os << "    \"screen_attn1\": " << st.scope.screenAttn1 << ",\n";
@@ -638,10 +1163,37 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"vdiv1\": " << st.scope.vdiv1 << ",\n";
     os << "    \"vdiv2\": " << st.scope.vdiv2 << ",\n";
     os << "    \"sdiv\": " << st.scope.sdiv << ",\n";
+    os << "    \"trig_level\": " << st.scope.trigLevel << ",\n";
+    os << "    \"trig_slope\": " << st.scope.trigSlope << ",\n";
+    os << "    \"trig_mode\": " << st.scope.trigMode << ",\n";
+    os << "    \"trig_source\": " << st.scope.trigSource << ",\n";
+    os << "    \"triggered\": " << (out.ch1Acq.triggered ? "true" : "false") << ",\n";
     os << "    \"coupling1\": " << st.scope.coupling1 << ",\n";
+    os << "    \"coupling2\": " << st.scope.coupling2 << ",\n";
     os << "    \"bw_limit\": " << (st.scope.bwLimit ? "true" : "false") << ",\n";
+    os << "    \"invert1\": " << (st.scope.invert1 ? "true" : "false") << ",\n";
+    os << "    \"invert2\": " << (st.scope.invert2 ? "true" : "false") << ",\n";
+    os << "    \"offset1_div\": " << st.scope.offset1Div << ",\n";
+    os << "    \"offset2_div\": " << st.scope.offset2Div << ",\n";
+    os << "    \"hpos_div\": " << st.scope.hPosDiv << ",\n";
+    os << "    \"acq_highres\": " << (st.scope.highResAcq ? "true" : "false") << ",\n";
     os << "    \"measure_menu\": " << (st.scope.measureMenu ? "true" : "false") << ",\n";
     os << "    \"fft_on\": " << (st.scope.fftOn ? "true" : "false") << ",\n";
+    os << "    \"fft_peak_freq\": " << fmtNum(out.ch1Fft.peakFreq, 3) << ",\n";
+    os << "    \"fft_peak_db\": " << fmtNum(out.ch1Fft.peakDb, 2) << ",\n";
+    os << "    \"cursors_on\": " << (st.scope.cursorsOn ? "true" : "false") << ",\n";
+    os << "    \"cursor_dt\": " << out.cursorDeltaT << ",\n";
+    os << "    \"cursor_freq_hz\": " << fmtNum(out.cursorFreqHz, 3) << ",\n";
+    os << "    \"cursor_dv\": " << fmtNum(out.cursorDeltaV, 4) << ",\n";
+    os << "    \"dt\": " << out.ch1Acq.dt << ",\n";
+    os << "    \"sample_rate_hz\": " << fmtNum(out.ch1Acq.sampleRateHz, 3) << ",\n";
+    os << "    \"nyquist_hz\": " << fmtNum(out.ch1Acq.nyquistHz, 3) << ",\n";
+    os << "    \"record_length\": " << out.ch1Acq.recordLength << ",\n";
+    os << "    \"aliased\": " << (out.ch1Acq.aliased ? "true" : "false") << ",\n";
+    os << "    \"ch1_input_dc\": " << fmtNum(out.ch1InputDc, 6) << ",\n";
+    os << "    \"ch1_displayed_dc\": " << fmtNum(out.ch1DisplayedDc, 6) << ",\n";
+    os << "    \"ch2_input_dc\": " << fmtNum(out.ch2InputDc, 6) << ",\n";
+    os << "    \"ch2_displayed_dc\": " << fmtNum(out.ch2DisplayedDc, 6) << ",\n";
     os << "    \"ch1_dc\": " << fmtNum(out.ch1Dc, 6) << ",\n";
     os << "    \"ch2_dc\": " << fmtNum(out.ch2Dc, 6) << ",\n";
     os << "    \"ch1_vpp\": " << fmtNum(out.ch1Acq.stats.vpp, 4) << ",\n";
@@ -652,10 +1204,21 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"ch1_freq\": " << fmtNum(out.ch1Acq.stats.freq, 3) << ",\n";
     os << "    \"ch2_vpp\": " << fmtNum(out.ch2Acq.stats.vpp, 4) << ",\n";
     os << "    \"ch2_rms\": " << fmtNum(out.ch2Acq.stats.rms, 4) << ",\n";
+    os << "    \"math_mode\": " << st.scope.mathMode << ",\n";
+    os << "    \"math_a\": " << st.scope.mathA << ", \"math_b\": " << st.scope.mathB << ",\n";
+    os << "    \"math_vdiv\": " << st.scope.mathVdiv << ", \"math_y\": " << st.scope.mathY << ",\n";
+    os << "    \"math_vpp\": " << (out.mathSamples.empty() ? "null" : fmtNum(out.mathStats.vpp,5)) << ",\n";
+    os << "    \"phase_21_deg\": " << (out.phaseValid ? fmtNum(out.phase21Deg,5) : "null") << ",\n";
+    os << "    \"shared_ground\": " << (out.sharedGround?"true":"false") << ",\n";
+    os << "    \"math_trace\": "; writeArr(out.mathSamples,200); os << ",\n";
     os << "    \"ch1_trace\": "; writeArr(out.ch1Acq.samples, 200); os << ",\n";
     os << "    \"ch2_trace\": "; writeArr(out.ch2Acq.samples, 200); os << "\n";
     os << "  },\n";
     os << "  \"dmm\": {\n";
+    os << "    \"input\": " << jsonEscape(st.dmm.lowJack?"mA":"V") << ",\n";
+    os << "    \"fuse_open\": " << (st.dmm.fuseOpen?"true":"false") << ",\n";
+    os << "    \"jack_mismatch\": " << (out.jackMismatch?"true":"false") << ",\n";
+    os << "    \"shunt_rms_A\": " << fmtNum(out.shuntRms,8) << ",\n";
     os << "    \"connected\": " << (out.dmmConnected ? "true" : "false") << ",\n";
     os << "    \"mode\": " << jsonEscape(st.dmm.mode) << ",\n";
     os << "    \"hold\": " << (st.dmm.hold ? "true" : "false") << ",\n";
@@ -670,15 +1233,30 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"sub_formatted\": " << jsonEscape(out.dmmSub.formatted) << ",\n";
     os << "    \"sub_unit\": " << jsonEscape(out.dmmSub.unit) << "\n";
     os << "  },\n";
+    const char* psuModeStr = st.psu.mode == 1 ? "SERIES" : (st.psu.mode == 2 ? "PARALLEL" : "INDEP");
     os << "  \"psu\": {\n";
-    os << "    \"provisional\": true,\n";
+    os << "    \"model\": \"GW Instek GPE-2323\",\n";
+    os << "    \"provisional\": false,\n"; // model selected for simulation
+    os << "    \"tec_unit_confirmed\": false,\n";
     os << "    \"on\": " << (st.psu.on ? "true" : "false") << ",\n";
+    os << "    \"ch1_on\": " << (st.psu.ch1On ? "true" : "false") << ",\n";
+    os << "    \"ch2_on\": " << (st.psu.ch2On ? "true" : "false") << ",\n";
+    os << "    \"mode\": " << st.psu.mode << ",\n";
+    os << "    \"mode_name\": " << jsonEscape(psuModeStr) << ",\n";
     os << "    \"connected\": " << (out.psuConnected ? "true" : "false") << ",\n";
+    os << "    \"ch1_connected\": " << (out.psuCh1Connected ? "true" : "false") << ",\n";
+    os << "    \"ch2_connected\": " << (out.psuCh2Connected ? "true" : "false") << ",\n";
     os << "    \"cc_mode\": " << (out.psuCC ? "true" : "false") << ",\n";
+    os << "    \"ch2_cc_mode\": " << (out.psuCh2CC ? "true" : "false") << ",\n";
     os << "    \"set_v\": " << fmtNum(st.psu.voltage, 3) << ",\n";
     os << "    \"set_ilim\": " << fmtNum(st.psu.ilimit, 4) << ",\n";
     os << "    \"vout\": " << fmtNum(out.psuVout, 4) << ",\n";
-    os << "    \"iout\": " << fmtNum(out.psuIout, 5) << "\n";
+    os << "    \"iout\": " << fmtNum(out.psuIout, 5) << ",\n";
+    os << "    \"ch2_set_v\": " << fmtNum(st.psu.mode == 0 ? st.psu.ch2Voltage : st.psu.voltage, 3) << ",\n";
+    os << "    \"ch2_set_ilim\": " << fmtNum(st.psu.mode != 2 ? st.psu.ch2Ilimit : st.psu.ilimit, 4) << ",\n";
+    os << "    \"ch2_vout\": " << fmtNum(out.psuCh2Vout, 4) << ",\n";
+    os << "    \"ch2_iout\": " << fmtNum(out.psuCh2Iout, 5) << ",\n";
+    os << "    \"series_vout\": " << fmtNum(out.psuSeriesVout, 4) << "\n";
     os << "  },\n";
     os << "  \"gen\": {\n";
     os << "    \"on\": " << (st.gen.on ? "true" : "false") << ",\n";
@@ -691,12 +1269,27 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"load50\": " << (st.gen.load50 ? "true" : "false") << ",\n";
     os << "    \"trace\": "; writeArr(out.genPreview, 240); os << "\n";
     os << "  },\n";
+    os << "  \"gen2\": {\n";
+    os << "    \"on\": " << (st.gen2.on ? "true" : "false") << ",\n";
+    os << "    \"wave\": " << jsonEscape(st.gen2.wave) << ",\n";
+    os << "    \"freq\": " << fmtNum(st.gen2.freq, 3) << ",\n";
+    os << "    \"vpp\": " << fmtNum(st.gen2.vpp, 3) << ",\n";
+    os << "    \"offset\": " << fmtNum(st.gen2.offset, 3) << ",\n";
+    os << "    \"phase\": " << fmtNum(st.gen2.phaseDeg, 2) << ",\n";
+    os << "    \"duty\": " << fmtNum(st.gen2.duty, 3) << ",\n";
+    os << "    \"load50\": " << (st.gen2.load50 ? "true" : "false") << ",\n";
+    os << "    \"trace\": "; writeArr(out.genPreview2, 240); os << "\n";
+    os << "  },\n";
+    os << "  \"gen_power\": " << (st.genPower ? "true" : "false") << ",\n";
     os << "  \"diagnostics\": [\n";
     for (size_t i = 0; i < out.compDiags.size(); ++i) {
         const auto& d = out.compDiags[i];
         os << "    {\"id\": " << jsonEscape(d.id) << ", \"v\": " << fmtNum(d.voltageV, 4)
            << ", \"i\": " << fmtNum(d.currentA, 6) << ", \"power_w\": " << fmtNum(d.thermal.powerW, 5)
            << ", \"temp_c\": " << fmtNum(d.thermal.tempC, 1)
+           << ", \"open_branch\": " << (d.openBranch ? "true":"false")
+           << ", \"ntc_ohms\": " << (d.sensorOhms>0 ? fmtNum(d.sensorOhms,5):"null")
+           << ", \"led_light\": " << fmtNum(d.ledLight,6)
            << ", \"hot\": " << (d.thermal.hot ? "true" : "false")
            << ", \"damaged\": " << (d.thermal.damaged ? "true" : "false") << "}"
            << (i + 1 < out.compDiags.size() ? "," : "") << "\n";
@@ -714,22 +1307,49 @@ std::string benchStateToJson(const LabBenchState& st) {
     os << std::setprecision(15);
     os << "{\n";
     os << "  \"preset_id\": " << st.presetId << ",\n";
+    os << "  \"sensor_c\": " << st.sensorC << ",\n";
     os << "  \"op_mode\": " << st.opMode << ",\n";
-    os << "  \"psu\": {\"on\": " << (st.psu.on ? "true" : "false") << ", \"voltage\": " << st.psu.voltage << ", \"ilimit\": " << st.psu.ilimit << "},\n";
+    os << "  \"psu\": {\"on\": " << (st.psu.on ? "true" : "false")
+       << ", \"ch1_on\": " << (st.psu.ch1On ? "true" : "false")
+       << ", \"ch2_on\": " << (st.psu.ch2On ? "true" : "false")
+       << ", \"mode\": " << st.psu.mode
+       << ", \"voltage\": " << st.psu.voltage << ", \"ilimit\": " << st.psu.ilimit
+       << ", \"ch2_voltage\": " << st.psu.ch2Voltage << ", \"ch2_ilimit\": " << st.psu.ch2Ilimit << "},\n";
     os << "  \"gen\": {\"on\": " << (st.gen.on ? "true" : "false") << ", \"wave\": " << jsonEscape(st.gen.wave)
        << ", \"freq\": " << st.gen.freq << ", \"vpp\": " << st.gen.vpp << ", \"offset\": " << st.gen.offset
        << ", \"phase\": " << st.gen.phaseDeg << ", \"duty\": " << st.gen.duty << ", \"load50\": " << (st.gen.load50 ? "true" : "false") << "},\n";
-    os << "  \"scope\": {\"run\": " << (st.scope.run ? "true" : "false") << ", \"ch1_on\": " << (st.scope.ch1On ? "true" : "false")
+    os << "  \"gen2\": {\"on\": " << (st.gen2.on ? "true" : "false") << ", \"wave\": " << jsonEscape(st.gen2.wave)
+       << ", \"freq\": " << st.gen2.freq << ", \"vpp\": " << st.gen2.vpp << ", \"offset\": " << st.gen2.offset
+       << ", \"phase\": " << st.gen2.phaseDeg << ", \"duty\": " << st.gen2.duty << ", \"load50\": " << (st.gen2.load50 ? "true" : "false") << "},\n";
+    os << "  \"gen_power\": " << (st.genPower ? "true" : "false") << ",\n";
+    os << "  \"scope\": {\"run\": " << (st.scope.run ? "true" : "false")
+       << ", \"single_armed\": " << (st.scope.singleArmed ? "true" : "false")
+       << ", \"ch1_on\": " << (st.scope.ch1On ? "true" : "false")
        << ", \"ch2_on\": " << (st.scope.ch2On ? "true" : "false") << ", \"probe1\": " << jsonEscape(st.scope.probe1)
        << ", \"probe2\": " << jsonEscape(st.scope.probe2) << ", \"screen_attn1\": " << st.scope.screenAttn1
        << ", \"screen_attn2\": " << st.scope.screenAttn2 << ", \"vdiv1\": " << st.scope.vdiv1
        << ", \"vdiv2\": " << st.scope.vdiv2 << ", \"sdiv\": " << st.scope.sdiv
-       << ", \"trig\": " << st.scope.trigLevel << ", \"coupling1\": " << st.scope.coupling1
-       << ", \"bw_limit\": " << (st.scope.bwLimit ? "true" : "false") << ", \"measure_menu\": " << (st.scope.measureMenu ? "true" : "false")
+       << ", \"trig\": " << st.scope.trigLevel << ", \"trig_slope\": " << st.scope.trigSlope
+       << ", \"trig_mode\": " << st.scope.trigMode << ", \"trig_source\": " << st.scope.trigSource
+       << ", \"coupling1\": " << st.scope.coupling1 << ", \"coupling2\": " << st.scope.coupling2
+       << ", \"bw_limit\": " << (st.scope.bwLimit ? "true" : "false")
+       << ", \"invert1\": " << (st.scope.invert1 ? "true" : "false") << ", \"invert2\": " << (st.scope.invert2 ? "true" : "false")
+       << ", \"offset1_div\": " << st.scope.offset1Div << ", \"offset2_div\": " << st.scope.offset2Div
+       << ", \"hpos_div\": " << st.scope.hPosDiv
+       << ", \"acq_highres\": " << (st.scope.highResAcq ? "true" : "false")
+       << ", \"measure_menu\": " << (st.scope.measureMenu ? "true" : "false")
+       << ", \"math_mode\": " << st.scope.mathMode
+       << ", \"math_a\": " << st.scope.mathA << ", \"math_b\": " << st.scope.mathB
+       << ", \"math_vdiv\": " << st.scope.mathVdiv << ", \"math_y\": " << st.scope.mathY
        << ", \"fft_on\": " << (st.scope.fftOn ? "true" : "false")
+       << ", \"cursors_on\": " << (st.scope.cursorsOn ? "true" : "false")
+       << ", \"cx1_div\": " << st.scope.cx1Div << ", \"cx2_div\": " << st.scope.cx2Div
+       << ", \"cy1_div\": " << st.scope.cy1Div << ", \"cy2_div\": " << st.scope.cy2Div
        << ", \"tip1\": " << jsonEscape(st.scope.tip1) << ", \"gnd1\": " << jsonEscape(st.scope.gnd1)
        << ", \"tip2\": " << jsonEscape(st.scope.tip2) << ", \"gnd2\": " << jsonEscape(st.scope.gnd2) << "},\n";
     os << "  \"dmm\": {\"mode\": " << jsonEscape(st.dmm.mode) << ", \"manual_fs\": " << st.dmm.manualFullScale
+       << ", \"low_jack\": " << (st.dmm.lowJack?"true":"false") << ", \"fuse_open\": " << (st.dmm.fuseOpen?"true":"false")
+       << ", \"rel_ref\": " << st.dmm.relRef << ", \"secondary\": " << jsonEscape(st.dmm.secondary) << ", \"hold_pct\": " << st.dmm.holdPct
        << ", \"hold\": " << (st.dmm.hold ? "true" : "false") << ", \"rel\": " << (st.dmm.rel ? "true" : "false")
        << ", \"probe_r\": " << jsonEscape(st.dmm.probeR) << ", \"probe_b\": " << jsonEscape(st.dmm.probeB) << "},\n";
     os << "  \"comps\": [\n";
@@ -739,6 +1359,8 @@ std::string benchStateToJson(const LabBenchState& st) {
            << ", \"a\": " << jsonEscape(c.a) << ", \"b\": " << jsonEscape(c.b)
            << ", \"nominal\": " << c.nominal << ", \"tol_pct\": " << c.tolPct
            << ", \"actual\": " << c.actual << ", \"esr\": " << c.esr
+           << ", \"lifted\": " << jsonEscape(c.lifted) << ", \"failure\": " << jsonEscape(c.failure)
+           << ", \"rating_v\": " << c.ratingV << ", \"led_hex\": " << jsonEscape(c.ledHex)
            << ", \"pot_pos\": " << c.potPos << ", \"tag\": " << jsonEscape(c.tag) << "}"
            << (i + 1 < st.comps.size() ? "," : "") << "\n";
     }
@@ -754,17 +1376,23 @@ std::string benchStateToJson(const LabBenchState& st) {
     return os.str();
 }
 
-bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState, std::string& err) {
+std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string& jsonText) {
     JParser p{jsonText, 0};
     JVal root;
-    if (!p.parse(root) || root.type != JVal::Obj) { err = "JSON invalido"; return false; }
+    if (!p.parse(root) || root.type != JVal::Obj) return std::unexpected(std::string{"JSON invalido"});
     int pid = static_cast<int>(root.getNum("preset_id", 0));
-    outState = makePresetBench(pid);
+    auto outState = makePresetBench(pid);
+    outState.sensorC=std::clamp(root.getNum("sensor_c",25.),-20.,80.);
     outState.opMode = static_cast<int>(root.getNum("op_mode", outState.opMode));
     if (auto* psu = root.get("psu")) {
         outState.psu.on = psu->getBool("on", outState.psu.on);
+        outState.psu.ch1On = psu->getBool("ch1_on", outState.psu.ch1On);
+        outState.psu.ch2On = psu->getBool("ch2_on", outState.psu.ch2On);
+        outState.psu.mode = static_cast<int>(psu->getNum("mode", outState.psu.mode));
         outState.psu.voltage = psu->getNum("voltage", outState.psu.voltage);
         outState.psu.ilimit = psu->getNum("ilimit", outState.psu.ilimit);
+        outState.psu.ch2Voltage = psu->getNum("ch2_voltage", outState.psu.ch2Voltage);
+        outState.psu.ch2Ilimit = psu->getNum("ch2_ilimit", outState.psu.ch2Ilimit);
     }
     if (auto* gen = root.get("gen")) {
         outState.gen.on = gen->getBool("on", outState.gen.on);
@@ -776,8 +1404,21 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
         outState.gen.duty = gen->getNum("duty", outState.gen.duty);
         outState.gen.load50 = gen->getBool("load50", outState.gen.load50);
     }
+    if (auto* gen = root.get("gen2")) {
+        outState.gen2.on = gen->getBool("on", outState.gen2.on);
+        outState.gen2.wave = gen->getStr("wave", outState.gen2.wave);
+        outState.gen2.freq = gen->getNum("freq", outState.gen2.freq);
+        outState.gen2.vpp = gen->getNum("vpp", outState.gen2.vpp);
+        outState.gen2.offset = gen->getNum("offset", outState.gen2.offset);
+        outState.gen2.phaseDeg = gen->getNum("phase", outState.gen2.phaseDeg);
+        outState.gen2.duty = gen->getNum("duty", outState.gen2.duty);
+        outState.gen2.load50 = gen->getBool("load50", outState.gen2.load50);
+    }
+    else outState.gen2.on = false; // older files have no second output
+    outState.genPower = root.getBool("gen_power",true);
     if (auto* sc = root.get("scope")) {
         outState.scope.run = sc->getBool("run", outState.scope.run);
+        outState.scope.singleArmed = sc->getBool("single_armed", outState.scope.singleArmed);
         outState.scope.ch1On = sc->getBool("ch1_on", outState.scope.ch1On);
         outState.scope.ch2On = sc->getBool("ch2_on", outState.scope.ch2On);
         outState.scope.probe1 = sc->getStr("probe1", outState.scope.probe1);
@@ -788,10 +1429,31 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
         outState.scope.vdiv2 = sc->getNum("vdiv2", outState.scope.vdiv2);
         outState.scope.sdiv = sc->getNum("sdiv", outState.scope.sdiv);
         outState.scope.trigLevel = sc->getNum("trig", outState.scope.trigLevel);
+        outState.scope.trigSlope = static_cast<int>(sc->getNum("trig_slope", outState.scope.trigSlope));
+        outState.scope.trigMode = static_cast<int>(sc->getNum("trig_mode", outState.scope.trigMode));
+        outState.scope.trigSource = static_cast<int>(sc->getNum("trig_source", outState.scope.trigSource));
         outState.scope.coupling1 = static_cast<int>(sc->getNum("coupling1", outState.scope.coupling1));
+        outState.scope.coupling2 = static_cast<int>(sc->getNum("coupling2", outState.scope.coupling2));
         outState.scope.bwLimit = sc->getBool("bw_limit", outState.scope.bwLimit);
+        outState.scope.invert1 = sc->getBool("invert1", outState.scope.invert1);
+        outState.scope.invert2 = sc->getBool("invert2", outState.scope.invert2);
+        outState.scope.offset1Div = sc->getNum("offset1_div", outState.scope.offset1Div);
+        outState.scope.offset2Div = sc->getNum("offset2_div", outState.scope.offset2Div);
+        outState.scope.hPosDiv = sc->getNum("hpos_div", outState.scope.hPosDiv);
+        outState.scope.highResAcq = sc->getBool("acq_highres", outState.scope.highResAcq);
         outState.scope.measureMenu = sc->getBool("measure_menu", outState.scope.measureMenu);
         outState.scope.fftOn = sc->getBool("fft_on", outState.scope.fftOn);
+        auto& s=outState.scope;
+        s.mathMode=s.fftOn?0:static_cast<int>(std::clamp(sc->getNum("math_mode",s.mathMode),0.,2.));
+        s.mathA=sc->getNum("math_a",1.)==2.?2:1;
+        s.mathB=sc->getNum("math_b",2.)==1.?1:2;
+        s.mathVdiv=std::clamp(sc->getNum("math_vdiv",1.),.005,10.);
+        s.mathY=std::clamp(sc->getNum("math_y",0.),-12.,12.);
+        outState.scope.cursorsOn = sc->getBool("cursors_on", outState.scope.cursorsOn);
+        outState.scope.cx1Div = sc->getNum("cx1_div", outState.scope.cx1Div);
+        outState.scope.cx2Div = sc->getNum("cx2_div", outState.scope.cx2Div);
+        outState.scope.cy1Div = sc->getNum("cy1_div", outState.scope.cy1Div);
+        outState.scope.cy2Div = sc->getNum("cy2_div", outState.scope.cy2Div);
         outState.scope.tip1 = sc->getStr("tip1", outState.scope.tip1);
         outState.scope.gnd1 = sc->getStr("gnd1", outState.scope.gnd1);
         outState.scope.tip2 = sc->getStr("tip2", outState.scope.tip2);
@@ -800,8 +1462,18 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
     if (auto* dm = root.get("dmm")) {
         outState.dmm.mode = dm->getStr("mode", outState.dmm.mode);
         outState.dmm.manualFullScale = dm->getNum("manual_fs", outState.dmm.manualFullScale);
+        outState.dmm.lowJack=dm->getBool("low_jack",outState.dmm.mode=="DCI" || outState.dmm.mode=="ACI");
+        outState.dmm.fuseOpen=dm->getBool("fuse_open",false);
         outState.dmm.hold = dm->getBool("hold", outState.dmm.hold);
-        outState.dmm.rel = dm->getBool("rel", outState.dmm.rel);
+        const double h = dm->getNum("hold_pct",1.);
+        outState.dmm.holdPct = h==.01 || h==.1 || h==10. ? h : 1.;
+        auto& d = outState.dmm;
+        const auto sub = dm->getStr("secondary","");
+        if ((d.mode=="ACV" && (sub=="DCV" || sub=="FREQ" || sub=="PERIOD")) ||
+            ((d.mode=="DCV" || d.mode=="FREQ" || d.mode=="PERIOD") && sub=="ACV")) d.secondary = sub;
+        else d.secondary.clear();
+        d.relRef = dm->getNum("rel_ref",0.);
+        d.rel = dm->getBool("rel",false) && (d.mode=="DCV" || d.mode=="ACV" || d.mode=="DCI" || d.mode=="ACI");
         outState.dmm.probeR = dm->getStr("probe_r", outState.dmm.probeR);
         outState.dmm.probeB = dm->getStr("probe_b", outState.dmm.probeB);
     }
@@ -817,6 +1489,11 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
             c.esr = item.getNum("esr", 0.2);
             c.potPos = item.getNum("pot_pos", 0.5);
             c.tag = item.getStr("tag");
+            c.lifted=item.getStr("lifted");
+            if (c.lifted!="a" && c.lifted!="b") c.lifted.clear();
+            if (c.kind=="CP") c.failure=item.getStr("failure");
+            c.ratingV=std::clamp(item.getNum("rating_v",10.),.1,100.);
+            c.ledHex=item.getStr("led_hex","#F13E36");
             outState.comps.push_back(c);
         }
     }
@@ -830,6 +1507,16 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
             outState.wires.push_back(w);
         }
     }
+    return outState;
+}
+
+bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState, std::string& err) {
+    auto result = parseBenchStateJson(jsonText);
+    if (!result) {
+        err = std::move(result.error());
+        return false;
+    }
+    outState = std::move(*result);
     return true;
 }
 

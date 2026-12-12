@@ -128,7 +128,7 @@ Solution solveLinear(const std::vector<Element>& elements, double t, const LinSo
                 }
                 case Element::Kind::Diode: {
                     const double nVt = e.n * kVt;
-                    double Vd = std::max(-5.0, std::min(diodeV[e.id], 2.0));
+                    double Vd = std::max(-5.0, std::min(diodeV[e.id], e.n >= 3.0 ? 5.0 : 2.0));
                     const double arg = std::max(-100.0, std::min(100.0, Vd / nVt));
                     const double Id = e.Is * (std::exp(arg) - 1.0);
                     const double Gd = std::max(e.Is * std::exp(arg) / nVt, 1e-12);
@@ -347,10 +347,17 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
     ScopeAcqResult res;
     const size_t n = rawTrace.size();
     if (n == 0) return res;
+    res.dt = dt > 0.0 ? dt : 1e-6;
+    res.sampleRateHz = 1.0 / res.dt;
+    res.nyquistHz = 0.5 * res.sampleRateHz;
+    res.recordLength = n;
+    if (cfg.expectedSignalMaxFreqHz > 0.0 && cfg.expectedSignalMaxFreqHz >= res.nyquistHz) {
+        res.aliased = true;
+    }
     res.samples.resize(n, 0.0);
 
     if (cfg.coupling == ScopeCoupling::GND) {
-        res.stats = analyzeTrace(res.samples, dt > 0 ? dt : 1e-6);
+        res.stats = analyzeTrace(res.samples, res.dt);
         return res;
     }
 
@@ -358,10 +365,11 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
     for (double v : rawTrace) mean += v * cfg.probeScale;
     mean /= static_cast<double>(n);
 
-    // Copiar con escala de sonda y acoplamiento AC/DC
+    // Copiar con escala de sonda, inversión, acoplamiento AC/DC
     for (size_t i = 0; i < n; ++i) {
         double v = rawTrace[i] * cfg.probeScale;
         if (cfg.coupling == ScopeCoupling::AC) v -= mean;
+        if (cfg.invert) v = -v;
         res.samples[i] = v;
     }
 
@@ -374,12 +382,25 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
             res.samples[i] = res.samples[i - 1] + alpha * (res.samples[i] - res.samples[i - 1]);
     }
 
+    // Detectar cruce real de disparo sobre la traza acondicionada
+    for (size_t i = 1; i < n; ++i) {
+        const bool crossed = (cfg.trigSlope == TrigSlope::Rising)
+            ? (res.samples[i - 1] < cfg.trigLevel && res.samples[i] >= cfg.trigLevel)
+            : (res.samples[i - 1] > cfg.trigLevel && res.samples[i] <= cfg.trigLevel);
+        if (crossed) {
+            res.triggered = true;
+            res.trigIndex = i;
+            break;
+        }
+    }
+
     // Ruido determinista de front-end + cuantización ADC 8 bits (256 niveles en 8 div, rango +-4.2 div)
     const double vdiv = cfg.voltsPerDiv > 0 ? cfg.voltsPerDiv : 1.0;
     const double lsb = (8.0 * vdiv) / 256.0;
     const double clipLim = 4.2 * vdiv;
+    const double vShift = cfg.offsetDiv * vdiv;
     for (size_t i = 0; i < n; ++i) {
-        double v = res.samples[i];
+        double v = res.samples[i] + vShift;
         if (cfg.noiseSigmaDiv > 0.0) {
             std::uint64_t h = static_cast<std::uint64_t>(i + 1) * 6364136223846793005ULL + cfg.seed * 1442695040888963407ULL;
             h ^= h >> 33; h *= 0xff51afd7ed558ccdULL; h ^= h >> 33;
@@ -391,13 +412,20 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
         if (v > clipLim) { v = clipLim; res.clipped = true; }
         else if (v < -clipLim) { v = -clipLim; res.clipped = true; }
         v = std::round(v / lsb) * lsb;
-        res.samples[i] = v;
+        res.samples[i] = v - vShift;
     }
 
     if (dt > 0.0 && n >= 4) {
         size_t skip = n > 100 ? n / 100 : 0;
         std::vector<double> trimmed(res.samples.begin() + static_cast<std::ptrdiff_t>(skip), res.samples.end());
         res.stats = analyzeTrace(trimmed, dt);
+        // El cruce de la media no distingue ruido en CC de una onda periódica.
+        // Umbral del simulador: medio paso ADC y 3 sigma del ruido configurado.
+        const double usableRms = std::hypot(0.5 * lsb, 3.0 * std::max(0.0, cfg.noiseSigmaDiv) * vdiv);
+        if (res.stats.rmsAc <= usableRms) {
+            res.stats.freq = 0.0;
+            res.stats.period = 0.0;
+        }
     }
     return res;
 }
@@ -457,12 +485,12 @@ double dmmInputOhms(double rangeFullScaleV) {
 DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
     DmmReading r;
     struct RangeSpec { double fs; double res; const char* unit; double scale; int dec; const char* label; };
-    static const RangeSpec vRanges[] = {
+    const RangeSpec vRanges[] = {
         {0.5,    1e-5, "mV", 1000.0, 2, "500 mV"},
         {5.0,    1e-4, "V",  1.0,    4, "5 V"},
         {50.0,   1e-3, "V",  1.0,    3, "50 V"},
         {500.0,  1e-2, "V",  1.0,    2, "500 V"},
-        {1000.0, 1e-1, "V",  1.0,    1, "1000 V"},
+        {mode == DmmMode::ACV ? 750.0 : 1000.0, 1e-1, "V", 1.0, 1, mode == DmmMode::ACV ? "750 V" : "1000 V"},
     };
     static const RangeSpec iRanges[] = {
         {0.0005, 1e-8, "uA", 1e6,    2, "500 uA"},
@@ -481,6 +509,17 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
         {50e6,   1e3,  "MΩ", 1e-6, 3, "50 MΩ"},
     };
 
+    // GDM-834X manual pp.34, 39, 44, 154. Numerical envelopes, not safe input ratings.
+    const auto limit = [mode](double fs) {
+        return fs * (((mode == DmmMode::DCI || mode == DmmMode::ACI) && fs == 10.) ? 1.20 : 1.02);
+    };
+    static const RangeSpec cRanges[] = {
+        {5e-9,   1e-12, "nF", 1e9, 3, "5 nF"},
+        {50e-9,  1e-11, "nF", 1e9, 2, "50 nF"},
+        {500e-9, 1e-10, "nF", 1e9, 1, "500 nF"},
+        {5e-6,   1e-9,  "uF", 1e6, 3, "5 uF"},
+        {50e-6,  1e-8,  "uF", 1e6, 2, "50 uF"},
+    };
     auto pick = [&](const RangeSpec* list, size_t cnt, double val) -> const RangeSpec* {
         double av = std::fabs(val);
         if (manualFullScale > 0.0) {
@@ -489,8 +528,7 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
             return &list[cnt - 1];
         }
         for (size_t i = 0; i < cnt; ++i) {
-            // GDM-8341 es 50000 cuentas con ~10% sobrerango excepto máx absoluto
-            double lim = (i + 1 < cnt) ? list[i].fs * 1.05 : list[i].fs;
+            double lim = limit(list[i].fs);
             if (av <= lim) return &list[i];
         }
         return nullptr;
@@ -499,36 +537,37 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
     const RangeSpec* spec = nullptr;
     if (mode == DmmMode::DCV || mode == DmmMode::ACV || mode == DmmMode::DIODE) {
         spec = pick(vRanges, 5, rawValue);
-        r.inputOhms = spec ? dmmInputOhms(spec->fs) : 10.0e6;
+        r.inputOhms = mode == DmmMode::ACV ? 1.e6 : (spec ? dmmInputOhms(spec->fs) : 10.0e6);
     } else if (mode == DmmMode::DCI || mode == DmmMode::ACI) {
         spec = pick(iRanges, 6, rawValue);
         r.shuntOhms = spec ? dmmShuntOhms(spec->fs) : 0.05;
     } else if (mode == DmmMode::OHM || mode == DmmMode::CONT) {
         if (rawValue < 0.0 || !std::isfinite(rawValue)) spec = nullptr;
-        else spec = pick(rRanges, 6, rawValue);
-        if (mode == DmmMode::CONT && rawValue >= 0.0 && rawValue < 50.0) r.continuityBeep = true;
+        else if (mode == DmmMode::CONT) {
+            // GW GDM-834X, pp.49,145,153. Fixed 5000 ohm range; default PASS beep flag only.
+            static constexpr RangeSpec continuity{5000.,.1,"Ω",1.,1,"5000 Ω"};
+            spec = &continuity;
+            r.continuityBeep = rawValue < 10.;
+        } else spec = pick(rRanges, 6, rawValue);
     } else if (mode == DmmMode::FREQ) {
         r.fullScale = 1e6; r.unit = "Hz"; r.rangeLabel = "AUTO";
-        if (!std::isfinite(rawValue) || rawValue <= 0.0) { r.formatted = "0.000"; r.value = 0.0; return r; }
-        double q = std::round(rawValue * 1000.0) / 1000.0;
-        r.value = q;
+        if (!std::isfinite(rawValue) || rawValue < 10. || rawValue > 1e6) {
+            r.formatted = "----"; return r;
+        }
+        r.value = rawValue;
+        const bool kilo = rawValue >= 1000.;
+        if (kilo) r.unit = "kHz";
+        const double display = kilo ? rawValue / 1000. : rawValue;
         char buf[64];
-        if (q >= 1000.0) { r.unit = "kHz"; std::snprintf(buf, sizeof(buf), "%.4f", q / 1000.0); }
-        else { std::snprintf(buf, sizeof(buf), "%.2f", q); }
+        std::snprintf(buf,sizeof(buf),"%.*f", display >= 1000. ? 1 : display >= 100. ? 2 : display >= 10. ? 3 : 4, display);
         r.formatted = buf;
         return r;
     } else if (mode == DmmMode::CAP) {
-        r.fullScale = 50e-3; r.unit = "uF"; r.rangeLabel = "AUTO";
-        if (!std::isfinite(rawValue) || rawValue <= 0.0) { r.formatted = "----"; return r; }
-        double q = rawValue; r.value = q;
-        char buf[64];
-        if (q < 1e-6) { r.unit = "nF"; std::snprintf(buf, sizeof(buf), "%.2f", q * 1e9); }
-        else { r.unit = "uF"; std::snprintf(buf, sizeof(buf), "%.3f", q * 1e6); }
-        r.formatted = buf;
-        return r;
+        if (!std::isfinite(rawValue) || rawValue <= 0.) { r.formatted = "----"; return r; }
+        spec = pick(cRanges, 5, rawValue);
     }
 
-    if (!spec || !std::isfinite(rawValue) || std::fabs(rawValue) > spec->fs * 1.05) {
+    if (!spec || !std::isfinite(rawValue) || std::fabs(rawValue) > limit(spec->fs)) {
         r.overload = true;
         r.formatted = "OL";
         r.unit = spec ? spec->unit : "";

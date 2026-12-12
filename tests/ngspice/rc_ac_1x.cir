@@ -1,0 +1,18 @@
+Lab 8 / Fig. 1 - linear AC, peak amplitude 2 V = 4 Vpp at open circuit
+VG gen 0 DC 0 AC 2
+RG gen in 50
+Rprobe1 in 0 1Meg
+Cprobe1 in 0 46p
+R1 in out 1k
+Rprobe2 out 0 1Meg
+Cprobe2 out 0 46p
+Resr out x 2
+C1 x 0 10n
+.control
+set numdgt=15
+set wr_singlescale
+ac lin 12 2500 30000
+wrdata ac.dat v(in) v(out) v(in,out)
+quit
+.endc
+.end

@@ -1,0 +1,47 @@
+{
+  "ngspice": "** ngspice-44.2 : Circuit level simulation program",
+  "ngspice_sha256": "5854f6506e3e54e0553b687401a5d82aec82229c2c28a93b7eb37b6e079dda84",
+  "runs": {
+    "step": {
+      "source_sha256": "0725203a23b7e0cc8a8d10b640b74098fc481fd9efba7f920bfc30cd521b60b8",
+      "cmd": [
+        "ngspice",
+        "-n",
+        "-b",
+        "rc_step.cir"
+      ],
+      "raw_sha256": "283d0258a8245eae15ec8ee105092b4bebceff066ab1905f5b1db95f60fd7fbf",
+      "raw_rows": 50060,
+      "max_error_analytic_v": 2.5842142759024966e-08
+    },
+    "ac_1x": {
+      "source_sha256": "f6c26f825da58cb7533d2fca0d8edaf0d54b8d0c2081d22b2557e2567c5cf806",
+      "cmd": [
+        "ngspice",
+        "-n",
+        "-b",
+        "rc_ac_1x.cir"
+      ],
+      "raw_sha256": "42058081a2de194b7c403dac41c252c8954997a2f682ce5ea5d16ff94bd6a0d8",
+      "raw_rows": 12
+    },
+    "ac_10x": {
+      "source_sha256": "15ba1c12a56001bcc5636db70fb1621b05bc6e437aa5e3bee577feee938d2fc4",
+      "cmd": [
+        "ngspice",
+        "-n",
+        "-b",
+        "rc_ac_10x.cir"
+      ],
+      "raw_sha256": "3f575656eea98b9d9880e37f5cdb6d529cc56d454772d45cb71d80dc8e310599",
+      "raw_rows": 12
+    }
+  },
+  "tables": {
+    "ac.csv": "58e71caf704a8d7377e919afb4288cad3262873463a3a771ed39767209123327",
+    "ac_10x.log": "cd2b91cc42dd457675aff04535f9c20c7fbcc67cd794e2923cc52c9b7192dc65",
+    "ac_1x.log": "cd2b91cc42dd457675aff04535f9c20c7fbcc67cd794e2923cc52c9b7192dc65",
+    "step.csv": "c62c75496c673d667c989145cf2824b3d552d409bee7b74d7b87489da03b669b",
+    "step.log": "2701741cbb18fd4bfc2cdde86d3c8b2a655b7e70e1ca292670def22c95caa8df"
+  }
+}

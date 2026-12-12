@@ -70,20 +70,35 @@ struct TraceStats {
 };
 
 enum class ScopeCoupling { DC = 0, AC = 1, GND = 2 };
+enum class TrigSlope { Rising = 0, Falling = 1 };
+enum class TrigMode { Auto = 0, Normal = 1 };
 
 struct ScopeAcqConfig {
     double voltsPerDiv = 2.0;
     ScopeCoupling coupling = ScopeCoupling::DC;
     bool bwLimit20MHz = false;
-    double probeScale = 1.0;   // screenAttn / probePhysAttn
-    double noiseSigmaDiv = 0.0; // 0 = sin ruido sintético; típico GDS ~0.015 div
+    double probeScale = 1.0;    // screenAttn / probePhysAttn
+    double noiseSigmaDiv = 0.0; // 0 = sin ruido sintético; típico GDS ~0.012 div
     std::uint32_t seed = 1;
+    bool invert = false;
+    double offsetDiv = 0.0;
+    double trigLevel = 0.0;     // en unidades de entrada (antes de escala de sonda en pantalla) o mostradas si trigOnDisplay
+    TrigSlope trigSlope = TrigSlope::Rising;
+    TrigMode trigMode = TrigMode::Auto;
+    double expectedSignalMaxFreqHz = 0.0; // para detección explícita de aliasing (< f_s / 2)
 };
 
 struct ScopeAcqResult {
     std::vector<double> samples;
     TraceStats stats;
     bool clipped = false;
+    double dt = 0.0;
+    double sampleRateHz = 0.0;
+    double nyquistHz = 0.0;
+    size_t recordLength = 0;
+    bool triggered = false;
+    size_t trigIndex = 0;
+    bool aliased = false;
 };
 
 struct FFTResult {

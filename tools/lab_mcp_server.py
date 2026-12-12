@@ -3,11 +3,10 @@
 
 Regla arquitectónica:
   - El agente solo opera el laboratorio mediante controles físicos reales
-    (protoboard, componentes, cables, sondas, perillas, botones, fuente, generador).
+    (protoboard, componentes, cables, sondas, perillas, botones, fuente GPE-2323, generador).
   - Ninguna herramienta puede sobrescribir lecturas ni saltarse el motor eléctrico C++
     (build/lab_cli.exe -> labengine).
-  - La fuente DC se reporta explícitamente como referencia provisional y el generador
-    Hantek como serie HDG3000B (variante exacta pendiente de etiqueta trasera).
+  - El generador Hantek se reporta como serie HDG3000B (variante exacta pendiente de etiqueta trasera).
 """
 from __future__ import annotations
 
@@ -35,7 +34,7 @@ INSTRUMENTS = [
             "channels": 2,
             "bandwidth_mhz": 200,
             "sample_rate_gs": 1.0,
-            "input_impedance": "1 MOhm // 14 pF (nominal sin sonda); ~16 pF con sonda 1x; 10 MOhm con 10x",
+            "input_impedance": "1 MOhm // 14 pF (BNC desnudo); ~46 pF (sonda 1x + cable); 10 MOhm // 10 pF (10x)",
             "dimensions_mm": [384, 208, 127.3],
         },
         "controls": [
@@ -85,7 +84,7 @@ INSTRUMENTS = [
             "channels": 2,
             "dimensions_mm": [210.0, 155.0, 317.5],
         },
-        "controls": ["on", "voltage", "ilimit"],
+        "controls": ["on", "ch1_on", "ch2_on", "mode", "voltage", "ilimit", "ch2_voltage", "ch2_ilimit"],
     },
     {
         "id": "breadboard_mb102",
@@ -182,8 +181,8 @@ class LabSession:
         sc = self._state["scope"]
         if "mode" in args:
             mode = str(args["mode"])
-            if mode not in ("off", "1x", "10x"):
-                raise ValueError("mode de sonda debe ser off, 1x o 10x")
+            if mode not in ("off", "bnc", "1x", "10x"):
+                raise ValueError("mode de sonda debe ser off, bnc, 1x o 10x")
             sc[f"probe{ch}"] = mode
         if "screen_attn" in args:
             attn = int(args["screen_attn"])
@@ -218,10 +217,24 @@ class LabSession:
         p = self._state["psu"]
         if "on" in args:
             p["on"] = bool(args["on"])
+        if "ch1_on" in args:
+            p["ch1_on"] = bool(args["ch1_on"])
+        if "ch2_on" in args:
+            p["ch2_on"] = bool(args["ch2_on"])
+        if "mode" in args:
+            m = args["mode"]
+            if isinstance(m, str):
+                p["mode"] = {"indep": 0, "series": 1, "parallel": 2}.get(m.lower(), 0)
+            else:
+                p["mode"] = max(0, min(2, int(m)))
         if "voltage" in args:
             p["voltage"] = max(0.0, min(32.0, float(args["voltage"])))
         if "ilimit" in args:
-            p["ilimit"] = max(0.005, min(3.0, float(args["ilimit"])))
+            p["ilimit"] = max(0.01, min(3.2, float(args["ilimit"])))
+        if "ch2_voltage" in args:
+            p["ch2_voltage"] = max(0.0, min(32.0, float(args["ch2_voltage"])))
+        if "ch2_ilimit" in args:
+            p["ch2_ilimit"] = max(0.01, min(3.2, float(args["ch2_ilimit"])))
         return self.sync()
 
     def press_button(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -300,7 +313,7 @@ class LabSession:
             else:
                 raise ValueError(f"Perilla desconocida en Hantek: {ctl}")
         elif dev in ("psu", "dc_psu", "gpe2323"):
-            if ctl in ("voltage", "ilimit"):
+            if ctl in ("voltage", "ilimit", "ch2_voltage", "ch2_ilimit"):
                 self._state["psu"][ctl] = val
             else:
                 raise ValueError(f"Perilla desconocida en GPE-2323: {ctl}")
@@ -341,7 +354,7 @@ class LabSession:
         raise ValueError(f"Instrumento sin pantalla: {instrument}")
 
     def audit_precision(self) -> dict[str, Any]:
-        # Auditoría independiente contra ecuaciones de Kirchhoff para divisor 10 V / 1 MOhm / 1 MOhm
+        # Auditoría independiente contra ecuaciones de Kirchhoff para divisor 10 V / 1 MOhm / 1 MOhm (H01 estricto)
         base_saved = json.loads(json.dumps(self._state))
         try:
             checks = []
@@ -349,14 +362,27 @@ class LabSession:
                 self.set_preset(0)
                 self.set_dmm_mode({"probes": "off"})
                 out = self.set_probe({"ch": 1, "mode": probe})
-                got = out["scope"]["ch1_dc"]
-                checks.append({
-                    "case": f"divider_10V_1M_1M_probe_{probe}",
-                    "expected_v": round(expected, 6),
-                    "measured_v": round(got, 6),
-                    "abs_err_v": round(abs(got - expected), 9),
-                    "pass": abs(got - expected) < 1e-4,
-                })
+                if probe == "off":
+                    got_node = out["circuit"]["node_mid_v"]
+                    got_scope = out["scope"]["ch1_dc"]
+                    passed = abs(got_node - expected) < 1e-4 and (not out["scope"]["ch1_connected"]) and abs(got_scope) < 1e-9
+                    checks.append({
+                        "case": "divider_10V_1M_1M_probe_off",
+                        "expected_node_v": round(expected, 6),
+                        "measured_node_v": round(got_node, 6),
+                        "expected_scope_in_v": 0.0,
+                        "measured_scope_in_v": round(got_scope, 6),
+                        "pass": passed,
+                    })
+                else:
+                    got = out["scope"]["ch1_dc"]
+                    checks.append({
+                        "case": f"divider_10V_1M_1M_probe_{probe}",
+                        "expected_v": round(expected, 6),
+                        "measured_v": round(got, 6),
+                        "abs_err_v": round(abs(got - expected), 9),
+                        "pass": abs(got - expected) < 1e-4,
+                    })
             return {"all_passed": all(c["pass"] for c in checks), "checks": checks}
         finally:
             self._state = base_saved
@@ -382,16 +408,16 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {
          "id": {"type": "string"}, "a": {"type": "string"}, "b": {"type": "string"}, "color": {"type": "integer"}},
          "required": ["a", "b"]}},
-    {"name": "press_button", "description": "Pulsa un botón físico de GDS-1202B, GDM-8341, Hantek HDG3000B o PSU provisional.",
+    {"name": "press_button", "description": "Pulsa un botón físico de GDS-1202B, GDM-8341, Hantek HDG3000B o GPE-2323.",
      "inputSchema": {"type": "object", "properties": {
          "device": {"type": "string"}, "control": {"type": "string"}}, "required": ["device", "control"]}},
     {"name": "turn_knob", "description": "Gira una perilla física a un valor calibrado (vdiv1, sdiv, trig, freq, vpp, voltage, ilimit, etc.).",
      "inputSchema": {"type": "object", "properties": {
          "device": {"type": "string"}, "control": {"type": "string"}, "value": {"type": "number"}},
          "required": ["device", "control", "value"]}},
-    {"name": "set_probe", "description": "Conecta/cambia la sonda del osciloscopio (off/1x/10x) o su escala en pantalla (1/10).",
+    {"name": "set_probe", "description": "Conecta/cambia la sonda del osciloscopio (off/bnc/1x/10x) o su escala en pantalla (1/10).",
      "inputSchema": {"type": "object", "properties": {
-         "ch": {"type": "integer", "enum": [1, 2]}, "mode": {"type": "string", "enum": ["off", "1x", "10x"]},
+         "ch": {"type": "integer", "enum": [1, 2]}, "mode": {"type": "string", "enum": ["off", "bnc", "1x", "10x"]},
          "screen_attn": {"type": "integer", "enum": [1, 10]}, "tip": {"type": "string"}, "gnd": {"type": "string"}},
          "required": ["ch"]}},
     {"name": "set_dmm_mode", "description": "Configura el multímetro GDM-8341 (modo, rango manual, hold, rel, puntas).",
@@ -403,9 +429,12 @@ TOOLS = [
          "on": {"type": "boolean"}, "wave": {"type": "string"}, "freq": {"type": "number"},
          "vpp": {"type": "number"}, "offset": {"type": "number"}, "phase": {"type": "number"},
          "duty": {"type": "number"}, "load50": {"type": "boolean"}}}},
-    {"name": "set_psu", "description": "Configura la fuente DC provisional (salida, voltaje, límite de corriente).",
+    {"name": "set_psu", "description": "Configura la fuente GW Instek GPE-2323 (salida, canales CH1/CH2, modo indep/series/parallel).",
      "inputSchema": {"type": "object", "properties": {
-         "on": {"type": "boolean"}, "voltage": {"type": "number"}, "ilimit": {"type": "number"}}}},
+         "on": {"type": "boolean"}, "ch1_on": {"type": "boolean"}, "ch2_on": {"type": "boolean"},
+         "mode": {"type": ["integer", "string"]},
+         "voltage": {"type": "number"}, "ilimit": {"type": "number"},
+         "ch2_voltage": {"type": "number"}, "ch2_ilimit": {"type": "number"}}}},
     {"name": "measure", "description": "Ejecuta el motor eléctrico C++ (MNA+BE) y devuelve todas las mediciones reales de los instrumentos.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"name": "read_screen", "description": "Renderiza la pantalla actual de scope, dmm, hantek o psu en PNG y devuelve ruta + telemetría.",

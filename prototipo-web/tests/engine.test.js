@@ -206,5 +206,68 @@ console.log('== Cadena instrumental GDS-1202B y GDM-8341 ==');
   check('DCV >1000V -> OL', dOv.overload && dOv.formatted === 'OL');
 }
 
+console.log('== GPE-2323 dual canal / serie / paralelo / CC (H05) ==');
+{
+  const mkV = (id, a, b, val, ilim) => ({ id, kind: 'vsource', a, b, source: { type: 'dc', value: val }, ilimit: ilim });
+  const mkR = (id, a, b, R) => ({ id, kind: 'resistor', a, b, R });
+  const sInd = E.solveDC([mkV('CH1', 'p1', '0', 10, 0.5), mkR('R1', 'p1', '0', 100), mkV('CH2', 'p2', '0', 5, 0.5), mkR('R2', 'p2', '0', 100)]);
+  check('GPE indep: CH1=10V y CH2=5V', approx(V(sInd, 'p1'), 10, 1e-6) && approx(V(sInd, 'p2'), 5, 1e-6));
+  const sSer = E.solveDC([mkV('CH1', 'c1p', 'c1n', 10, 0.5), mkV('CH2', 'c2p', '0', 10, 0.5), mkR('REL', 'c1n', 'c2p', 1e-3), mkR('RL', 'c1p', '0', 1000)]);
+  check('GPE serie: 10V+10V = 20 V', approx(V(sSer, 'c1p'), 20, 1e-3), V(sSer, 'c1p').toFixed(4));
+  const sParCV = E.solveDC([mkV('CH1', 'pi1', '0', 10, 0.5), mkR('Rs1', 'pi1', 'out', 0.05), mkV('CH2', 'pi2', '0', 10, 0.5), mkR('Rs2', 'pi2', 'out', 0.05), mkR('RL', 'out', '0', 12)]);
+  check('GPE paralelo CV (0.83A < 1A): sin limitar y ~10 V', (sParCV.limited || []).length === 0 && V(sParCV, 'out') > 9.9);
+  const sParCC = E.solveDC([mkV('CH1', 'pi1', '0', 10, 0.5), mkR('Rs1', 'pi1', 'out', 0.05), mkV('CH2', 'pi2', '0', 10, 0.5), mkR('Rs2', 'pi2', 'out', 0.05), mkR('RL', 'out', '0', 5)]);
+  check('GPE paralelo CC (RL=5 Ohm): ambos limitan ~5 V', (sParCC.limited || []).length === 2 && approx(V(sParCC, 'out'), 5, 0.05));
+}
+
+console.log('== GDS-1202B disparo, Nyquist, invert (H07) ==');
+{
+  const dt = 2e-6, raw = [];
+  for (let i = 0; i < 512; i++) raw.push(2 * Math.sin(2 * Math.PI * 1000 * i * dt));
+  const rOk = E.acquireScopeChannel(raw, dt, { voltsPerDiv: 1, trigLevel: 1.0, trigSlope: 'rising', expectedSignalMaxFreqHz: 1000 });
+  check('Trigger real detecta cruce +1V', rOk.triggered && rOk.trigIndex > 0 && approx(rOk.sampleRateHz, 5e5, 1));
+  check('Sin aliasing a 1kHz vs 250kHz Nyquist', !rOk.aliased);
+  const rNo = E.acquireScopeChannel(raw, dt, { voltsPerDiv: 1, trigLevel: 5.0 });
+  check('Trigger > pico no dispara', !rNo.triggered);
+  const rAli = E.acquireScopeChannel(raw, dt, { voltsPerDiv: 1, expectedSignalMaxFreqHz: 300e3 });
+  check('Detecta aliasing >= Nyquist', rAli.aliased);
+  const rInv = E.acquireScopeChannel(raw, dt, { voltsPerDiv: 1, invert: true });
+  check('Invert invierte muestras', approx(rInv.samples[125], -rOk.samples[125], 0.05));
+}
+
+{
+  const tone = Array.from({ length: 1000 }, (_, i) => Math.sin(2 * Math.PI * i / 100));
+  const low = E.acquireScopeChannel(tone.map(v => 3.33 + 0.025 * v), 1e-5, { voltsPerDiv: 2, noiseSigmaDiv: .012 });
+  check('CC con dither subumbral: conserva Vpp, sin periodo ni frecuencia',
+    low.stats.vpp > 0 && low.stats.freq === 0 && low.stats.period === 0);
+  const signal = E.acquireScopeChannel(tone.map(v => 2 * v), 1e-5, { voltsPerDiv: 1, noiseSigmaDiv: .012 });
+  check('Seno de 1 kHz sobre el umbral conserva frecuencia', approx(signal.stats.freq, 1000, 10));
+}
+
+console.log('== Protoboard split-rail MNA (bloque /21 aislado) ==');
+{
+  // Bloque 0 del riel conectado a V1=10V con carga RL0; bloque 1 aislado salvo unión física (wire)
+  const mkV = (id, a, b, val) => ({ id, kind: 'vsource', a, b, source: { type: 'dc', value: val } });
+  const mkR = (id, a, b, R) => ({ id, kind: 'resistor', a, b, R });
+  const sSplit = E.solveDC([
+    mkV('V1', 'rail0_blk0', '0', 10),
+    mkR('RL0', 'rail0_blk0', '0', 1000),
+    mkR('RL1', 'rail0_blk1', '0', 1000),
+  ]);
+  check('Bloque riel 1 sin puente permanece en 0 V mientras bloque 0 está en 10 V',
+    approx(V(sSplit, 'rail0_blk0'), 10, 1e-5) && approx(V(sSplit, 'rail0_blk1'), 0, 1e-5),
+    `blk0=${V(sSplit, 'rail0_blk0').toFixed(4)} blk1=${V(sSplit, 'rail0_blk1').toFixed(4)}`);
+
+  const sBridged = E.solveDC([
+    mkV('V1', 'rail0_blk0', '0', 10),
+    mkR('JUMPER', 'rail0_blk0', 'rail0_blk1', 0.02),
+    mkR('RL0', 'rail0_blk0', '0', 1000),
+    mkR('RL1', 'rail0_blk1', '0', 1000),
+  ]);
+  check('Con puente jumper entre bloques de riel, bloque 1 recibe ~10 V',
+    approx(V(sBridged, 'rail0_blk1'), 10, 1e-3),
+    `blk1=${V(sBridged, 'rail0_blk1').toFixed(4)}`);
+}
+
 console.log('\nRESULTADO: ' + pass + ' ok, ' + fail + ' fallos');
 process.exit(fail ? 1 : 0);

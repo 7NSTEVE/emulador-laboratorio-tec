@@ -173,7 +173,7 @@ struct ScopeDisplay : QWidget {
         qp.drawText(14, height() - 28, QString("CH1 %1/div  Vpp %2  %3").arg(formatSI(voltsDiv1, "V")).arg(formatSI(meas1Vpp, "V")).arg(meas1Freq > 0 ? formatSI(meas1Freq, "Hz") : "?"));
         if (ch2On) { qp.setPen(QColor(255, 220, 60)); qp.drawText(14, height() - 8, QString("CH2 %1/div  Vpp %2").arg(formatSI(voltsDiv2, "V")).arg(formatSI(meas2Vpp, "V"))); }
         qp.setPen(QColor(160, 200, 255));
-        qp.drawText(width() - 220, height() - 28, QString("%1/div  Trig %2").arg(formatSI(secDiv, "s/div")).arg(formatSI(trigLevel, "V")));
+        qp.drawText(width() - 220, height() - 28, QString("%1/div  Trig %2").arg(formatSI(secDiv, "s")).arg(formatSI(trigLevel, "V")));
         if (!running) { qp.setPen(Qt::red); qp.drawText(width() - 90, 16, "STOP"); }
     }
 };
