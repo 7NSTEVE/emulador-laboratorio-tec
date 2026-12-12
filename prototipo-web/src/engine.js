@@ -124,9 +124,9 @@
             break;
           }
           case 'diode': {
-            const Is = e.Is || 1e-14, nVt = (e.n || 1) * VT;
+            const Is = e.Is || 2.52e-9, nVt = (e.n || 1.752) * VT;
             let Vd = diodeV.get(e.id) || 0;
-            Vd = Math.max(-50 / nVt * nVt, Math.min(Vd, 2.0)); // clamp exploratorio
+            Vd = Math.max(-50.0, Math.min(Vd, 5.0)); // rango amplio compatible con LEDs y PIV
             const arg = Math.max(-100, Math.min(100, Vd / nVt));
             const Id = Is * (Math.exp(arg) - 1);
             const Gd = Math.max(Is * Math.exp(arg) / nVt, 1e-12);
@@ -152,7 +152,6 @@
         const vnext = vold + step;
         diodeV.set(e.id, vnext);
         if (Math.abs(vnew - vold) > 1e-7 && Math.abs(vnext - vold) > 1e-10) done = false;
-        if (Math.abs(vnew - (sol[ni(e.a)] || 0) + vnew) < 0) done = false;
       }
       const hasDiode = elements.some(e => e.kind === 'diode');
       if (!hasDiode) { iterations = 1; break; }

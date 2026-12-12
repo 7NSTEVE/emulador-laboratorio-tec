@@ -34,28 +34,38 @@ class LiveGuiClient:
 
     def __init__(self) -> None:
         self._explicit_url: str | None = os.environ.get("LAB_LIVE_URL") or None
+        self._explicit_token: str | None = os.environ.get("LAB_LIVE_TOKEN") or None
         self._spawned: subprocess.Popen | None = None
 
-    def _discover_url(self) -> str | None:
-        if self._explicit_url:
-            return self._explicit_url
+    def _discover_info(self) -> tuple[str | None, str | None]:
+        url = self._explicit_url
+        tok = self._explicit_token
         if DISCOVERY_PATH.exists():
             try:
                 data = json.loads(DISCOVERY_PATH.read_text(encoding="utf-8"))
-                url = data.get("url")
-                if url:
-                    return str(url)
+                disc_url = str(data.get("url") or "")
+                if not url and disc_url:
+                    url = disc_url
+                if not tok and data.get("token") and (not url or disc_url == url):
+                    tok = str(data["token"])
             except Exception:
-                return None
-        return None
+                pass
+        return url, tok
+
+    def _discover_url(self) -> str | None:
+        return self._discover_info()[0]
 
     def _http_json(self, url: str, payload: dict[str, Any] | None = None, timeout: float = 15.0) -> dict[str, Any]:
+        _, tok = self._discover_info()
+        headers: dict[str, str] = {}
+        if tok:
+            headers["X-Lab-Token"] = tok
         if payload is None:
-            req = urllib.request.Request(url, method="GET")
+            req = urllib.request.Request(url, method="GET", headers=headers)
         else:
             raw = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=raw, method="POST",
-                                         headers={"Content-Type": "application/json"})
+            headers["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=raw, method="POST", headers=headers)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -66,11 +76,13 @@ class LiveGuiClient:
             return None
         hurl = url.rsplit("/", 1)[0] + "/health"
         try:
-            return self._http_json(hurl, None, timeout=1.5)
+            return self._http_json(hurl, None, timeout=6.0)
         except Exception:
             return None
 
     def is_connected(self) -> bool:
+        if self._explicit_url:
+            return True
         return self.health() is not None
 
     def connect(self, url: str) -> dict[str, Any]:

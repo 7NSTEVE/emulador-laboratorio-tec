@@ -237,13 +237,11 @@ def build_gds1202b(tex_dir, screen_png, scope_x=-0.10, scope_y=0.16):
     low_mat = textured_panel_mat("GDS_LOWER_UV", os.path.join(tex_dir, "gds1202b_lower.png"), rough=0.45, bump=0.07)
     objs.append(front_panel_plate("PANEL_INF", scope_x, FY + 0.001, low_cz, BW - 0.004, low_h, 0.006, low_mat, bevel=0.0015))
 
-    # Inserto azul marino POWER limpio (malla convexa limpia sin solapamiento coplanar ni mancha inferior izq)
+    # Botón POWER en panel inferior limpio (sin placa azul marino inventada; fiel a fotos TEC GDS-1202B)
     px_pwr = scope_x - BW / 2 + 0.044
     _lx = scope_x - BW / 2
-    _navy_pwr = make_mat("gds_power_navy", (0.10, 0.17, 0.30), 0.38, noise_rough=True, grain=700)
-    objs.append(box("POWER_INSERTO", (_lx + 0.062, FY - 0.0024, low_cz), (0.106, 0.0022, 0.029), _navy_pwr, bevel=0.0025))
-    objs.append(text_decal("TXT_POWER", "POWER", 0.0042, (_lx + 0.078, FY - 0.0038, low_cz + 0.006), M['white'], bold=True))
-    objs.append(text_decal("TXT_POWER_IO", "I   O", 0.0030, (_lx + 0.080, FY - 0.0038, low_cz - 0.005), M['white']))
+    objs.append(text_decal("TXT_POWER", "POWER", 0.0042, (_lx + 0.078, FY - 0.0030, low_cz + 0.006), M['ink'], bold=True))
+    objs.append(text_decal("TXT_POWER_IO", "I   O", 0.0030, (_lx + 0.080, FY - 0.0030, low_cz - 0.005), M['ink']))
     objs.append(cyl_y("POWER_POZO", (px_pwr, FY - 0.0026, low_cz), 0.0115, 0.0026, M['metal'], verts=48))
     objs.append(cyl_y("POWER", (px_pwr, FY - 0.0046, low_cz), 0.0086, 0.0065, M['knob_light'], verts=48, bevel=0.0008))
 
@@ -253,7 +251,6 @@ def build_gds1202b(tex_dir, screen_png, scope_x=-0.10, scope_y=0.16):
     objs.append(box("USB_CAV", (px_usb, FY - 0.0042, low_cz), (0.0052, 0.002, 0.0115), M['hole'], bevel=0.0002))
     objs.append(box("USB_POLVO_INF", (px_usb, FY - 0.0046, low_cz - 0.004), (0.0045, 0.0008, 0.002), _polvo, bevel=0.0003))
     objs.append(box("USB_TONGUE", (px_usb + 0.001, FY - 0.0040, low_cz), (0.0018, 0.003, 0.010), M['btn_light'], bevel=0.0002))
-    objs.append(box("USB_POLVO_INF", (px_usb, FY - 0.0044, low_cz - 0.004), (0.005, 0.0008, 0.002), _polvo, bevel=0.0003))
     px_comp = scope_x - BW / 2 + 0.150
     objs.append(box("COMP_SLOT", (px_comp, FY - 0.0025, low_cz), (0.0085, 0.003, 0.017), M['hole'], bevel=0.0004))
     objs.append(box("COMP_LUG_2V", (px_comp, FY - 0.0045, low_cz + 0.0045), (0.0045, 0.005, 0.0012), M['metal'], bevel=0.0002))

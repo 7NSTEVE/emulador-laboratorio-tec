@@ -1,6 +1,8 @@
 #include "engine.h"
+#include "numerics/semiconductors.h"
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
@@ -58,6 +60,7 @@ struct LinSolveOpts {
     const std::map<std::string, double>* capState = nullptr;
     const std::map<std::string, double>* indState = nullptr;
     const std::map<std::string, double>* diodeGuess = nullptr;
+    const std::map<std::string, bool>* ne555State = nullptr;
 };
 
 Solution solveLinear(const std::vector<Element>& elements, double t, const LinSolveOpts& opts) {
@@ -68,19 +71,46 @@ Solution solveLinear(const std::vector<Element>& elements, double t, const LinSo
         const std::string k = nm.empty() ? "0" : nm;
         if (!ix.nodes.count(k)) ix.nodes[k] = static_cast<int>(ix.nodes.size());
     };
-    for (const auto& e : elements) { ensure(e.a); ensure(e.b); if (e.kind == Element::Kind::VSource) ix.vsrc.push_back(&e); }
+    for (const auto& e : elements) {
+        ensure(e.a); ensure(e.b);
+        if (!e.c.empty()) ensure(e.c);
+        if (!e.d.empty()) ensure(e.d);
+        if (!e.e.empty()) ensure(e.e);
+        if (e.kind == Element::Kind::VSource) ix.vsrc.push_back(&e);
+    }
     const int n = ix.n();
     const int N = n + static_cast<int>(ix.vsrc.size());
 
     std::map<std::string, double> diodeV;
-    for (const auto& e : elements)
-        if (e.kind == Element::Kind::Diode)
+    std::map<std::string, std::pair<double, double>> bjtV;   // {Vbe, Vbc}
+    std::map<std::string, std::pair<double, double>> nmosV;  // {Vgs, Vds}
+    std::map<std::string, double> opampDiffV;                // V+ - V-
+    std::map<std::string, std::pair<double, double>> gateV;  // {Va, Vb}
+    bool hasNonlin = false;
+    for (const auto& e : elements) {
+        if (e.kind == Element::Kind::Diode || e.kind == Element::Kind::Zener) {
             diodeV[e.id] = (opts.diodeGuess && opts.diodeGuess->count(e.id)) ? opts.diodeGuess->at(e.id) : 0.0;
+            hasNonlin = true;
+        } else if (e.kind == Element::Kind::BjtNpn || e.kind == Element::Kind::BjtPnp) {
+            bjtV[e.id] = {0.6, 0.0};
+            hasNonlin = true;
+        } else if (e.kind == Element::Kind::Nmos) {
+            nmosV[e.id] = {e.vth, 1.0};
+            hasNonlin = true;
+        } else if (e.kind == Element::Kind::OpAmp) {
+            opampDiffV[e.id] = 0.0;
+            hasNonlin = true;
+        } else if (e.kind == Element::Kind::LogicGate) {
+            gateV[e.id] = {0.0, 0.0};
+            hasNonlin = true;
+        } else if (e.kind == Element::Kind::Ne555) {
+            hasNonlin = true;
+        }
+    }
 
-    const bool hasDiode = !diodeV.empty();
-    const int maxIter = opts.dc ? 100 : 50;
-    std::vector<double> x;
-    bool converged = !hasDiode;
+    const int maxIter = opts.dc ? 150 : 60;
+    std::vector<double> x(N, 0.0);
+    bool converged = !hasNonlin;
     int iter = 0;
     for (; iter < maxIter; ++iter) {
         Matrix M(N);
@@ -96,6 +126,12 @@ Solution solveLinear(const std::vector<Element>& elements, double t, const LinSo
             const int ia = ix.idx(a), ib = ix.idx(b);
             if (ia) M.b[ia] -= I;
             if (ib) M.b[ib] += I;
+        };
+        auto stampEntry = [&](int row, int col, double val) {
+            if (row > 0 && col > 0) M.a[row][col] += val;
+        };
+        auto stampRhs = [&](int row, double val) {
+            if (row > 0) M.b[row] += val;
         };
         for (const auto& e : elements) {
             switch (e.kind) {
@@ -128,29 +164,247 @@ Solution solveLinear(const std::vector<Element>& elements, double t, const LinSo
                 }
                 case Element::Kind::Diode: {
                     const double nVt = e.n * kVt;
-                    double Vd = std::max(-5.0, std::min(diodeV[e.id], e.n >= 3.0 ? 5.0 : 2.0));
-                    const double arg = std::max(-100.0, std::min(100.0, Vd / nVt));
+                    const double vdMax = std::max(5.0, e.n * 2.5);
+                    double Vd = std::clamp(diodeV[e.id], -100.0, vdMax);
+                    const double arg = std::clamp(Vd / nVt, -100.0, 100.0);
                     const double Id = e.Is * (std::exp(arg) - 1.0);
                     const double Gd = std::max(e.Is * std::exp(arg) / nVt, 1e-12);
                     stampG(e.a, e.b, Gd);
                     stampI(e.a, e.b, Id - Gd * Vd); // I(a->b) = Gd*(Va-Vb) + Ieq
                     break;
                 }
+                case Element::Kind::Zener: {
+                    const double nVt = e.n * kVt;
+                    const double vz = std::max(1.5, e.Vz);
+                    const double nzVt = 2.0 * kVt;
+                    const double ibv = 1e-3;
+                    double Vd = std::clamp(diodeV[e.id], -(vz + 3.0), 2.0);
+                    const double argF = std::clamp(Vd / nVt, -80.0, 45.0);
+                    const double argR = std::clamp((-Vd - vz) / nzVt, -80.0, 40.0);
+                    const double idF = e.Is * (std::exp(argF) - 1.0);
+                    const double gdF = e.Is * std::exp(argF) / nVt;
+                    const double idR = -ibv * std::exp(argR);
+                    const double gdR = (ibv / nzVt) * std::exp(argR);
+                    const double Id = idF + idR;
+                    const double Gd = std::max(gdF + gdR, 1e-12);
+                    stampG(e.a, e.b, Gd);
+                    stampI(e.a, e.b, Id - Gd * Vd);
+                    break;
+                }
+                case Element::Kind::BjtNpn:
+                case Element::Kind::BjtPnp: {
+                    const double pol = (e.kind == Element::Kind::BjtNpn) ? 1.0 : -1.0;
+                    const double isB = (e.Is > 0.0 && e.Is < 1e-11) ? e.Is : 1e-14;
+                    const double bF = std::max(5.0, e.betaF);
+                    const double bR = std::max(0.5, e.betaR);
+                    auto [vbe0, vbc0] = bjtV[e.id];
+                    vbe0 = std::clamp(vbe0, -5.0, 1.2);
+                    vbc0 = std::clamp(vbc0, -5.0, 1.2);
+                    const double eF = std::exp(std::clamp(vbe0 / kVt, -80.0, 38.0));
+                    const double eR = std::exp(std::clamp(vbc0 / kVt, -80.0, 38.0));
+                    const double iF = isB * (eF - 1.0);
+                    const double iR = isB * (eR - 1.0);
+                    const double gF = std::max(isB * eF / kVt, 1e-12);
+                    const double gR = std::max(isB * eR / kVt, 1e-12);
+                    const double ic0 = pol * (iF - iR * (1.0 + 1.0 / bR));
+                    const double ib0 = pol * (iF / bF + iR / bR);
+                    const double ie0 = pol * (-iF * (1.0 + 1.0 / bF) + iR);
+                    const int iC = ix.idx(e.a), iB = ix.idx(e.b), iE = ix.idx(e.c);
+                    // Exact 3x3 Ebers-Moll Jacobian
+                    const double jCC = gR * (1.0 + 1.0 / bR);
+                    const double jCB = gF - gR * (1.0 + 1.0 / bR);
+                    const double jCE = -gF;
+                    const double jBC = -gR / bR;
+                    const double jBB = gF / bF + gR / bR;
+                    const double jBE = -gF / bF;
+                    const double jEC = -gR;
+                    const double jEB = -gF * (1.0 + 1.0 / bF) + gR;
+                    const double jEE = gF * (1.0 + 1.0 / bF);
+                    stampEntry(iC, iC, jCC); stampEntry(iC, iB, jCB); stampEntry(iC, iE, jCE);
+                    stampEntry(iB, iC, jBC); stampEntry(iB, iB, jBB); stampEntry(iB, iE, jBE);
+                    stampEntry(iE, iC, jEC); stampEntry(iE, iB, jEB); stampEntry(iE, iE, jEE);
+                    // Equivalent current offsets: Ieq_k = Ik0 - (dIk/dVbe * vbe0 + dIk/dVbc * vbc0)
+                    const double ieqC = ic0 - pol * (gF * vbe0 - gR * (1.0 + 1.0 / bR) * vbc0);
+                    const double ieqB = ib0 - pol * ((gF / bF) * vbe0 + (gR / bR) * vbc0);
+                    const double ieqE = ie0 - pol * (-gF * (1.0 + 1.0 / bF) * vbe0 + gR * vbc0);
+                    stampRhs(iC, -ieqC);
+                    stampRhs(iB, -ieqB);
+                    stampRhs(iE, -ieqE);
+                    stampG(e.b, e.c, 1e-11);
+                    stampG(e.b, e.a, 1e-11);
+                    break;
+                }
+                case Element::Kind::Nmos: {
+                    auto [vgs0, vds0] = nmosV[e.id];
+                    const bool rev = (vds0 < 0.0);
+                    const std::string& nD = rev ? e.c : e.a;
+                    const std::string& nS = rev ? e.a : e.c;
+                    const double vgs = rev ? (vgs0 - vds0) : vgs0;
+                    const double vds = std::fabs(vds0);
+                    double id = 0.0, gm = 0.0, gds = 1e-11;
+                    if (vgs > e.vth) {
+                        const double vov = vgs - e.vth;
+                        if (vds < vov) {
+                            id = e.kp * (vov * vds - 0.5 * vds * vds) * (1.0 + e.lambda * vds);
+                            gm = e.kp * vds * (1.0 + e.lambda * vds);
+                            gds = e.kp * (vov - vds) * (1.0 + e.lambda * vds)
+                                + e.kp * (vov * vds - 0.5 * vds * vds) * e.lambda + 1e-11;
+                        } else {
+                            id = 0.5 * e.kp * vov * vov * (1.0 + e.lambda * vds);
+                            gm = e.kp * vov * (1.0 + e.lambda * vds);
+                            gds = 0.5 * e.kp * vov * vov * e.lambda + 1e-11;
+                        }
+                    }
+                    const int iD = ix.idx(nD), iG = ix.idx(e.b), iS = ix.idx(nS);
+                    stampEntry(iD, iD, gds); stampEntry(iD, iG, gm); stampEntry(iD, iS, -(gds + gm));
+                    stampEntry(iS, iD, -gds); stampEntry(iS, iG, -gm); stampEntry(iS, iS, gds + gm);
+                    const double ieq = id - gm * vgs - gds * vds;
+                    stampRhs(iD, -ieq);
+                    stampRhs(iS, ieq);
+                    stampG(e.b, nS, 1e-11);
+                    break;
+                }
+                case Element::Kind::OpAmp: {
+                    const double rIn = std::max(1e3, e.rin);
+                    const double rOut = std::max(1.0, e.rout);
+                    stampG(e.a, e.b, 1.0 / rIn);
+                    const double vcc = e.d.empty() ? 15.0 : (iter > 0 ? x[ix.idx(e.d)] : 15.0);
+                    const double vee = e.e.empty() ? -15.0 : (iter > 0 ? x[ix.idx(e.e)] : -15.0);
+                    const double vHi = vcc - e.vDrop;
+                    const double vLo = vee + e.vDrop;
+                    const double vMid = 0.5 * (vHi + vLo);
+                    const double vSpan = std::max(0.05, 0.5 * (vHi - vLo));
+                    const double vDiff0 = opampDiffV[e.id];
+                    const double u = std::clamp(e.gain * vDiff0 / vSpan, -30.0, 30.0);
+                    const double th = std::tanh(u);
+                    const double vTgt0 = vMid + vSpan * th;
+                    const double avEff = e.gain * std::max(1e-6, 1.0 - th * th);
+                    const int iP = ix.idx(e.a), iN = ix.idx(e.b), iO = ix.idx(e.c);
+                    const double gOut = 1.0 / rOut;
+                    stampEntry(iO, iO, gOut);
+                    stampEntry(iO, iP, -avEff * gOut);
+                    stampEntry(iO, iN, avEff * gOut);
+                    stampRhs(iO, (vTgt0 - avEff * vDiff0) * gOut);
+                    break;
+                }
+                case Element::Kind::LogicGate: {
+                    stampG(e.a, e.e.empty() ? "0" : e.e, 1e-7);
+                    if (!e.b.empty() && e.subtype != "NOT") stampG(e.b, e.e.empty() ? "0" : e.e, 1e-7);
+                    const double vHi = e.d.empty() ? 5.0 : (iter > 0 ? x[ix.idx(e.d)] : 5.0);
+                    const double vLo = e.e.empty() ? 0.0 : (iter > 0 ? x[ix.idx(e.e)] : 0.0);
+                    const double vThr = 0.5 * (vHi + vLo);
+                    auto [va0, vb0] = gateV[e.id];
+                    constexpr double kSlope = 0.15;
+                    auto sig = [&](double v) { return 0.5 * (1.0 + std::tanh(std::clamp((v - vThr) / kSlope, -20.0, 20.0))); };
+                    auto dsig = [&](double v) {
+                        double t = std::tanh(std::clamp((v - vThr) / kSlope, -20.0, 20.0));
+                        return 0.5 * (1.0 - t * t) / kSlope;
+                    };
+                    const double sA = sig(va0), sB = sig(vb0);
+                    const double dsA = dsig(va0), dsB = dsig(vb0);
+                    double y = 0.0, dyA = 0.0, dyB = 0.0;
+                    if (e.subtype == "NOT") { y = 1.0 - sA; dyA = -dsA; }
+                    else if (e.subtype == "OR") { y = 1.0 - (1.0 - sA) * (1.0 - sB); dyA = dsA * (1.0 - sB); dyB = dsB * (1.0 - sA); }
+                    else if (e.subtype == "NAND") { y = 1.0 - sA * sB; dyA = -dsA * sB; dyB = -sA * dsB; }
+                    else if (e.subtype == "XOR") { y = sA * (1.0 - sB) + (1.0 - sA) * sB; dyA = dsA * (1.0 - 2.0 * sB); dyB = dsB * (1.0 - 2.0 * sA); }
+                    else { y = sA * sB; dyA = dsA * sB; dyB = sA * dsB; } // AND default
+                    const double span = vHi - vLo;
+                    const double vTgt0 = vLo + span * y;
+                    const double gOut = 1.0 / 50.0;
+                    const int iA = ix.idx(e.a), iB = ix.idx(e.b), iO = ix.idx(e.c);
+                    stampEntry(iO, iO, gOut);
+                    stampEntry(iO, iA, -span * dyA * gOut);
+                    if (e.subtype != "NOT") stampEntry(iO, iB, -span * dyB * gOut);
+                    stampRhs(iO, (vTgt0 - span * (dyA * va0 + (e.subtype != "NOT" ? dyB * vb0 : 0.0))) * gOut);
+                    break;
+                }
+                case Element::Kind::Ne555: {
+                    const std::string nGnd = e.e.empty() ? "0" : e.e;
+                    const bool outHigh = (opts.ne555State && opts.ne555State->count(e.id)) ? opts.ne555State->at(e.id) : true;
+                    const double vcc = e.d.empty() ? 5.0 : (iter > 0 ? x[ix.idx(e.d)] : 5.0);
+                    const double vgnd = e.e.empty() ? 0.0 : (iter > 0 ? x[ix.idx(e.e)] : 0.0);
+                    // Pin a = TRIG/THR (high Z), Pin b = DISCH (open-collector to GND when low), Pin c = OUT
+                    stampG(e.a, nGnd, 1e-7);
+                    stampG(e.b, nGnd, outHigh ? 1e-8 : (1.0 / 15.0));
+                    const double vOutTgt = outHigh ? std::max(vgnd, vcc - 1.2) : (vgnd + 0.15);
+                    const double gOut = 1.0 / 50.0;
+                    const int iO = ix.idx(e.c);
+                    stampEntry(iO, iO, gOut);
+                    stampRhs(iO, vOutTgt * gOut);
+                    break;
+                }
             }
         }
         if (!gaussSolve(M, x)) { sol.ok = false; return sol; }
-        if (!hasDiode) break;
-        // Newton-Raphson sobre los diodos: paso amortiguado a 0.5 V por iteración.
+        // Calcular residuo escalado infinito rho = ||Ax-b|| / (||A||*||x|| + ||b||)
+        {
+            double maxRes = 0.0, maxA = 0.0, maxX = 0.0, maxB = 0.0;
+            for (int r = 0; r < N; ++r) {
+                double ax = 0.0, rowSum = 0.0;
+                for (int c = 0; c < N; ++c) {
+                    ax += M.a[r][c] * x[c];
+                    rowSum += std::fabs(M.a[r][c]);
+                }
+                maxRes = std::max(maxRes, std::fabs(ax - M.b[r]));
+                maxA = std::max(maxA, rowSum);
+                maxX = std::max(maxX, std::fabs(x[r]));
+                maxB = std::max(maxB, std::fabs(M.b[r]));
+            }
+            const double denom = maxA * maxX + maxB;
+            sol.residualNorm = denom > 1e-30 ? (maxRes / denom) : maxRes;
+        }
+        if (!hasNonlin) break;
+        // Newton-Raphson amortiguado con limitación PN logarítmica (Vcrit)
         double maxDelta = 0.0;
         for (const auto& e : elements) {
-            if (e.kind != Element::Kind::Diode) continue;
-            const double vnew = x[ix.idx(e.a)] - x[ix.idx(e.b)];
-            double step = vnew - diodeV[e.id];
-            maxDelta = std::max(maxDelta, std::fabs(step));
-            step = std::max(-0.5, std::min(0.5, step));
-            diodeV[e.id] += step;
+            if (e.kind == Element::Kind::Diode) {
+                const double vnew = x[ix.idx(e.a)] - x[ix.idx(e.b)];
+                const double vold = diodeV[e.id];
+                maxDelta = std::max(maxDelta, std::fabs(vnew - vold));
+                const double nVt = e.n * kVt;
+                const double vcrit = numerics::criticalJunctionVoltage(e.Is, nVt);
+                double vnext = numerics::limitJunctionVoltage(vnew, vold, nVt, vcrit);
+                vnext = std::clamp(vnext, vold - 2.0, vold + 2.0);
+                diodeV[e.id] = vnext;
+            } else if (e.kind == Element::Kind::Zener) {
+                const double vnew = x[ix.idx(e.a)] - x[ix.idx(e.b)];
+                double step = vnew - diodeV[e.id];
+                maxDelta = std::max(maxDelta, std::fabs(step));
+                step = std::clamp(step, -0.45, 0.45);
+                diodeV[e.id] += step;
+            } else if (e.kind == Element::Kind::BjtNpn || e.kind == Element::Kind::BjtPnp) {
+                const double pol = (e.kind == Element::Kind::BjtNpn) ? 1.0 : -1.0;
+                const double vbeNew = pol * (x[ix.idx(e.b)] - x[ix.idx(e.c)]);
+                const double vbcNew = pol * (x[ix.idx(e.b)] - x[ix.idx(e.a)]);
+                double d1 = vbeNew - bjtV[e.id].first;
+                double d2 = vbcNew - bjtV[e.id].second;
+                maxDelta = std::max({maxDelta, std::fabs(d1), std::fabs(d2)});
+                bjtV[e.id].first += std::clamp(d1, -0.25, 0.25);
+                bjtV[e.id].second += std::clamp(d2, -0.25, 0.25);
+            } else if (e.kind == Element::Kind::Nmos) {
+                const double vgsNew = x[ix.idx(e.b)] - x[ix.idx(e.c)];
+                const double vdsNew = x[ix.idx(e.a)] - x[ix.idx(e.c)];
+                double d1 = vgsNew - nmosV[e.id].first;
+                double d2 = vdsNew - nmosV[e.id].second;
+                maxDelta = std::max({maxDelta, std::fabs(d1), std::fabs(d2)});
+                nmosV[e.id].first += std::clamp(d1, -0.6, 0.6);
+                nmosV[e.id].second += std::clamp(d2, -1.0, 1.0);
+            } else if (e.kind == Element::Kind::OpAmp) {
+                const double vdNew = x[ix.idx(e.a)] - x[ix.idx(e.b)];
+                double step = vdNew - opampDiffV[e.id];
+                maxDelta = std::max(maxDelta, std::fabs(step));
+                if (std::fabs(step) > 0.2) step *= 0.5;
+                opampDiffV[e.id] += step;
+            } else if (e.kind == Element::Kind::LogicGate) {
+                const double vaNew = x[ix.idx(e.a)], vbNew = x[ix.idx(e.b)];
+                double d1 = vaNew - gateV[e.id].first;
+                double d2 = vbNew - gateV[e.id].second;
+                maxDelta = std::max({maxDelta, std::fabs(d1), std::fabs(d2)});
+                gateV[e.id].first += std::clamp(d1, -0.8, 0.8);
+                gateV[e.id].second += std::clamp(d2, -0.8, 0.8);
+            }
         }
-        if (maxDelta < 1e-9) { converged = true; break; }
+        if (maxDelta < 1e-8 && iter >= 1) { converged = true; break; }
         converged = false;
     }
     sol.ok = true;
@@ -163,7 +417,8 @@ Solution solveLinear(const std::vector<Element>& elements, double t, const LinSo
 }
 
 // CV/CC: re-resuelve sustituyendo la fuente limitada por una fuente de corriente.
-Solution solveWithLimits(const std::vector<Element>& elements, double t, const LinSolveOpts& opts) {
+Solution solveWithLimits(const std::vector<Element>& elements, double t, const LinSolveOpts& opts,
+                         std::map<std::string, double>* limitedSignedCurrents = nullptr) {
     std::vector<Element> els = elements;
     // Recuerdan los Element* de vsrc dentro de solveLinear corresponden a `els`;
     // al sustituir, reconstruimos el vector y volvemos a resolver.
@@ -179,9 +434,11 @@ Solution solveWithLimits(const std::vector<Element>& elements, double t, const L
             if (e.kind == Element::Kind::VSource && e.ilimit && !alreadyLimited) {
                 const double supplied = -(sol.branch.count(e.id) ? sol.branch.at(e.id) : 0.0);
                 if (std::fabs(supplied) > *e.ilimit) {
+                    const double signedLim = std::copysign(*e.ilimit, supplied);
                     Element is;
                     is.id = e.id; is.kind = Element::Kind::ISource; is.a = e.a; is.b = e.b;
-                    is.I = -(*e.ilimit) * (supplied >= 0 ? 1.0 : -1.0); // entregar |Ilim| por `a`
+                    is.I = -signedLim; // entregar signedLim por `a` (preserva signo si actua como sumidero)
+                    if (limitedSignedCurrents) (*limitedSignedCurrents)[e.id] = signedLim;
                     next.push_back(is);
                     limitedAll.push_back(e.id);
                     changed = true;
@@ -222,6 +479,52 @@ std::map<std::string, double> elementCurrents(const std::vector<Element>& elemen
                 out[e.id] = e.Is * (std::exp(arg) - 1.0);
                 break;
             }
+            case Element::Kind::Zener: {
+                const double vd = va - vb;
+                const double vz = std::max(1.5, e.Vz);
+                const double argF = std::clamp(vd / (e.n * kVt), -80.0, 45.0);
+                const double argR = std::clamp((-vd - vz) / (2.0 * kVt), -80.0, 40.0);
+                out[e.id] = e.Is * (std::exp(argF) - 1.0) - 1e-3 * std::exp(argR);
+                break;
+            }
+            case Element::Kind::BjtNpn:
+            case Element::Kind::BjtPnp: {
+                const double pol = (e.kind == Element::Kind::BjtNpn) ? 1.0 : -1.0;
+                const double isB = (e.Is > 0.0 && e.Is < 1e-11) ? e.Is : 1e-14;
+                const double vc = sol.V(e.a), vb2 = sol.V(e.b), ve = sol.V(e.c);
+                const double vbe = pol * (vb2 - ve), vbc = pol * (vb2 - vc);
+                const double iF = isB * (std::exp(std::clamp(vbe / kVt, -80.0, 38.0)) - 1.0);
+                const double iR = isB * (std::exp(std::clamp(vbc / kVt, -80.0, 38.0)) - 1.0);
+                out[e.id] = pol * (iF - iR * (1.0 + 1.0 / std::max(0.5, e.betaR))); // I_C
+                break;
+            }
+            case Element::Kind::Nmos: {
+                const double vd = sol.V(e.a), vg = sol.V(e.b), vs = sol.V(e.c);
+                const double vgs = vg - vs, vds = vd - vs;
+                if (vds >= 0.0 && vgs > e.vth) {
+                    const double vov = vgs - e.vth;
+                    out[e.id] = (vds < vov)
+                        ? e.kp * (vov * vds - 0.5 * vds * vds) * (1.0 + e.lambda * vds)
+                        : 0.5 * e.kp * vov * vov * (1.0 + e.lambda * vds);
+                } else {
+                    out[e.id] = 0.0;
+                }
+                break;
+            }
+            case Element::Kind::OpAmp: {
+                const double vp = sol.V(e.a), vn = sol.V(e.b), vo = sol.V(e.c);
+                const double vcc = e.d.empty() ? 15.0 : sol.V(e.d);
+                const double vee = e.e.empty() ? -15.0 : sol.V(e.e);
+                const double vMid = 0.5 * ((vcc - e.vDrop) + (vee + e.vDrop));
+                const double vSpan = std::max(0.05, 0.5 * ((vcc - e.vDrop) - (vee + e.vDrop)));
+                const double vTgt = vMid + vSpan * std::tanh(std::clamp(e.gain * (vp - vn) / vSpan, -30.0, 30.0));
+                out[e.id] = (vTgt - vo) / std::max(1.0, e.rout);
+                break;
+            }
+            case Element::Kind::LogicGate:
+            case Element::Kind::Ne555:
+                out[e.id] = 0.0;
+                break;
             case Element::Kind::ISource: out[e.id] = e.I; break;
             case Element::Kind::VSource: out[e.id] = -(sol.branch.count(e.id) ? sol.branch.at(e.id) : 0.0); break;
         }
@@ -233,16 +536,22 @@ std::map<std::string, double> elementCurrents(const std::vector<Element>& elemen
 
 double sourceValue(const Element& el, double t) {
     const SourceDesc& s = el.source;
+    const double rip = (s.rippleVrms > 0.0 && t > 0.0)
+        ? (s.rippleVrms * 1.41421356237 * std::sin(2.0 * M_PI * 120.0 * t))
+        : 0.0;
     switch (s.type) {
-        case SourceDesc::Type::Dc: return s.value;
-        case SourceDesc::Type::Step: return t >= s.t0 ? s.v1 : s.v0;
-        case SourceDesc::Type::Sine: case SourceDesc::Type::Square:
+        case SourceDesc::Type::Dc: return s.value + rip;
+        case SourceDesc::Type::Step: return (t >= s.t0 ? s.v1 : s.v0) + rip;
+        case SourceDesc::Type::Sine: case SourceDesc::Type::Square: case SourceDesc::Type::Pulse:
         case SourceDesc::Type::Triangle: case SourceDesc::Type::Ramp: case SourceDesc::Type::Noise: {
             double frac = s.freq * t + s.phaseDeg / 360.0;
             frac -= std::floor(frac);
             const double amp = s.vpp / 2.0;
             if (s.type == SourceDesc::Type::Sine) return s.offset + amp * std::sin(2 * M_PI * frac);
-            if (s.type == SourceDesc::Type::Square) return s.offset + (frac < s.duty ? amp : -amp);
+            if (s.type == SourceDesc::Type::Square || s.type == SourceDesc::Type::Pulse) {
+                const double d = std::clamp(s.duty, 0.01, 0.99);
+                return s.offset + (frac < d ? amp : -amp);
+            }
             if (s.type == SourceDesc::Type::Triangle) {
                 const double d = s.duty <= 0.0 || s.duty >= 1.0 ? 0.5 : s.duty;
                 return s.offset + (frac < d ? -amp + 2 * amp * (frac / d) : amp - 2 * amp * ((frac - d) / (1 - d)));
@@ -258,12 +567,17 @@ double sourceValue(const Element& el, double t) {
 
 Solution solveDC(const std::vector<Element>& elements) {
     LinSolveOpts opts; opts.dc = true;
-    Solution sol = solveWithLimits(elements, 0.0, opts);
+    std::map<std::string, double> limSigned;
+    Solution sol = solveWithLimits(elements, 0.0, opts, &limSigned);
     if (!sol.ok) return sol;
     sol.currents = elementCurrents(elements, sol, nullptr, nullptr, 0.0);
     for (const auto& id : sol.limited) {
-        for (const auto& e : elements)
-            if (e.id == id && e.ilimit) sol.currents[id] = *e.ilimit;
+        if (limSigned.count(id)) {
+            sol.currents[id] = limSigned.at(id);
+        } else {
+            for (const auto& e : elements)
+                if (e.id == id && e.ilimit) sol.currents[id] = *e.ilimit;
+        }
     }
     return sol;
 }
@@ -280,11 +594,13 @@ TransientResult solveTransient(const std::vector<Element>& elements, double tEnd
             tr.srcTraces[e.id].assign(steps + 1, 0.0);
 
     std::map<std::string, double> capV, indI, diodeGuess;
+    std::map<std::string, bool> ne555High;
     for (const auto& e : elements) {
         if (e.kind == Element::Kind::Capacitor) capV[e.id] = e.v0;
         if (e.kind == Element::Kind::Inductor) indI[e.id] = e.i0;
+        if (e.kind == Element::Kind::Ne555) ne555High[e.id] = true;
     }
-    LinSolveOpts opts; opts.dt = tr.dt; opts.capState = &capV; opts.indState = &indI; opts.diodeGuess = &diodeGuess;
+    LinSolveOpts opts; opts.dt = tr.dt; opts.capState = &capV; opts.indState = &indI; opts.diodeGuess = &diodeGuess; opts.ne555State = &ne555High;
     Solution last;
     for (int s = 0; s <= steps; ++s) {
         const double t = s * tr.dt;
@@ -308,6 +624,13 @@ TransientResult solveTransient(const std::vector<Element>& elements, double tEnd
         for (const auto& e : elements) {
             if (e.kind == Element::Kind::Capacitor) capV[e.id] = sol.V(e.a) - sol.V(e.b);
             if (e.kind == Element::Kind::Inductor) indI[e.id] += (tr.dt / e.L) * (sol.V(e.a) - sol.V(e.b));
+            if (e.kind == Element::Kind::Ne555) {
+                const double vcc = e.d.empty() ? 5.0 : sol.V(e.d);
+                const double vgnd = e.e.empty() ? 0.0 : sol.V(e.e);
+                const double va = sol.V(e.a);
+                if (va >= vgnd + (vcc - vgnd) * (2.0 / 3.0)) ne555High[e.id] = false;
+                else if (va <= vgnd + (vcc - vgnd) * (1.0 / 3.0)) ne555High[e.id] = true;
+            }
         }
     }
     tr.ok = true;
@@ -328,12 +651,45 @@ TraceStats analyzeTrace(const std::vector<double>& y, double dt) {
     st.rmsAc = std::sqrt(var / static_cast<double>(n));
     st.rms = std::sqrt(st.rmsAc * st.rmsAc + st.mean * st.mean);
     st.vpp = mx - mn; st.vmin = mn; st.vmax = mx;
+    st.amplitude = st.vpp;
     st.duty = static_cast<double>(hi) / static_cast<double>(n);
+    // 10%-90% rise time y 90%-10% fall time (TEC Lab 6 Parte B y mediciones GDS-1202B)
+    if (st.vpp > 1e-6 && n >= 8) {
+        const double v10 = mn + 0.1 * st.vpp;
+        const double v90 = mn + 0.9 * st.vpp;
+        double t10 = -1.0, t90 = -1.0;
+        for (size_t i = 1; i < n; ++i) {
+            if (t10 < 0.0 && y[i - 1] <= v10 && y[i] > v10) {
+                const double den = std::max(1e-30, y[i] - y[i - 1]);
+                t10 = (static_cast<double>(i - 1) + (v10 - y[i - 1]) / den) * dt;
+            } else if (t10 >= 0.0 && y[i - 1] < v90 && y[i] >= v90) {
+                const double den = std::max(1e-30, y[i] - y[i - 1]);
+                t90 = (static_cast<double>(i - 1) + (v90 - y[i - 1]) / den) * dt;
+                if (t90 > t10) { st.riseTime = t90 - t10; break; }
+            }
+        }
+        double f90 = -1.0, f10 = -1.0;
+        for (size_t i = 1; i < n; ++i) {
+            if (f90 < 0.0 && y[i - 1] >= v90 && y[i] < v90) {
+                const double den = std::max(1e-30, y[i - 1] - y[i]);
+                f90 = (static_cast<double>(i - 1) + (y[i - 1] - v90) / den) * dt;
+            } else if (f90 >= 0.0 && y[i - 1] > v10 && y[i] <= v10) {
+                const double den = std::max(1e-30, y[i - 1] - y[i]);
+                f10 = (static_cast<double>(i - 1) + (y[i - 1] - v10) / den) * dt;
+                if (f10 > f90) { st.fallTime = f10 - f90; break; }
+            }
+        }
+    }
     std::vector<double> crossings;
+    // Histéresis Schmitt del 10 % de Vpp para rechazar ruido ADC sobre rampas lentas / triangulares (Lab 6)
+    const double hyst = 0.10 * st.vpp;
+    bool armedLow = (y[0] < st.mean - hyst);
     for (size_t i = 1; i < n; ++i) {
-        if (y[i - 1] < st.mean && y[i] >= st.mean) {
+        if (y[i - 1] < st.mean - hyst) armedLow = true;
+        if (armedLow && y[i - 1] < st.mean && y[i] >= st.mean) {
             const double denom = (y[i] - y[i - 1]) == 0.0 ? 1e-300 : (y[i] - y[i - 1]);
             crossings.push_back((static_cast<double>(i - 1) + (st.mean - y[i - 1]) / denom) * dt);
+            armedLow = false;
         }
     }
     if (crossings.size() >= 2) {
@@ -396,18 +752,21 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
 
     // Ruido determinista de front-end + cuantización ADC 8 bits (256 niveles en 8 div, rango +-4.2 div)
     const double vdiv = cfg.voltsPerDiv > 0 ? cfg.voltsPerDiv : 1.0;
-    const double lsb = (8.0 * vdiv) / 256.0;
+    const double lsb = (cfg.acqMode == ScopeAcqMode::HighRes) ? ((8.0 * vdiv) / 1024.0) : ((8.0 * vdiv) / 256.0);
     const double clipLim = 4.2 * vdiv;
     const double vShift = cfg.offsetDiv * vdiv;
+    double effNoise = cfg.noiseSigmaDiv;
+    if (cfg.acqMode == ScopeAcqMode::Average) effNoise *= 0.25;
+    else if (cfg.acqMode == ScopeAcqMode::HighRes) effNoise *= 0.35;
     for (size_t i = 0; i < n; ++i) {
         double v = res.samples[i] + vShift;
-        if (cfg.noiseSigmaDiv > 0.0) {
+        if (effNoise > 0.0) {
             std::uint64_t h = static_cast<std::uint64_t>(i + 1) * 6364136223846793005ULL + cfg.seed * 1442695040888963407ULL;
             h ^= h >> 33; h *= 0xff51afd7ed558ccdULL; h ^= h >> 33;
             double u1 = ((h & 0xffffff) + 1.0) / 16777217.0;
             double u2 = (((h >> 24) & 0xffffff) + 1.0) / 16777217.0;
             double gauss = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * M_PI * u2);
-            v += gauss * cfg.noiseSigmaDiv * vdiv;
+            v += gauss * effNoise * vdiv;
         }
         if (v > clipLim) { v = clipLim; res.clipped = true; }
         else if (v < -clipLim) { v = -clipLim; res.clipped = true; }
@@ -434,28 +793,48 @@ FFTResult computeFFT(const std::vector<double>& y, double dt) {
     FFTResult out;
     const size_t n = y.size();
     if (n < 4 || dt <= 0.0) return out;
-    // Potencia de 2 <= n (o hasta n completo con DFT directa para tamaños típicos <= 1024)
+    // Radix-2 Cooley-Tukey FFT O(N log N) hasta 16,384 puntos
     size_t N = 1;
-    while (N * 2 <= n && N < 1024) N *= 2;
+    while (N * 2 <= n && N < 16384) N *= 2;
     double mean = 0.0;
     for (size_t i = 0; i < N; ++i) mean += y[i];
     mean /= static_cast<double>(N);
+
+    std::vector<std::complex<double>> buf(N);
+    for (size_t i = 0; i < N; ++i) {
+        const double w = 0.5 * (1.0 - std::cos(2.0 * M_PI * static_cast<double>(i) / static_cast<double>(N - 1)));
+        buf[i] = std::complex<double>((y[i] - mean) * w, 0.0);
+    }
+    // Reordenamiento bit-reversal
+    for (size_t i = 1, j = 0; i < N; ++i) {
+        size_t bit = N >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap(buf[i], buf[j]);
+    }
+    // Mariposas iterativas Radix-2
+    for (size_t len = 2; len <= N; len <<= 1) {
+        const double ang = -2.0 * M_PI / static_cast<double>(len);
+        const std::complex<double> wlen(std::cos(ang), std::sin(ang));
+        for (size_t i = 0; i < N; i += len) {
+            std::complex<double> w(1.0, 0.0);
+            const size_t halfLen = len >> 1;
+            for (size_t j = 0; j < halfLen; ++j) {
+                const auto u = buf[i + j];
+                const auto v = buf[i + j + halfLen] * w;
+                buf[i + j] = u + v;
+                buf[i + j + halfLen] = u - v;
+                w *= wlen;
+            }
+        }
+    }
 
     const size_t half = N / 2;
     out.freqs.resize(half + 1);
     out.magDb.resize(half + 1);
     for (size_t k = 0; k <= half; ++k) {
-        double re = 0.0, im = 0.0;
-        for (size_t i = 0; i < N; ++i) {
-            // Ventana Hann para reducir fuga espectral
-            double w = 0.5 * (1.0 - std::cos(2.0 * M_PI * i / static_cast<double>(N - 1)));
-            double val = (y[i] - mean) * w;
-            double ang = -2.0 * M_PI * static_cast<double>(k * i) / static_cast<double>(N);
-            re += val * std::cos(ang);
-            im += val * std::sin(ang);
-        }
-        double mag = (2.0 * std::hypot(re, im)) / (static_cast<double>(N) * 0.5);
-        double db = 20.0 * std::log10(std::max(mag, 1e-6));
+        const double mag = (2.0 * std::abs(buf[k])) / (static_cast<double>(N) * 0.5);
+        const double db = 20.0 * std::log10(std::max(mag, 1e-6));
         out.freqs[k] = static_cast<double>(k) / (static_cast<double>(N) * dt);
         out.magDb[k] = db;
         if (k > 0 && db > out.peakDb) {
@@ -535,9 +914,11 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
     };
 
     const RangeSpec* spec = nullptr;
-    if (mode == DmmMode::DCV || mode == DmmMode::ACV || mode == DmmMode::DIODE) {
+    if (mode == DmmMode::DCV || mode == DmmMode::ACV || mode == DmmMode::DIODE || mode == DmmMode::DCACV) {
         spec = pick(vRanges, 5, rawValue);
-        r.inputOhms = mode == DmmMode::ACV ? 1.e6 : (spec ? dmmInputOhms(spec->fs) : 10.0e6);
+        r.inputOhms = (mode == DmmMode::ACV || mode == DmmMode::DCACV) ? 1.e6 : (spec ? dmmInputOhms(spec->fs) : 10.0e6);
+    } else if (mode == DmmMode::DBM) {
+        return measureDmmDbm(rawValue, 600.0);
     } else if (mode == DmmMode::DCI || mode == DmmMode::ACI) {
         spec = pick(iRanges, 6, rawValue);
         r.shuntOhms = spec ? dmmShuntOhms(spec->fs) : 0.05;
@@ -584,6 +965,26 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
     r.rangeLabel = manualFullScale > 0.0 ? spec->label : std::string("AUTO");
     char buf[64];
     std::snprintf(buf, sizeof(buf), "%.*f", spec->dec, q * spec->scale);
+    r.formatted = buf;
+    return r;
+}
+
+DmmReading measureDmmDbm(double rmsVolts, double refOhms) {
+    DmmReading r;
+    const double R = std::clamp(refOhms, 50.0, 10000.0);
+    r.unit = "dBm";
+    r.rangeLabel = std::to_string(static_cast<int>(std::llround(R))) + " Ω";
+    r.inputOhms = 1.0e6;
+    if (!std::isfinite(rmsVolts) || rmsVolts <= 1e-9) {
+        r.value = -99.99;
+        r.formatted = "----";
+        return r;
+    }
+    const double pMilliW = (rmsVolts * rmsVolts) / R * 1000.0;
+    const double dbm = 10.0 * std::log10(std::max(pMilliW, 1e-12));
+    r.value = std::round(dbm * 100.0) / 100.0;
+    char buf[48];
+    std::snprintf(buf, sizeof(buf), "%.2f", r.value);
     r.formatted = buf;
     return r;
 }

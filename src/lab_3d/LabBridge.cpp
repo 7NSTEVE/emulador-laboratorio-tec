@@ -5,6 +5,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQuickWindow>
 #include <QQmlListReference>
 #include <QUrl>
@@ -235,7 +238,52 @@ void LabBridge::refreshScopePanel(const QString& message) {
 }
 
 void LabBridge::recompute(const QString& msg) {
+    // Sincronizar acoplamiento eléctrico directo Arduino Uno <-> protoboard (MNA)
+    bool hasArdRefs = m_arduinoCoupled;
+    if (!hasArdRefs) {
+        for (const auto& w : m_state.wires) {
+            if (w.a.rfind("ARD:", 0) == 0 || w.b.rfind("ARD:", 0) == 0) { hasArdRefs = true; break; }
+        }
+        if (!hasArdRefs) {
+            for (const auto& c : m_state.comps) {
+                if (c.a.rfind("ARD:", 0) == 0 || c.b.rfind("ARD:", 0) == 0 || c.c.rfind("ARD:", 0) == 0) {
+                    hasArdRefs = true; break;
+                }
+            }
+        }
+    }
+    if (hasArdRefs) {
+        m_state.externalPinVoltages.clear();
+        m_state.externalPinResistances.clear();
+        m_state.externalPinVoltages["ARD:5V"] = lab::mcu::ArduinoUno::kRail5V;
+        m_state.externalPinResistances["ARD:5V"] = 0.2;
+        m_state.externalPinVoltages["ARD:3V3"] = lab::mcu::ArduinoUno::kRail3V3;
+        m_state.externalPinResistances["ARD:3V3"] = 0.5;
+        m_state.externalPinVoltages["ARD:GND"] = 0.0;
+        m_state.externalPinResistances["ARD:GND"] = 0.01;
+        for (const auto& p : m_arduino.electricalPins()) {
+            const std::string key = "ARD:" + p.name;
+            m_state.externalPinVoltages[key] = p.theveninV;
+            m_state.externalPinResistances[key] = p.theveninR;
+        }
+    } else {
+        m_state.externalPinVoltages.clear();
+        m_state.externalPinResistances.clear();
+    }
+
     m_output = lab::advanceBench(m_state);
+
+    if (hasArdRefs && !m_output.externalPinMeasuredV.empty()) {
+        std::map<std::string, double> pinV, pinI;
+        for (const auto& kv : m_output.externalPinMeasuredV) {
+            if (kv.first.rfind("ARD:", 0) == 0) pinV[kv.first.substr(4)] = kv.second;
+        }
+        for (const auto& kv : m_output.externalPinMeasuredI) {
+            if (kv.first.rfind("ARD:", 0) == 0) pinI[kv.first.substr(4)] = kv.second;
+        }
+        if (!pinV.empty()) m_arduino.applyExternalPinVoltages(pinV, pinI);
+    }
+
     if (!m_state.dmm.probeR.empty()) m_savedProbeR = m_state.dmm.probeR;
     if (!m_state.dmm.probeB.empty()) m_savedProbeB = m_state.dmm.probeB;
     if (!msg.isEmpty()) m_notice = msg;
@@ -267,6 +315,30 @@ void LabBridge::recompute(const QString& msg) {
     if (m_dmmTex) m_dmmTex->updateFromImage(paintDmmScreen(m_state, m_output, this));
     if (m_hantekTex) m_hantekTex->updateFromImage(paintHantekScreen(m_state, m_output, m_hanParam, this));
     if (m_psuTex) m_psuTex->updateFromImage(paintPsuScreen(m_state, m_output, this));
+
+    // Esquemático 2D SVG vivo en memoria solo cuando el panel está abierto (cero overhead en reposo)
+    if (m_schematicActive) {
+        std::string title = m_state.tecLabId.empty()
+            ? ("TEC EL-2110 · Preset " + std::to_string(m_state.presetId))
+            : ("TEC EL-2110 · " + m_state.tecLabId);
+        std::string svg = lab::schematics::exportBenchSchematicSvg(m_state, &m_output, title);
+        QByteArray b64 = QByteArray::fromStdString(svg).toBase64();
+        m_schematicSvgDataUri = QString("data:image/svg+xml;base64,") + QString::fromLatin1(b64);
+        emit schematicChanged();
+    }
+
+    // Actualizar evaluación de rúbrica solo si hay una práctica EL-2110 activa
+    if (!m_state.tecLabId.empty()) {
+        auto ev = lab::electronics::evaluateTecLab(m_state.tecLabId, m_state, m_output);
+        QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(lab::electronics::tecLabEvaluationToJson(ev)));
+        m_lastTecEval = doc.object().toVariantMap();
+        emit tecLabChanged();
+    } else if (!m_lastTecEval.isEmpty()) {
+        m_lastTecEval.clear();
+        emit tecLabChanged();
+    }
+
+    if (hasArdRefs) emit arduinoChanged();
 
     rebuildDynamicMeshes();
     ++m_tick;
@@ -504,7 +576,7 @@ QString LabBridge::activateControl(const QString& controlId, int deltaSteps) {
             sc.fftOn=true; sc.mathMode=0; m_mathAdjust=0;
         } else if (sc.mathMode) {
             if (controlId=="GDS_SIDE_1") sc.mathA=3-sc.mathA;
-            if (controlId=="GDS_SIDE_2") sc.mathMode=3-sc.mathMode;
+            if (controlId=="GDS_SIDE_2") sc.mathMode=(sc.mathMode == 2 ? 1 : 2);
             if (controlId=="GDS_SIDE_3") sc.mathB=3-sc.mathB;
             if (controlId=="GDS_SIDE_4") m_mathAdjust=1;
             if (controlId=="GDS_SIDE_5") m_mathAdjust=2;
@@ -575,8 +647,12 @@ QString LabBridge::activateControl(const QString& controlId, int deltaSteps) {
     if (controlId == "GDS_BTN_CURSOR")   { toggleScopeFlag("cursors"); return m_notice; }
     if (controlId == "GDS_BTN_FFT") { recompute("APP no emulada. FFT se elige en MATH."); return m_notice; }
     if (controlId == "GDS_BTN_ACQUIRE")  {
-        m_state.scope.highResAcq = !m_state.scope.highResAcq;
-        recompute(m_state.scope.highResAcq ? "GDS Adquisición -> High-Res" : "GDS Adquisición -> Sample");
+        // Primer clic conmuta Sample (0) -> High-Res (3) para compatibilidad directa, luego Peak (1) -> Avg (2) -> Sample (0)
+        static const int kNextAcq[4] = {3, 2, 0, 1};
+        m_state.scope.acqMode = kNextAcq[std::clamp(m_state.scope.acqMode, 0, 3)];
+        m_state.scope.highResAcq = (m_state.scope.acqMode == 3);
+        static const char* kAcqNames[4] = {"Sample", "Peak Detect", "Average", "High-Res"};
+        recompute(QString("GDS Adquisición -> %1").arg(kAcqNames[m_state.scope.acqMode]));
         return m_notice;
     }
     if (controlId == "GDS_BTN_CH1")      { toggleScopeFlag("ch1"); return m_notice; }
@@ -652,7 +728,10 @@ QString LabBridge::activateControl(const QString& controlId, int deltaSteps) {
     if (controlId == "GDM_BTN_ACV") { setDmmMode(m_dmmShift ? "ACI" : "ACV"); return m_notice; }
     if (controlId == "GDM_BTN_OHM" || controlId == "GDM_BTN_DIODE") {
         if (m_dmmShift) {
-            m_dmmShift = false; recompute("GDM: dB/dBm no implementado"); return m_notice;
+            m_dmmShift = false;
+            if (controlId == "GDM_BTN_OHM") setDmmMode("DBM");
+            else setDmmMode("DCACV");
+            return m_notice;
         }
         if (controlId == "GDM_BTN_OHM") setDmmMode(dmmMode() == "OHM" ? "CONT" : "OHM");
         else setDmmMode(dmmMode() == "DIODE" ? "CAP" : "DIODE");
@@ -660,7 +739,8 @@ QString LabBridge::activateControl(const QString& controlId, int deltaSteps) {
     }
     if (m_dmmShift && (controlId=="GDM_BTN_FREQ" || controlId=="GDM_BTN_REL" || controlId=="GDM_BTN_HOLD")) {
         m_dmmShift=false;
-        recompute(controlId=="GDM_BTN_FREQ" ? "GDM-8341 no tiene TEMP" : "GDM: REL# / COMP pendientes");
+        if (controlId=="GDM_BTN_REL") { toggleDmmMinMax(); return m_notice; }
+        recompute(controlId=="GDM_BTN_FREQ" ? "GDM-8341 no tiene TEMP" : "GDM: COMP pendiente");
         return m_notice;
     }
     if (controlId == "GDM_BTN_FREQ") {
@@ -949,6 +1029,36 @@ void LabBridge::setSensorC(double celsius) {
     m_state.sensorC=std::clamp(celsius,-20.,80.);
     recompute("NTC: temperatura virtual de la perla");
 }
+bool LabBridge::hasLdr() const {
+    return std::any_of(m_state.comps.begin(),m_state.comps.end(),[](const auto& c){return c.kind=="LDR";});
+}
+bool LabBridge::hasAnyFault() const {
+    if (m_state.dmm.fuseOpen) return true;
+    for (const auto& c : m_state.comps) if (!c.failure.empty()) return true;
+    return false;
+}
+void LabBridge::setLightLux(double lux) {
+    if (!std::isfinite(lux)) return;
+    m_state.lightLux = std::clamp(lux, 0.1, 100000.0);
+    recompute(QString("Iluminación ambiente LDR -> %1 lux").arg(m_state.lightLux, 0, 'f', 1));
+}
+bool LabBridge::repairComponentById(const QString& id) {
+    pushUndoSnapshot();
+    if (lab::repairComponent(m_state, id.toStdString())) {
+        recompute("Componente reparado/reemplazado: " + id);
+        return true;
+    }
+    m_notice = "Apague primero las salidas simuladas o verifique el ID del componente";
+    emit stateChanged();
+    return false;
+}
+int LabBridge::repairAllFaultsNow() {
+    pushUndoSnapshot();
+    int n = lab::repairAllFaults(m_state);
+    recompute(n > 0 ? QString("Se reemplazaron %1 componentes/fusibles dañados").arg(n)
+                    : "No había fallos activos (apague salidas si persisten)");
+    return n;
+}
 void LabBridge::emptyRcBoard() {
     if (m_state.presetId!=10) return;
     const bool fuse=m_state.dmm.fuseOpen;
@@ -994,12 +1104,20 @@ bool LabBridge::capOpen() const {
 }
 QString LabBridge::faultSummary() const {
     QStringList messages;
-    if (fuseOpen()) messages<<"Fusible abierto · rama mA desconectada";
+    if (fuseOpen()) messages<<"Fusible DMM abierto · rama mA desconectada";
     else if (jackMismatch()) messages<<"Borne y función incompatibles";
     if (m_output.sharedGround) messages<<"Pinzas a tierra: nodos unidos";
     for (const auto& c:m_state.comps) {
         const auto id=QString::fromStdString(c.id);
-        if (!c.failure.empty()) messages<<id+(c.failure=="reverse"?": polaridad inversa":": sobretensión")+" · venteo virtual · abierto";
+        if (!c.failure.empty()) {
+            QString reason = "dañado · abierto";
+            if (c.failure == "reverse") reason = "polaridad inversa · venteo virtual · abierto";
+            else if (c.failure == "overvoltage") reason = "sobretensión · venteo virtual · abierto";
+            else if (c.failure == "burned") reason = "sobrepotencia térmica · quemado · abierto";
+            else if (c.failure == "led_burned") reason = "sobrecorriente/sobrepotencia LED · quemado · abierto";
+            else if (c.failure == "fuse_blown") reason = "fusible fundido por sobrecorriente · abierto";
+            messages << (id + ": " + reason);
+        }
         if (!c.lifted.empty()) messages<<id+": patilla "+QString::fromStdString(c.lifted).toUpper()+" al aire";
     }
     return messages.join("  |  ");
@@ -1084,6 +1202,17 @@ QVector3D LabBridge::resolveEndpoint3D(const std::string& ep, QVector3D& outTang
     if (ep.rfind("BP:", 0) == 0) {
         outTangent = m_assets.breadboard.axisZ;
         return term(QString::fromStdString(ep));
+    }
+    if (ep.rfind("ARD:", 0) == 0) {
+        // Virtual Arduino Uno dock along front-right edge of breadboard
+        const BreadboardFrame& bb = m_assets.breadboard;
+        outTangent = bb.axisZ;
+        std::string pname = ep.substr(4);
+        int idx = lab::mcu::ArduinoUno::pinIndexFromName(pname);
+        if (idx < 0) idx = (pname == "5V") ? 20 : ((pname == "3V3") ? 21 : 22);
+        float lx = static_cast<float>(bb.row0X + (40 + (idx % 12)) * bb.pitch);
+        float ly = static_cast<float>((idx < 12) ? -0.064 : -0.072);
+        return bb.pos + bb.axisX * lx + bb.axisY * ly + bb.axisZ * static_cast<float>(bb.topZ + 0.004);
     }
 
     const BreadboardFrame& bb = m_assets.breadboard;
@@ -1367,6 +1496,20 @@ QString LabBridge::clickBreadboardPoint(double wx, double wy, double wz) {
         addComponent("C", holeA, ep, 100e-6);
     } else if (m_activeTool == "D_1N4148") {
         addComponent("D", holeA, ep, 0.0);
+    } else if (m_activeTool == "ZENER_5V1") {
+        upsertComponent({}, "ZENER", holeA, ep, 5.1, 5.0, 10.0, 0.5, "1N4733A", {}, {}, {}, 1.0, 0.2, 5.1, "1N4733A");
+    } else if (m_activeTool == "FUSE_1A") {
+        upsertComponent({}, "FUSE", holeA, ep, 0.1, 0.0, 0.1, 0.5, "F1A", {}, {}, {}, 1.0, 1.0, 0.0, "1A");
+    } else if (m_activeTool == "SW") {
+        upsertComponent({}, "SW", holeA, ep, 0.05, 0.0, 0.05, 0.5, "SW", {}, {}, {}, 1.0, 1.0, 1.0, "SPST");
+    } else if (m_activeTool == "LDR") {
+        upsertComponent({}, "LDR", holeA, ep, 10000.0, 10.0, 0.2, 0.5, "LDR", {}, {}, {}, 0.25, 0.1, 0.0, "GL5528");
+    } else if (m_activeTool == "POT_10k") {
+        upsertComponent({}, "POT", holeA, ep, 10000.0, 10.0, 0.2, 0.5, "POT10k");
+    } else if (m_activeTool == "L_10mH") {
+        addComponent("L", holeA, ep, 0.01);
+    } else if (m_activeTool == "CUSTOM") {
+        addComponent(m_customCompKind, holeA, ep, m_customCompValue);
     }
     return m_notice;
 }
@@ -1455,21 +1598,121 @@ void LabBridge::rebuildDynamicMeshes() {
         m_dynamicMeshes.append(makeSegment("cyl", topA, bStart, 0.00036, "#C6C9CE", 1.0, 0.18));
         m_dynamicMeshes.append(makeSegment("cyl", bEnd, topB, 0.00036, "#C6C9CE", 1.0, 0.18));
 
-        if (c.kind == "R" || c.kind == "POT") {
-            m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.0021, "#D4B684", 0.0, 0.44));
-            QString bands[4];
-            resistorColorBands(c.nominal, bands);
-            for (int k = 0; k < 4; ++k) {
-                float u0 = 0.16f + k * 0.21f;
-                QVector3D r0 = bStart + ax * static_cast<float>(bodyLen * u0);
-                QVector3D r1 = r0 + ax * static_cast<float>(bodyLen * 0.10);
-                m_dynamicMeshes.append(makeSegment("cyl", r0, r1, 0.00218, bands[k], 0.0, 0.36));
+        if (c.kind == "R") {
+            const bool burned = (c.failure == "burned");
+            m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.0021, burned ? "#281D16" : "#D4B684", 0.0, burned ? 0.85 : 0.44));
+            if (burned) {
+                auto scorch = makeSphere(mid, 0.00255, "#19120E", 0.0, 0.92);
+                scorch["burnedComp"] = true;
+                m_dynamicMeshes.append(scorch);
+            } else {
+                QString bands[4];
+                resistorColorBands(c.nominal, bands);
+                for (int k = 0; k < 4; ++k) {
+                    float u0 = 0.16f + k * 0.21f;
+                    QVector3D r0 = bStart + ax * static_cast<float>(bodyLen * u0);
+                    QVector3D r1 = r0 + ax * static_cast<float>(bodyLen * 0.10);
+                    m_dynamicMeshes.append(makeSegment("cyl", r0, r1, 0.00218, bands[k], 0.0, 0.36));
+                }
+            }
+        } else if (c.kind == "POT") {
+            // Bourns-style blue multiturn trimmer potentiometer + brass adjustment screw + 3rd wiper lead
+            m_dynamicMeshes.append(makeSegment("cyl", mid, mid + tanA * 0.0095f, 0.0044, "#1C5FA8", 0.05, 0.36));
+            m_dynamicMeshes.append(makeSegment("cyl", mid + tanA * 0.0095f, mid + tanA * 0.0108f, 0.0017, "#D4AE38", 0.92, 0.22));
+            if (!c.c.empty()) {
+                QVector3D tanC; QVector3D pC = resolveEndpoint3D(c.c, tanC);
+                QVector3D topC = pC + tanC * bodyH;
+                m_dynamicMeshes.append(makeSegment("cyl", pC - tanC * 0.0035f, topC, 0.00038, "#C6C9CE", 1.0, 0.18));
+                m_dynamicMeshes.append(makeSegment("cyl", topC, mid, 0.00036, "#C6C9CE", 1.0, 0.18));
             }
         } else if (c.kind=="LED") {
-            QColor tint(QString::fromStdString(c.ledHex));
-            drawLed(mid,tanA,tint.isValid()?tint:QColor("#E13034"),light);
+            const bool burned = (c.failure == "led_burned");
+            QColor tint(burned ? QColor("#221C1A") : QColor(QString::fromStdString(c.ledHex)));
+            drawLed(mid,tanA,tint.isValid()?tint:QColor("#E13034"), burned ? 0.0 : light);
             m_dynamicMeshes.append(makeSegment("cyl",topA,mid,.00037,"#C6C9CE",.9,.18));
             m_dynamicMeshes.append(makeSegment("cyl",mid,topB,.00037,"#C6C9CE",.9,.18));
+        } else if (c.kind == "LDR") {
+            const auto center = mid + tanA * 0.0042f;
+            m_dynamicMeshes.append(makeSegment("cyl", mid, center, 0.0038, "#D4A86A", 0.0, 0.42));
+            m_dynamicMeshes.append(makeSegment("cyl", center, center + tanA * 0.0007f, 0.0033, "#B83B28", 0.05, 0.30));
+        } else if (c.kind == "FUSE") {
+            const bool blown = (c.failure == "fuse_blown");
+            m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.0022, blown ? "#38322E" : "#C9DCE8", 0.15, 0.18));
+            QVector3D capL = bStart + ax * static_cast<float>(bodyLen * 0.22);
+            QVector3D capR = bEnd - ax * static_cast<float>(bodyLen * 0.22);
+            m_dynamicMeshes.append(makeSegment("cyl", bStart, capL, 0.00235, "#D0D4DC", 0.92, 0.20));
+            m_dynamicMeshes.append(makeSegment("cyl", capR, bEnd, 0.00235, "#D0D4DC", 0.92, 0.20));
+            if (!blown) {
+                m_dynamicMeshes.append(makeSegment("cyl", capL, capR, 0.00032, "#E8C652", 0.95, 0.15));
+            }
+        } else if (c.kind == "SW") {
+            const bool closed = (c.param2 >= 0.5);
+            m_dynamicMeshes.append(makeSegment("cyl", mid, mid + tanA * 0.0048f, 0.0036, "#1E2229", 0.05, 0.42));
+            m_dynamicMeshes.append(makeSegment("cyl", mid + tanA * 0.0048f, mid + tanA * (closed ? 0.0068f : 0.0085f),
+                                               0.0019, closed ? "#229654" : "#C83434", 0.0, 0.32));
+        } else if (c.kind == "ZENER") {
+            m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.00145, "#C84A18", 0.05, 0.22));
+            QVector3D kat0 = bEnd - ax * static_cast<float>(bodyLen * 0.22);
+            m_dynamicMeshes.append(makeSegment("cyl", kat0, bEnd, 0.00155, "#161618", 0.0, 0.35));
+            QVector3D ring0 = bStart + ax * static_cast<float>(bodyLen * 0.18);
+            m_dynamicMeshes.append(makeSegment("cyl", ring0, ring0 + ax * static_cast<float>(bodyLen * 0.12), 0.00152, "#38B6E8", 0.0, 0.30));
+        } else if (c.kind == "BJT_NPN" || c.kind == "BJT_PNP" || c.kind == "NMOS") {
+            // TO-92 3-pin black semiconductor package
+            m_dynamicMeshes.append(makeSegment("cyl", mid, mid + tanA * 0.0065f, 0.0026, "#181A1E", 0.05, 0.42));
+            m_dynamicMeshes.append(makeSphere(mid + tanA * 0.0065f, 0.0024, "#1C1E22", 0.05, 0.42));
+            if (!c.c.empty()) {
+                QVector3D tanC; QVector3D pC = resolveEndpoint3D(c.c, tanC);
+                QVector3D topC = pC + tanC * bodyH;
+                m_dynamicMeshes.append(makeSegment("cyl", pC - tanC * 0.0035f, topC, 0.00038, "#C6C9CE", 1.0, 0.18));
+                m_dynamicMeshes.append(makeSegment("cyl", topC, mid, 0.00036, "#C6C9CE", 1.0, 0.18));
+            }
+        } else if (c.kind == "OPAMP" || c.kind == "NE555" || c.kind == "LM3914" || c.kind == "GATE") {
+            // DIP-8 / DIP-14 / DIP-18 black IC package straddling breadboard center
+            const float icLen = (c.kind == "LM3914") ? 0.022f : ((c.kind == "GATE") ? 0.017f : 0.010f);
+            QVector3D icA = mid - ax * (icLen * 0.5f) + tanA * 0.0018f;
+            QVector3D icB = mid + ax * (icLen * 0.5f) + tanA * 0.0018f;
+            m_dynamicMeshes.append(makeSegment("cyl", icA, icB, 0.0038, "#1A1C20", 0.08, 0.44));
+            m_dynamicMeshes.append(makeSphere(icA + tanA * 0.0034f, 0.00085, "#E0E4EC", 0.1, 0.35)); // Pin 1 dot
+            for (const std::string& extraPin : {c.c, c.d, c.e}) {
+                if (extraPin.empty()) continue;
+                QVector3D tanE; QVector3D pE = resolveEndpoint3D(extraPin, tanE);
+                QVector3D topE = pE + tanE * bodyH;
+                m_dynamicMeshes.append(makeSegment("cyl", pE - tanE * 0.0035f, topE, 0.00038, "#C6C9CE", 1.0, 0.18));
+                m_dynamicMeshes.append(makeSegment("cyl", topE, mid + tanA * 0.0018f, 0.00036, "#C6C9CE", 1.0, 0.18));
+            }
+            if (c.kind == "LM3914") {
+                // Visual 10-LED bar graph right beside the LM3914 DIP-18
+                const double vin = (index < m_output.compDiags.size()) ? std::fabs(m_output.compDiags[index].voltageV) : 0.0;
+                lab::electronics::Lm3914Config lcfg;
+                lcfg.inputVoltage = vin;
+                lcfg.supplyVoltage = std::max(5.0, m_state.psu.on ? m_state.psu.voltage : 12.0);
+                lcfg.scaleMode = lab::electronics::ScaleMode::Project10V;
+                lcfg.displayMode = lab::electronics::DisplayMode::Bar;
+                auto lres = lab::electronics::computeLm3914(lcfg);
+                QVector3D side = QVector3D::crossProduct(ax, tanA).normalized();
+                for (int k = 0; k < 10; ++k) {
+                    const float u = -0.45f + k * 0.10f;
+                    QVector3D pos = mid + ax * (icLen * u) + side * 0.0085f + tanA * 0.0025f;
+                    const bool lit = lres.has_value() && lres->ledStates[k].on;
+                    const QString ledCol = (k < 4) ? "#22C55E" : ((k < 7) ? "#EAB308" : "#EF4444");
+                    auto seg = makeSegment("cyl", pos, pos + tanA * 0.0038f, 0.00095, lit ? ledCol : "#2A3038", 0.05, 0.25);
+                    if (lit) {
+                        QColor qc(ledCol);
+                        seg["er"] = 1.4 * qc.redF();
+                        seg["eg"] = 1.4 * qc.greenF();
+                        seg["eb"] = 1.4 * qc.blueF();
+                        seg["lamp"] = true;
+                    }
+                    m_dynamicMeshes.append(seg);
+                }
+            }
+        } else if (c.kind == "L") {
+            m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.0023, "#2A7A58", 0.15, 0.38));
+            for (int k = 0; k < 3; ++k) {
+                float u0 = 0.20f + k * 0.25f;
+                QVector3D r0 = bStart + ax * static_cast<float>(bodyLen * u0);
+                m_dynamicMeshes.append(makeSegment("cyl", r0, r0 + ax * static_cast<float>(bodyLen * 0.10), 0.00242, "#C87A32", 0.85, 0.26));
+            }
         } else if (c.kind=="NTC" || (c.kind=="C" && c.nominal<=1.e-7)) {
             // Non-polar disc / epoxy bead with two radial leads. No fake +/-.
             const bool therm=c.kind=="NTC";
@@ -1511,6 +1754,13 @@ void LabBridge::rebuildDynamicMeshes() {
             m_dynamicMeshes.append(makeSegment("cyl", kat0, bEnd, 0.00148, "#161618", 0.0, 0.35));
         } else {
             m_dynamicMeshes.append(makeSegment("cyl", bStart, bEnd, 0.0024, "#2F4E3C", 0.1, 0.48));
+        }
+
+        // Selección bidireccional Esquemático 2D <-> Escena 3D (halo cian)
+        if (!m_selectedCompId.isEmpty() && c.id == m_selectedCompId.toStdString()) {
+            auto halo = makeSphere(mid + tanA * 0.006f, 0.0038, "#00D8FF", 0.0, 0.18);
+            halo["er"] = 0.15; halo["eg"] = 1.25; halo["eb"] = 1.5; halo["lamp"] = true;
+            m_dynamicMeshes.append(halo);
         }
     }
 
@@ -2188,6 +2438,7 @@ bool LabBridge::loadJson(const QString& fileUrl) {
         return false;
     }
     m_liftId.clear();
+    pushUndoSnapshot();
     next->dmm.fuseOpen = next->dmm.fuseOpen || m_state.dmm.fuseOpen;
     m_state = std::move(*next);
     resetPanelState();
@@ -2371,8 +2622,77 @@ void LabBridge::toggleScopeInvert2() {
 }
 
 void LabBridge::setScopeMathMode(int mode) {
-    m_state.scope.mathMode = std::max(0, std::min(2, mode));
-    recompute(QString("Math -> %1").arg(m_state.scope.mathMode == 1 ? "CH1-CH2" : (m_state.scope.mathMode == 2 ? "CH1+CH2" : "OFF")));
+    m_state.scope.mathMode = std::max(0, std::min(3, mode));
+    static const char* kMathNames[4] = {"OFF", "CH1-CH2", "CH1+CH2", "CH1*CH2"};
+    recompute(QString("Math -> %1").arg(kMathNames[m_state.scope.mathMode]));
+}
+
+void LabBridge::setScopeXyMode(bool on) {
+    m_state.scope.xyMode = on;
+    if (on) {
+        m_state.scope.ch1On = true;
+        m_state.scope.ch2On = true;
+    }
+    recompute(on ? "GDS Modo XY activo (CH1=X, CH2=Y)" : "GDS Modo YT (base de tiempo)");
+}
+
+void LabBridge::setScopeAcqMode(int mode) {
+    m_state.scope.acqMode = std::clamp(mode, 0, 3);
+    m_state.scope.highResAcq = (m_state.scope.acqMode == 3);
+    static const char* kAcqNames[4] = {"Sample", "Peak Detect", "Average", "High-Res"};
+    recompute(QString("GDS Adquisición -> %1").arg(kAcqNames[m_state.scope.acqMode]));
+}
+
+void LabBridge::setDmmManualFullScale(double fullScale) {
+    m_state.dmm.manualFullScale = (fullScale > 0.0 && std::isfinite(fullScale)) ? fullScale : 0.0;
+    recompute(m_state.dmm.manualFullScale > 0.0
+        ? QString("GDM Rango manual -> %1").arg(m_state.dmm.manualFullScale)
+        : "GDM Rango AUTO");
+}
+
+void LabBridge::setDmmDbmRef(double ohms) {
+    if (!std::isfinite(ohms)) return;
+    m_state.dmm.dbmRefOhms = std::clamp(ohms, 50.0, 10000.0);
+    recompute(QString("GDM dBm Ref -> %1 Ohm").arg(m_state.dmm.dbmRefOhms, 0, 'f', 0));
+}
+
+void LabBridge::toggleDmmMinMax() {
+    auto& d = m_state.dmm;
+    d.minMaxActive = !d.minMaxActive;
+    if (d.minMaxActive) {
+        d.minVal = 1e30;
+        d.maxVal = -1e30;
+    }
+    recompute(d.minMaxActive ? "GDM MIN/MAX registro activo" : "GDM MIN/MAX desactivado");
+}
+
+void LabBridge::setGenFullParams(bool on, const QString& wave, double freq, double vpp,
+                                 double offset, double phaseDeg, double duty, bool load50) {
+    if (!m_state.genPower) return;
+    auto& g = generator();
+    if (!wave.isEmpty()) g.wave = wave.toStdString();
+    g.load50 = load50;
+    const double factor = load50 ? 0.5 : 1.0;
+    g.on = on;
+    if (std::isfinite(freq)) g.freq = std::clamp(freq, 0.1, 5e6);
+    if (std::isfinite(vpp)) g.vpp = std::clamp(vpp, 0.01 * factor, 20.0 * factor);
+    if (std::isfinite(offset)) g.offset = std::clamp(offset, -10.0 * factor, 10.0 * factor);
+    if (std::isfinite(phaseDeg)) g.phaseDeg = std::fmod(std::fmod(phaseDeg, 360.0) + 360.0, 360.0);
+    if (std::isfinite(duty)) g.duty = std::clamp(duty, 0.01, 0.99);
+    recompute(QString("Hantek HDG3000B serie -> %1 %2 Hz %3 Vpp").arg(QString::fromStdString(g.wave)).arg(g.freq).arg(g.vpp));
+}
+
+void LabBridge::setGenVariant(const QString& variant) {
+    if (variant.isEmpty() || m_genVariant == variant) return;
+    m_genVariant = variant;
+    m_notice = "Hantek variante de referencia: " + variant;
+    emit stateChanged();
+}
+
+void LabBridge::setPsuChannelEnable(int channel, bool on) {
+    if (channel == 2) m_state.psu.ch2On = on;
+    else m_state.psu.ch1On = on;
+    recompute(QString("GPE-2323 CH%1 %2").arg(channel == 2 ? 2 : 1).arg(on ? "habilitado" : "deshabilitado"));
 }
 
 void LabBridge::setScopeEarthIsolated(bool isolated) {
@@ -2405,27 +2725,225 @@ void LabBridge::setSolverBackend(const QString& backend) {
 }
 
 bool LabBridge::upsertComponent(const QString& id, const QString& kind, const QString& a, const QString& b,
-                                double nominal, double tolPct, double esr, double potPos, const QString& tag) {
+                                double nominal, double tolPct, double esr, double potPos, const QString& tag,
+                                const QString& cPin, const QString& dPin, const QString& ePin,
+                                double ratedPowerW, double ratingA, double param2, const QString& subtype) {
     if (a.isEmpty() || b.isEmpty() || a == b) return false;
     pushUndoSnapshot();
     const std::string sid = id.toStdString();
-    for (auto& c : m_state.comps) {
-        if (!sid.empty() && c.id == sid) {
-            c.kind = kind.toStdString(); c.a = a.toStdString(); c.b = b.toStdString();
-            c.nominal = nominal; c.tolPct = tolPct; c.actual = nominal;
-            c.esr = esr; c.potPos = potPos; c.tag = tag.toStdString();
+    for (auto& comp : m_state.comps) {
+        if (!sid.empty() && comp.id == sid) {
+            comp.kind = kind.toStdString(); comp.a = a.toStdString(); comp.b = b.toStdString();
+            comp.nominal = nominal; comp.tolPct = tolPct; comp.actual = nominal;
+            if (esr >= 0.0) comp.esr = esr;
+            comp.potPos = potPos; comp.tag = tag.toStdString();
+            if (!cPin.isEmpty()) comp.c = cPin.toStdString();
+            if (!dPin.isEmpty()) comp.d = dPin.toStdString();
+            if (!ePin.isEmpty()) comp.e = ePin.toStdString();
+            if (ratedPowerW > 0.0) comp.ratedPowerW = ratedPowerW;
+            if (ratingA > 0.0) comp.ratingA = ratingA;
+            if (param2 != 0.0) comp.param2 = param2;
+            if (!subtype.isEmpty()) comp.subtype = subtype.toStdString();
             recompute("Componente actualizado: " + id);
             return true;
         }
     }
-    lab::BenchComp c;
-    c.id = sid.empty() ? (kind.toStdString() + std::to_string(m_state.comps.size() + 1)) : sid;
-    c.kind = kind.toStdString(); c.a = a.toStdString(); c.b = b.toStdString();
-    c.nominal = nominal; c.tolPct = tolPct; c.actual = nominal;
-    c.esr = esr; c.potPos = potPos; c.tag = tag.isEmpty() ? c.id : tag.toStdString();
-    m_state.comps.push_back(c);
-    recompute("Componente agregado: " + QString::fromStdString(c.id));
+    lab::BenchComp comp;
+    comp.id = sid.empty() ? nextId(m_state.comps, kind.toStdString()) : sid;
+    comp.kind = kind.toStdString(); comp.a = a.toStdString(); comp.b = b.toStdString();
+    comp.nominal = nominal; comp.tolPct = tolPct; comp.actual = nominal;
+    comp.esr = (esr >= 0.0) ? esr : 0.2;
+    comp.potPos = potPos; comp.tag = tag.isEmpty() ? comp.id : tag.toStdString();
+    comp.c = cPin.toStdString(); comp.d = dPin.toStdString(); comp.e = ePin.toStdString();
+    if (ratedPowerW > 0.0) comp.ratedPowerW = ratedPowerW;
+    if (ratingA > 0.0) comp.ratingA = ratingA;
+    comp.param2 = param2;
+    comp.subtype = subtype.toStdString();
+    m_state.comps.push_back(comp);
+    recompute("Componente agregado: " + QString::fromStdString(comp.id));
     return true;
+}
+
+QVariantList LabBridge::tecLabsModel() const {
+    QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(lab::electronics::tecLabsCatalogToJson()));
+    return doc.object().value("labs").toArray().toVariantList();
+}
+
+bool LabBridge::loadTecLab(const QString& labId) {
+    auto res = lab::electronics::makeTecLabBench(labId.toStdString());
+    if (!res) {
+        m_notice = "Error cargando práctica TEC: " + QString::fromStdString(res.error());
+        emit stateChanged();
+        return false;
+    }
+    pushUndoSnapshot();
+    const std::string prevSolver = m_state.solverBackend;
+    m_state = std::move(*res);
+    if (!prevSolver.empty()) m_state.solverBackend = prevSolver;
+    m_liftId.clear();
+    m_pendingHoleA.clear();
+    m_movingCompId.clear();
+    m_selectedCompId.clear();
+    resetPanelState();
+    m_hasFrozenScope = false;
+    recompute("Práctica TEC EL-2110 cargada: " + labId);
+    return true;
+}
+
+QVariantMap LabBridge::evaluateCurrentTecLab() {
+    if (m_state.tecLabId.empty()) {
+        return QVariantMap{{"error", "No hay una práctica TEC EL-2110 activa"}, {"passed", false}};
+    }
+    auto ev = lab::electronics::evaluateTecLab(m_state.tecLabId, m_state, m_output);
+    QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(lab::electronics::tecLabEvaluationToJson(ev)));
+    m_lastTecEval = doc.object().toVariantMap();
+    emit stateChanged();
+    return m_lastTecEval;
+}
+
+QVariantMap LabBridge::lm3914Evaluate(double inputV, double supplyV, const QString& displayMode,
+                                      const QString& scaleMode, double r1, double r2) const {
+    lab::electronics::Lm3914Config cfg;
+    cfg.inputVoltage = inputV;
+    cfg.supplyVoltage = supplyV;
+    if (auto dm = lab::electronics::parseDisplayMode(displayMode.toStdString())) cfg.displayMode = *dm;
+    if (auto sm = lab::electronics::parseScaleMode(scaleMode.toStdString())) cfg.scaleMode = *sm;
+    if (r1 > 0.0) cfg.r1Ohms = r1;
+    if (r2 > 0.0) cfg.r2Ohms = r2;
+    auto res = lab::electronics::computeLm3914(cfg);
+    if (!res) return QVariantMap{{"ok", false}, {"error", QString::fromStdString(res.error())}};
+    QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(lab::electronics::lm3914ToJson(cfg, *res)));
+    QVariantMap m = doc.object().toVariantMap();
+    m["ok"] = true;
+    return m;
+}
+
+void LabBridge::setSchematicPanelActive(bool active) {
+    if (m_schematicActive == active) return;
+    m_schematicActive = active;
+    if (active) {
+        std::string title = m_state.tecLabId.empty()
+            ? ("TEC EL-2110 · Preset " + std::to_string(m_state.presetId))
+            : ("TEC EL-2110 · " + m_state.tecLabId);
+        std::string svg = lab::schematics::exportBenchSchematicSvg(m_state, &m_output, title);
+        QByteArray b64 = QByteArray::fromStdString(svg).toBase64();
+        m_schematicSvgDataUri = QString("data:image/svg+xml;base64,") + QString::fromLatin1(b64);
+        emit schematicChanged();
+    }
+}
+
+void LabBridge::setSelectedCompId(const QString& id) {
+    if (m_selectedCompId == id) return;
+    m_selectedCompId = id;
+    rebuildDynamicMeshes();
+    emit schematicChanged();
+}
+
+bool LabBridge::exportKiCadSchematic(const QString& fileUrl) {
+    QString path = fileUrl.startsWith("file:") ? QUrl(fileUrl).toLocalFile() : fileUrl;
+    if (path.isEmpty()) return false;
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    std::string title = m_state.tecLabId.empty() ? "TEC EL-2110 Bench" : ("TEC EL-2110 - " + m_state.tecLabId);
+    std::string sch = lab::schematics::exportBenchKiCadSchematic(m_state, title);
+    f.write(sch.data(), static_cast<qint64>(sch.size()));
+    m_notice = "Esquemático KiCad 10 (.kicad_sch) exportado: " + fi.fileName();
+    emit stateChanged();
+    return true;
+}
+
+bool LabBridge::exportSchematicSvgFile(const QString& fileUrl) {
+    QString path = fileUrl.startsWith("file:") ? QUrl(fileUrl).toLocalFile() : fileUrl;
+    if (path.isEmpty()) return false;
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    std::string title = m_state.tecLabId.empty() ? "TEC EL-2110 Schematic" : ("TEC EL-2110 - " + m_state.tecLabId);
+    std::string svg = lab::schematics::exportBenchSchematicSvg(m_state, &m_output, title);
+    f.write(svg.data(), static_cast<qint64>(svg.size()));
+    m_notice = "Esquemático 2D (.svg) exportado: " + fi.fileName();
+    emit stateChanged();
+    return true;
+}
+
+QVariantMap LabBridge::schematicSummaryMap() const {
+    auto sum = lab::schematics::summarizeBenchSchematic(m_state);
+    QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(sum.jsonSummary));
+    return doc.object().toVariantMap();
+}
+
+void LabBridge::setArduinoCoupled(bool coupled) {
+    if (m_arduinoCoupled == coupled) return;
+    m_arduinoCoupled = coupled;
+    emit arduinoChanged();
+    recompute(coupled ? "Arduino Uno acoplado eléctricamente a protoboard (MNA)"
+                      : "Arduino Uno en modo independiente");
+}
+
+QVariantMap LabBridge::arduinoStateMap() const {
+    QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(m_arduino.toJson()));
+    QVariantMap m = doc.object().toVariantMap();
+    m["coupled"] = m_arduinoCoupled;
+    return m;
+}
+
+bool LabBridge::arduinoSelectSketch(const QString& sketchId) {
+    bool ok = m_arduino.selectSketch(sketchId.toStdString());
+    if (ok) {
+        m_arduino.step(0.05);
+        emit arduinoChanged();
+        recompute("Arduino Uno sketch -> " + sketchId);
+    }
+    return ok;
+}
+
+QVariantMap LabBridge::arduinoLoadSketch(const QString& code) {
+    std::string err;
+    bool ok = m_arduino.loadSketchSource(code.toStdString(), err);
+    if (ok) {
+        m_arduino.step(0.05);
+        emit arduinoChanged();
+        recompute("Arduino Uno sketch personalizado cargado");
+    }
+    return QVariantMap{{"ok", ok}, {"error", QString::fromStdString(err)}, {"state", arduinoStateMap()}};
+}
+
+QVariantMap LabBridge::arduinoLoadHex(const QString& hexText) {
+    std::string err;
+    bool ok = m_arduino.loadIntelHex(hexText.toStdString(), err);
+    if (ok) {
+        m_arduino.step(0.01);
+        emit arduinoChanged();
+        recompute("Arduino Uno firmware Intel HEX AVR cargado");
+    }
+    return QVariantMap{{"ok", ok}, {"error", QString::fromStdString(err)}, {"state", arduinoStateMap()}};
+}
+
+void LabBridge::arduinoStep(double dtSec) {
+    m_arduino.step(std::clamp(dtSec, 0.001, 5.0));
+    emit arduinoChanged();
+    if (m_arduinoCoupled) recompute();
+}
+
+void LabBridge::arduinoReset() {
+    m_arduino.reset();
+    emit arduinoChanged();
+    recompute("Arduino Uno reiniciado (ATmega328P)");
+}
+
+void LabBridge::arduinoSetSensors(double distanceCm, double ambientTempC, double lightLux, double potA0Volts) {
+    lab::mcu::SensorEnvironment env = m_arduino.sensors();
+    if (std::isfinite(distanceCm) && distanceCm >= 0.0) env.distanceCm = distanceCm;
+    if (std::isfinite(ambientTempC)) env.ambientTempC = ambientTempC;
+    if (std::isfinite(lightLux) && lightLux >= 0.0) env.lightLux = lightLux;
+    if (std::isfinite(potA0Volts)) env.potA0Volts = potA0Volts;
+    m_arduino.setSensors(env);
+    m_arduino.step(0.05);
+    emit arduinoChanged();
+    if (m_arduinoCoupled) recompute();
 }
 
 bool LabBridge::moveComponentPin(const QString& id, bool isPinB, const QString& newEndpoint) {

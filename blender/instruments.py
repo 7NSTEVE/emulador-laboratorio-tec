@@ -28,9 +28,9 @@ def build_gdm8341(tex_dir, dmm_png, loc=(0.52, 0.17, 0.004), rot=(-0.30, 0, -0.1
         'cable_k':   make_mat("gdm_cable_k", (0.018, 0.018, 0.020), 0.34, noise_rough=True, grain=600),
     }
     parts = []
-    # Carcasa principal + bota perimetral azul-gris redondeada (fiel a GDM-8341_01_0124.jpg)
+    # Carcasa principal + bota perimetral gris neutro frío (fiel a fotos reales del laboratorio TEC IMG_0169)
     parts.append(box("GDM_CARCASA", (0, 0, H / 2), (W, D, H), M['grey'], bevel=0.008))
-    bump_mat = make_mat("gdm_bumper_blue", (0.36, 0.44, 0.54), 0.56, noise_rough=True, grain=750)
+    bump_mat = make_mat("gdm_bumper_gray", (0.44, 0.45, 0.46), 0.54, noise_rough=True, grain=750)
     parts.append(box("GDM_BUMP_TOP", (0, -D * 0.42, H + 0.002), (W + 0.008, 0.044, 0.010), bump_mat, bevel=0.004))
     parts.append(box("GDM_BUMP_BOT", (0, -D * 0.42, 0.001), (W + 0.008, 0.044, 0.010), bump_mat, bevel=0.004))
     for sx in (-1, 1):
@@ -202,9 +202,6 @@ def build_hantek_hdg3000b(tex_dir, hantek_png, loc=(-0.74, 0.26, 0.004), rot=(-0
     hk.append(box("HK_BTN_P", (-0.138, FY - 0.0035, 0.084), (0.011, 0.004, 0.008), M['btn_w'], bevel=0.0015))
     hk.append(text_decal("HK_L_P", "P", 0.0038, (-0.138, FY - 0.0058, 0.084), M['ink'], bold=True))
     hk.append(box("HK_BTN_Q", (-0.138, FY - 0.0035, 0.066), (0.011, 0.004, 0.008), M['btn_w'], bevel=0.0015))
-    _polvo_hkb = dust_mat("polvo_hk_btn2")
-    for _bz in (0.076, 0.058):
-        hk.append(box("HK_BTN_POLVO_CHORRO", (-0.138, FY - 0.0034, _bz), (0.003, 0.0008, 0.008), _polvo_hkb, bevel=0.0003))
     _polvo_hkb = dust_mat("polvo_hk_btn")
     for _bz in (0.076, 0.058):
         hk.append(box("HK_BTN_POLVO_CHORRO", (-0.138, FY - 0.0034, _bz), (0.003, 0.0008, 0.008), _polvo_hkb, bevel=0.0003))
@@ -265,9 +262,6 @@ def build_hantek_hdg3000b(tex_dir, hantek_png, loc=(-0.74, 0.26, 0.004), rot=(-0
 
     # Plug BNC conectado en Output 1
     hk.append(cyl_y("HK_OUT1_PLUG", (0.098, FY - 0.021, 0.016), 0.0086, 0.024, M['btn_d'], verts=24))
-    _polvo_out = dust_mat("polvo_hk_out2")
-    for _bx in (0.098, 0.128):
-        hk.append(box("HK_POLVO_CHORRO", (_bx, FY - 0.0034, 0.006), (0.0035, 0.0008, 0.010), _polvo_out, bevel=0.0003))
     # Escurrimiento de polvo bajo las salidas horizontales (gravedad sobre el panel)
     _polvo_out = dust_mat("polvo_hk_out")
     for _bx in (0.098, 0.128):

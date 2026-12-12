@@ -18,17 +18,21 @@
 namespace lab {
 
 struct SourceDesc {
-    enum class Type { Dc, Step, Sine, Square, Triangle, Ramp, Noise };
+    enum class Type { Dc, Step, Sine, Square, Triangle, Ramp, Noise, Pulse };
     Type type = Type::Dc;
     double value = 0.0;   // Dc
     double v0 = 0.0, v1 = 0.0, t0 = 0.0;  // Step
     double vpp = 0.0, freq = 1000.0, offset = 0.0, phaseDeg = 0.0, duty = 0.5; // ondas
     int seed = 1;         // Noise (determinista)
+    double rippleVrms = 0.0; // rizado opcional no ideal (p. ej. 2 mVrms GPE-2323)
 };
 
 struct Element {
     std::string id;
-    enum class Kind { Resistor, Capacitor, Inductor, Diode, VSource, ISource } kind;
+    enum class Kind {
+        Resistor, Capacitor, Inductor, Diode, VSource, ISource,
+        Zener, BjtNpn, BjtPnp, Nmos, OpAmp, Ne555, LogicGate
+    } kind;
     std::string a, b;
     double R = 0.0, C = 0.0, L = 0.0;       // por kind
     double Is = 2.52e-9, n = 1.752;         // diodo (1N4148 por defecto)
@@ -36,12 +40,20 @@ struct Element {
     SourceDesc source;                       // VSource
     std::optional<double> ilimit;            // límite CV/CC si existe
     double v0 = 0.0, i0 = 0.0;               // condición inicial C / L
+    // Extensiones Fases 3-5 (terminales adicionales y parámetros no ideales)
+    std::string c, d, e;                     // 3er/4to/5to nodo (C/B/E, D/G/S, +/-/Out/Vcc/Vee)
+    double Vz = 5.1, Rz = 10.0;              // Zener: tensión de ruptura y resistencia dinámica
+    double betaF = 150.0, betaR = 2.0;       // BJT Ebers-Moll (2N2222 / 2N3906)
+    double vth = 2.0, kp = 0.2, lambda = 0.02; // NMOS Shichman-Hodges (2N7000)
+    double gain = 1e5, rin = 2e6, rout = 75.0, vDrop = 1.5; // OpAmp (LM741 / TL081)
+    std::string subtype;                     // p.ej. "1N4004","1N4733A","2N2222","2N7000","LM741","AND","NAND"
 };
 
 struct Solution {
     bool ok = false;
     bool converged = true;
     int iterations = 0;
+    double residualNorm = 0.0;
     std::map<std::string, double> nodeV;      // incluye "0" = 0
     std::map<std::string, double> branch;     // corriente MNA de fuentes de voltaje
     std::map<std::string, double> currents;   // corriente a->b por elemento (post-cálculo)
@@ -67,11 +79,15 @@ struct TransientResult {
 
 struct TraceStats {
     double mean = 0, rms = 0, rmsAc = 0, vpp = 0, vmin = 0, vmax = 0, freq = 0, period = 0, duty = 0;
+    double riseTime = 0.0;  // 10%-90% flanco ascendente (s)
+    double fallTime = 0.0;  // 90%-10% flanco descendente (s)
+    double amplitude = 0.0; // amplitud base-cima (V)
 };
 
 enum class ScopeCoupling { DC = 0, AC = 1, GND = 2 };
 enum class TrigSlope { Rising = 0, Falling = 1 };
 enum class TrigMode { Auto = 0, Normal = 1 };
+enum class ScopeAcqMode { Sample = 0, PeakDetect = 1, Average = 2, HighRes = 3 };
 
 struct ScopeAcqConfig {
     double voltsPerDiv = 2.0;
@@ -86,6 +102,7 @@ struct ScopeAcqConfig {
     TrigSlope trigSlope = TrigSlope::Rising;
     TrigMode trigMode = TrigMode::Auto;
     double expectedSignalMaxFreqHz = 0.0; // para detección explícita de aliasing (< f_s / 2)
+    ScopeAcqMode acqMode = ScopeAcqMode::Sample;
 };
 
 struct ScopeAcqResult {
@@ -108,7 +125,7 @@ struct FFTResult {
     double peakDb = -120.0;
 };
 
-enum class DmmMode { DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ };
+enum class DmmMode { DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ, DBM, DCACV };
 
 struct DmmReading {
     double value = 0.0;
@@ -142,6 +159,7 @@ FFTResult computeFFT(const std::vector<double>& y, double dt);
 double dmmShuntOhms(double rangeFullScaleA);
 double dmmInputOhms(double rangeFullScaleV);
 DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale = 0.0);
+DmmReading measureDmmDbm(double rmsVolts, double refOhms = 600.0);
 ThermalResult computeThermal(double voltageV, double currentA, double ratedPowerW, double rThetaJA = 220.0, double ambientC = 25.0);
 
 inline constexpr double kVt = 0.025852; // voltaje térmico ~300 K

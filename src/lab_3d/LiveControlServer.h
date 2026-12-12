@@ -31,6 +31,7 @@ class LiveControlServer : public QObject {
     Q_PROPERTY(QVariantList aiProviders READ aiProviders NOTIFY aiChanged)
     Q_PROPERTY(QVariantList activeKeyRing READ activeKeyRing NOTIFY aiChanged)
     Q_PROPERTY(QVariantList aiTranscript READ aiTranscript NOTIFY aiChanged)
+    Q_PROPERTY(bool aiRunning READ aiRunning NOTIFY aiChanged)
 public:
     LiveControlServer(LabBridge* bridge,
                       AiAgentManager* aiManager,
@@ -57,6 +58,8 @@ public:
     QVariantList aiProviders() const { return m_ai ? m_ai->listProvidersVariant() : QVariantList{}; }
     QVariantList activeKeyRing() const { return m_ai ? m_ai->keyRingStatusVariant(activeAiProvider()) : QVariantList{}; }
     QVariantList aiTranscript() const { return m_ai ? m_ai->transcriptVariant() : QVariantList{}; }
+    bool aiRunning() const { return m_ai && m_ai->isAgentRunning(); }
+    QString authToken() const { return m_authToken; }
 
     Q_INVOKABLE QVariantList keyRingForProvider(const QString& providerId) const;
     Q_INVOKABLE QVariantMap configureAiProvider(const QString& id, const QString& baseUrl,
@@ -65,6 +68,7 @@ public:
     Q_INVOKABLE QVariantMap removeAiApiKey(const QString& providerId, const QString& label);
     Q_INVOKABLE void resetAiKeyCooldowns(const QString& providerId);
     Q_INVOKABLE QVariantMap runInternalAiPrompt(const QString& prompt, const QString& providerId = {});
+    Q_INVOKABLE void cancelAiPrompt();
     Q_INVOKABLE void clearAiTranscript();
     Q_INVOKABLE void copyMcpSnippetToClipboard();
 
@@ -97,6 +101,7 @@ private:
     QTcpServer* m_server = nullptr;
     quint16 m_port = 0;
     QString m_discoveryPath;
+    QString m_authToken;
     int m_callCount = 0;
     QString m_lastCallSummary;
     QHash<QTcpSocket*, QByteArray> m_buffers;

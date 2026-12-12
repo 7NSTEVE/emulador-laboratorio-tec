@@ -346,19 +346,45 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         p.drawPath(path);
     };
 
-    if (st.scope.ch2On && !out.ch2Acq.samples.empty()) {
-        drawVpo(out.ch2Acq.samples, st.scope.vdiv2, st.scope.offset2Div,
-                QColor(74, 208, 255), QColor(28, 125, 188), QColor(10, 56, 98, 160));
-    }
-    if (st.scope.ch1On && !out.ch1Acq.samples.empty()) {
-        drawVpo(out.ch1Acq.samples, st.scope.vdiv1, st.scope.offset1Div,
-                QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
-    }
-
-    // Cursores ΔT / ΔV sobre la retícula
-    if (!out.mathSamples.empty()) {
-        drawVpo(out.mathSamples,st.scope.mathVdiv,st.scope.mathY,
-                QColor(255,127,209),QColor(185,75,145),QColor(100,25,83,160));
+    if (st.scope.xyMode && st.scope.ch1On && st.scope.ch2On && out.xyPoints.size() >= 2) {
+        // Modo XY real GDS-1202B (X = CH1 en 10 div, Y = CH2 en 8 div — Lab 7B / Lab 9 curva I-V de diodo)
+        const double vdX = std::max(1e-6, st.scope.vdiv1);
+        const double vdY = std::max(1e-6, st.scope.vdiv2);
+        QPainterPath xyPath;
+        for (size_t i = 0; i < out.xyPoints.size(); ++i) {
+            const double vx = std::clamp(out.xyPoints[i].first + st.scope.offset1Div * vdX, -5.0 * vdX, 5.0 * vdX);
+            const double vy = std::clamp(out.xyPoints[i].second + st.scope.offset2Div * vdY, -4.0 * vdY, 4.0 * vdY);
+            const qreal px = cx + (vx / vdX) * (gw / 10.0);
+            const qreal py = cy - (vy / vdY) * (gh / 8.0);
+            if (i == 0) xyPath.moveTo(px, py);
+            else xyPath.lineTo(px, py);
+        }
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(30, 170, 210, 140), 9.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPath(xyPath);
+        p.setPen(QPen(QColor(110, 245, 220), 4.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPath(xyPath);
+        p.setPen(QPen(QColor(255, 252, 210), 1.8));
+        p.drawPath(xyPath);
+        p.setBrush(QColor(12, 30, 56, 220));
+        p.setPen(QPen(QColor(98, 220, 255), 2));
+        p.drawRoundedRect(gx0 + 16, gy0 + 12, 250, 40, 6, 6);
+        p.setFont(fXs);
+        p.setPen(QColor(135, 245, 225));
+        p.drawText(gx0 + 28, gy0 + 39, QString("XY  X:CH1  Y:CH2 (%1 pts)").arg(static_cast<qulonglong>(out.xyPoints.size())));
+    } else {
+        if (st.scope.ch2On && !out.ch2Acq.samples.empty()) {
+            drawVpo(out.ch2Acq.samples, st.scope.vdiv2, st.scope.offset2Div,
+                    QColor(74, 208, 255), QColor(28, 125, 188), QColor(10, 56, 98, 160));
+        }
+        if (st.scope.ch1On && !out.ch1Acq.samples.empty()) {
+            drawVpo(out.ch1Acq.samples, st.scope.vdiv1, st.scope.offset1Div,
+                    QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
+        }
+        if (!out.mathSamples.empty()) {
+            drawVpo(out.mathSamples,st.scope.mathVdiv,st.scope.mathY,
+                    QColor(255,127,209),QColor(185,75,145),QColor(100,25,83,160));
+        }
     }
     // GDS-1000B manual pp. 24-25, 38; TEC display detail 05.
     // Only the trace displacement sets zero, never the measured mean.
@@ -429,7 +455,10 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     p.setFont(fXs);
     p.setPen(QColor(175, 200, 235));
     const QString fsTxt = out.ch1Acq.sampleRateHz > 0.0 ? fmtSi(out.ch1Acq.sampleRateHz, "Sa/s") : QString("0 Sa/s");
-    p.drawText(228, 42, QString("%1 pts  %2  %3").arg(static_cast<qulonglong>(out.ch1Acq.recordLength)).arg(fsTxt).arg(st.scope.highResAcq ? "HiRes" : "Sample"));
+    static const char* const acqNames[] = {"Sample", "PeakDet", "Average", "HiRes"};
+    const int acqIdx = st.scope.acqMode > 0 ? std::clamp(st.scope.acqMode, 0, 3) : (st.scope.highResAcq ? 3 : 0);
+    p.drawText(228, 42, QString("%1 pts  %2  %3%4").arg(static_cast<qulonglong>(out.ch1Acq.recordLength))
+        .arg(fsTxt).arg(acqNames[acqIdx]).arg(st.scope.xyMode ? "  XY" : ""));
     const QString trigTxt = !st.scope.run ? "Stop" : st.scope.singleArmed ? "Armed" : (out.triggerCrossed ? "Trig'd" : (st.scope.trigMode == 1 ? "Armed" : "Auto"));
     p.setPen(st.scope.run ? (out.ch1Acq.triggered ? QColor(115, 240, 150) : QColor(245, 210, 105)) : QColor(255, 118, 96));
     p.drawText(770, 42, trigTxt);
@@ -471,7 +500,7 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         QString reading = out.mathSamples.empty()
             ? QString("M: CH1 + CH2 required")
             : QString("M  CH%1 %2 CH%3   %4 Vpp    %5/div").arg(st.scope.mathA)
-                .arg(st.scope.mathMode==1?"-":"+").arg(st.scope.mathB)
+                .arg(st.scope.mathMode==1?"-":(st.scope.mathMode==2?"+":"×")).arg(st.scope.mathB)
                 .arg(out.mathStats.vpp,0,'f',3).arg(fmtSi(st.scope.mathVdiv,"V"));
         p.drawText(700,808,reading);
         if (out.phaseValid) {

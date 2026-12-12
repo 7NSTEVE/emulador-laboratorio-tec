@@ -17,8 +17,8 @@ namespace lab {
 
 struct BenchComp {
     std::string id;
-    std::string kind;   // "R", "C", "L", "D", "POT"
-    std::string a, b;   // "H:c:r" | "RAIL:idx:row" | "BP:0..2" | terminal
+    std::string kind;   // "R","C","CP","L","D","ZENER","LED","POT","NTC","LDR","FUSE","SW","BJT_NPN","BJT_PNP","NMOS","OPAMP","NE555","LM3914","GATE"
+    std::string a, b;   // "H:c:r" | "RAIL:idx:row" | "BP:0..2" | "ARD:D0..A5" | terminal
     double nominal = 1000.0;
     double tolPct = 1.0;
     double actual = 1000.0;
@@ -28,9 +28,15 @@ struct BenchComp {
     std::string lifted;   // "a" / "b": retained physical position, no electrical contact
     bool pinADisconnected = false;
     bool pinBDisconnected = false;
-    std::string failure;  // latched teaching state of a polarized capacitor
+    std::string failure;  // latched persistent damage: "reverse"|"overvoltage"|"burned"|"led_burned"|"fuse_blown"
     double ratingV = 10.;
     std::string ledHex = "#F13E36";
+    // Extensiones Fases 4-5 (multi-terminal, ratings térmicos/corriente y submodelos reales)
+    std::string c, d, e;        // 3er/4to/5to terminal (wiper POT, C/B/E, D/G/S, +/-/Out/Vcc/Vee)
+    double ratedPowerW = 0.25;  // potencia nominal térmica (W); 0.01 W para LED Lab 9, 0.5 W para RL Lab 10
+    double ratingA = 1.0;       // corriente máxima nominal (A); p. ej. 1.0 A fusible Lab 9, 0.03 A LED
+    double param2 = 0.0;        // parámetro secundario (Vz, betaF, Vth, SW cerrado=1/abierto=0, Av)
+    std::string subtype;        // p. ej. "1N4004","1N4733A","2N2222","2N3906","2N7000","LM741","NE555","AND","NAND"
 };
 
 struct BenchWire {
@@ -54,6 +60,7 @@ struct PsuState {
     double ilimit = 0.5;         // CH1 Set I [0.01..3.0 A]
     double ch2Voltage = 5.0;     // CH2 Set V [0..32.0 V]
     double ch2Ilimit = 0.5;      // CH2 Set I [0.01..3.0 A]
+    double rippleVrms = 0.0;     // rizado no ideal opcional (p. ej. 0.002 Vrms GPE-2323)
 };
 
 struct GenState {
@@ -92,9 +99,11 @@ struct ScopeState {
     double offset2Div = 0.0;
     double hPosDiv = 0.0;
     bool highResAcq = false;
+    int acqMode = 0; // 0=Sample, 1=PeakDetect, 2=Average, 3=HighRes
+    bool xyMode = false; // Modo XY (Lissajous / curva I-V de diodo Lab 7B y Lab 9)
     bool measureMenu = false;
     bool fftOn = false;
-    int mathMode = 0; // 0 off, 1 subtraction, 2 addition (after each channel ADC)
+    int mathMode = 0; // 0 off, 1 CH1-CH2, 2 CH1+CH2, 3 CH1*CH2 (after each channel ADC)
     int mathA = 1, mathB = 2;
     double mathVdiv = 1., mathY = 0.;
     bool earthIsolated = false; // Modelo transformador de aislamiento / sonda diferencial (NUNCA desconectar PE física)
@@ -118,6 +127,10 @@ struct DmmState {
     std::string secondary; // only simultaneous V/Hz combinations, no fabricated current jack
     bool rel = false;
     double relRef = 0.0;
+    bool minMaxActive = false;
+    double minVal = 1e30;
+    double maxVal = -1e30;
+    double dbmRefOhms = 600.0; // referencia dBm GDM-8341 (50..10000 Ohm, defecto 600 Ohm)
     std::string probeR;
     std::string probeB;
 };
@@ -125,8 +138,10 @@ struct DmmState {
 struct LabBenchState {
     int presetId = 0;
     double sensorC = 25.; // common imposed bead temperature, no thermal feedback
+    double lightLux = 500.; // iluminación ambiente para LDR (lux)
     int opMode = 1; // 0 Real, 1 Aprendizaje, 2 Diagnóstico
     std::string solverBackend = "mna"; // "mna" | "ngspice" | "crosscheck"
+    std::string tecLabId; // p. ej. "lab1".."lab10", "proyecto1_lm3914"
     std::vector<BenchComp> comps;
     std::vector<BenchWire> wires;
     PsuState psu;
@@ -135,6 +150,9 @@ struct LabBenchState {
     bool genPower = true;
     ScopeState scope;
     DmmState dmm;
+    // Acoplamiento eléctrico directo con pines del Arduino Uno virtual ("ARD:D0".."ARD:A5","ARD:5V","ARD:GND")
+    std::map<std::string, double> externalPinVoltages;
+    std::map<std::string, double> externalPinResistances;
 };
 
 struct CompDiag {
@@ -223,17 +241,24 @@ struct LabBenchOutput {
     std::map<std::string, double> netVolts;
     std::vector<CompDiag> compDiags;
     std::vector<std::string> warnings;
+    // Modo XY y retorno eléctrico hacia pines externos (Arduino Uno)
+    std::vector<std::pair<double, double>> xyPoints;
+    std::map<std::string, double> externalPinMeasuredV;
+    std::map<std::string, double> externalPinMeasuredI;
 };
 
 std::string rawNetOfEndpoint(const std::string& key);
 std::string endpointLabel(const std::string& key);
 LabBenchState makePresetBench(int presetId);
 double ntcResistance(double r25, double celsius);
+double ldrResistance(double rAt10Lux, double lux);
 void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out);
 LabBenchOutput solveBench(const LabBenchState& st); // pure snapshot without latching faults
 LabBenchOutput advanceBench(LabBenchState& st); // settle latched classroom faults, then re-solve
 bool replaceVirtualFuse(LabBenchState& st);
 bool replaceVirtualCap(LabBenchState& st, const std::string& id);
+bool repairComponent(LabBenchState& st, const std::string& id);
+int repairAllFaults(LabBenchState& st);
 std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out);
 // Parse into a new state. A failure never mutates the running experiment.
 [[nodiscard]] std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string& jsonText);

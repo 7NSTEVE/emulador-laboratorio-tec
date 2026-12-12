@@ -11,8 +11,10 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QMetaObject>
+#include <QUuid>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace lab3d {
 namespace {
@@ -49,24 +51,33 @@ LiveControlServer::LiveControlServer(LabBridge* bridge,
                                      QObject* parent)
     : QObject(parent), m_bridge(bridge), m_ai(aiManager), m_assets(assets) {
     m_discoveryPath = QDir(QString::fromStdString(lab::ai::defaultUserConfigDir())).filePath("live_instance.json");
+    m_authToken = QUuid::createUuid().toString(QUuid::Id128);
     if (m_ai) {
         connect(m_ai, &AiAgentManager::aiConfigChanged, this, &LiveControlServer::aiChanged);
         connect(m_ai, &AiAgentManager::transcriptChanged, this, &LiveControlServer::aiChanged);
+        connect(m_ai, &AiAgentManager::runningChanged, this, &LiveControlServer::aiChanged);
     }
 }
 
 QString LiveControlServer::mcpClientSnippet() const {
+    const QString exeDir = QCoreApplication::applicationDirPath();
+    QString mcpPath = QDir::cleanPath(QDir(exeDir).filePath("../tools/lab_mcp_server.py"));
+    if (!QFileInfo::exists(mcpPath)) {
+        const QString alt = QDir::cleanPath(QDir(exeDir).filePath("tools/lab_mcp_server.py"));
+        if (QFileInfo::exists(alt)) mcpPath = alt;
+    }
+    mcpPath = QDir::fromNativeSeparators(mcpPath);
     return QString(
         "{\n"
         "  \"mcpServers\": {\n"
         "    \"tec-electronics-lab\": {\n"
         "      \"command\": \"python\",\n"
-        "      \"args\": [\"D:/Proyectos/Emulador Electrónica/tools/lab_mcp_server.py\"],\n"
-        "      \"env\": { \"LAB_LIVE_URL\": \"%1\" }\n"
+        "      \"args\": [\"%1\"],\n"
+        "      \"env\": { \"LAB_LIVE_URL\": \"%2\" }\n"
         "    }\n"
         "  }\n"
         "}"
-    ).arg(endpointUrl().isEmpty() ? QString("http://127.0.0.1:18421/mcp") : endpointUrl());
+    ).arg(mcpPath, endpointUrl().isEmpty() ? QString("http://127.0.0.1:18421/mcp") : endpointUrl());
 }
 
 QVariantList LiveControlServer::keyRingForProvider(const QString& providerId) const {
@@ -114,6 +125,10 @@ QVariantMap LiveControlServer::runInternalAiPrompt(const QString& prompt, const 
     QJsonObject res = executeTool("ai_run_agent_prompt", args, ok);
     res["ok"] = ok;
     return res.toVariantMap();
+}
+
+void LiveControlServer::cancelAiPrompt() {
+    if (m_ai) m_ai->cancelAgentPrompt();
 }
 
 void LiveControlServer::clearAiTranscript() {
@@ -178,6 +193,7 @@ void LiveControlServer::writeDiscoveryFile() {
     d["port"] = static_cast<int>(m_port);
     d["url"] = endpointUrl();
     d["health_url"] = QString("http://127.0.0.1:%1/health").arg(m_port);
+    d["token"] = m_authToken;
     d["started_utc"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
     QFile f(m_discoveryPath);
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -254,18 +270,61 @@ void LiveControlServer::onSocketReadyRead() {
     QByteArray method = reqLine[0].toUpper();
     QByteArray path = reqLine[1];
     int contentLen = 0;
+    QByteArray originHdr, hostHdr, tokenHdr, authHdr;
     for (int i = 1; i < lines.size(); ++i) {
         QByteArray l = lines[i].trimmed();
         int col = l.indexOf(':');
-        if (col > 0 && l.left(col).trimmed().toLower() == "content-length") {
-            contentLen = l.mid(col + 1).trimmed().toInt();
-        }
+        if (col <= 0) continue;
+        QByteArray k = l.left(col).trimmed().toLower();
+        QByteArray v = l.mid(col + 1).trimmed();
+        if (k == "content-length") contentLen = v.toInt();
+        else if (k == "origin") originHdr = v;
+        else if (k == "host") hostHdr = v;
+        else if (k == "x-lab-token") tokenHdr = v;
+        else if (k == "authorization") authHdr = v;
     }
     const int bodyStart = hdrEnd + 4;
     if (buf.size() < bodyStart + contentLen) return; // Esperar resto del body
 
     QByteArray body = buf.mid(bodyStart, contentLen);
     m_buffers.remove(sock);
+
+    // Protección CSRF / DNS-Rebinding en loopback (bloquea Origin/Host externos con HTTP 403)
+    auto isLoopbackOrigin = [](const QByteArray& orig) -> bool {
+        const QByteArray lo = orig.toLower();
+        return lo.startsWith("http://127.0.0.1") || lo.startsWith("http://localhost") ||
+               lo.startsWith("http://[::1]");
+    };
+    auto isLoopbackHost = [](const QByteArray& host) -> bool {
+        const QByteArray lh = host.toLower();
+        return lh == "127.0.0.1" || lh.startsWith("127.0.0.1:") ||
+               lh == "localhost" || lh.startsWith("localhost:") ||
+               lh == "[::1]" || lh.startsWith("[::1]:");
+    };
+    if (!originHdr.isEmpty() && !isLoopbackOrigin(originHdr)) {
+        sendHttpResponse(sock, 403, "Forbidden", "application/json",
+                         "{\"error\":\"forbidden cross-origin request\"}");
+        return;
+    }
+    if (!hostHdr.isEmpty() && !isLoopbackHost(hostHdr)) {
+        sendHttpResponse(sock, 403, "Forbidden", "application/json",
+                         "{\"error\":\"forbidden host header\"}");
+        return;
+    }
+    QByteArray suppliedToken = tokenHdr;
+    if (suppliedToken.isEmpty() && authHdr.toLower().startsWith("bearer ")) {
+        suppliedToken = authHdr.mid(7).trimmed();
+    }
+    const char* reqAuthEnv = std::getenv("LAB_MCP_REQUIRE_AUTH");
+    const bool requireAuth = (reqAuthEnv && reqAuthEnv[0] == '1');
+    if (method == "POST" && (path == "/mcp" || path == "/rpc")) {
+        if ((!suppliedToken.isEmpty() && suppliedToken != m_authToken.toUtf8()) ||
+            (requireAuth && suppliedToken != m_authToken.toUtf8())) {
+            sendHttpResponse(sock, 401, "Unauthorized", "application/json",
+                             "{\"error\":\"invalid or missing X-Lab-Token\"}");
+            return;
+        }
+    }
 
     if (method == "GET" && (path == "/health" || path == "/")) {
         QJsonObject h;
@@ -323,6 +382,11 @@ QJsonObject LiveControlServer::buildStateSnapshot() const {
         ui["dark_theme"] = m_window->property("darkTheme").toBool();
         ui["drawer_open"] = m_window->property("drawerOpen").toBool();
         ui["ai_panel_open"] = m_window->property("aiPanelOpen").toBool();
+        ui["labs_panel_open"] = m_window->property("labsPanelOpen").toBool();
+        ui["schematic_panel_open"] = m_window->property("schematicPanelOpen").toBool();
+        ui["arduino_panel_open"] = m_window->property("arduinoPanelOpen").toBool();
+        ui["selected_comp_id"] = m_bridge->selectedCompId();
+        ui["tec_lab_id"] = m_bridge->tecLabId();
         QVariant camV;
         if (QMetaObject::invokeMethod(m_window, "cameraSummary", Q_RETURN_ARG(QVariant, camV))) {
             ui["camera_summary"] = camV.toString();
@@ -350,21 +414,28 @@ QJsonArray LiveControlServer::toolSchemas() const {
          {"delta_steps", prop("integer", "Pasos positivos/negativos para perillas (0 o 1 para botones)")}}, {"control_id"}));
     t.append(schemaObj("set_camera_view", "Cambia la vista de cámara 3D del laboratorio (Mesa, Hantek, GDS-1202B, GDM-8341, GPE-2323, Protoboard) o ajusta órbita libre.",
         {{"view", prop("string")}, {"yaw", prop("number")}, {"pitch", prop("number")}, {"distance", prop("number")}}));
-    t.append(schemaObj("set_ui_config", "Configura la interfaz 3D en vivo: tema claro/oscuro, panel de controles, panel de Agente IA/MCP, modo operativo y herramienta de protoboard.",
+    t.append(schemaObj("set_ui_config", "Configura la interfaz 3D en vivo: tema claro/oscuro, panel de controles, panel de Agente IA/MCP, paneles Labs/Esquemático/Arduino, modo operativo y herramienta de protoboard.",
         {{"dark_theme", prop("boolean")}, {"drawer_open", prop("boolean")}, {"ai_panel_open", prop("boolean")},
+         {"labs_panel_open", prop("boolean")}, {"schematic_panel_open", prop("boolean")}, {"arduino_panel_open", prop("boolean")},
+         {"selected_comp_id", prop("string")},
          {"op_mode", prop("integer")}, {"active_tool", prop("string")}, {"wire_color", prop("integer")},
          {"custom_comp_kind", prop("string")}, {"custom_comp_value", prop("number")}}));
     t.append(schemaObj("capture_3d_viewport", "Captura una imagen PNG real de la ventana GPU 3D actual de lab_3d.exe.",
         {{"path", prop("string", "Ruta absoluta de salida .png")}}, {"path"}));
+    t.append(schemaObj("get_control_viewport_pos", "Devuelve las coordenadas proyectadas (x, y) en pixeles del viewport 3D para un control fisico o terminal de protoboard.",
+        {{"control_id", prop("string")}, {"endpoint", prop("string")}}));
 
     // 2. Protoboard libre, componentes, pines, cables, undo/redo, proyectos
     t.append(schemaObj("set_preset", "Carga uno de los presets del laboratorio (0..14; 5=mesa vacía, 6=RC 5V, 7=Lab 8).",
         {{"preset_id", prop("integer")}}, {"preset_id"}));
     t.append(schemaObj("clear_breadboard", "Vacía completamente la protoboard (mesa vacía sin componentes, cables ni sondas)."));
-    t.append(schemaObj("place_component", "Coloca o actualiza un componente (R, C, L, D, POT) entre dos orificios.",
-        {{"id", prop("string")}, {"kind", propEnum("string", {"R", "C", "L", "D", "POT"})},
-         {"a", prop("string")}, {"b", prop("string")}, {"nominal", prop("number")},
-         {"tol_pct", prop("number")}, {"esr", prop("number")}, {"pot_pos", prop("number")}, {"tag", prop("string")}},
+    t.append(schemaObj("place_component", "Coloca o actualiza un componente electrónico (pasivo o activo: R, C, CP, L, D, ZENER, LED, POT, NTC, LDR, FUSE, SW, BJT_NPN, BJT_PNP, NMOS, OPAMP, NE555, LM3914, GATE) entre orificios.",
+        {{"id", prop("string")},
+         {"kind", propEnum("string", {"R", "C", "CP", "L", "D", "ZENER", "LED", "POT", "NTC", "LDR", "FUSE", "SW", "BJT_NPN", "BJT_PNP", "NMOS", "OPAMP", "NE555", "LM3914", "GATE"})},
+         {"a", prop("string")}, {"b", prop("string")}, {"c", prop("string")}, {"d", prop("string")}, {"e", prop("string")},
+         {"nominal", prop("number")}, {"tol_pct", prop("number")}, {"esr", prop("number")}, {"pot_pos", prop("number")},
+         {"rated_power_w", prop("number")}, {"rating_a", prop("number")}, {"param2", prop("number")},
+         {"subtype", prop("string")}, {"tag", prop("string")}},
         {"kind", "a", "b", "nominal"}));
     t.append(schemaObj("move_component", "Mueve ambos terminales de un componente existente a nuevos orificios.",
         {{"id", prop("string")}, {"a", prop("string")}, {"b", prop("string")}}, {"id", "a", "b"}));
@@ -392,15 +463,23 @@ QJsonArray LiveControlServer::toolSchemas() const {
     t.append(schemaObj("set_probe", "Configura sonda del GDS-1202B (ch 1 o 2, modo off/bnc/1x/10x, factor pantalla, tip/gnd).",
         {{"ch", prop("integer")}, {"mode", propEnum("string", {"off", "bnc", "1x", "10x"})},
          {"screen_attn", prop("integer")}, {"tip", prop("string")}, {"gnd", prop("string")}}));
-    t.append(schemaObj("set_scope_math", "Configura canal matemático del GDS-1202B (off, ch1-ch2, ch1+ch2).",
-        {{"mode", propEnum("string", {"off", "ch1-ch2", "ch1+ch2"})}}, {"mode"}));
+    t.append(schemaObj("set_scope_math", "Configura canal matemático del GDS-1202B (off, ch1-ch2, ch1+ch2, ch1*ch2).",
+        {{"mode", propEnum("string", {"off", "ch1-ch2", "ch1+ch2", "ch1*ch2"})}}, {"mode"}));
+    t.append(schemaObj("set_scope_xy", "Activa o desactiva el modo XY (Lissajous / curva I-V de diodo) del GDS-1202B.",
+        {{"enabled", prop("boolean")}}, {"enabled"}));
+    t.append(schemaObj("set_scope_acq_mode", "Configura el modo de adquisición del GDS-1202B (0=Sample, 1=PeakDetect, 2=Average, 3=HighRes).",
+        {{"mode", prop("integer")}}, {"mode"}));
     t.append(schemaObj("set_ground_isolator", "Activa/desactiva el modelo de transformador de aislamiento / sonda diferencial en el GDS-1202B (nunca desconectar PE física).",
         {{"isolated", prop("boolean")}}, {"isolated"}));
-    t.append(schemaObj("set_dmm_mode", "Configura el multímetro GDM-8341 (modo, rango manual, hold, rel y puntas).",
-        {{"mode", prop("string")}, {"manual_fs", prop("number")}, {"hold", prop("boolean")}, {"rel", prop("boolean")},
+    t.append(schemaObj("set_dmm_mode", "Configura el multímetro GDM-8341 (modo DCV/ACV/DCI/ACI/OHM/CONT/DIODE/CAP/FREQ/PERIOD/DBM/DCACV, rango manual, hold, rel, minmax, dbm_ref y puntas).",
+        {{"mode", prop("string")}, {"manual_fs", prop("number")}, {"dbm_ref", prop("number")},
+         {"hold", prop("boolean")}, {"rel", prop("boolean")}, {"minmax", prop("boolean")},
          {"probe_r", prop("string")}, {"probe_b", prop("string")}, {"probes", propEnum("string", {"on", "off"})}}));
-    t.append(schemaObj("set_gen", "Configura el generador Hantek HDG3000B (on, wave, freq, vpp, offset, phase, duty, load50).",
-        {{"on", prop("boolean")}, {"wave", propEnum("string", {"sine", "square", "triangle", "ramp", "noise"})},
+    t.append(schemaObj("set_dmm_dbm_ref", "Establece la impedancia de referencia dBm del GDM-8341 (50..10000 Ohm).",
+        {{"ohms", prop("number")}}, {"ohms"}));
+    t.append(schemaObj("toggle_dmm_minmax", "Activa o desactiva el registro MIN/MAX del GDM-8341."));
+    t.append(schemaObj("set_gen", "Configura el generador Hantek HDG3000B serie (on, wave, freq, vpp, offset, phase, duty, load50).",
+        {{"on", prop("boolean")}, {"wave", propEnum("string", {"sine", "square", "triangle", "ramp", "pulse", "noise", "dc"})},
          {"freq", prop("number")}, {"vpp", prop("number")}, {"offset", prop("number")},
          {"phase", prop("number")}, {"duty", prop("number")}, {"load50", prop("boolean")}}));
     t.append(schemaObj("set_psu", "Configura la fuente GW Instek GPE-2323 (on, mode indep/series/parallel, voltage, ilimit, ch2_voltage, ch2_ilimit).",
@@ -436,6 +515,43 @@ QJsonArray LiveControlServer::toolSchemas() const {
         {{"provider_id", prop("string")}}));
     t.append(schemaObj("ai_run_agent_prompt", "Envía una instrucción al agente IA interno de la app usando el proveedor y rotador de API keys activos; el agente puede invocar todas las herramientas del laboratorio.",
         {{"prompt", prop("string")}, {"provider_id", prop("string")}, {"max_steps", prop("integer")}}, {"prompt"}));
+    t.append(schemaObj("ai_cancel_prompt", "Solicita la cancelación cooperativa de una solicitud de agente IA interno en ejecución."));
+
+    // 5. Fases 5-8: Fallos/Ambiente, 10 Prácticas TEC EL-2110, LM3914, Esquemáticos KiCad 10/SVG y Arduino Uno
+    t.append(schemaObj("repair_component", "Repara o reemplaza un componente dañado (resistencia quemada, LED, fusible o capacitor) con las salidas apagadas.",
+        {{"id", prop("string")}}, {"id"}));
+    t.append(schemaObj("repair_all_faults", "Repara todos los componentes y fusibles dañados del banco (apagar fuentes antes)."));
+    t.append(schemaObj("set_light_lux", "Ajusta la iluminación ambiental virtual (lux) para fotoresistencias LDR.",
+        {{"lux", prop("number")}}, {"lux"}));
+    t.append(schemaObj("set_sensor_temp", "Ajusta la temperatura virtual (°C) de termistores NTC en la protoboard.",
+        {{"celsius", prop("number")}}, {"celsius"}));
+    t.append(schemaObj("list_tec_labs", "Lista el catálogo completo de las 10 prácticas oficiales del TEC EL-2110 (14 configuraciones + Proyecto 1 LM3914)."));
+    t.append(schemaObj("load_tec_lab", "Carga una práctica oficial del catálogo TEC EL-2110 (ej. lab1, lab4, lab7b_diode, lab8_rc, lab10_bridge_cap, proyecto1_lm3914).",
+        {{"lab_id", prop("string")}}, {"lab_id"}));
+    t.append(schemaObj("evaluate_tec_lab", "Evalúa la rúbrica metrológica de la práctica TEC EL-2110 activa contra los valores reales resueltos por el motor eléctrico."));
+    t.append(schemaObj("lm3914_evaluate", "Evalúa el modelo de hoja de datos TI LM3914 (Proyecto 1 TEC EL-2110) para cualquier voltaje de entrada, alimentación, modo barra/punto y escala.",
+        {{"input_v", prop("number")}, {"supply_v", prop("number")},
+         {"display_mode", propEnum("string", {"bar", "dot"})},
+         {"scale_mode", propEnum("string", {"ti_5v21", "calibrated_5v", "project_10v"})},
+         {"r1", prop("number")}, {"r2", prop("number")}}, {"input_v"}));
+    t.append(schemaObj("export_kicad_schematic", "Exporta el circuito actual de la protoboard a formato real KiCad 10 (.kicad_sch S-expression) validado con kicad-cli.",
+        {{"path", prop("string")}}, {"path"}));
+    t.append(schemaObj("export_schematic_svg", "Exporta el esquemático 2D vectorial (.svg) con anotaciones de voltajes de nodo y fallos.",
+        {{"path", prop("string")}}, {"path"}));
+    t.append(schemaObj("get_schematic_summary", "Devuelve el resumen topológico del esquemático 2D/KiCad (componentes, fuentes, redes, pines, cables y fallos)."));
+    t.append(schemaObj("arduino_get_state", "Devuelve el estado completo del Arduino Uno virtual (ATmega328P AVR, pines eléctricos D0..A5, sensores, LCD 16x2, servo, buzzer y Monitor Serial)."));
+    t.append(schemaObj("arduino_select_sketch", "Selecciona uno de los sketches integrados del Arduino Uno virtual (blink_d13, pwm_fade_d9, adc_voltmeter_a0, ntc_temp_alarm, hcsr04_servo_radar).",
+        {{"sketch_id", prop("string")}}, {"sketch_id"}));
+    t.append(schemaObj("arduino_load_sketch", "Compila/interpreta y carga un sketch personalizado en sintaxis Arduino C en el Arduino Uno virtual.",
+        {{"code", prop("string")}}, {"code"}));
+    t.append(schemaObj("arduino_load_hex", "Carga un firmware binario Intel HEX (.hex) directamente en la memoria Flash del CPU ATmega328P AVR.",
+        {{"hex", prop("string")}}, {"hex"}));
+    t.append(schemaObj("arduino_step", "Avanza la simulación del Arduino Uno virtual un intervalo dt_sec (actualizando AVR, PWM, ADC, LCD y acoplamiento MNA).",
+        {{"dt_sec", prop("number")}}));
+    t.append(schemaObj("arduino_set_sensors", "Configura los sensores virtuales acoplados al Arduino Uno (HC-SR04 distancia cm, NTC °C, LDR lux, potenciómetro A0 V).",
+        {{"distance_cm", prop("number")}, {"ambient_temp_c", prop("number")}, {"light_lux", prop("number")}, {"pot_a0_volts", prop("number")}}));
+    t.append(schemaObj("arduino_set_coupled", "Activa o desactiva el acoplamiento eléctrico directo de los pines del Arduino Uno (ARD:D0..A5) con la protoboard MNA.",
+        {{"coupled", prop("boolean")}}, {"coupled"}));
     return t;
 }
 
@@ -506,7 +622,11 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             if (args.contains("dark_theme")) m_window->setProperty("darkTheme", args.value("dark_theme").toBool());
             if (args.contains("drawer_open")) m_window->setProperty("drawerOpen", args.value("drawer_open").toBool());
             if (args.contains("ai_panel_open")) m_window->setProperty("aiPanelOpen", args.value("ai_panel_open").toBool());
+            if (args.contains("labs_panel_open")) m_window->setProperty("labsPanelOpen", args.value("labs_panel_open").toBool());
+            if (args.contains("schematic_panel_open")) m_window->setProperty("schematicPanelOpen", args.value("schematic_panel_open").toBool());
+            if (args.contains("arduino_panel_open")) m_window->setProperty("arduinoPanelOpen", args.value("arduino_panel_open").toBool());
         }
+        if (args.contains("selected_comp_id")) m_bridge->setSelectedCompId(args.value("selected_comp_id").toString());
         if (args.contains("op_mode")) m_bridge->setOpMode(args.value("op_mode").toInt());
         if (args.contains("active_tool")) m_bridge->setActiveTool(args.value("active_tool").toString());
         if (args.contains("wire_color")) m_bridge->setWireColor(args.value("wire_color").toInt());
@@ -522,6 +642,26 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         QImage img = m_window->grabWindow();
         bool saved = img.save(path);
         return finish(QJsonObject{{"saved", saved}, {"path", path}, {"width", img.width()}, {"height", img.height()}}, saved);
+    }
+    if (name == "get_control_viewport_pos") {
+        if (!m_window) return finish(QJsonObject{{"error", "Ventana 3D no inicializada"}}, false);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 40);
+        QVariant posStr;
+        if (args.contains("control_id") && !args.value("control_id").toString().isEmpty()) {
+            QMetaObject::invokeMethod(m_window, "findControlPos", Q_RETURN_ARG(QVariant, posStr),
+                                      Q_ARG(QVariant, args.value("control_id").toString()));
+        } else if (args.contains("endpoint") && !args.value("endpoint").toString().isEmpty()) {
+            QVariantMap wp = m_bridge->endpointWorldPos(args.value("endpoint").toString());
+            QMetaObject::invokeMethod(m_window, "projectWorldToViewport", Q_RETURN_ARG(QVariant, posStr),
+                                      Q_ARG(QVariant, wp.value("x").toDouble()),
+                                      Q_ARG(QVariant, wp.value("y").toDouble()),
+                                      Q_ARG(QVariant, wp.value("z").toDouble()));
+        }
+        const QStringList parts = posStr.toString().split(',');
+        if (parts.size() != 2) return finish(QJsonObject{{"found", false}}, false);
+        const double x = parts[0].toDouble(), y = parts[1].toDouble();
+        const bool okPos = (x >= 0.0 && y >= 0.0);
+        return finish(QJsonObject{{"found", okPos}, {"x", x}, {"y", y}}, okPos);
     }
 
     if (name == "set_preset") {
@@ -542,7 +682,11 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         double esr = args.contains("esr") ? args.value("esr").toDouble() : -1.0;
         double pot = args.value("pot_pos").toDouble(0.5);
         QString tag = args.value("tag").toString(id);
-        bool placed = m_bridge->upsertComponent(id, kind, a, b, nom, tol, esr, pot, tag);
+        bool placed = m_bridge->upsertComponent(
+            id, kind, a, b, nom, tol, esr, pot, tag,
+            args.value("c").toString(), args.value("d").toString(), args.value("e").toString(),
+            args.value("rated_power_w").toDouble(0.25), args.value("rating_a").toDouble(1.0),
+            args.value("param2").toDouble(0.0), args.value("subtype").toString());
         return finish(buildStateSnapshot(), placed);
     }
     if (name == "move_component") {
@@ -625,8 +769,18 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
     }
     if (name == "set_scope_math") {
         QString m = args.value("mode").toString("off").toLower();
-        int mm = (m == "ch1-ch2" || m == "sub") ? 1 : ((m == "ch1+ch2" || m == "add") ? 2 : 0);
+        int mm = (m == "ch1-ch2" || m == "sub") ? 1
+               : ((m == "ch1+ch2" || m == "add") ? 2
+               : ((m == "ch1*ch2" || m == "mul") ? 3 : 0));
         m_bridge->setScopeMathMode(mm);
+        return finish(buildStateSnapshot());
+    }
+    if (name == "set_scope_xy") {
+        m_bridge->setScopeXyMode(args.value("enabled").toBool(false));
+        return finish(buildStateSnapshot());
+    }
+    if (name == "set_scope_acq_mode") {
+        m_bridge->setScopeAcqMode(args.value("mode").toInt(0));
         return finish(buildStateSnapshot());
     }
     if (name == "set_ground_isolator") {
@@ -635,6 +789,8 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
     }
     if (name == "set_dmm_mode") {
         if (args.contains("mode")) m_bridge->setDmmMode(args.value("mode").toString());
+        if (args.contains("manual_fs")) m_bridge->setDmmManualFullScale(args.value("manual_fs").toDouble());
+        if (args.contains("dbm_ref")) m_bridge->setDmmDbmRef(args.value("dbm_ref").toDouble());
         if (args.value("probes").toString() == "off") m_bridge->setDmmProbes(false);
         else if (args.value("probes").toString() == "on") m_bridge->setDmmProbes(true);
         if (args.contains("probe_r") || args.contains("probe_b")) {
@@ -644,15 +800,26 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         }
         if (args.contains("hold") && args.value("hold").toBool() != m_bridge->dmmHold()) m_bridge->toggleDmmFlag("hold");
         if (args.contains("rel") && args.value("rel").toBool() != m_bridge->dmmRel()) m_bridge->toggleDmmFlag("rel");
+        if (args.contains("minmax") && args.value("minmax").toBool() != m_bridge->dmmMinMaxActive()) m_bridge->toggleDmmMinMax();
+        return finish(buildStateSnapshot());
+    }
+    if (name == "set_dmm_dbm_ref") {
+        m_bridge->setDmmDbmRef(args.value("ohms").toDouble(600.0));
+        return finish(buildStateSnapshot());
+    }
+    if (name == "toggle_dmm_minmax") {
+        m_bridge->toggleDmmMinMax();
         return finish(buildStateSnapshot());
     }
     if (name == "set_gen") {
-        if (args.contains("wave")) m_bridge->setGenWave(args.value("wave").toString());
-        m_bridge->setGenParams(
+        m_bridge->setGenFullParams(
             args.contains("on") ? args.value("on").toBool() : m_bridge->genOn(),
+            args.contains("wave") ? args.value("wave").toString() : m_bridge->genWave(),
             args.contains("freq") ? args.value("freq").toDouble() : m_bridge->genFreq(),
             args.contains("vpp") ? args.value("vpp").toDouble() : m_bridge->genVpp(),
             args.contains("offset") ? args.value("offset").toDouble() : m_bridge->genOffset(),
+            args.contains("phase") ? args.value("phase").toDouble() : m_bridge->genPhase(),
+            args.contains("duty") ? args.value("duty").toDouble() : m_bridge->genDuty(),
             args.contains("load50") ? args.value("load50").toBool() : m_bridge->genLoad50());
         return finish(buildStateSnapshot());
     }
@@ -665,6 +832,8 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             else if (ms == "indep") mode = 0;
             else mode = args.value("mode").toInt(mode);
         }
+        if (args.contains("ch1_on")) m_bridge->setPsuChannelEnable(1, args.value("ch1_on").toBool());
+        if (args.contains("ch2_on")) m_bridge->setPsuChannelEnable(2, args.value("ch2_on").toBool());
         m_bridge->setPsuFull(
             args.contains("on") ? args.value("on").toBool() : m_bridge->psuOn(),
             mode,
@@ -785,6 +954,103 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         checkDiv("1x", 10.0 / 3.0);
         checkDiv("10x", 100.0 / 21.0);
         return finish(QJsonObject{{"all_passed", allPass}, {"checks", checks}});
+    }
+
+    // --- Fases 5-8: Fallos, 10 Prácticas TEC EL-2110, LM3914, KiCad/SVG y Arduino Uno ---
+    if (name == "repair_component") {
+        bool r = m_bridge->repairComponentById(args.value("id").toString());
+        QJsonObject out = buildStateSnapshot();
+        out["repaired"] = r;
+        return finish(out, r);
+    }
+    if (name == "repair_all_faults") {
+        int n = m_bridge->repairAllFaultsNow();
+        QJsonObject out = buildStateSnapshot();
+        out["repaired_count"] = n;
+        return finish(out);
+    }
+    if (name == "set_light_lux") {
+        m_bridge->setLightLux(args.value("lux").toDouble(500.0));
+        return finish(buildStateSnapshot());
+    }
+    if (name == "set_sensor_temp") {
+        m_bridge->setSensorC(args.value("celsius").toDouble(25.0));
+        return finish(buildStateSnapshot());
+    }
+    if (name == "list_tec_labs") {
+        QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(lab::electronics::tecLabsCatalogToJson()));
+        return finish(doc.object());
+    }
+    if (name == "load_tec_lab") {
+        QString lid = args.value("lab_id").toString();
+        bool loaded = m_bridge->loadTecLab(lid);
+        QJsonObject out = buildStateSnapshot();
+        out["loaded_lab_id"] = lid;
+        out["evaluation"] = QJsonObject::fromVariantMap(m_bridge->tecLabEvaluation());
+        return finish(out, loaded);
+    }
+    if (name == "evaluate_tec_lab") {
+        QVariantMap ev = m_bridge->evaluateCurrentTecLab();
+        return finish(QJsonObject::fromVariantMap(ev), ev.value("passed").toBool());
+    }
+    if (name == "lm3914_evaluate") {
+        QVariantMap res = m_bridge->lm3914Evaluate(
+            args.value("input_v").toDouble(5.0),
+            args.value("supply_v").toDouble(12.0),
+            args.value("display_mode").toString("bar"),
+            args.value("scale_mode").toString("project_10v"),
+            args.value("r1").toDouble(1210.0),
+            args.value("r2").toDouble(8200.0));
+        return finish(QJsonObject::fromVariantMap(res), res.value("ok").toBool());
+    }
+    if (name == "export_kicad_schematic") {
+        QString p = args.value("path").toString();
+        bool s = m_bridge->exportKiCadSchematic(p);
+        return finish(QJsonObject{{"exported_kicad_sch", p}, {"saved", s}, {"bytes", QFileInfo(p).size()}}, s);
+    }
+    if (name == "export_schematic_svg") {
+        QString p = args.value("path").toString();
+        bool s = m_bridge->exportSchematicSvgFile(p);
+        return finish(QJsonObject{{"exported_svg", p}, {"saved", s}, {"bytes", QFileInfo(p).size()}}, s);
+    }
+    if (name == "get_schematic_summary") {
+        return finish(QJsonObject::fromVariantMap(m_bridge->schematicSummaryMap()));
+    }
+    if (name == "arduino_get_state") {
+        return finish(QJsonObject::fromVariantMap(m_bridge->arduinoStateMap()));
+    }
+    if (name == "arduino_select_sketch") {
+        bool s = m_bridge->arduinoSelectSketch(args.value("sketch_id").toString());
+        return finish(QJsonObject::fromVariantMap(m_bridge->arduinoStateMap()), s);
+    }
+    if (name == "arduino_load_sketch") {
+        QVariantMap r = m_bridge->arduinoLoadSketch(args.value("code").toString());
+        return finish(QJsonObject::fromVariantMap(r), r.value("ok").toBool());
+    }
+    if (name == "arduino_load_hex") {
+        QVariantMap r = m_bridge->arduinoLoadHex(args.value("hex").toString());
+        return finish(QJsonObject::fromVariantMap(r), r.value("ok").toBool());
+    }
+    if (name == "arduino_step") {
+        m_bridge->arduinoStep(args.value("dt_sec").toDouble(0.1));
+        return finish(QJsonObject::fromVariantMap(m_bridge->arduinoStateMap()));
+    }
+    if (name == "arduino_set_sensors") {
+        const auto cur = m_bridge->arduino().sensors();
+        m_bridge->arduinoSetSensors(
+            args.contains("distance_cm") ? args.value("distance_cm").toDouble() : cur.distanceCm,
+            args.contains("ambient_temp_c") ? args.value("ambient_temp_c").toDouble() : cur.ambientTempC,
+            args.contains("light_lux") ? args.value("light_lux").toDouble() : cur.lightLux,
+            args.contains("pot_a0_volts") ? args.value("pot_a0_volts").toDouble() : cur.potA0Volts);
+        return finish(QJsonObject::fromVariantMap(m_bridge->arduinoStateMap()));
+    }
+    if (name == "arduino_set_coupled") {
+        m_bridge->setArduinoCoupled(args.value("coupled").toBool(false));
+        return finish(QJsonObject::fromVariantMap(m_bridge->arduinoStateMap()));
+    }
+    if (name == "ai_cancel_prompt") {
+        cancelAiPrompt();
+        return finish(QJsonObject{{"cancel_requested", true}});
     }
 
     // --- Herramientas de IA multi-proveedor y rotador estilo Servulus ---

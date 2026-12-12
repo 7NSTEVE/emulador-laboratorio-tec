@@ -1,18 +1,15 @@
-# PHYSICS_ENGINE — modelos físicos y su validez
+# PHYSICS_ENGINE — Modelos Físicos, Eléctricos y Límites de Validez
 
-| Fenómeno | Modelo | Dónde | Validez / límites |
+| Fenómeno / Componente | Modelo Implementado | Módulo | Validez y Límites |
 |---|---|---|---|
-| Ohm, Kirchhoff | internos al MNA | `engine.cpp` | exacto dentro del error numérico (Gmin) |
-| Transitorio RC/RL | EDO discretizada backward-Euler | motor | error O(dt); τ=RC verificado a 0.3 % con dt=τ/100 |
-| Diodo | Shockley + NR | motor | Is/n de 1N4148; sin Rs ni capacidad de unión |
-| Calentamiento | P = V·I por componente; aviso si P > potencia nominal (R: 0.25 W, D: 0.2 W) | GUI (diagnóstico) | **no** hay red térmica ni daño acumulado: solo detección instantánea |
-| Resistencia de cable | 0.053 Ω/m (AWG 22) × longitud aprox. + 0.005 Ω | GUI | longitud estimada de la geometría en pantalla + holgura |
-| Capacitor real | C + ESR según valor (0.3–2 Ω provisional) | GUI | falta ESL, fuga y polaridad inversa como daño (solo aviso) |
-| Tolerancia de R/C | valor real = nominal × (1 ± tol) pseudoaleatorio determinista por componente | GUI | R preset 1 %, colocada 5 %; C 20 % |
-| Maxwell / campos | no implementado | — | fuera de alcance; modelos concentrados |
+| Leyes de Ohm, Kirchhoff (KCL/KVL), divisores, Thevenin/Norton | Análisis Nodal Modificado (**MNA**) con pivoteo parcial y residuo escalado $\rho$ | `src/engine.cpp` | Exacto dentro de la tolerancia numérica (`Gmin = 1e-12 S`); cotejado `< 0.01 %` contra analítico y `ngspice-47`. |
+| Transitorios RC / RL / rectificadores | Discretización **Backward Euler** (L-estable) + pre-estabilización de estado estacionario para rectificadores con capacitor grande (`>= 100 µF`) | `src/engine.cpp`, `src/lab_circuit.cpp` | Error $O(\Delta t)$; verificado contra solución exacta y `ngspice-47` (`0.412 %` en RC GPE, `0.548 %` en RC Hantek `50 Ω`, `0.0034 %` en Lab 8, `0.25 %` en Lab 10 puente con `1500 µF`). |
+| Diodos (`1N4148`, `1N4004`, LED) y Zener (`1N4733A`) | Ecuación de Shockley + ruptura inversa Zener en **Newton-Raphson** con limitación logarítmica de unión PN (`limitJunctionVoltage`, `Vcrit`) | `src/numerics/semiconductors.h`, `src/engine.cpp` | Convergencia robusta sin artefactos de recorte; Zener `1N4733A` `5.2149 V` MNA vs `5.2149 V` `ngspice-47`. |
+| Componentes activos (`2N2222` NPN, `2N3906` PNP, `2N7000` NMOS, `LM741`/`TL081` OpAmp, `NE555`, compuertas, `LM3914`) | Modelos Ebers-Moll (BJT), Shichman-Hodges (NMOS), OpAmp con saturación suave `tanh` a rieles, macromodelos conductuales (`NE555`, `LM3914` hoja de datos TI) | `src/engine.cpp`, `src/electronics/lm3914.cpp` | BJT/NMOS/OpAmp cotejados contra `ngspice-47` (`< 0.1 %`); `NE555` y `LM3914` son macromodelos conductuales (no a nivel de transistor interno). |
+| Daño térmico y eléctrico persistente | Modelo térmico por disipación $P = V \cdot I$ con daño enclavado (`burned`, `led_burned`, `fuse_blown`, `reverse`, `overvoltage`) y circuito abierto físico hasta reemplazo con fuentes apagadas | `src/lab_circuit.cpp` | Incluye fusible mA del DMM, fusible `1 A` y LED azul `10 mW` de Lab 9, capacitores polarizados y resistencias sobrecargadas; reparación vía `repairComponent`/`repairAllFaults`. |
+| Instrumentación real en netlist | Sondas GDS-1202B (`off`, `BNC 14 pF`, `1x 46 pF`, `10x 10 pF`), tierra compartida vs `ISO-TRAFO`, DMM GDM-8341 (`10 MΩ`, 50,000 cuentas, shunts `100/1/0.05 Ω`, `CAP` MNA real, `dBm`, `DCACV`, `MIN/MAX`), GPE-2323 (`2 × 32 V / 3 A` CV/CC/Serie/Paralelo), Hantek `50 Ω` | `src/lab_circuit.cpp`, `src/spice_netlist.cpp` | Carga de sonda y burden alteran realmente el circuito; FFT Radix-2 Cooley-Tukey $O(N\log N)$ hasta 16,384 puntos e histéresis Schmitt del 10 % para medición de frecuencia. |
+| Acoplamiento eléctrico **Arduino Uno (ATmega328P)** | CPU AVR 16 MHz + Intel `.hex` + UART0 + PWM + ADC 10-bit + modelo Thevenin por pin (`25 Ω` OUT, `35 kΩ` PULLUP, `10 MΩ` INPUT, fallo `> 40 mA`) acoplado a nodos `ARD:D0..A5` | `src/mcu/arduino_uno.cpp`, `src/lab_circuit.cpp` | Alimenta y lee voltajes/corrientes reales de la protoboard MNA. |
 
-## Lo que NO se modela todavía (honesto)
-
-Temperatura de unión, deriva térmica, envejecimiento, saturación magnética,
-histéresis, reflexión en líneas, ruido espectral, Monte Carlo. Están en
-`BACKLOG.md` con su criterio de aceptación; no se dan por hechos.
+## Límites declarados con honestidad
+- No se modelan ecuaciones de Maxwell/campos electromagnéticos 3D, líneas de transmisión con reflexión RF, deriva térmica acoplada por envejecimiento ni simulaciones Monte Carlo masivas.
+- Los integrados `NE555` y `LM3914` operan mediante macromodelos conductuales de hoja de datos (no netlists internos a nivel de transistor).

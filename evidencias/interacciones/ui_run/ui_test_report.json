@@ -1,0 +1,1409 @@
+{
+    "all_passed": true,
+    "checks": [
+        {
+            "detail": "node@20V=10.00 -> scopeIn=0.0000V",
+            "name": "H01_decoupled_off_10v_to_20v",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/01_gds_h01_off.png"
+        },
+        {
+            "detail": "click=(837.1,763.7) pick=GDS_JACK_CH1 probe=1x ch1Dc=3.3333V",
+            "name": "mouse_click_GDS_JACK_CH1_off_to_1x",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/02_gds_probe_1x_mouse_click.png"
+        },
+        {
+            "detail": "f=0.000Hz Vpp=0.1875V",
+            "name": "scope_no_freq_for_dc",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/02_gds_probe_1x_mouse_click.png"
+        },
+        {
+            "detail": "probe=10x ch1Dc=4.7619V",
+            "name": "mouse_click_GDS_JACK_CH1_1x_to_10x",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_KNOB_CH1_VDIV vdiv 2.00->5.00->2.00 | ang 81.0->108.0",
+            "name": "mouse_wheel_bidirectional_GDS_KNOB_CH1_VDIV",
+            "pass": true
+        },
+        {
+            "detail": "click 0.001 -> 0.002; wheel -> 0.001",
+            "name": "sdiv_single_click_then_wheel_back",
+            "pass": true
+        },
+        {
+            "detail": "horizontal wheel + 9px: 0.001; 30px back to origin: 0.001",
+            "name": "sdiv_horizontal_wheel_short_drag_and_return",
+            "pass": true
+        },
+        {
+            "detail": "outward and back: max=1; min=1e-06",
+            "name": "sdiv_clamped_roundtrip_both_stops",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_0_moves",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_1_moves",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_4_moves",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_KNOB_SDIV sdiv 0.001000->0.005000",
+            "name": "mouse_drag_GDS_KNOB_SDIV",
+            "pass": true
+        },
+        {
+            "detail": "degrees=0 to 30; crop=137; cleared=381 darkened=372 min=62",
+            "name": "sdiv_rendered_marker",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_BTN_RUNSTOP frozen=3.3333V, node@20V=6.6667V, resumed=6.6667V",
+            "name": "mouse_click_GDS_BTN_RUNSTOP_freeze",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/03_gds_stop_freeze.png"
+        },
+        {
+            "detail": "picks=(GDS_KNOB_HPOS,GDS_BTN_ACQUIRE,GDS_JACK_CH2) hpos 0.00->0.25 acq=0->1 probe2=off->1x",
+            "name": "mouse_GDS_hpos_acquire_and_ch2_jack",
+            "pass": true
+        },
+        {
+            "detail": "right switch -> series, output off until user enables it",
+            "name": "gpe_tracking_disables_outputs",
+            "pass": true
+        },
+        {
+            "detail": "output and tracking unchanged",
+            "name": "gpe_set_view_preserves_series",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/09_set_view.png"
+        },
+        {
+            "detail": "hold lock=1 kept=1 unlock & output OFF=1",
+            "name": "gpe_lock_timed",
+            "pass": true
+        },
+        {
+            "detail": "PARA: CH2 effective setpoints follow both CH1 knobs without moving either CH2 shaft",
+            "name": "gpe_tracking_passive_shafts",
+            "pass": true
+        },
+        {
+            "detail": "POWER ON / OUTPUT OFF -> ON: 5x5 key green 119 -> 235",
+            "name": "gpe_output_lamp_green_pixels",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/gpe_r8_output_off.png"
+        },
+        {
+            "detail": "PARA: slave CC icon only, inactive CH2 knobs preserve SET and independent values",
+            "name": "gpe_parallel_ch2_panel_vs_solver",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/gpe_r8_parallel.png"
+        },
+        {
+            "detail": "both in: parallel; right only: series",
+            "name": "gpe_both_tracking_switches",
+            "pass": true
+        },
+        {
+            "detail": "power cycles with output off",
+            "name": "gpe_power_vs_output",
+            "pass": true
+        },
+        {
+            "detail": "SET VIEW+POWER 4->3->4; texture changes; no voltage or current setpoint changes",
+            "name": "gpe_resolution_power_chord",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/gpe_r8_3digits.png"
+        },
+        {
+            "detail": "unconfirmed ON discarded; output off",
+            "name": "gpe_startup_cancel_safe",
+            "pass": true
+        },
+        {
+            "detail": "OUTPUT+POWER: no output while selecting; on next boot only; OFF restored",
+            "name": "gpe_startup_next_power_only",
+            "pass": true
+        },
+        {
+            "detail": "SER, output OFF: CH1, CH2 independently capped at 3.000 A",
+            "name": "gpe_rated_current_both_knobs",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/gpe_r8_4digits.png"
+        },
+        {
+            "detail": "pick=(GPE_KNOB_CH1_V,GPE_BTN_PARALLEL) V=10.0->10.5 mode=1 series=21.00V",
+            "name": "mouse_GPE2323_knob_and_series_button",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/04_gpe2323_series.png"
+        },
+        {
+            "detail": "pick=GDM_BTN_ACV mode=DCV",
+            "name": "mouse_click_GDM_BTN_ACV_DCV",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDM_JACK_V probes=1->0->1 dmm=3.2258 V->SIN PUNTAS",
+            "name": "mouse_click_GDM_JACK_V_probes",
+            "pass": true
+        },
+        {
+            "detail": "pick=(HAN_BTN_WAVE,HAN_KNOB_MAIN) wave=square freq=1000.0->1001.0Hz",
+            "name": "mouse_Hantek_wave_and_knob",
+            "pass": true
+        },
+        {
+            "detail": "pick=PB_SURFACE pH1=(524.8,342.7) comps=2->3 ch1Dc=2.5000V rejectedSame=1",
+            "name": "mouse_click_breadboard_place_R1M_and_reject_same_hole",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/06_protoboard_after.png"
+        },
+        {
+            "detail": "vAfterMove=3.3333V comps=3->2",
+            "name": "mouse_click_breadboard_move_and_remove_R3",
+            "pass": true
+        },
+        {
+            "detail": "wires=2->3",
+            "name": "mouse_click_breadboard_place_wire",
+            "pass": true
+        },
+        {
+            "detail": "A1..J63, II:A1..II:J63",
+            "name": "breadboard_silkscreen_A_to_J",
+            "pass": true
+        },
+        {
+            "detail": "1764/1764",
+            "name": "breadboard_geometry_roundtrip",
+            "pass": true
+        },
+        {
+            "detail": "wires=2",
+            "name": "mouse_remove_wire",
+            "pass": true
+        },
+        {
+            "detail": "Vmid=3.333332",
+            "name": "mouse_second_strip_isolated_resistor",
+            "pass": true
+        },
+        {
+            "detail": "Vmid=2.499999",
+            "name": "mouse_second_strip_two_jumpers_load_divider",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/07_second_strip_parallel.png"
+        },
+        {
+            "detail": "RAIL:7:17 -> H:17:16",
+            "name": "mouse_eighth_rail",
+            "pass": true
+        },
+        {
+            "detail": "DMM=2.4390 V, Vmid=2.439024",
+            "name": "mouse_dmm_on_second_strip",
+            "pass": true
+        },
+        {
+            "detail": "CH2=1.960784",
+            "name": "mouse_ch2_on_second_strip",
+            "pass": true
+        },
+        {
+            "detail": "remove R2/W2 then add resistor and wire",
+            "name": "bridge_ids_after_nonfinal_delete",
+            "pass": true
+        },
+        {
+            "detail": "AMP/OFFSET/PHASE/FREQ",
+            "name": "mouse_hantek_softkeys",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/08_hantek_freq.png"
+        },
+        {
+            "detail": "3 socket centres, mean grey: 20, 20, 20",
+            "name": "r8_banana_recess_and_pick",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_posts_empty.png"
+        },
+        {
+            "detail": "V open=5, GDM=4.7619, lifted=5, restored=4.7619",
+            "name": "r8_banana_posts_divider_meter_rewire",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_posts_wired.png"
+        },
+        {
+            "detail": "cam0=[-26.00,-4.00,1.880] -> zoom=[-26.00,-4.00,1.552] -> orbit=[-32.30,-25.60,1.552]",
+            "name": "mouse_wheel_zoom_and_drag_orbit_empty_bench",
+            "pass": true
+        },
+        {
+            "detail": "view=GDS-1202B",
+            "name": "toolbar_camera_click",
+            "pass": true
+        },
+        {
+            "detail": "drawer=1",
+            "name": "toolbar_open_controls",
+            "pass": true
+        },
+        {
+            "detail": "probe=10x node=4.761902 V",
+            "name": "drawer_probe_click_changes_real_loading",
+            "pass": true
+        },
+        {
+            "detail": "camera=-8.00,0.00,0.531 -> -8.00,0.00,0.531",
+            "name": "drawer_wheel_does_not_zoom_behind",
+            "pass": true
+        },
+        {
+            "detail": "toggle controls",
+            "name": "toolbar_close_controls",
+            "pass": true
+        },
+        {
+            "detail": "HAN_OUT1: shells=1, signal=1, shield=1",
+            "name": "hantek_rc_shared_connector",
+            "pass": true
+        },
+        {
+            "detail": "measured: 2.01563 Vpp, 1.03125 Vpp",
+            "name": "dual_source_loaded_50",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/10_dual_50ohm.png"
+        },
+        {
+            "detail": "OUT2 off/on; other channel active",
+            "name": "hantek_out2_independent",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/11_dual_output.png"
+        },
+        {
+            "detail": "display=1, measured=1.03125",
+            "name": "hantek_load_indication_only",
+            "pass": true
+        },
+        {
+            "detail": "1.5 kHz: measured=1499.22 Hz",
+            "name": "hantek_keypad_electrical_output",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/12_keypad.png"
+        },
+        {
+            "detail": "offset=-1",
+            "name": "hantek_negative_offset_entry",
+            "pass": true
+        },
+        {
+            "detail": "1 ms, CH2 measured 999.923 Hz",
+            "name": "r8_han_period_ms",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_han_period.png"
+        },
+        {
+            "detail": "Square 25%, CH2 measured 25.2735%",
+            "name": "r8_han_duty_loaded",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_han_duty.png"
+        },
+        {
+            "detail": "Cancel 0%; dial to 25.1%",
+            "name": "r8_han_duty_digit",
+            "pass": true
+        },
+        {
+            "detail": "Help intercepts OUT2; unavailable modes never claim active",
+            "name": "r8_han_context_help",
+            "pass": true
+        },
+        {
+            "detail": "P resets generator only, CH1/2 muted",
+            "name": "r8_han_default",
+            "pass": true
+        },
+        {
+            "detail": "power off clears both outputs",
+            "name": "hantek_power_not_output1",
+            "pass": true
+        },
+        {
+            "detail": "ACV=0.7098 V, f=1000 Hz",
+            "name": "gdm_dual_acv_hz",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/15_dual_meter.png"
+        },
+        {
+            "detail": "ACV + reciprocal of measured frequency",
+            "name": "gdm_r8_acv_period",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_acv_period.png"
+        },
+        {
+            "detail": "long press exits dual mode",
+            "name": "gdm_2nd_long_press",
+            "pass": true
+        },
+        {
+            "detail": "ACV minus captured ACV, then restored",
+            "name": "gdm_r8_rel_ac",
+            "pass": true
+        },
+        {
+            "detail": "1 kHz to 1 ms, same V input",
+            "name": "gdm_r8_hz_period",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_period.png"
+        },
+        {
+            "detail": "50 V below required RMS, AUTO reacquires",
+            "name": "gdm_r8_sensitivity",
+            "pass": true
+        },
+        {
+            "detail": "2ND: auxiliary readout; SHIFT+DCV: DCI",
+            "name": "gdm_shift_current_not_2nd",
+            "pass": true
+        },
+        {
+            "detail": "OHM/CONT + DIODE/CAP",
+            "name": "gdm_ohm_and_diode_cycles",
+            "pass": true
+        },
+        {
+            "detail": "hold 10% rejects +5%, accepts +20%",
+            "name": "gdm_hold_threshold",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/13_hold.png"
+        },
+        {
+            "detail": "hold > 2s; GDM_BTN_HOLD 2001ms / 2001ms; last=GDM_BTN_HOLD; hold=0",
+            "name": "gdm_hold_timed_release",
+            "pass": true
+        },
+        {
+            "detail": "ACV exits HOLD",
+            "name": "gdm_hold_released_on_mode_change",
+            "pass": true
+        },
+        {
+            "detail": "probe off, 10x display only",
+            "name": "gds_display_probe_does_not_connect",
+            "pass": true
+        },
+        {
+            "detail": "no input: armed, force: stopped",
+            "name": "gds_single_waits_for_trigger",
+            "pass": true
+        },
+        {
+            "detail": "Menu no longer changes slope by itself",
+            "name": "gds_trigger_menu",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/14_trigger.png"
+        },
+        {
+            "detail": "Add > Source CH2 > Pk-Pk, Time > Period; no input change",
+            "name": "r8_gds_measure_select",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/r8_gds_time_menu.png"
+        },
+        {
+            "detail": "Remove one/all, Menu Off twice",
+            "name": "r8_gds_measure_remove",
+            "pass": true
+        },
+        {
+            "detail": "HPOS, VPOS1, VPOS2, LEVEL: wheel then click",
+            "name": "r8_gds_push_zero",
+            "pass": true
+        },
+        {
+            "detail": "CH2 midpoint 2.5 V",
+            "name": "r8_gds_trigger_half_source",
+            "pass": true
+        },
+        {
+            "detail": "15.103 mA",
+            "name": "r4_series_current",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/16_series.png"
+        },
+        {
+            "detail": "REVISAR BORNE",
+            "name": "r4_jack_mismatch",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/17_mismatch.png"
+        },
+        {
+            "detail": "FUSIBLE ABIERTO",
+            "name": "r4_fuse_reopens_circuit",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/18_open_fuse.png"
+        },
+        {
+            "detail": "latched=1 removed=1 replaced=1 r4Restored=1",
+            "name": "r4_fuse_latch_and_restore",
+            "pass": true
+        },
+        {
+            "detail": "red=9.18944 mA blue=5.43967 mA",
+            "name": "r4_led_current_and_tint",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/19_led_red.png"
+        },
+        {
+            "detail": "LED off; no CP failure while unpowered",
+            "name": "r4_led_off",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/20_led_off.png"
+        },
+        {
+            "detail": "CP1: polaridad inversa · venteo virtual · abierto",
+            "name": "r4_cp_branch_isolated",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/21_cap_fault.png"
+        },
+        {
+            "detail": "orientation alone cannot clear failure",
+            "name": "r4_cp_persists_until_replaced",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/22_cap_restored.png"
+        },
+        {
+            "detail": "R2: patilla A al aire",
+            "name": "r4_rgb_cut_green",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/23_rgb.png"
+        },
+        {
+            "detail": "R/B stay active, G r4Restored",
+            "name": "r4_rgb_reconnect_green",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/24_rgb_rb.png"
+        },
+        {
+            "detail": "R2 open: 9.999990 V",
+            "name": "r4_leg_lift",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/25_free_leg.png"
+        },
+        {
+            "detail": "same strip: 4.999997 V",
+            "name": "r4_leg_same_net",
+            "pass": true
+        },
+        {
+            "detail": "branch still stamped: 9.999995 V",
+            "name": "r4_leg_wrong_node",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/26_wrong_node.png"
+        },
+        {
+            "detail": "recovered: 4.999997 V",
+            "name": "r4_leg_reinsert",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/27_reinserted.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_rc_loaded_display",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/28_rc_difference.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.10°",
+            "name": "r5_probe_loading",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/29_rc_10x.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1+2) 7.000 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_menu_plus",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/30_rc_sum.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_math_source_switch",
+            "pass": true
+        },
+        {
+            "detail": "Y=0.25, V/div=0.5",
+            "name": "r5_math_variable",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/31_rc_scale.png"
+        },
+        {
+            "detail": "FFT under MATH only; APP remains unsupported",
+            "name": "r5_fft_not_app",
+            "pass": true
+        },
+        {
+            "detail": "STOP held old record while probe changed, then resumed",
+            "name": "r5_math_held_adc",
+            "pass": true
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_board_two_probes",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/32_rc_board.png"
+        },
+        {
+            "detail": "Las pinzas unen dos nodos. Revise el retorno común. | Pinzas a tierra: nodos unidos",
+            "name": "r5_clip_changes_network",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/33_rc_reference.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_clip_restored",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/34_rc_restored.png"
+        },
+        {
+            "detail": "0 parts, 0 jumpers, probes removed, OUT1 off",
+            "name": "r5_empty_board",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/40_rc_empty.png"
+        },
+        {
+            "detail": "parts=2",
+            "name": "r5_manual_rc_mount",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/41_rc_parts.png"
+        },
+        {
+            "detail": "CH1 0.016    CH2 0.008    M (1-2) 0.016 Vpp",
+            "name": "r5_manual_rc_leads",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/42_rc_wired.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_manual_reproduces_preset",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/43_rc_measured.png"
+        },
+        {
+            "detail": "CH1 4.000    CH2 4.000    M (1-2) 0.031 Vpp   |   CH2/1  -0.16°",
+            "name": "r5_manual_cap_open",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/44_rc_lifted.png"
+        },
+        {
+            "detail": "CH1 3.953    CH2 3.328    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_manual_cap_restored",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/45_rc_repaired.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_room",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/35_ntc_room.png"
+        },
+        {
+            "detail": "NTC   ·   0 °C     |     GDM  3.8508 V",
+            "name": "r5_ntc_cold",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/36_ntc_cold.png"
+        },
+        {
+            "detail": "NTC   ·   50 °C     |     GDM  1.3200 V",
+            "name": "r5_ntc_hot",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/37_ntc_hot.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_step_and_reset",
+            "pass": true
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  4.9950 V",
+            "name": "r5_ntc_open",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/39_ntc_open.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_restore",
+            "pass": true,
+            "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/38_ntc_board.png"
+        },
+        {
+            "detail": "Qt dispatch: 93/93, not parity",
+            "name": "panel_3d_click_dispatch",
+            "pass": true
+        }
+    ],
+    "controls_loaded": 58,
+    "fails": 0,
+    "input_source": "QCoreApplication::sendEvent (Qt window; no OS mouse automation)",
+    "isolated_capture": true,
+    "load_ms": 2042.3746,
+    "panel_clicks": [
+        {
+            "dispatched": "GDS_KNOB_CH1_VDIV",
+            "id": "GDS_KNOB_CH1_VDIV",
+            "picked": "GDS_KNOB_CH1_VDIV",
+            "qt_reached": true,
+            "x": 922.01,
+            "y": 626.49
+        },
+        {
+            "dispatched": "GDS_KNOB_CH2_VDIV",
+            "id": "GDS_KNOB_CH2_VDIV",
+            "picked": "GDS_KNOB_CH2_VDIV",
+            "qt_reached": true,
+            "x": 1087.89,
+            "y": 626.49
+        },
+        {
+            "dispatched": "GDS_KNOB_SDIV",
+            "id": "GDS_KNOB_SDIV",
+            "picked": "GDS_KNOB_SDIV",
+            "qt_reached": true,
+            "x": 1193.47,
+            "y": 342.93
+        },
+        {
+            "dispatched": "GDS_KNOB_HPOS",
+            "id": "GDS_KNOB_HPOS",
+            "picked": "GDS_KNOB_HPOS",
+            "qt_reached": true,
+            "x": 1086.41,
+            "y": 339.88
+        },
+        {
+            "dispatched": "GDS_KNOB_VPOS1",
+            "id": "GDS_KNOB_VPOS1",
+            "picked": "GDS_KNOB_VPOS1",
+            "qt_reached": true,
+            "x": 921.57,
+            "y": 456.06
+        },
+        {
+            "dispatched": "GDS_KNOB_VPOS2",
+            "id": "GDS_KNOB_VPOS2",
+            "picked": "GDS_KNOB_VPOS2",
+            "qt_reached": true,
+            "x": 1087.01,
+            "y": 456.06
+        },
+        {
+            "dispatched": "GDS_KNOB_TRIG",
+            "id": "GDS_KNOB_TRIG",
+            "picked": "GDS_KNOB_TRIG",
+            "qt_reached": true,
+            "x": 1292.2,
+            "y": 446.87
+        },
+        {
+            "dispatched": "GDS_KNOB_VARIABLE",
+            "id": "GDS_KNOB_VARIABLE",
+            "picked": "GDS_KNOB_VARIABLE",
+            "qt_reached": true,
+            "x": 899.62,
+            "y": 236.27
+        },
+        {
+            "dispatched": "GDS_BTN_AUTOSET",
+            "id": "GDS_BTN_AUTOSET",
+            "picked": "GDS_BTN_AUTOSET",
+            "qt_reached": true,
+            "x": 1286.41,
+            "y": 222.99
+        },
+        {
+            "dispatched": "GDS_BTN_RUNSTOP",
+            "id": "GDS_BTN_RUNSTOP",
+            "picked": "GDS_BTN_RUNSTOP",
+            "qt_reached": true,
+            "x": 1286.75,
+            "y": 263.78
+        },
+        {
+            "dispatched": "GDS_BTN_SINGLE",
+            "id": "GDS_BTN_SINGLE",
+            "picked": "GDS_BTN_SINGLE",
+            "qt_reached": true,
+            "x": 1287.08,
+            "y": 304.61
+        },
+        {
+            "dispatched": "GDS_BTN_DEFAULT",
+            "id": "GDS_BTN_DEFAULT",
+            "picked": "GDS_BTN_DEFAULT",
+            "qt_reached": true,
+            "x": 1287.42,
+            "y": 345.49
+        },
+        {
+            "dispatched": "GDS_BTN_MEASURE",
+            "id": "GDS_BTN_MEASURE",
+            "picked": "GDS_BTN_MEASURE",
+            "qt_reached": true,
+            "x": 992.45,
+            "y": 222.99
+        },
+        {
+            "dispatched": "GDS_BTN_CURSOR",
+            "id": "GDS_BTN_CURSOR",
+            "picked": "GDS_BTN_CURSOR",
+            "qt_reached": true,
+            "x": 1062.15,
+            "y": 222.99
+        },
+        {
+            "dispatched": "GDS_BTN_FFT",
+            "id": "GDS_BTN_FFT",
+            "picked": "GDS_BTN_FFT",
+            "qt_reached": true,
+            "x": 1131.85,
+            "y": 222.99
+        },
+        {
+            "dispatched": "GDS_BTN_ACQUIRE",
+            "id": "GDS_BTN_ACQUIRE",
+            "picked": "GDS_BTN_ACQUIRE",
+            "qt_reached": true,
+            "x": 1201.56,
+            "y": 222.99
+        },
+        {
+            "dispatched": "GDS_BTN_CH1",
+            "id": "GDS_BTN_CH1",
+            "picked": "GDS_BTN_CH1",
+            "qt_reached": true,
+            "x": 920.51,
+            "y": 529.34
+        },
+        {
+            "dispatched": "GDS_BTN_CH2",
+            "id": "GDS_BTN_CH2",
+            "picked": "GDS_BTN_CH2",
+            "qt_reached": true,
+            "x": 1084.93,
+            "y": 529.34
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_SLOPE",
+            "id": "GDS_BTN_TRIG_SLOPE",
+            "picked": "GDS_BTN_TRIG_SLOPE",
+            "qt_reached": true,
+            "x": 1288.93,
+            "y": 529.34
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_50",
+            "id": "GDS_BTN_TRIG_50",
+            "picked": "GDS_BTN_TRIG_50",
+            "qt_reached": true,
+            "x": 1289.33,
+            "y": 578.14
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_FORCE",
+            "id": "GDS_BTN_TRIG_FORCE",
+            "picked": "GDS_BTN_TRIG_FORCE",
+            "qt_reached": true,
+            "x": 1289.73,
+            "y": 627
+        },
+        {
+            "dispatched": "GDS_SK_COUPLING",
+            "id": "GDS_SK_COUPLING",
+            "picked": "GDS_SK_COUPLING",
+            "qt_reached": true,
+            "x": 264.3,
+            "y": 650.68
+        },
+        {
+            "dispatched": "GDS_SK_INVERT",
+            "id": "GDS_SK_INVERT",
+            "picked": "GDS_SK_INVERT",
+            "qt_reached": true,
+            "x": 396.06,
+            "y": 650.68
+        },
+        {
+            "dispatched": "GDS_SK_BWLIMIT",
+            "id": "GDS_SK_BWLIMIT",
+            "picked": "GDS_SK_BWLIMIT",
+            "qt_reached": true,
+            "x": 461.95,
+            "y": 650.68
+        },
+        {
+            "dispatched": "GDS_SK_PROBE",
+            "id": "GDS_SK_PROBE",
+            "picked": "GDS_SK_PROBE",
+            "qt_reached": true,
+            "x": 659.6,
+            "y": 650.68
+        },
+        {
+            "dispatched": "GDS_JACK_CH1",
+            "id": "GDS_JACK_CH1",
+            "picked": "GDS_JACK_CH1",
+            "qt_reached": true,
+            "x": 837.13,
+            "y": 763.69
+        },
+        {
+            "dispatched": "GDS_JACK_CH2",
+            "id": "GDS_JACK_CH2",
+            "picked": "GDS_JACK_CH2",
+            "qt_reached": true,
+            "x": 992.71,
+            "y": 763.69
+        },
+        {
+            "dispatched": "GDS_SK_FFT",
+            "id": "GDS_SK_FFT",
+            "picked": "GDS_SK_FFT",
+            "qt_reached": true,
+            "x": 327.66,
+            "y": 651.66
+        },
+        {
+            "dispatched": "GDS_BTN_MATH",
+            "id": "GDS_BTN_MATH",
+            "picked": "GDS_BTN_MATH",
+            "qt_reached": true,
+            "x": 1003.89,
+            "y": 443.87
+        },
+        {
+            "dispatched": "GDS_BTN_MENU_OFF",
+            "id": "GDS_BTN_MENU_OFF",
+            "picked": "GDS_BTN_MENU_OFF",
+            "qt_reached": true,
+            "x": 791.58,
+            "y": 594.53
+        },
+        {
+            "dispatched": "GDS_BTN_SELECT",
+            "id": "GDS_BTN_SELECT",
+            "picked": "GDS_BTN_SELECT",
+            "qt_reached": true,
+            "x": 899.58,
+            "y": 309.61
+        },
+        {
+            "dispatched": "GDS_SIDE_1",
+            "id": "GDS_SIDE_1",
+            "picked": "GDS_SIDE_1",
+            "qt_reached": true,
+            "x": 791.42,
+            "y": 333.28
+        },
+        {
+            "dispatched": "GDS_SIDE_2",
+            "id": "GDS_SIDE_2",
+            "picked": "GDS_SIDE_2",
+            "qt_reached": true,
+            "x": 791.45,
+            "y": 383.83
+        },
+        {
+            "dispatched": "GDS_SIDE_3",
+            "id": "GDS_SIDE_3",
+            "picked": "GDS_SIDE_3",
+            "qt_reached": true,
+            "x": 791.48,
+            "y": 434.46
+        },
+        {
+            "dispatched": "GDS_SIDE_4",
+            "id": "GDS_SIDE_4",
+            "picked": "GDS_SIDE_4",
+            "qt_reached": true,
+            "x": 791.51,
+            "y": 485.16
+        },
+        {
+            "dispatched": "GDS_SIDE_5",
+            "id": "GDS_SIDE_5",
+            "picked": "GDS_SIDE_5",
+            "qt_reached": true,
+            "x": 791.54,
+            "y": 535.95
+        },
+        {
+            "dispatched": "GDM_BTN_DCV",
+            "id": "GDM_BTN_DCV",
+            "picked": "GDM_BTN_DCV",
+            "qt_reached": true,
+            "x": 338,
+            "y": 543.42
+        },
+        {
+            "dispatched": "GDM_BTN_ACV",
+            "id": "GDM_BTN_ACV",
+            "picked": "GDM_BTN_ACV",
+            "qt_reached": true,
+            "x": 419.57,
+            "y": 545.58
+        },
+        {
+            "dispatched": "GDM_BTN_OHM",
+            "id": "GDM_BTN_OHM",
+            "picked": "GDM_BTN_OHM",
+            "qt_reached": true,
+            "x": 502.03,
+            "y": 547.77
+        },
+        {
+            "dispatched": "GDM_BTN_DIODE",
+            "id": "GDM_BTN_DIODE",
+            "picked": "GDM_BTN_DIODE",
+            "qt_reached": true,
+            "x": 585.42,
+            "y": 549.99
+        },
+        {
+            "dispatched": "GDM_BTN_FREQ",
+            "id": "GDM_BTN_FREQ",
+            "picked": "GDM_BTN_FREQ",
+            "qt_reached": true,
+            "x": 669.75,
+            "y": 552.23
+        },
+        {
+            "dispatched": "GDM_BTN_2ND",
+            "id": "GDM_BTN_2ND",
+            "picked": "GDM_BTN_2ND",
+            "qt_reached": true,
+            "x": 755.03,
+            "y": 554.5
+        },
+        {
+            "dispatched": "GDM_BTN_REL",
+            "id": "GDM_BTN_REL",
+            "picked": "GDM_BTN_REL",
+            "qt_reached": true,
+            "x": 333.8,
+            "y": 629.71
+        },
+        {
+            "dispatched": "GDM_BTN_HOLD",
+            "id": "GDM_BTN_HOLD",
+            "picked": "GDM_BTN_HOLD",
+            "qt_reached": true,
+            "x": 498.55,
+            "y": 635.05
+        },
+        {
+            "dispatched": "GDM_BTN_AUTO",
+            "id": "GDM_BTN_AUTO",
+            "picked": "GDM_BTN_AUTO",
+            "qt_reached": true,
+            "x": 889.41,
+            "y": 600.86
+        },
+        {
+            "dispatched": "GDM_BTN_RANGE_UP",
+            "id": "GDM_BTN_RANGE_UP",
+            "picked": "GDM_BTN_RANGE_UP",
+            "qt_reached": true,
+            "x": 890.38,
+            "y": 547.44
+        },
+        {
+            "dispatched": "GDM_BTN_RANGE_DN",
+            "id": "GDM_BTN_RANGE_DN",
+            "picked": "GDM_BTN_RANGE_DN",
+            "qt_reached": true,
+            "x": 888.34,
+            "y": 654.43
+        },
+        {
+            "dispatched": "GDM_JACK_V",
+            "id": "GDM_JACK_V",
+            "picked": "GDM_JACK_V",
+            "qt_reached": true,
+            "x": 1194.56,
+            "y": 402.96
+        },
+        {
+            "dispatched": "GDM_JACK_MA",
+            "id": "GDM_JACK_MA",
+            "picked": "GDM_JACK_MA",
+            "qt_reached": true,
+            "x": 1102.27,
+            "y": 502.42
+        },
+        {
+            "dispatched": "GDM_BTN_SHIFT",
+            "id": "GDM_BTN_SHIFT",
+            "picked": "GDM_BTN_SHIFT",
+            "qt_reached": true,
+            "x": 751.77,
+            "y": 643.98
+        },
+        {
+            "dispatched": "GPE_KNOB_CH1_V",
+            "id": "GPE_KNOB_CH1_V",
+            "picked": "GPE_KNOB_CH1_V",
+            "qt_reached": true,
+            "x": 890.02,
+            "y": 337
+        },
+        {
+            "dispatched": "GPE_KNOB_CH1_I",
+            "id": "GPE_KNOB_CH1_I",
+            "picked": "GPE_KNOB_CH1_I",
+            "qt_reached": true,
+            "x": 888.25,
+            "y": 444.95
+        },
+        {
+            "dispatched": "GPE_KNOB_CH2_V",
+            "id": "GPE_KNOB_CH2_V",
+            "picked": "GPE_KNOB_CH2_V",
+            "qt_reached": true,
+            "x": 1107.7,
+            "y": 336.87
+        },
+        {
+            "dispatched": "GPE_KNOB_CH2_I",
+            "id": "GPE_KNOB_CH2_I",
+            "picked": "GPE_KNOB_CH2_I",
+            "qt_reached": true,
+            "x": 1103.19,
+            "y": 444.67
+        },
+        {
+            "dispatched": "GPE_BTN_SERIES",
+            "id": "GPE_BTN_SERIES",
+            "picked": "GPE_BTN_SERIES",
+            "qt_reached": true,
+            "x": 968.24,
+            "y": 392.6
+        },
+        {
+            "dispatched": "GPE_BTN_PARALLEL",
+            "id": "GPE_BTN_PARALLEL",
+            "picked": "GPE_BTN_PARALLEL",
+            "qt_reached": true,
+            "x": 1024.06,
+            "y": 392.54
+        },
+        {
+            "dispatched": "GPE_BTN_SETVIEW",
+            "id": "GPE_BTN_SETVIEW",
+            "picked": "GPE_BTN_SETVIEW",
+            "qt_reached": true,
+            "x": 975.66,
+            "y": 560.2
+        },
+        {
+            "dispatched": "GPE_BTN_OUTPUT",
+            "id": "GPE_BTN_OUTPUT",
+            "picked": "GPE_BTN_OUTPUT",
+            "qt_reached": true,
+            "x": 1093.16,
+            "y": 560.23
+        },
+        {
+            "dispatched": "GPE_BTN_POWER",
+            "id": "GPE_BTN_POWER",
+            "picked": "GPE_BTN_POWER",
+            "qt_reached": true,
+            "x": 445.63,
+            "y": 719.11
+        },
+        {
+            "dispatched": "HAN_KNOB_MAIN",
+            "id": "HAN_KNOB_MAIN",
+            "picked": "HAN_KNOB_MAIN",
+            "qt_reached": true,
+            "x": 1113.47,
+            "y": 426.07
+        },
+        {
+            "dispatched": "HAN_BTN_WAVE",
+            "id": "HAN_BTN_WAVE",
+            "picked": "HAN_BTN_WAVE",
+            "qt_reached": true,
+            "x": 836.7,
+            "y": 566.12
+        },
+        {
+            "dispatched": "HAN_BTN_OUT1",
+            "id": "HAN_BTN_OUT1",
+            "picked": "HAN_BTN_OUT1",
+            "qt_reached": true,
+            "x": 1061.06,
+            "y": 557.93
+        },
+        {
+            "dispatched": "HAN_BTN_LOAD",
+            "id": "HAN_BTN_LOAD",
+            "picked": "HAN_BTN_LOAD",
+            "qt_reached": true,
+            "x": 836.98,
+            "y": 608.67
+        },
+        {
+            "dispatched": "HAN_SK_FREQ",
+            "id": "HAN_SK_FREQ",
+            "picked": "HAN_SK_FREQ",
+            "qt_reached": true,
+            "x": 449.34,
+            "y": 618.35
+        },
+        {
+            "dispatched": "HAN_SK_AMP",
+            "id": "HAN_SK_AMP",
+            "picked": "HAN_SK_AMP",
+            "qt_reached": true,
+            "x": 530.96,
+            "y": 614.98
+        },
+        {
+            "dispatched": "HAN_SK_OFFSET",
+            "id": "HAN_SK_OFFSET",
+            "picked": "HAN_SK_OFFSET",
+            "qt_reached": true,
+            "x": 610.89,
+            "y": 611.67
+        },
+        {
+            "dispatched": "HAN_SK_PHASE",
+            "id": "HAN_SK_PHASE",
+            "picked": "HAN_SK_PHASE",
+            "qt_reached": true,
+            "x": 689.17,
+            "y": 608.43
+        },
+        {
+            "dispatched": "HAN_BTN_LEFT",
+            "id": "HAN_BTN_LEFT",
+            "picked": "HAN_BTN_LEFT",
+            "qt_reached": true,
+            "x": 1061.25,
+            "y": 510.1
+        },
+        {
+            "dispatched": "HAN_BTN_RIGHT",
+            "id": "HAN_BTN_RIGHT",
+            "picked": "HAN_BTN_RIGHT",
+            "qt_reached": true,
+            "x": 1156.87,
+            "y": 507.25
+        },
+        {
+            "dispatched": "HAN_BTN_PWR",
+            "id": "HAN_BTN_PWR",
+            "picked": "HAN_BTN_PWR",
+            "qt_reached": true,
+            "x": 270.47,
+            "y": 622.05
+        },
+        {
+            "dispatched": "HAN_BTN_UTILITY",
+            "id": "HAN_BTN_UTILITY",
+            "picked": "HAN_BTN_UTILITY",
+            "qt_reached": true,
+            "x": 901.47,
+            "y": 617.26
+        },
+        {
+            "dispatched": "HAN_BTN_DEFAULT",
+            "id": "HAN_BTN_DEFAULT",
+            "picked": "HAN_BTN_DEFAULT",
+            "qt_reached": true,
+            "x": 261.25,
+            "y": 398.31
+        },
+        {
+            "dispatched": "HAN_BTN_HELP",
+            "id": "HAN_BTN_HELP",
+            "picked": "HAN_BTN_HELP",
+            "qt_reached": true,
+            "x": 263.43,
+            "y": 463.21
+        },
+        {
+            "dispatched": "HAN_BTN_MOD",
+            "id": "HAN_BTN_MOD",
+            "picked": "HAN_BTN_MOD",
+            "qt_reached": true,
+            "x": 962.75,
+            "y": 562.77
+        },
+        {
+            "dispatched": "HAN_BTN_SWEEP",
+            "id": "HAN_BTN_SWEEP",
+            "picked": "HAN_BTN_SWEEP",
+            "qt_reached": true,
+            "x": 901.32,
+            "y": 574.84
+        },
+        {
+            "dispatched": "HAN_BTN_BURST",
+            "id": "HAN_BTN_BURST",
+            "picked": "HAN_BTN_BURST",
+            "qt_reached": true,
+            "x": 962.78,
+            "y": 604.88
+        },
+        {
+            "dispatched": "HAN_BTN_TRIGGER",
+            "id": "HAN_BTN_TRIGGER",
+            "picked": "HAN_BTN_TRIGGER",
+            "qt_reached": true,
+            "x": 962.8,
+            "y": 643.61
+        },
+        {
+            "dispatched": "HAN_BTN_CHANNEL",
+            "id": "HAN_BTN_CHANNEL",
+            "picked": "HAN_BTN_CHANNEL",
+            "qt_reached": true,
+            "x": 839.31,
+            "y": 649.51
+        },
+        {
+            "dispatched": "HAN_BTN_OUT2",
+            "id": "HAN_BTN_OUT2",
+            "picked": "HAN_BTN_OUT2",
+            "qt_reached": true,
+            "x": 1154.48,
+            "y": 555.74
+        },
+        {
+            "dispatched": "HAN_SK_BACK",
+            "id": "HAN_SK_BACK",
+            "picked": "HAN_SK_BACK",
+            "qt_reached": true,
+            "x": 365,
+            "y": 623.45
+        },
+        {
+            "dispatched": "HAN_SK_WAVE",
+            "id": "HAN_SK_WAVE",
+            "picked": "HAN_SK_WAVE",
+            "qt_reached": true,
+            "x": 767.51,
+            "y": 606.71
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_1",
+            "id": "HAN_BTN_KEY_1",
+            "picked": "HAN_BTN_KEY_1",
+            "qt_reached": true,
+            "x": 837.59,
+            "y": 384.2
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_2",
+            "id": "HAN_BTN_KEY_2",
+            "picked": "HAN_BTN_KEY_2",
+            "qt_reached": true,
+            "x": 900.65,
+            "y": 383.45
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_3",
+            "id": "HAN_BTN_KEY_3",
+            "picked": "HAN_BTN_KEY_3",
+            "qt_reached": true,
+            "x": 962.65,
+            "y": 382.71
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_4",
+            "id": "HAN_BTN_KEY_4",
+            "picked": "HAN_BTN_KEY_4",
+            "qt_reached": true,
+            "x": 837.89,
+            "y": 429.45
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_5",
+            "id": "HAN_BTN_KEY_5",
+            "picked": "HAN_BTN_KEY_5",
+            "qt_reached": true,
+            "x": 900.81,
+            "y": 428.31
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_6",
+            "id": "HAN_BTN_KEY_6",
+            "picked": "HAN_BTN_KEY_6",
+            "qt_reached": true,
+            "x": 962.68,
+            "y": 427.19
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_7",
+            "id": "HAN_BTN_KEY_7",
+            "picked": "HAN_BTN_KEY_7",
+            "qt_reached": true,
+            "x": 838.18,
+            "y": 474.49
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_8",
+            "id": "HAN_BTN_KEY_8",
+            "picked": "HAN_BTN_KEY_8",
+            "qt_reached": true,
+            "x": 900.97,
+            "y": 472.98
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_9",
+            "id": "HAN_BTN_KEY_9",
+            "picked": "HAN_BTN_KEY_9",
+            "qt_reached": true,
+            "x": 962.7,
+            "y": 471.49
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_DOT",
+            "id": "HAN_BTN_KEY_DOT",
+            "picked": "HAN_BTN_KEY_DOT",
+            "qt_reached": true,
+            "x": 838.47,
+            "y": 519.35
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_0",
+            "id": "HAN_BTN_KEY_0",
+            "picked": "HAN_BTN_KEY_0",
+            "qt_reached": true,
+            "x": 901.12,
+            "y": 517.46
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_SIGN",
+            "id": "HAN_BTN_KEY_SIGN",
+            "picked": "HAN_BTN_KEY_SIGN",
+            "qt_reached": true,
+            "x": 962.73,
+            "y": 515.6
+        }
+    ],
+    "static_pick_areas": 35,
+    "timestamp": "2026-12-12T15:55:46Z"
+}

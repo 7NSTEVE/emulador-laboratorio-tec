@@ -133,7 +133,10 @@ bool ensureLoadedLocked(NgRuntime& rt) {
         if (!localApp.empty()) {
             candidates.push_back(std::filesystem::path(utf8ToWide(localApp)) / L"Programs" / L"KiCad" / L"10.0" / L"bin" / L"ngspice.dll");
         }
-        candidates.emplace_back(L"C:\\Users\\nelso\\AppData\\Local\\Programs\\KiCad\\10.0\\bin\\ngspice.dll");
+        std::string progFiles = getEnvStr("ProgramFiles");
+        if (!progFiles.empty()) {
+            candidates.push_back(std::filesystem::path(utf8ToWide(progFiles)) / L"KiCad" / L"10.0" / L"bin" / L"ngspice.dll");
+        }
     }
 
     std::filesystem::path chosen;
@@ -289,7 +292,7 @@ Solution solveDCRawLocked(NgRuntime& rt, const std::vector<Element>& elements, s
     sol.converged = true;
     sol.nodeV["0"] = 0.0;
     for (const auto& e : elements) {
-        for (const std::string& nm : {e.a, e.b}) {
+        for (const std::string& nm : {e.a, e.b, e.c, e.d, e.e}) {
             if (nm.empty() || nm == "0") continue;
             if (sol.nodeV.count(nm)) continue;
             if (auto* vi = getNodeVecLocked(rt, nm)) {
@@ -358,11 +361,56 @@ std::vector<Element> applyDcLimitsLocked(NgRuntime& rt,
                 outSol.currents[e.id] = e.Is * (std::exp(arg) - 1.0);
                 break;
             }
+            case Element::Kind::Zener: {
+                const double vd = va - vb;
+                const double vz = std::max(1.5, e.Vz);
+                outSol.currents[e.id] = e.Is * (std::exp(std::clamp(vd / (e.n * kVt), -80.0, 45.0)) - 1.0)
+                                      - 1e-3 * std::exp(std::clamp((-vd - vz) / (2.0 * kVt), -80.0, 40.0));
+                break;
+            }
+            case Element::Kind::BjtNpn:
+            case Element::Kind::BjtPnp: {
+                const double pol = (e.kind == Element::Kind::BjtNpn) ? 1.0 : -1.0;
+                const double isB = (e.Is > 0.0 && e.Is < 1e-11) ? e.Is : 1e-14;
+                const double vc = outSol.V(e.a), vb2 = outSol.V(e.b), ve = outSol.V(e.c);
+                const double iF = isB * (std::exp(std::clamp(pol * (vb2 - ve) / kVt, -80.0, 38.0)) - 1.0);
+                const double iR = isB * (std::exp(std::clamp(pol * (vb2 - vc) / kVt, -80.0, 38.0)) - 1.0);
+                outSol.currents[e.id] = pol * (iF - iR * (1.0 + 1.0 / std::max(0.5, e.betaR)));
+                break;
+            }
+            case Element::Kind::Nmos: {
+                const double vd = outSol.V(e.a), vg = outSol.V(e.b), vs = outSol.V(e.c);
+                const double vgs = vg - vs, vds = vd - vs;
+                if (vds >= 0.0 && vgs > e.vth) {
+                    const double vov = vgs - e.vth;
+                    outSol.currents[e.id] = (vds < vov)
+                        ? e.kp * (vov * vds - 0.5 * vds * vds) * (1.0 + e.lambda * vds)
+                        : 0.5 * e.kp * vov * vov * (1.0 + e.lambda * vds);
+                } else {
+                    outSol.currents[e.id] = 0.0;
+                }
+                break;
+            }
+            case Element::Kind::OpAmp:
+            case Element::Kind::LogicGate:
+            case Element::Kind::Ne555:
+                outSol.currents[e.id] = 0.0;
+                break;
             case Element::Kind::ISource: outSol.currents[e.id] = e.I; break;
             case Element::Kind::VSource: {
                 bool isLim = std::find(limitedAll.begin(), limitedAll.end(), e.id) != limitedAll.end();
-                if (isLim && e.ilimit) outSol.currents[e.id] = *e.ilimit;
-                else outSol.currents[e.id] = -(outSol.branch.count(e.id) ? outSol.branch.at(e.id) : 0.0);
+                if (isLim && e.ilimit) {
+                    double sign = 1.0;
+                    for (const auto& curEl : els) {
+                        if (curEl.id == e.id && curEl.kind == Element::Kind::ISource) {
+                            sign = (curEl.I <= 0.0) ? 1.0 : -1.0;
+                            break;
+                        }
+                    }
+                    outSol.currents[e.id] = sign * (*e.ilimit);
+                } else {
+                    outSol.currents[e.id] = -(outSol.branch.count(e.id) ? outSol.branch.at(e.id) : 0.0);
+                }
                 break;
             }
         }

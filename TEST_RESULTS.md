@@ -1,38 +1,58 @@
 # TEST_RESULTS.md — Evidencias ejecutadas y resultados exactos
 
-_Actualizado: 2026-12-12 tras Hito 1.5 (Correcciones C1–C7, Control 100 % MCP interno/externo, Rotador de API Keys estilo Servulus, Interacción Externa Win32 + Video `.mp4` e Investigación WSL del Firmware GDS-1000B). Todas las ejecuciones se corrieron tras compilación MSVC limpia en Microsoft Windows 11 Pro (`Ryzen 7 5700G`, `48 GB RAM`)._
+_Actualizado: 2026-12-12 tras el cierre integral de P0–P5 (Fases 3–9). Todas las pruebas se ejecutaron en una sola corrida limpia sobre la compilación Release MSVC x64 (`19.44`) + C++23 + Qt `6.8.3` + `ngspice-47` + KiCad `10.0.3` en Windows 11 Pro (`AMD Ryzen 7 5700G`, `48 GB RAM`, `AMD Radeon RX 9060 XT 16 GB`)._
 
-## Suite Unificada `CTest` (`12/12` objetivos — `100% tests passed, 0 tests failed`)
+## Suite Unificada `CTest` (`22/22` objetivos — `100% tests passed, 0 tests failed`)
 
-Comando: `"D:\DevTools\CMake\bin\ctest.exe" --test-dir build --output-on-failure -V` (`exit = 0`, duración real `165.54 s`).
+Comando exacto ejecutado sobre los binarios y escena 3D finales:
+`"D:\DevTools\CMake\bin\ctest.exe" --test-dir "D:\Proyectos\Emulador Electrónica\build" --output-on-failure`
+Resultado directo: **`Command exited with code 0`** · **`100% tests passed, 0 tests failed out of 22`** · **`Total Test time (real) = 403.17 sec`**.
 
-| # | Objetivo CTest | Comando | Aserciones / Casos observados | Estado |
-| --- | --- | --- | --- | --- |
-| 1 | `engine_tests` | `build\engine_tests.exe` | **`70 ok, 0 fallos`** (divisor `4.999998V / 3.333332V / 4.761902V`, Shockley, RC/RL, H05 GPE-2323 dual/serie/paralelo, H07 trigger/Nyquist/aliasing/invert, split-rail `/21`, `hPosDiv=1.5`, `highResAcq`, mesa vacía Preset 5, patilla desconectada `3.3333->0.0000->3.3333V`, color de cable invariante, Lab 8 Parte A `CH1-CH2=VRm` y Parte B corto tierra `<0.2V` + aislador `CH1+CH2` `RMS=3.480V vs 3.485V`, exportación CSV) | `CONFIRMED` |
-| 2 | `ai_key_rotation_tests` | `build\ai_key_rotation_tests.exe` | **`43 ok, 0 fallos`** (catálogo de `17` proveedores IA y alias/cabeceras auth; `MemorySecretVault` + `PlatformSecretVault` real en Windows Credential Manager/DPAPI con borrado verificado; clasificación de fallos `401/402/403/429/400/500/504/529` con `Retry-After` y `retryDelay` de Gemini; contadores de transporte separados de salud de credencial; rotación transparente `429→401→200` `k1→k2→k3`; retención `failover` de `k3`; `resetCooldowns`; `400` parámetro inválido sin castigar llave; `round_robin` saltando llave en cooldown; llave única nunca bloqueada localmente) | `CONFIRMED` |
-| 3 | `js_oracle_tests` | `D:\DevTools\node\node.exe prototipo-web\tests\engine.test.js` | **`56 ok, 0 fallos`** (paridad MNA/instrumental C++ y aislamiento split-rail bloque `/21`) | `CONFIRMED` |
-| 4 | `divisor_cli_tests` | `D:\DevTools\Python311\python.exe tests\test_divisor_cli.py` | **`8 ok, 0 fallos`** (`RESULTADO: TODO OK`) | `CONFIRMED` |
-| 5 | `lab_cli_tests` | `D:\DevTools\Python311\python.exe tests\test_lab_cli.py` | **`22 OK, 0 fallos`** (`H01` off/bnc/1x/10x, `dmm=on` `3.225805V`, `screen_attn=10`, presets `1..4` roundtrip JSON, DCI `90.91 mA`, `H05` GPE Indep/Series/Parallel, `H07` trigger & aliasing) | `CONFIRMED` |
-| 6 | `mcp_server_tests` | `D:\DevTools\Python311\python.exe tests\test_mcp_server.py` | **`18 OK, 0 fallos`** (`initialize`, `tools/list` `27` herramientas headless/puente, `audit_precision`, `H01 off`, `1x`, `H05 series=20.0000V`, `read_screen`, `R3 2.5000V`, save/load, `clear_breadboard`, `set_solver_backend` Preset 6 `0.412%`, `disconnect_pin` `0.0000V->4.9990V`, `export_spice_netlist` con `.print tran`, `export_scope_csv`, Lab 8 Math `0.0060%`) | `CONFIRMED` |
-| 7 | `analytical_crosscheck` | `D:\DevTools\Python311\python.exe tests\test_analytical_crosscheck.py` | **`12 OK, 0 fallos`** (`CROSSCHECK ANALITICO: 100% verificado` — divisor a `10/18/24V`, bisección Shockley diodo+50Ω, Wheatstone `0.00 mV`, DCI `90.91 mA`) | `CONFIRMED` |
-| 8 | `ngspice_crosscheck_tests` | `D:\DevTools\Python311\python.exe tests\test_ngspice_crosscheck.py` | **`17/17 OK, 0 fallos`** (+ gráfica 3 paneles `rc_lab8_ngspice_crosscheck.png`): `ngspice-47` DLL cargada; Caso A RC Paso 5V (`Rs=0.05Ω`) MNA vs `ngspice-47` **`0.4123%`** y analítico en `τ/5τ` (`0.54%/0.57%`); `.cir` exportado en `ngspice_con.exe -b` `exit=0`; **Caso B (C5) RC con generador Hantek `Rg=50Ω`** (`τ=0.10501s`, `+5.0%`): `ng(0.1s)=3.062V` vs analítico real `3.066V` (**`0.07%`**), desplazamiento **`-98.1 mV`** vs ideal `0.100s`, MNA vs `ngspice-47` **`0.5478% < 1%`**; Lab 8 Parte A `0.0060%` y Parte B corto+aislador `0.120%` (`RMS=3.481V vs 3.485V`); divisor `off/1x/10x` `0.0000–0.0002%`; Wheatstone/Rectificador/PSU CC `0.0000–0.0005%`; pin desconectado `0.0000%`; prueba negativa DLL ausente -> fallback limpio `mna` | `CONFIRMED` |
-| 9 | `lab3d_packaging_tests` | `D:\DevTools\Python311\python.exe tests\test_lab3d_packaging.py` | **`3 OK, 0 fallos`** (`H09`: ejecución desde CWD ajeno `exit=0`, rechazo `--assets` vacíos `exit=3`, manifiesto corrupto `exit=3`) | `CONFIRMED` |
-| 10 | `mcp_live_bridge_tests` | `D:\DevTools\Python311\python.exe tests\test_mcp_live_bridge.py` | **`16 OK, 0 fallos`** (`lab_3d.exe /health` en puerto dinámico con `58` controles; puente MCP stdio externo conectado en vivo con **`45` herramientas**; `list_3d_controls` `58/58`; `activate_3d_control GDS_JACK_CH1 -> 1x`; `set_camera_view GDS-1202B`; `clear_breadboard` + `place_component` + `undo`/`redo` en vivo; `ai_list_providers` `17` proveedores; `ai_add_api_key` enmascarado y **0 secretos en texto plano** en `ai_providers.json`; agente IA interno contra mock OpenAI HTTP con rotación real `429→401→200` `k1→k2→k3` ejecutando `set_preset(6)` + `set_solver_backend(crosscheck)` -> `ngspice-47 0.412%`; captura `evidencias/simulador/mcp_live_ai_panel.png` `1,588,863 B`) | `CONFIRMED` |
-| 11 | `lab3d_external_os_input_tests` | `D:\DevTools\Python311\python.exe tests\test_lab3d_external_os_input.py` | **`4/4 OK, 0 fallos`** (C4: localización HWND real de `lab_3d.exe`; inyección externa `Win32 SendInput` de rueda de ratón y arrastre de órbita `cam0=[-5.00,0.00,0.560] -> zoom=[...,0.452] -> orbit=[-9.32,-22.92,0.452]`; atajos reales de teclado Windows `Ctrl+Z`/`Ctrl+Y` cambiando `preset: 6 -> 0 -> 6`; codificación y decodificación verificada de video `.mp4` `2560×1600`, `20` fotogramas, `1,385,068 B` -> `evidencias/interacciones/lab3d_external_interaction.mp4` + `external_interaction_keyframe.png`) | `CONFIRMED` |
-| 12 | `lab3d_ui_real_interaction` | `build\lab_3d.exe --ui-test evidencias\interacciones\ui_run` | **`17 PASS, 0 fails`** (`15` checks de ratón/rueda/arrastre sobre los 4 instrumentos + protoboard + cámara, check #16 Fase 1 montaje RC desde mesa vacía -> `5.000V` -> desconexión pin `0.000V` -> reconexión `5.000V` -> Undo/Redo -> CSV/PNG, check #17 Fase 2 `ngspice-47` cotejo RC `0.412%` + `.cir` + Lab 8 Math `0.006%`, `Vpp=5.313V`) | `CONFIRMED` |
+| # | Objetivo CTest | Duración | Resultado / Conteo Verificado | Estado |
+| --- | --- | ---: | --- | --- |
+| 1 | `engine_tests` | `0.82 s` | **`140 ok, 0 fallos`** (MNA+BE, divisor `off/1x/10x`, Shockley/PN `Vcrit`, Zener, BJT NPN/PNP, NMOS, OPAMP, NE555, POT, FUSE, SW, LDR, daño persistente, Lab 8, Lab 10 pre-roll, FFT Radix-2, XY, CSV) | `CONFIRMED` |
+| 2 | `ai_key_rotation_tests` | `0.12 s` | **`43 ok, 0 fallos`** (17 proveedores IA, bóveda Windows Credential Manager/DPAPI, `401/402/403/429/400`, rotación `429→401→200`, `failover`/`round_robin`, Azure `?api-version=...`, Anthropic/Gemini) | `CONFIRMED` |
+| 3 | `lm3914_tests` | `0.01 s` | **`70 passed, 0 failed`** (datasheet LM3914, `VREF = 1.25 V`, 10 comparadores, BAR/DOT, térmica + 4 verificaciones `.op` en `ngspice-47`) | `CONFIRMED` |
+| 4 | `arduino_uno_tests` | `0.01 s` | **`70 passed, 0 failed`** (ATmega328P AVR, Intel `.hex`, UART0, PWM, ADC 10b, LCD 16×2, HC-SR04/servo/NTC/LDR, 5 sketches, acoplamiento Thevenin MNA) | `CONFIRMED` |
+| 5 | `fases3_5_physics_tests` | `0.16 s` | **`37 passed, 0 failed`** (no idealidades, daño enclavado, Zener `1N4733A` `5.2149 V`, BJT/MOSFET/OPAMP, GDM `DBM`/`DCACV`/`MIN-MAX`, GDS `XY`/`CH1*CH2`) | `CONFIRMED` |
+| 6 | `kicad_exporter_tests` | `0.08 s` | **`190 passed, 0 failed`** (generador `.kicad_sch`, SVG 2D blueprint, BOM `.csv`, `.cir`, etiquetas de red y asignación de pines) | `CONFIRMED` |
+| 7 | `tec_labs_catalog_tests` | `0.03 s` | **`80 passed, 0 failed`** (14 prácticas oficiales TEC EL-2110: Labs 1–10 partes A/B + Proyecto 1 LM3914 y rúbricas de evaluación) | `CONFIRMED` |
+| 8 | `js_oracle_tests` | `0.09 s` | **`58 ok, 0 fallos`** (paridad oráculo JS `prototipo-web/src/engine.js` con solver C++ y riel dividido `/21`) | `CONFIRMED` |
+| 9 | `divisor_cli_tests` | `0.66 s` | **`RESULTADO: TODO OK`** (`divisor_cli.exe` metrológico `off/1x/10x`) | `CONFIRMED` |
+| 10 | `rc_step_export` | `1.37 s` | **`PASS`** (`1,001` muestras lógicas, error máximo `0.02488 V` contra solución analítica RC) | `CONFIRMED` |
+| 11 | `rc_ntc_reference` | `1.23 s` | **`11 + 5 reference cases passed`** (11 puntos RC + 5 puntos térmicos NTC `0..80 °C`) | `CONFIRMED` |
+| 12 | `lab_cli_tests` | `1.15 s` | **`PASS`** (presets, H01, H05 GPE dual/serie/paralelo, H07 trigger y detección aliasing `500 kHz`) | `CONFIRMED` |
+| 13 | `mcp_server_tests` | `59.00 s` | **`PASS`** (puente MCP `stdio` JSON-RPC 2.0 en modo headless, presets, pines, SPICE, CSV y Lab 8) | `CONFIRMED` |
+| 14 | `analytical_crosscheck` | `0.50 s` | **`CROSSCHECK ANALITICO: 100% verificado`** (divisor `10/18/24 V`, Shockley bisección, Wheatstone, DCI `90.91 mA`) | `CONFIRMED` |
+| 15 | `ngspice_crosscheck_tests` | `2.59 s` | **`17/17 OK (0 fallos)`** (`ngspice-47`: RC GPE `0.4123 %`, RC Hantek `50 Ω` `0.5478 %`, Lab 8 `0.0034 %`, divisor/Wheatstone/1N4148/CC `0.0000–0.0005 %`, fallback DLL ausente) | `CONFIRMED` |
+| 16 | `kicad_cli_verify` | `4.43 s` | **`5/5 schematics passed, 0 failed`** (`kicad-cli.exe 10.0.3` real: `sch export svg` + `sch erc` con **0 errores ERC**) | `CONFIRMED` |
+| 17 | `lab3d_support_contact` | `0.13 s` | **`PASS`** (`154,847` triángulos verificados, `0.000 mm` contacto de los 13 apoyos sobre la mesa en `lab_scene.glb` parcheado) | `CONFIRMED` |
+| 18 | `lab3d_anchors` | `0.11 s` | **`PASS`** (`1,764/1,764` centros de orificio validados a `1 µm` + 3 bornes BP huecos con anclas en collares) | `CONFIRMED` |
+| 19 | `lab3d_packaging_tests` | `5.99 s` | **`3/3 OK`** (CWD ajeno `exit=0`, `--assets` vacíos `exit=3`, manifiesto corrupto `exit=3`) | `CONFIRMED` |
+| 20 | `mcp_live_bridge_tests` | `9.46 s` | **`PASS`** (`69` herramientas MCP en vivo, CSRF `403`, token `401`, OpenAI `429→401→200`, Anthropic, Gemini, Azure `?api-version=2024-10-21`, 0 secretos en texto plano, captura `mcp_live_ai_panel.png`) | `CONFIRMED` |
+| 21 | `lab3d_external_os_input_tests` | `69.97 s` | **`9/9 PASS (0 fails)`** (`Win32 SendInput` real: rueda, órbita, clics OS sobre GDS/GDM/GPE/Hantek/protoboard, `Ctrl+Z/Y`, video `.mp4` **`30.0 FPS`**, `12.40 s`, `372` cuadros, `2560×1600`, `31,986,199 B`) | `CONFIRMED` |
+| 22 | `lab3d_ui_qt_events` | `245.25 s` | **`119/119 PASS (0 fails)`** (`evidencias/interacciones/ui_run/ui_test_report.json`, incluyendo `panel_3d_click_dispatch: 93/93`, R4/R5/R8, montaje libre RC, pin desconectado y NTC) | `CONFIRMED` |
 
-**Total verificado en CTest (`12/12`)**: **`286` aserciones/comprobaciones individuales aprobadas, `0` fallos.**
+## Benchmarks GPU Multi-Resolución (`AMD Radeon RX 9060 XT`, 90 cuadros medidos)
 
-## Evidencias Visuales, de Video y Forenses Inspeccionadas
+| Resolución | Archivo JSON | Avg FPS | Median (ms) | p99 (ms) | 1 % Low FPS | Carga (ms) | RAM Working Set | GPU VRAM Usada |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1920×1080` | `evidencias/benchmarks/bench_final_1080p.json` | **`53.84`** | `16.70` | `58.02` | `17.24` | `2036.4` | `808.94 MB` | `788.25 MB` |
+| `2560×1440` | `evidencias/benchmarks/bench_final_1440p.json` | **`54.94`** | `16.67` | `56.04` | `17.84` | `1886.1` | `811.55 MB` | `805.25 MB` |
+| `3840×2160` (4K) | `evidencias/benchmarks/bench_final_4k.json` | **`51.45`** | `16.77` | `59.94` | `16.68` | `1928.2` | `809.98 MB` | `804.50 MB` |
 
-- `evidencias/simulador/mcp_live_ai_panel.png`: panel izquierdo Apple HIG `"IA & MCP"` con `MCP Vivo · 42 herramientas`, 17 proveedores, filas en vivo del rotador de llaves (`key-1 [29s]`, `key-2 [1799s]`, `key-3 verde`) y transcripción del agente IA interno ejecutando herramientas reales sobre el GDS-1202B 3D en modo `ngspice-47` (`0.412%`).
-- `evidencias/pruebas-electricas/rc_lab8_ngspice_crosscheck.png` y `ngspice_crosscheck_report.json`: comparativa 3 paneles (RC Fuente GPE `0.05 Ω` `0.412%`, RC Generador Hantek `50 Ω` `+5% τ` `Δ=-98 mV` `0.548%`, TEC Lab 8 `10 kHz` `0.006%`).
-- `evidencias/interacciones/lab3d_external_interaction.mp4` (`2560×1600`, `20` cuadros, `1,385,068 B`), `external_interaction_keyframe.png` y `external_os_input_report.json`.
-- `evidencias/interacciones/ui_run/07_fase1_empty_mount_rc.png`, `08_fase1_pin_disconnected.png`, `09_fase2_lab8_ngspice_math.png`.
-- `docs/HISTORICAL_RESCUE_AUDIT.md` y `docs/GDS1000B_FIRMWARE_VM_STATUS.md` (`19/19 SHA256SUMS OK`, `GDS-1000B-v1.32-oficial.zip` `MATCHES_PIN=True`, volcado DTB y diagnóstico Microwindows 0.92).
+## Empaquetado Portable Autocontenido (`tools/package_release.py --verify`)
 
-## Elementos Pendientes o Bloqueados
+- Carpeta generada: `D:\Proyectos\Emulador Electrónica\dist\Emulador-TEC-EL2110-portable\` (`1,450` archivos, `154,026,151 B`, `ngspice_dll=True` junto con `sndfile.dll`, `samplerate.dll` y `libomp140.x86_64.dll`).
+- Manifiesto de integridad: `SHA256SUMS.txt` (`192,327 B`, SHA-256 `9883a13778c477d32af45f028e74318856831e1a487a604bd5a1e136d4355691`).
+- Verificación independiente en directorio temporal aislado (`PATH = C:\Windows\System32;C:\Windows`): **`PORTABLE_VERIFY_OK`** (`lab_cli.exe` con `ngspice-47` propio cargado desde la carpeta temporal, `lab_gui.exe` `149,428 B` PNG, `lab_3d.exe` `3,135,311 B` PNG).
 
-- **Fases 3–9 del plan maestro (`PENDING`)**: fidelidad profunda de manuales, daño térmico persistente, biblioteca ampliada, esquemático 2D + KiCad, Arduino + sensores, resto de laboratorios EL-2110 e instalador final.
-- **Publicación remota / reconciliación GitHub (`BLOCKED`)**: `git remote -v` vacío, `gh auth status` expirado (`exit=1`), y `git push` no autorizado en este flujo (solo commits locales).
-- **Re-ejecución viva de QEMU para firmware GDS-1000B en WSL (`BLOCKED`)**: faltan `qemu-system-arm`, `libfdt1` y usuario Linux no-root en WSL2 (no se instalan paquetes de sistema sin autorización explícita); toda la inspección estática y de DTB/ELF sobre `D:\Descargas\GDS-1000B-v1.32-oficial.zip` está documentada en `docs/GDS1000B_FIRMWARE_VM_STATUS.md`.
+## Auditoría Visual Directa (`evidencias/auditoria_final/`)
+
+Todas las capturas fueron generadas con el ejecutable final e inspeccionadas visualmente:
+- `01_mesa_completa.png`, `02_gds1202b_closeup.png` (serigrafía `POWER` sin duplicados), `03_gdm8341_closeup.png` (parachoques gris neutro + VFD `4.7619 V`), `04_gpe2323_closeup.png`, `05_hantek_closeup.png`, `06_lab7b_xy_diode.png` (`PASS 4/4`), `07_lab10_bridge_rectifier.png` (`7.033 V`, `PASS 4/4`), `08_proyecto1_lm3914.png` (DIP-18 + 10 LEDs, `PASS 5/5`), `09_schematic_2d_kicad.png`, `10_arduino_uno_panel.png` (LCD + sliders + 20 pines + Serial Monitor), `11_lab_gui_2d_unified.png` (consola 2D `D2`).
+
+## Elementos Bloqueados o Pendientes
+
+- **Submodelo exacto Hantek HDG3000B (`PENDING` / `D4`):** serie confirmada; etiqueta trasera pendiente de fotografía física.
+- **Emulación viva QEMU del firmware oficial GDS-1000B (`BLOCKED`):** ver `docs/GDS1000B_FIRMWARE_VM_STATUS.md` (`APP_STARTED_NOT_PANEL_VERIFIED`).

@@ -12,6 +12,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -81,10 +82,13 @@ public:
     QJsonArray transcriptJson() const { return m_transcript; }
     QVariantList transcriptVariant() const;
     void clearTranscript();
+    void cancelAgentPrompt() { m_cancelRequested.store(true); }
+    bool isAgentRunning() const { return m_running.load(); }
 
 signals:
     void aiConfigChanged();
     void transcriptChanged();
+    void runningChanged();
 
 private:
     void initDefaultProviders();
@@ -109,6 +113,8 @@ private:
     std::map<std::string, std::shared_ptr<lab::ai::KeyRing>> m_rings;
     std::vector<lab::ai::RotationEvent> m_rotations;
     QJsonArray m_transcript;
+    std::atomic<bool> m_cancelRequested{false};
+    std::atomic<bool> m_running{false};
 };
 
 } // namespace lab3d

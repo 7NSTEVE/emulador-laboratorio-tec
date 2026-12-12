@@ -82,8 +82,10 @@ public:
         uc.dwStructSize = sizeof(uc);
         wchar_t hostBuf[512]{};
         wchar_t pathBuf[2048]{};
-        uc.lpszHostName = hostBuf; uc.dwHostNameLength = 512;
-        uc.lpszUrlPath = pathBuf;  uc.dwUrlPathLength = 2048;
+        wchar_t extraBuf[2048]{};
+        uc.lpszHostName = hostBuf;  uc.dwHostNameLength = 512;
+        uc.lpszUrlPath = pathBuf;   uc.dwUrlPathLength = 2048;
+        uc.lpszExtraInfo = extraBuf; uc.dwExtraInfoLength = 2048;
         if (!WinHttpCrackUrl(wurl.c_str(), static_cast<DWORD>(wurl.size()), 0, &uc)) {
             resp.transportError = "URL invalida: " + req.url;
             return resp;
@@ -91,6 +93,9 @@ public:
         std::wstring host(uc.lpszHostName, uc.dwHostNameLength);
         std::wstring path(uc.lpszUrlPath, uc.dwUrlPathLength);
         if (path.empty()) path = L"/";
+        if (uc.dwExtraInfoLength > 0 && uc.lpszExtraInfo) {
+            path.append(uc.lpszExtraInfo, uc.dwExtraInfoLength);
+        }
 
         const bool isLoopback = (host == L"127.0.0.1" || host == L"localhost" || host == L"::1" || host == L"[::1]");
         const DWORD accessType = isLoopback ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;

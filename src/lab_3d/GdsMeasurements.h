@@ -12,7 +12,7 @@ namespace lab3d {
 // GDS-1000B User Manual pp. 31-35, 45-51. The list is panel state, not a
 // second acquisition. Always read the same displayed ADC record as the traces.
 struct GdsMeasurements {
-    enum Metric { PkPk, Maximum, Minimum, Mean, Rms, Frequency, Period };
+    enum Metric { PkPk, Maximum, Minimum, Mean, Rms, Frequency, Period, RiseTime, FallTime, DutyCycle, Amplitude };
     enum class Page { None, Add, Remove };
     enum class List { None, Voltage, Time, Source, Remove };
     struct Entry {
@@ -29,10 +29,15 @@ struct GdsMeasurements {
     bool custom = false;
 
     static QString name(Metric m) {
-        static const char* const names[] = {"Pk-Pk","Max","Min","Mean","RMS","Frequency","Period"};
+        static const char* const names[] = {"Pk-Pk","Max","Min","Mean","RMS","Frequency","Period","Rise","Fall","Duty","Ampl"};
         return names[m];
     }
-    static QString unit(Metric m) { return m == Period ? "s" : m == Frequency ? "Hz" : "V"; }
+    static QString unit(Metric m) {
+        if (m == Period || m == RiseTime || m == FallTime) return "s";
+        if (m == Frequency) return "Hz";
+        if (m == DutyCycle) return "%";
+        return "V";
+    }
     static QString channel(int n) { return n == 3 ? "Math" : QString("CH%1").arg(n); }
     static std::optional<double> read(Entry entry, const lab::ScopeState& sc, const lab::LabBenchOutput& y) {
         // Gating = Screen (manual pp. 46, 52). Legacy acquisition stats
@@ -60,9 +65,14 @@ struct GdsMeasurements {
         case Rms: value = screen.rms; break;
         case Frequency: value = screen.freq; break;
         case Period: value = screen.period; break;
+        case RiseTime: value = screen.riseTime; break;
+        case FallTime: value = screen.fallTime; break;
+        case DutyCycle: value = screen.duty * 100.0; break;
+        case Amplitude: value = screen.amplitude; break;
         default: return {};
         }
-        if (!std::isfinite(value) || ((entry.metric == Frequency || entry.metric == Period) && value <= 0.)) return {};
+        if (!std::isfinite(value) || ((entry.metric == Frequency || entry.metric == Period ||
+            entry.metric == RiseTime || entry.metric == FallTime) && value <= 0.)) return {};
         return value;
     }
 
@@ -73,8 +83,9 @@ struct GdsMeasurements {
         switch (list) {
         case List::Voltage:
             for (int i = PkPk; i <= Rms; ++i) result << name(Metric(i));
+            result << name(Amplitude);
             break;
-        case List::Time: result << name(Frequency) << name(Period); break;
+        case List::Time: result << name(Frequency) << name(Period) << name(RiseTime) << name(FallTime) << name(DutyCycle); break;
         case List::Source: result << channel(1) << channel(2) << channel(3); break;
         case List::Remove:
             for (auto e : readings) result << channel(e.source) + "  " + name(e.metric);

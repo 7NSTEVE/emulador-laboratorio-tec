@@ -12,7 +12,7 @@ CLI = ROOT / "build" / "divisor_cli.exe"
 assert CLI.exists(), f"Falta {CLI}; compila primero con build.bat"
 
 def run(mode):
-    with tempfile.TemporaryDirectory(dir=r"D:\Temp\opencode") as td:
+    with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "estado.json"
         r = subprocess.run([str(CLI), "--probe", mode, "--out", str(out)],
                            capture_output=True, text=True)
@@ -34,7 +34,7 @@ for mode, expected, label in cases:
     print(f"{'ok  ' if good else 'FAIL'} {label}: probe={mode} Vmid={got:.6f} (esperado {expected:.6f})")
 
 def run_gen(wave):
-    with tempfile.TemporaryDirectory(dir=r"D:\Temp\opencode") as td:
+    with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "gen.json"
         r = subprocess.run([str(CLI), "--probe", "off", "--wave", wave, "--out", str(out)],
                            capture_output=True, text=True)

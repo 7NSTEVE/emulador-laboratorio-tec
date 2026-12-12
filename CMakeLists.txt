@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(LAB_REQUIRE_QT "Require both desktop applications (Widgets and Quick 3D)" OFF)
+option(EL2110_ENABLE_SANITIZERS "Enable MSVC AddressSanitizer on native test targets" OFF)
 
 # CMake 4.3 maps 23 to c++latest on MSVC. On 19.44 this selects 202400L,
 # not 202302L. Replace that mapping in this directory only; never stack /std.
@@ -19,6 +20,10 @@ add_library(labengine
     src/lab_circuit.cpp
     src/spice_netlist.cpp
     src/ngspice_backend.cpp
+    src/electronics/lm3914.cpp
+    src/electronics/tec_labs_catalog.cpp
+    src/mcu/arduino_uno.cpp
+    src/schematics/kicad_exporter.cpp
     src/ai/secret_vault.cpp
     src/ai/provider_presets.cpp
     src/ai/key_ring.cpp
@@ -43,6 +48,26 @@ add_test(NAME engine_tests COMMAND engine_tests)
 add_executable(ai_key_rotation_tests tests/ai_key_rotation_tests.cpp)
 target_link_libraries(ai_key_rotation_tests PRIVATE labengine)
 add_test(NAME ai_key_rotation_tests COMMAND ai_key_rotation_tests)
+
+add_executable(lm3914_tests tests/lm3914_tests.cpp)
+target_link_libraries(lm3914_tests PRIVATE labengine)
+add_test(NAME lm3914_tests COMMAND lm3914_tests)
+
+add_executable(arduino_uno_tests tests/arduino_uno_tests.cpp)
+target_link_libraries(arduino_uno_tests PRIVATE labengine)
+add_test(NAME arduino_uno_tests COMMAND arduino_uno_tests)
+
+add_executable(fases3_5_physics_tests tests/fases3_5_physics_tests.cpp)
+target_link_libraries(fases3_5_physics_tests PRIVATE labengine)
+add_test(NAME fases3_5_physics_tests COMMAND fases3_5_physics_tests)
+
+add_executable(kicad_exporter_tests tests/kicad_exporter_tests.cpp)
+target_link_libraries(kicad_exporter_tests PRIVATE labengine)
+add_test(NAME kicad_exporter_tests COMMAND kicad_exporter_tests)
+
+add_executable(tec_labs_catalog_tests tests/tec_labs_catalog_tests.cpp)
+target_link_libraries(tec_labs_catalog_tests PRIVATE labengine)
+add_test(NAME tec_labs_catalog_tests COMMAND tec_labs_catalog_tests)
 
 find_package(Qt6 COMPONENTS Widgets Quick QuickControls2 Quick3D Quick3DAssetUtils Network QUIET)
 if(Qt6Widgets_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
@@ -87,9 +112,14 @@ if(LAB_REQUIRE_QT AND (NOT TARGET lab_gui OR NOT TARGET lab_3d))
     message(FATAL_ERROR "Desktop build requires both lab_gui and lab_3d. Check Qt6 Widgets, Quick, QuickControls2, Quick3D and Quick3DAssetUtils.")
 endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    foreach(app IN ITEMS labengine divisor_cli lab_cli engine_tests ai_key_rotation_tests lab_gui lab_3d)
+    foreach(app IN ITEMS labengine divisor_cli lab_cli engine_tests ai_key_rotation_tests
+                         lm3914_tests arduino_uno_tests fases3_5_physics_tests
+                         kicad_exporter_tests tec_labs_catalog_tests lab_gui lab_3d)
         if(TARGET ${app})
             target_compile_options(${app} PRIVATE /permissive- /Zc:__cplusplus /utf-8)
+            if(EL2110_ENABLE_SANITIZERS)
+                target_compile_options(${app} PRIVATE /fsanitize=address)
+            endif()
         endif()
     endforeach()
 endif()
@@ -110,6 +140,9 @@ if(PY_EXE)
     endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ngspice_crosscheck.py")
         add_test(NAME ngspice_crosscheck_tests COMMAND ${PY_EXE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ngspice_crosscheck.py")
+    endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_kicad_cli_verify.py")
+        add_test(NAME kicad_cli_verify COMMAND ${PY_EXE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_kicad_cli_verify.py" --exe "$<TARGET_FILE:kicad_exporter_tests>")
     endif()
     if(TARGET lab_3d AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_lab3d_anchors.py")
         add_test(NAME lab3d_support_contact COMMAND "${PY_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_lab3d_supports.py" "$<TARGET_FILE_DIR:lab_3d>/assets")

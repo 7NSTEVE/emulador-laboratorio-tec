@@ -1,11 +1,15 @@
 #include "AiAgentManager.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <algorithm>
+#include <chrono>
+#include <future>
 
 namespace lab3d {
 
@@ -465,18 +469,53 @@ QJsonObject AiAgentManager::sendChatTurn(const ProviderConfig& cfg,
         QJsonArray anthMsgs;
         for (const auto& mv : messages) {
             QJsonObject m = mv.toObject();
-            if (m.value("role").toString() == "system") {
+            const QString role = m.value("role").toString();
+            if (role == "system") {
                 sysPrompt = m.value("content").toString();
-            } else if (m.value("role").toString() == "tool") {
+            } else if (role == "tool") {
                 QJsonObject tr;
                 tr["type"] = "tool_result";
                 tr["tool_use_id"] = m.value("tool_call_id").toString();
                 tr["content"] = m.value("content").toString();
-                QJsonArray ca; ca.append(tr);
-                QJsonObject um; um["role"] = "user"; um["content"] = ca;
-                anthMsgs.append(um);
+                // Agrupar tool_result consecutivos en un solo turno user (requisito estricto API Anthropic)
+                if (!anthMsgs.isEmpty() && anthMsgs.last().toObject().value("role").toString() == "user" &&
+                    anthMsgs.last().toObject().value("content").isArray()) {
+                    QJsonObject prev = anthMsgs.last().toObject();
+                    QJsonArray ca = prev.value("content").toArray();
+                    ca.append(tr);
+                    prev["content"] = ca;
+                    anthMsgs.replace(anthMsgs.size() - 1, prev);
+                } else {
+                    QJsonArray ca; ca.append(tr);
+                    QJsonObject um; um["role"] = "user"; um["content"] = ca;
+                    anthMsgs.append(um);
+                }
+            } else if (role == "assistant" && m.contains("tool_calls") && !m.value("tool_calls").toArray().isEmpty()) {
+                QJsonArray blocks;
+                const QString txt = m.value("content").toString();
+                if (!txt.isEmpty()) {
+                    blocks.append(QJsonObject{{"type", "text"}, {"text", txt}});
+                }
+                for (const auto& tcv : m.value("tool_calls").toArray()) {
+                    QJsonObject tc = tcv.toObject();
+                    QJsonObject fn = tc.value("function").toObject();
+                    QJsonObject inputObj;
+                    if (fn.value("arguments").isString()) {
+                        QJsonDocument ad = QJsonDocument::fromJson(fn.value("arguments").toString().toUtf8());
+                        if (ad.isObject()) inputObj = ad.object();
+                    } else if (fn.value("arguments").isObject()) {
+                        inputObj = fn.value("arguments").toObject();
+                    }
+                    blocks.append(QJsonObject{
+                        {"type", "tool_use"},
+                        {"id", tc.value("id").toString()},
+                        {"name", fn.value("name").toString()},
+                        {"input", inputObj}
+                    });
+                }
+                anthMsgs.append(QJsonObject{{"role", "assistant"}, {"content", blocks}});
             } else {
-                anthMsgs.append(m);
+                anthMsgs.append(QJsonObject{{"role", role}, {"content", m.value("content").toString()}});
             }
         }
         QJsonObject body;
@@ -498,22 +537,50 @@ QJsonObject AiAgentManager::sendChatTurn(const ProviderConfig& cfg,
                 sysPrompt = m.value("content").toString();
                 continue;
             }
-            QJsonObject part;
             if (role == "tool") {
                 QJsonObject fr;
                 fr["name"] = m.value("name").toString();
                 QJsonObject respObj;
                 respObj["result"] = m.value("content").toString();
                 fr["response"] = respObj;
-                part["functionResponse"] = fr;
-                role = "user";
+                QJsonObject part{{"functionResponse", fr}};
+                if (!contents.isEmpty() && contents.last().toObject().value("role").toString() == "user") {
+                    QJsonObject prev = contents.last().toObject();
+                    QJsonArray ps = prev.value("parts").toArray();
+                    if (!ps.isEmpty() && ps.first().toObject().contains("functionResponse")) {
+                        ps.append(part);
+                        prev["parts"] = ps;
+                        contents.replace(contents.size() - 1, prev);
+                        continue;
+                    }
+                }
+                QJsonArray parts; parts.append(part);
+                contents.append(QJsonObject{{"role", "user"}, {"parts", parts}});
+            } else if (role == "assistant" && m.contains("tool_calls") && !m.value("tool_calls").toArray().isEmpty()) {
+                QJsonArray parts;
+                const QString txt = m.value("content").toString();
+                if (!txt.isEmpty()) parts.append(QJsonObject{{"text", txt}});
+                for (const auto& tcv : m.value("tool_calls").toArray()) {
+                    QJsonObject tc = tcv.toObject();
+                    QJsonObject fn = tc.value("function").toObject();
+                    QJsonObject argsObj;
+                    if (fn.value("arguments").isString()) {
+                        QJsonDocument ad = QJsonDocument::fromJson(fn.value("arguments").toString().toUtf8());
+                        if (ad.isObject()) argsObj = ad.object();
+                    } else if (fn.value("arguments").isObject()) {
+                        argsObj = fn.value("arguments").toObject();
+                    }
+                    parts.append(QJsonObject{{"functionCall", QJsonObject{
+                        {"name", fn.value("name").toString()},
+                        {"args", argsObj}
+                    }}});
+                }
+                contents.append(QJsonObject{{"role", "model"}, {"parts", parts}});
             } else {
-                part["text"] = m.value("content").toString();
-                if (role == "assistant") role = "model";
+                QJsonArray parts;
+                parts.append(QJsonObject{{"text", m.value("content").toString()}});
+                contents.append(QJsonObject{{"role", role == "assistant" ? "model" : "user"}, {"parts", parts}});
             }
-            QJsonArray parts; parts.append(part);
-            QJsonObject c; c["role"] = role; c["parts"] = parts;
-            contents.append(c);
         }
         QJsonObject body;
         body["contents"] = contents;
@@ -546,16 +613,40 @@ QJsonObject AiAgentManager::sendChatTurn(const ProviderConfig& cfg,
     }
 
     lab::ai::AuthHeaderSpec auth = lab::ai::authHeaderForProtocol(cfg.protocol);
-    lab::ai::KeyRotatingHttpClient rotating(
-        *m_transport,
-        ring,
-        auth,
-        [this](const std::string& from, const std::string& to, const std::string& reason) {
-            appendRotationEvent(from, to, reason);
-        });
-
-    lab::ai::HttpResponse resp = rotating.send(req);
-    usedKeyLabel = QString::fromStdString(rotating.lastUsedLabel());
+    struct WorkerResult {
+        lab::ai::HttpResponse resp;
+        std::vector<std::tuple<std::string, std::string, std::string>> rotations;
+        std::string keyLabel;
+    };
+    // Ejecutar la petición HTTP en hilo trabajador para NO congelar el viewport 3D ni el loop Qt
+    auto fut = std::async(std::launch::async, [transport = m_transport.get(), ring, auth, req]() {
+        WorkerResult wr;
+        lab::ai::KeyRotatingHttpClient rotating(
+            *transport,
+            ring,
+            auth,
+            [&wr](const std::string& from, const std::string& to, const std::string& reason) {
+                wr.rotations.emplace_back(from, to, reason);
+            });
+        wr.resp = rotating.send(req);
+        wr.keyLabel = rotating.lastUsedLabel();
+        return wr;
+    });
+    while (fut.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
+        if (QCoreApplication::instance()) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 12);
+        }
+        if (m_cancelRequested.load()) {
+            errOut = "Solicitud cancelada por el usuario";
+            return {};
+        }
+    }
+    WorkerResult wr = fut.get();
+    for (const auto& ev : wr.rotations) {
+        appendRotationEvent(std::get<0>(ev), std::get<1>(ev), std::get<2>(ev));
+    }
+    lab::ai::HttpResponse resp = std::move(wr.resp);
+    usedKeyLabel = QString::fromStdString(wr.keyLabel);
     emit aiConfigChanged();
 
     if (!resp.transportOk) {
@@ -676,8 +767,21 @@ QJsonObject AiAgentManager::runAgentPrompt(const QString& prompt,
     QString finalAnswer;
     QString usedKey;
     const int stepsCap = std::max(1, std::min(12, maxSteps));
+    m_cancelRequested.store(false);
+    m_running.store(true);
+    emit runningChanged();
+    struct RunGuard {
+        AiAgentManager* self;
+        ~RunGuard() { self->m_running.store(false); emit self->runningChanged(); }
+    } runGuard{this};
 
     for (int step = 0; step < stepsCap; ++step) {
+        if (m_cancelRequested.load()) {
+            result["ok"] = false;
+            result["error"] = "Cancelado por el usuario";
+            result["tool_trace"] = toolTrace;
+            return result;
+        }
         QString err;
         QJsonObject turn = sendChatTurn(cfg, messages, toolSchemas, usedKey, err);
         if (!err.isEmpty()) {

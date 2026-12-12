@@ -3,6 +3,10 @@
 #include "GdsMeasurements.h"
 #include "ManifestLoader.h"
 #include "ScreenRenderer.h"
+#include "electronics/lm3914.h"
+#include "electronics/tec_labs_catalog.h"
+#include "mcu/arduino_uno.h"
+#include "schematics/kicad_exporter.h"
 #include <QElapsedTimer>
 #include <QTimer>
 #include <QObject>
@@ -39,6 +43,8 @@ class LabBridge : public QObject {
     Q_PROPERTY(int coupling1 READ coupling1 NOTIFY stateChanged)
     Q_PROPERTY(double hPosDiv READ hPosDiv NOTIFY stateChanged)
     Q_PROPERTY(bool highResAcq READ highResAcq NOTIFY stateChanged)
+    Q_PROPERTY(int scopeAcqMode READ scopeAcqMode NOTIFY stateChanged)
+    Q_PROPERTY(bool scopeXyMode READ scopeXyMode NOTIFY stateChanged)
     Q_PROPERTY(bool bwLimit READ bwLimit NOTIFY stateChanged)
     Q_PROPERTY(bool invert1 READ invert1 NOTIFY stateChanged)
     Q_PROPERTY(bool invert2 READ invert2 NOTIFY stateChanged)
@@ -59,6 +65,9 @@ class LabBridge : public QObject {
     Q_PROPERTY(QString rcReading READ rcReading NOTIFY stateChanged)
     Q_PROPERTY(double sensorC READ sensorC NOTIFY stateChanged)
     Q_PROPERTY(bool hasSensor READ hasSensor NOTIFY stateChanged)
+    Q_PROPERTY(double lightLux READ lightLux NOTIFY stateChanged)
+    Q_PROPERTY(bool hasLdr READ hasLdr NOTIFY stateChanged)
+    Q_PROPERTY(bool hasAnyFault READ hasAnyFault NOTIFY stateChanged)
     Q_PROPERTY(bool fftOn READ fftOn NOTIFY stateChanged)
     Q_PROPERTY(bool cursorsOn READ cursorsOn NOTIFY stateChanged)
     Q_PROPERTY(bool scopeRun READ scopeRun NOTIFY stateChanged)
@@ -84,16 +93,20 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool dmmProbes READ dmmProbes NOTIFY stateChanged)
     Q_PROPERTY(bool dmmHold READ dmmHold NOTIFY stateChanged)
     Q_PROPERTY(bool dmmRel READ dmmRel NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmMinMaxActive READ dmmMinMaxActive NOTIFY stateChanged)
+    Q_PROPERTY(double dmmDbmRef READ dmmDbmRef NOTIFY stateChanged)
     Q_PROPERTY(bool dmmShift READ dmmShift NOTIFY stateChanged)
     Q_PROPERTY(QString dmmText READ dmmText NOTIFY stateChanged)
-    // Generator Hantek HDG3000B
+    // Generator Hantek HDG3000B serie (D4: variante seleccionable sin inventar etiqueta trasera)
     Q_PROPERTY(QString genWave READ genWave NOTIFY stateChanged)
     Q_PROPERTY(bool genOn READ genOn NOTIFY stateChanged)
     Q_PROPERTY(double genFreq READ genFreq NOTIFY stateChanged)
     Q_PROPERTY(double genVpp READ genVpp NOTIFY stateChanged)
     Q_PROPERTY(double genOffset READ genOffset NOTIFY stateChanged)
     Q_PROPERTY(double genPhase READ genPhase NOTIFY stateChanged)
+    Q_PROPERTY(double genDuty READ genDuty NOTIFY stateChanged)
     Q_PROPERTY(bool genLoad50 READ genLoad50 NOTIFY stateChanged)
+    Q_PROPERTY(QString genVariant READ genVariant NOTIFY stateChanged)
     Q_PROPERTY(QString hanSelectedParam READ hanSelectedParam NOTIFY stateChanged)
     // PSU GW Instek GPE-2323 (H05 Dual Channel)
     Q_PROPERTY(int hanChannel READ hanChannel NOTIFY stateChanged)
@@ -104,6 +117,8 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool psuSetView READ psuSetView NOTIFY stateChanged)
     Q_PROPERTY(bool psuLocked READ psuLocked NOTIFY stateChanged)
     Q_PROPERTY(bool psuOn READ psuOn NOTIFY stateChanged)
+    Q_PROPERTY(bool psuCh1On READ psuCh1On NOTIFY stateChanged)
+    Q_PROPERTY(bool psuCh2On READ psuCh2On NOTIFY stateChanged)
     Q_PROPERTY(int psuMode READ psuMode NOTIFY stateChanged)
     Q_PROPERTY(double psuVoltage READ psuVoltage NOTIFY stateChanged)
     Q_PROPERTY(double psuIlimit READ psuIlimit NOTIFY stateChanged)
@@ -128,6 +143,14 @@ class LabBridge : public QObject {
     Q_PROPERTY(QVariantList dynamicMeshes READ dynamicMeshes NOTIFY meshesChanged)
     Q_PROPERTY(QVariantMap controlAngles READ controlAngles NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap breadboardInfo READ breadboardInfo NOTIFY stateChanged)
+    // Fases 6-8: 10 Prácticas TEC EL-2110 + Esquemático 2D/KiCad + Arduino Uno + Selección 2D<->3D
+    Q_PROPERTY(QString tecLabId READ tecLabId NOTIFY tecLabChanged)
+    Q_PROPERTY(QVariantList tecLabsModel READ tecLabsModel CONSTANT)
+    Q_PROPERTY(QVariantMap tecLabEvaluation READ tecLabEvaluation NOTIFY tecLabChanged)
+    Q_PROPERTY(QString schematicSvgDataUri READ schematicSvgDataUri NOTIFY schematicChanged)
+    Q_PROPERTY(QString selectedCompId READ selectedCompId WRITE setSelectedCompId NOTIFY schematicChanged)
+    Q_PROPERTY(bool arduinoCoupled READ arduinoCoupled WRITE setArduinoCoupled NOTIFY arduinoChanged)
+    Q_PROPERTY(QVariantMap arduinoStateMap READ arduinoStateMap NOTIFY arduinoChanged)
 
 public:
     explicit LabBridge(QObject* parent = nullptr);
@@ -151,7 +174,9 @@ public:
     int trigSlope() const { return m_state.scope.trigSlope; }
     int coupling1() const { return m_state.scope.coupling1; }
     double hPosDiv() const { return m_state.scope.hPosDiv; }
-    bool highResAcq() const { return m_state.scope.highResAcq; }
+    bool highResAcq() const { return m_state.scope.highResAcq || m_state.scope.acqMode == 3; }
+    int scopeAcqMode() const { return m_state.scope.acqMode; }
+    bool scopeXyMode() const { return m_state.scope.xyMode; }
     bool bwLimit() const { return m_state.scope.bwLimit; }
     bool invert1() const { return m_state.scope.invert1; }
     bool invert2() const { return m_state.scope.invert2; }
@@ -201,6 +226,8 @@ public:
     bool dmmProbes() const { return !m_state.dmm.probeR.empty() && !m_state.dmm.probeB.empty(); }
     bool dmmHold() const { return m_state.dmm.hold; }
     bool dmmRel() const { return m_state.dmm.rel; }
+    bool dmmMinMaxActive() const { return m_state.dmm.minMaxActive; }
+    double dmmDbmRef() const { return m_state.dmm.dbmRefOhms; }
     bool dmmShift() const { return m_dmmShift; }
     QString dmmText() const;
 
@@ -234,6 +261,12 @@ public:
     double sensorC() const { return m_state.sensorC; }
     bool hasSensor() const;
     Q_INVOKABLE void setSensorC(double celsius);
+    double lightLux() const { return m_state.lightLux; }
+    bool hasLdr() const;
+    bool hasAnyFault() const;
+    Q_INVOKABLE void setLightLux(double lux);
+    Q_INVOKABLE bool repairComponentById(const QString& id);
+    Q_INVOKABLE int repairAllFaultsNow();
     Q_INVOKABLE void toggleProbe2();
     const GdsMeasurements& measures() const { return m_measures; }
     bool mathMenu() const { return m_mathMenu; }
@@ -247,10 +280,14 @@ public:
     double genVpp() const { return generator().vpp; }
     double genOffset() const { return generator().offset; }
     double genPhase() const { return generator().phaseDeg; }
+    double genDuty() const { return generator().duty; }
     bool genLoad50() const { return generator().load50; }
+    QString genVariant() const { return m_genVariant; }
     QString hanSelectedParam() const { return m_hanParam; }
 
     bool psuOn() const { return m_state.psu.on; }
+    bool psuCh1On() const { return m_state.psu.ch1On; }
+    bool psuCh2On() const { return m_state.psu.ch2On; }
     int psuMode() const { return m_state.psu.mode; }
     double psuVoltage() const { return m_state.psu.voltage; }
     double psuIlimit() const { return m_state.psu.ilimit; }
@@ -295,9 +332,18 @@ public:
     Q_INVOKABLE void cycleScopeCoupling2();
     Q_INVOKABLE void toggleScopeInvert2();
     Q_INVOKABLE void setScopeMathMode(int mode);
+    Q_INVOKABLE void setScopeXyMode(bool on);
+    Q_INVOKABLE void setScopeAcqMode(int mode);
     Q_INVOKABLE void setScopeEarthIsolated(bool isolated);
     Q_INVOKABLE void setScopeEndpoints(int channel, const QString& tip, const QString& gnd);
     Q_INVOKABLE void setDmmEndpoints(const QString& probeR, const QString& probeB);
+    Q_INVOKABLE void setDmmManualFullScale(double fullScale);
+    Q_INVOKABLE void setDmmDbmRef(double ohms);
+    Q_INVOKABLE void toggleDmmMinMax();
+    Q_INVOKABLE void setGenFullParams(bool on, const QString& wave, double freq, double vpp,
+                                      double offset, double phaseDeg, double duty, bool load50);
+    Q_INVOKABLE void setGenVariant(const QString& variant);
+    Q_INVOKABLE void setPsuChannelEnable(int channel, bool on);
     Q_INVOKABLE void setSolverBackend(const QString& backend);
     Q_INVOKABLE void setWireColor(int color) { chooseWire(color); }
     Q_INVOKABLE void clearBreadboard();
@@ -305,7 +351,37 @@ public:
     Q_INVOKABLE bool redo();
     Q_INVOKABLE bool upsertComponent(const QString& id, const QString& kind, const QString& a, const QString& b,
                                      double nominal, double tolPct = 0.0, double esr = 0.2, double potPos = 0.5,
-                                     const QString& tag = {});
+                                     const QString& tag = {}, const QString& c = {}, const QString& d = {},
+                                     const QString& e = {}, double ratedPowerW = 0.25, double ratingA = 1.0,
+                                     double param2 = 0.0, const QString& subtype = {});
+    // Fases 6-8: Prácticas EL-2110, LM3914, Esquemático 2D/KiCad y Arduino Uno virtual
+    QString tecLabId() const { return QString::fromStdString(m_state.tecLabId); }
+    QVariantList tecLabsModel() const;
+    QVariantMap tecLabEvaluation() const { return m_lastTecEval; }
+    Q_INVOKABLE bool loadTecLab(const QString& labId);
+    Q_INVOKABLE QVariantMap evaluateCurrentTecLab();
+    Q_INVOKABLE QVariantMap lm3914Evaluate(double inputV, double supplyV = 12.0,
+                                           const QString& displayMode = "bar",
+                                           const QString& scaleMode = "project_10v",
+                                           double r1 = 1210.0, double r2 = 8200.0) const;
+    QString schematicSvgDataUri() const { return m_schematicSvgDataUri; }
+    Q_INVOKABLE void setSchematicPanelActive(bool active);
+    QString selectedCompId() const { return m_selectedCompId; }
+    Q_INVOKABLE void setSelectedCompId(const QString& id);
+    Q_INVOKABLE bool exportKiCadSchematic(const QString& fileUrl);
+    Q_INVOKABLE bool exportSchematicSvgFile(const QString& fileUrl);
+    Q_INVOKABLE QVariantMap schematicSummaryMap() const;
+    bool arduinoCoupled() const { return m_arduinoCoupled; }
+    Q_INVOKABLE void setArduinoCoupled(bool coupled);
+    QVariantMap arduinoStateMap() const;
+    Q_INVOKABLE bool arduinoSelectSketch(const QString& sketchId);
+    Q_INVOKABLE QVariantMap arduinoLoadSketch(const QString& code);
+    Q_INVOKABLE QVariantMap arduinoLoadHex(const QString& hexText);
+    Q_INVOKABLE void arduinoStep(double dtSec = 0.1);
+    Q_INVOKABLE void arduinoReset();
+    Q_INVOKABLE void arduinoSetSensors(double distanceCm, double ambientTempC, double lightLux, double potA0Volts = -1.0);
+    const lab::mcu::ArduinoUno& arduino() const { return m_arduino; }
+    lab::mcu::ArduinoUno& arduino() { return m_arduino; }
     Q_INVOKABLE bool moveComponentPin(const QString& id, bool isPinB, const QString& newEndpoint);
     Q_INVOKABLE bool disconnectComponentPin(const QString& id, bool isPinB);
     Q_INVOKABLE bool reconnectComponentPin(const QString& id, bool isPinB);
@@ -365,6 +441,9 @@ public:
 signals:
     void stateChanged();
     void meshesChanged();
+    void schematicChanged();
+    void tecLabChanged();
+    void arduinoChanged();
 
 private:
     void recompute(const QString& msg = {});
@@ -418,6 +497,13 @@ private:
     QString m_notice = "Listo: motor MNA+BE conectado";
     std::string m_savedProbeR = "H:4:6", m_savedProbeB = "H:4:11";
     QVariantList m_dynamicMeshes;
+    QString m_genVariant = "Serie HDG3000B (sin confirmar)";
+    QString m_selectedCompId;
+    QString m_schematicSvgDataUri;
+    bool m_schematicActive = false;
+    QVariantMap m_lastTecEval;
+    lab::mcu::ArduinoUno m_arduino;
+    bool m_arduinoCoupled = false;
 
     LabScreenTextureData* m_scopeTex = nullptr;
     LabScreenTextureData* m_dmmTex = nullptr;

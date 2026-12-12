@@ -26,9 +26,20 @@ ApplicationWindow {
     readonly property color accentBlue: "#0A84FF"
     minimumWidth: 640
     minimumHeight: 480
-    readonly property bool compact: width < 1130
+    readonly property bool compact: width < 1380
     property bool drawerOpen: initialDrawerOpen
     property bool aiPanelOpen: false
+    property bool labsPanelOpen: false
+    property bool schematicPanelOpen: false
+    property bool arduinoPanelOpen: false
+    property bool arduinoAutoRun: false
+    onSchematicPanelOpenChanged: bridge.setSchematicPanelActive(schematicPanelOpen)
+    function toggleLeftPanel(which) {
+        aiPanelOpen = (which === "ai") ? !aiPanelOpen : false
+        labsPanelOpen = (which === "labs") ? !labsPanelOpen : false
+        schematicPanelOpen = (which === "schematic") ? !schematicPanelOpen : false
+        arduinoPanelOpen = (which === "arduino") ? !arduinoPanelOpen : false
+    }
     property string selectedAiProvider: liveMcp ? liveMcp.activeAiProvider : "google"
     property string hoverText: ""
     property string hoverControlId: ""
@@ -75,6 +86,25 @@ ApplicationWindow {
         fileMode: FileDialog.SaveFile
         nameFilters: ["Netlist SPICE (*.cir *.sp)"]
         onAccepted: bridge.exportSpiceNetlist(selectedFile)
+    }
+    FileDialog {
+        id: kicadDlg
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Esquemático KiCad 10 (*.kicad_sch)"]
+        onAccepted: bridge.exportKiCadSchematic(selectedFile)
+    }
+    FileDialog {
+        id: svgDlg
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Esquemático 2D SVG (*.svg)"]
+        onAccepted: bridge.exportSchematicSvgFile(selectedFile)
+    }
+    Timer {
+        id: arduinoTimer
+        interval: 120
+        repeat: true
+        running: win.arduinoAutoRun && win.arduinoPanelOpen
+        onTriggered: bridge.arduinoStep(0.1)
     }
     Shortcut { sequences: [StandardKey.Undo]; onActivated: bridge.undo() }
     Shortcut { sequences: [StandardKey.Redo]; onActivated: bridge.redo() }
@@ -867,7 +897,10 @@ ApplicationWindow {
             HigButton { text: "Guardar"; onClicked: saveDlg.open() }
             HigButton { text: "Cargar"; onClicked: loadDlg.open() }
             HigButton { text: darkTheme ? "Claro" : "Oscuro"; onClicked: darkTheme = !darkTheme }
-            HigButton { text: "IA & MCP"; active: aiPanelOpen; onClicked: aiPanelOpen = !aiPanelOpen }
+            HigButton { objectName: "btnLabsPanel"; text: "Labs"; active: labsPanelOpen; onClicked: win.toggleLeftPanel("labs") }
+            HigButton { objectName: "btnSchematicPanel"; text: "2D/KiCad"; active: schematicPanelOpen; onClicked: win.toggleLeftPanel("schematic") }
+            HigButton { objectName: "btnArduinoPanel"; text: "Arduino"; active: arduinoPanelOpen; onClicked: win.toggleLeftPanel("arduino") }
+            HigButton { text: "IA & MCP"; active: aiPanelOpen; onClicked: win.toggleLeftPanel("ai") }
             HigButton { objectName: "toggleControls"; text: drawerOpen ? "Vista limpia" : "Controles"; active: !drawerOpen; onClicked: drawerOpen = !drawerOpen }
         }
     }
@@ -1090,6 +1123,7 @@ ApplicationWindow {
                             }
                             HigButton {
                                 text: "Enviar"; active: true
+                                visible: !(liveMcp && liveMcp.aiRunning)
                                 onClicked: {
                                     if (liveMcp && aiPromptField.text.trim().length > 0) {
                                         var p = aiPromptField.text.trim(); aiPromptField.text = ""
@@ -1097,6 +1131,429 @@ ApplicationWindow {
                                     }
                                 }
                             }
+                            HigButton {
+                                text: "Cancelar"; active: true
+                                visible: !!(liveMcp && liveMcp.aiRunning)
+                                onClicked: if (liveMcp) liveMcp.cancelAiPrompt()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Panel izquierdo: Catálogo Oficial de 10 Prácticas TEC EL-2110 + Proyecto 1 LM3914
+    Rectangle {
+        id: labsPanel
+        z: 5
+        visible: labsPanelOpen
+        anchors.top: topBar.bottom
+        anchors.bottom: statusPill.top
+        anchors.left: parent.left
+        anchors.margins: 10
+        width: 392
+        radius: 13
+        color: bgCard
+        border.color: hairline
+        border.width: 1
+        property string lmMode: "bar"
+        property string lmScale: "project_10v"
+        property real lmVin: 5.0
+
+        ScrollView {
+            anchors.fill: parent
+            anchors.margins: 10
+            clip: true
+
+            ColumnLayout {
+                width: 370
+                spacing: 8
+
+                Label {
+                    text: "Prácticas Oficiales TEC EL-2110 (Labs 1–10 + Proyecto 1)"
+                    font.pixelSize: 13; font.weight: Font.DemiBold; color: fgMain
+                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                }
+
+                // Selector de práctica (14 configuraciones verificadas)
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: labListCol.implicitHeight + 12
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: labListCol
+                        anchors.fill: parent; anchors.margins: 6; spacing: 4
+                        Repeater {
+                            model: labsPanelOpen ? bridge.tecLabsModel : []
+                            delegate: Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: rowLab.implicitHeight + 10
+                                radius: 7
+                                readonly property bool isCurrent: bridge.tecLabId === modelData.id
+                                color: isCurrent ? Qt.rgba(0.04, 0.52, 1.0, 0.22) : (labMa.containsMouse ? bgCard : "transparent")
+                                border.color: isCurrent ? accentBlue : hairline
+                                border.width: isCurrent ? 1.2 : 0.6
+                                RowLayout {
+                                    id: rowLab
+                                    anchors.fill: parent; anchors.margins: 5; spacing: 6
+                                    Label {
+                                        text: "L" + modelData.labNumber
+                                        font.family: "Consolas"; font.pixelSize: 10; font.bold: true
+                                        color: isCurrent ? accentBlue : fgMuted
+                                        Layout.preferredWidth: 26
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: 1
+                                        Label {
+                                            text: modelData.title
+                                            font.pixelSize: 11; font.weight: isCurrent ? Font.DemiBold : Font.Medium
+                                            color: fgMain; elide: Text.ElideRight; Layout.fillWidth: true
+                                        }
+                                        Label {
+                                            text: modelData.id + " · " + (modelData.pdfSource || "")
+                                            font.pixelSize: 9; color: fgMuted; elide: Text.ElideRight; Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                                MouseArea {
+                                    id: labMa
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: bridge.loadTecLab(modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Rúbrica en vivo de la práctica activa
+                Rectangle {
+                    visible: bridge.tecLabId.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: evalCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: evalCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 5
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "Rúbrica en vivo · " + bridge.tecLabId
+                                font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true
+                            }
+                            Rectangle {
+                                radius: 6; implicitWidth: badgeLbl.implicitWidth + 12; implicitHeight: 20
+                                color: bridge.tecLabEvaluation.passed ? "#1F8A4C" : "#C97A10"
+                                Label {
+                                    id: badgeLbl; anchors.centerIn: parent
+                                    text: bridge.tecLabEvaluation.passed
+                                        ? ("PASS " + bridge.tecLabEvaluation.passedCount + "/" + bridge.tecLabEvaluation.totalCount)
+                                        : ("REV " + (bridge.tecLabEvaluation.passedCount || 0) + "/" + (bridge.tecLabEvaluation.totalCount || 0))
+                                    font.family: "Consolas"; font.pixelSize: 10; font.bold: true; color: "#FFFFFF"
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: bridge.tecLabEvaluation.checks || []
+                            delegate: RowLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                Rectangle { width: 7; height: 7; radius: 4; color: modelData.passed ? "#30D158" : "#FF453A" }
+                                Label {
+                                    text: modelData.label + ": " + Number(modelData.measured).toFixed(3) + " " + modelData.unit
+                                          + " (esp " + Number(modelData.expected).toFixed(3) + ", err " + Number(modelData.errorPct).toFixed(2) + "%)"
+                                    font.family: "Consolas"; font.pixelSize: 10; color: fgMain
+                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            HigButton { text: "Re-evaluar"; active: true; onClicked: bridge.evaluateCurrentTecLab() }
+                            HigButton { text: "Ver Esquemático 2D"; onClicked: win.toggleLeftPanel("schematic") }
+                        }
+                    }
+                }
+
+                // Widget interactivo LM3914 (Proyecto 1 TEC EL-2110)
+                Rectangle {
+                    id: lmCard
+                    Layout.fillWidth: true
+                    implicitHeight: lmCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    readonly property var lmData: labsPanelOpen ? bridge.lm3914Evaluate(labsPanel.lmVin, Math.max(5.0, bridge.psuVoltage), labsPanel.lmMode, labsPanel.lmScale, 1210.0, 8200.0) : null
+                    ColumnLayout {
+                        id: lmCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 6
+                        Label { text: "Proyecto 1 · Voltímetro Óptico TI LM3914"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            HigButton { text: "Barra"; active: labsPanel.lmMode === "bar"; onClicked: labsPanel.lmMode = "bar" }
+                            HigButton { text: "Punto"; active: labsPanel.lmMode === "dot"; onClicked: labsPanel.lmMode = "dot" }
+                            HigButton { text: "0–10 V"; active: labsPanel.lmScale === "project_10v"; onClicked: labsPanel.lmScale = "project_10v" }
+                            HigButton { text: "0–5 V"; active: labsPanel.lmScale === "calibrated_5v"; onClicked: labsPanel.lmScale = "calibrated_5v" }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Label { text: "Vin:"; font.pixelSize: 10; color: fgMuted }
+                            Slider {
+                                Layout.fillWidth: true; from: 0; to: 10; stepSize: 0.25; value: labsPanel.lmVin
+                                onMoved: labsPanel.lmVin = value
+                            }
+                            Label { text: labsPanel.lmVin.toFixed(2) + " V"; font.family: "Consolas"; font.pixelSize: 10; color: fgMain }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Repeater {
+                                model: (lmCard.lmData && lmCard.lmData.result && lmCard.lmData.result.ledStates) ? lmCard.lmData.result.ledStates : []
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true; height: 18; radius: 4
+                                    readonly property color onCol: index < 4 ? "#22C55E" : (index < 7 ? "#EAB308" : "#EF4444")
+                                    color: modelData.on ? onCol : (darkTheme ? "#222630" : "#D6DAE2")
+                                    border.color: hairline; border.width: 1
+                                    Label {
+                                        anchors.centerIn: parent; text: String(index + 1)
+                                        font.family: "Consolas"; font.pixelSize: 9; font.bold: true
+                                        color: modelData.on ? "#0A0C10" : fgMuted
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            text: (lmCard.lmData && lmCard.lmData.ok && lmCard.lmData.result)
+                                ? ("LEDs: " + lmCard.lmData.result.litCount + "/10 · Vref=" + Number(lmCard.lmData.result.referenceVoltage).toFixed(2) + "V · Tj=" + Number(lmCard.lmData.result.power.estimatedJunctionCelsius).toFixed(1) + "°C")
+                                : ""
+                            font.family: "Consolas"; font.pixelSize: 10; color: fgMuted
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Panel izquierdo: Esquemático 2D Vivo (IEEE/IEC SVG) + Exportación Real KiCad 10 (.kicad_sch)
+    Rectangle {
+        id: schematicPanel
+        z: 5
+        visible: schematicPanelOpen
+        anchors.top: topBar.bottom
+        anchors.bottom: statusPill.top
+        anchors.left: parent.left
+        anchors.margins: 10
+        width: 470
+        radius: 13
+        color: bgCard
+        border.color: hairline
+        border.width: 1
+
+        ColumnLayout {
+            anchors.fill: parent; anchors.margins: 10; spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    text: "Esquemático 2D Vivo & KiCad 10 (.kicad_sch)"
+                    font.pixelSize: 13; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true
+                }
+                HigButton { text: "KiCad .kicad_sch"; active: true; onClicked: kicadDlg.open() }
+                HigButton { text: "SVG"; onClicked: svgDlg.open() }
+                HigButton { text: "SPICE"; onClicked: spiceDlg.open() }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 280
+                radius: 10; color: "#0D1117"; border.color: hairline; border.width: 1; clip: true
+                Image {
+                    anchors.fill: parent; anchors.margins: 4
+                    source: schematicPanelOpen ? bridge.schematicSvgDataUri : ""
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    cache: false
+                }
+            }
+            Label {
+                readonly property var sum: (schematicPanelOpen && bridge.screenTick >= 0) ? bridge.schematicSummaryMap() : ({})
+                text: "Topología: " + (sum.componentCount || 0) + " comp · " + (sum.sourceCount || 0)
+                      + " fuentes · " + (sum.netCount || 0) + " nodos · " + (sum.wireCount || 0)
+                      + " cables · " + (sum.faultCount || 0) + " fallos"
+                font.family: "Consolas"; font.pixelSize: 10; color: fgMuted
+            }
+            Label {
+                text: "Selección bidireccional 2D ↔ 3D (clic resalta el componente en la protoboard):"
+                font.pixelSize: 10; color: fgMuted
+            }
+            ScrollView {
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                Flow {
+                    width: schematicPanel.width - 28; spacing: 5
+                    HigButton {
+                        text: "Ninguno"
+                        active: bridge.selectedCompId.length === 0
+                        onClicked: bridge.setSelectedCompId("")
+                    }
+                    Repeater {
+                        model: schematicPanelOpen ? bridge.compsList : []
+                        delegate: HigButton {
+                            text: modelData.id + " (" + modelData.kind + ")"
+                            active: bridge.selectedCompId === modelData.id
+                            onClicked: bridge.setSelectedCompId(bridge.selectedCompId === modelData.id ? "" : modelData.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Panel izquierdo: Arduino Uno Virtual (ATmega328P AVR) + Sensores y Acoplamiento Eléctrico MNA
+    Rectangle {
+        id: arduinoPanel
+        z: 5
+        visible: arduinoPanelOpen
+        anchors.top: topBar.bottom
+        anchors.bottom: statusPill.top
+        anchors.left: parent.left
+        anchors.margins: 10
+        width: 404
+        radius: 13
+        color: bgCard
+        border.color: hairline
+        border.width: 1
+        readonly property var ard: arduinoPanelOpen ? bridge.arduinoStateMap : ({})
+
+        ScrollView {
+            anchors.fill: parent; anchors.margins: 10; clip: true
+            ColumnLayout {
+                width: 382; spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Arduino Uno (ATmega328P · 16 MHz)"; font.pixelSize: 13; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true }
+                    HigButton {
+                        text: bridge.arduinoCoupled ? "MNA ON" : "MNA OFF"
+                        active: bridge.arduinoCoupled
+                        onClicked: bridge.setArduinoCoupled(!bridge.arduinoCoupled)
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: ardCtrlCol.implicitHeight + 14
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: ardCtrlCol; anchors.fill: parent; anchors.margins: 7; spacing: 5
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            ComboBox {
+                                id: ardSketchBox
+                                Layout.fillWidth: true
+                                model: ["blink_d13", "pwm_fade_d9", "adc_voltmeter_a0", "ntc_temp_alarm", "hcsr04_servo_radar"]
+                                currentIndex: Math.max(0, model.indexOf(arduinoPanel.ard.sketchId || "blink_d13"))
+                                onActivated: bridge.arduinoSelectSketch(model[currentIndex])
+                            }
+                            HigButton { text: "+0.1s"; onClicked: bridge.arduinoStep(0.1) }
+                            HigButton { text: win.arduinoAutoRun ? "Pausa" : "Run"; active: win.arduinoAutoRun; onClicked: win.arduinoAutoRun = !win.arduinoAutoRun }
+                            HigButton { text: "Reset"; onClicked: bridge.arduinoReset() }
+                        }
+                        // LCD 16x2 simulado
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 50; radius: 6
+                            color: "#1B3B1E"; border.color: "#3F7A44"; border.width: 1
+                            Column {
+                                anchors.centerIn: parent; spacing: 2
+                                Label {
+                                    text: (arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.lcdLine0) ? arduinoPanel.ard.actuators.lcdLine0 : "TEC EL-2110 UNO "
+                                    font.family: "Consolas"; font.pixelSize: 12; font.bold: true; color: "#A9F77F"
+                                }
+                                Label {
+                                    text: (arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.lcdLine1) ? arduinoPanel.ard.actuators.lcdLine1 : "ATmega328P READY"
+                                    font.family: "Consolas"; font.pixelSize: 12; font.bold: true; color: "#A9F77F"
+                                }
+                            }
+                        }
+                        Label {
+                            text: "t=" + Number(arduinoPanel.ard.simTimeSec || 0).toFixed(2) + "s · Servo="
+                                  + Number((arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.servoAngleDeg) || 90).toFixed(0)
+                                  + "° · Buzzer=" + ((arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.buzzerOn) ? (Number(arduinoPanel.ard.actuators.buzzerFreqHz).toFixed(0) + "Hz") : "OFF")
+                            font.family: "Consolas"; font.pixelSize: 10; color: fgMuted
+                        }
+                    }
+                }
+
+                // Sensores virtuales acoplados
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: ardSensCol.implicitHeight + 14
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: ardSensCol; anchors.fill: parent; anchors.margins: 7; spacing: 4
+                        Label { text: "Sensores Virtuales (HC-SR04 · NTC · LDR · A0)"; font.pixelSize: 11; font.weight: Font.DemiBold; color: fgMain }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "HC-SR04:"; font.pixelSize: 10; color: fgMuted; Layout.preferredWidth: 56 }
+                            Slider {
+                                id: sDist; Layout.fillWidth: true; from: 2; to: 200; stepSize: 1
+                                value: (arduinoPanel.ard.sensors && arduinoPanel.ard.sensors.distanceCm !== undefined) ? arduinoPanel.ard.sensors.distanceCm : 35
+                                onMoved: bridge.arduinoSetSensors(value, sTemp.value, sLux.value, -1)
+                            }
+                            Label { text: sDist.value.toFixed(0) + "cm"; font.family: "Consolas"; font.pixelSize: 10; color: fgMain; Layout.preferredWidth: 42 }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "NTC °C:"; font.pixelSize: 10; color: fgMuted; Layout.preferredWidth: 56 }
+                            Slider {
+                                id: sTemp; Layout.fillWidth: true; from: 0; to: 80; stepSize: 1
+                                value: (arduinoPanel.ard.sensors && arduinoPanel.ard.sensors.ambientTempC !== undefined) ? arduinoPanel.ard.sensors.ambientTempC : 25
+                                onMoved: bridge.arduinoSetSensors(sDist.value, value, sLux.value, -1)
+                            }
+                            Label { text: sTemp.value.toFixed(0) + "°C"; font.family: "Consolas"; font.pixelSize: 10; color: fgMain; Layout.preferredWidth: 42 }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "LDR lux:"; font.pixelSize: 10; color: fgMuted; Layout.preferredWidth: 56 }
+                            Slider {
+                                id: sLux; Layout.fillWidth: true; from: 1; to: 2000; stepSize: 10
+                                value: (arduinoPanel.ard.sensors && arduinoPanel.ard.sensors.lightLux !== undefined) ? arduinoPanel.ard.sensors.lightLux : 500
+                                onMoved: bridge.arduinoSetSensors(sDist.value, sTemp.value, value, -1)
+                            }
+                            Label { text: sLux.value.toFixed(0) + "lx"; font.family: "Consolas"; font.pixelSize: 10; color: fgMain; Layout.preferredWidth: 42 }
+                        }
+                    }
+                }
+
+                // Pines D0..D13 y A0..A5
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: ardPinCol.implicitHeight + 14
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: ardPinCol; anchors.fill: parent; anchors.margins: 7; spacing: 4
+                        Label { text: "Pines Eléctricos (ARD:D0..A5 · 25Ω OUT / 40mA max)"; font.pixelSize: 11; font.weight: Font.DemiBold; color: fgMain }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 4
+                            Repeater {
+                                model: arduinoPanelOpen ? (arduinoPanel.ard.pins || []) : []
+                                delegate: Rectangle {
+                                    width: 68; height: 22; radius: 5
+                                    color: modelData.overcurrentFault ? "#C82424"
+                                         : (modelData.theveninV > 2.5 ? Qt.rgba(0.18, 0.82, 0.34, 0.25) : bgCard)
+                                    border.color: modelData.overcurrentFault ? "#FF453A" : hairline; border.width: 1
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: modelData.name + " " + Number(modelData.theveninV).toFixed(1) + "V"
+                                        font.family: "Consolas"; font.pixelSize: 9; color: fgMain
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Monitor Serial
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: 115
+                    radius: 10; color: "#0C1016"; border.color: hairline; border.width: 1
+                    ScrollView {
+                        anchors.fill: parent; anchors.margins: 6; clip: true
+                        Label {
+                            width: 360; wrapMode: Text.Wrap
+                            text: (arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.serialLog && arduinoPanel.ard.actuators.serialLog.length > 0)
+                                ? arduinoPanel.ard.actuators.serialLog : "(Monitor Serial UART0 9600 baud vacío)"
+                            font.family: "Consolas"; font.pixelSize: 10; color: "#8BE9FD"
                         }
                     }
                 }
@@ -1146,7 +1603,8 @@ ApplicationWindow {
                             HigButton { text: "MNA"; active: bridge.solverBackend === "mna"; onClicked: bridge.setSolverBackend("mna") }
                             HigButton { text: bridge.ngspiceAvailable ? bridge.ngspiceVersion : "ngspice"; active: bridge.solverBackend === "ngspice"; onClicked: bridge.setSolverBackend("ngspice") }
                             HigButton { text: "Cotejo <1%"; active: bridge.solverBackend === "crosscheck"; onClicked: bridge.setSolverBackend("crosscheck") }
-                            HigButton { text: "SPICE .cir"; onClicked: spiceDlg.open(); ToolTip.visible: hovered; ToolTip.text: "Exporta netlist SPICE estándar (.cir, verificada en ngspice-47 -b; esquemático KiCad en Fase 6)" }
+                            HigButton { text: "SPICE .cir"; onClicked: spiceDlg.open(); ToolTip.visible: hovered; ToolTip.text: "Exporta netlist SPICE estándar (.cir, verificada en ngspice-47 -b)" }
+                            HigButton { text: "KiCad .sch"; onClicked: kicadDlg.open(); ToolTip.visible: hovered; ToolTip.text: "Exporta esquemático real KiCad 10 (.kicad_sch)" }
                         }
                         Label {
                             text: bridge.crosscheckSummary
@@ -1186,8 +1644,22 @@ ApplicationWindow {
                             HigButton { text: "Inv"; active: bridge.invert1; onClicked: bridge.toggleScopeFlag("invert") }
                             HigButton { text: "20MHz"; active: bridge.bwLimit; onClicked: bridge.toggleScopeFlag("bw") }
                             HigButton { text: "FFT"; active: bridge.fftOn; onClicked: bridge.toggleScopeFlag("fft") }
+                            HigButton { text: "XY"; active: bridge.scopeXyMode; onClicked: bridge.setScopeXyMode(!bridge.scopeXyMode) }
+                            HigButton {
+                                text: ["Math OFF", "CH1-CH2", "CH1+CH2", "CH1×CH2"][bridge.scopeMathMode]
+                                active: bridge.scopeMathMode > 0
+                                onClicked: bridge.setScopeMathMode((bridge.scopeMathMode + 1) % 4)
+                            }
+                            HigButton {
+                                text: ["Sample", "Peak", "Avg", "HiRes"][bridge.scopeAcqMode]
+                                active: bridge.scopeAcqMode > 0
+                                onClicked: bridge.setScopeAcqMode((bridge.scopeAcqMode + 1) % 4)
+                            }
                             HigButton { text: "Cursores"; active: bridge.cursorsOn; onClicked: bridge.toggleScopeFlag("cursors") }
                             HigButton { text: "Menú"; active: bridge.measureMenu; onClicked: bridge.toggleScopeFlag("menu") }
+                            HigButton { text: "Aislado"; active: bridge.scopeEarthIsolated; onClicked: bridge.setScopeEarthIsolated(!bridge.scopeEarthIsolated) }
+                            HigButton { text: "CSV"; onClicked: csvDlg.open() }
+                            HigButton { text: "PNG"; onClicked: pngDlg.open() }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
@@ -1236,9 +1708,12 @@ ApplicationWindow {
                         Flow {
                             Layout.fillWidth: true; spacing: 4
                             Repeater {
-                                model: ["DCV", "ACV", "DCI", "OHM", "DIODE", "FREQ"]
+                                model: ["DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV"]
                                 delegate: HigButton { text: modelData; active: bridge.dmmMode === modelData; onClicked: bridge.setDmmMode(modelData) }
                             }
+                            HigButton { text: "HOLD"; active: bridge.dmmHold; onClicked: bridge.toggleDmmFlag("hold") }
+                            HigButton { text: "REL"; active: bridge.dmmRel; onClicked: bridge.toggleDmmFlag("rel") }
+                            HigButton { text: "MIN/MAX"; active: bridge.dmmMinMaxActive; onClicked: bridge.toggleDmmMinMax() }
                         }
                     }
                 }
@@ -1252,32 +1727,81 @@ ApplicationWindow {
                         id: hkCol
                         anchors.fill: parent; anchors.margins: 8; spacing: 5
                         Label { text: "Generador Hantek HDG3000B serie"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                        ComboBox {
+                            Layout.fillWidth: true
+                            model: [
+                                "Serie HDG3000B (sin confirmar)",
+                                "HDG3012B (15 MHz)", "HDG3022B (25 MHz)", "HDG3042B (40 MHz)",
+                                "HDG3062B (60 MHz)", "HDG3082B (80 MHz)", "HDG3102B (100 MHz)"
+                            ]
+                            currentIndex: Math.max(0, model.indexOf(bridge.genVariant))
+                            onActivated: bridge.setGenVariant(model[currentIndex])
+                        }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 5
                             HigButton { text: "CH" + bridge.hanChannel; onClicked: bridge.selectHanChannel(3 - bridge.hanChannel) }
                             HigButton { text: bridge.genOn ? "ON" : "OFF"; active: bridge.genOn; onClicked: bridge.activateControl("HAN_BTN_OUT" + bridge.hanChannel, 1) }
                             ComboBox {
                                 Layout.fillWidth: true
-                                model: ["sine", "square", "triangle", "ramp", "noise"]
+                                model: ["sine", "square", "triangle", "ramp", "pulse", "noise", "dc"]
                                 currentIndex: Math.max(0, model.indexOf(bridge.genWave))
                                 onActivated: bridge.setGenWave(model[currentIndex])
                             }
                             HigButton { text: "50Ω"; active: bridge.genLoad50; onClicked: bridge.setGeneratorLoad(!bridge.genLoad50) }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 6
-                            Label { text: "f(Hz):"; color: fgMuted; font.pixelSize: 11 }
-                            SpinBox {
-                                Layout.fillWidth: true; from: 1; to: 1000000; value: Math.round(bridge.genFreq); editable: true
-                                onValueModified: bridge.setGenParams(bridge.genOn, value, bridge.genVpp, bridge.genOffset, bridge.genLoad50)
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "f(Hz):"; color: fgMuted; font.pixelSize: 10 }
+                            TextField {
+                                id: hkFreqField
+                                Layout.fillWidth: true; font.family: "Consolas"; font.pixelSize: 11
+                                text: Number(bridge.genFreq).toString()
+                                onEditingFinished: {
+                                    var v = Number(text)
+                                    if (isFinite(v) && v >= 0.1)
+                                        bridge.setGenFullParams(bridge.genOn, bridge.genWave, v, bridge.genVpp, bridge.genOffset, bridge.genPhase, bridge.genDuty, bridge.genLoad50)
+                                }
+                            }
+                            Label { text: "Vpp:"; color: fgMuted; font.pixelSize: 10 }
+                            TextField {
+                                id: hkVppField
+                                Layout.preferredWidth: 62; font.family: "Consolas"; font.pixelSize: 11
+                                text: Number(bridge.genVpp).toFixed(2)
+                                onEditingFinished: {
+                                    var v = Number(text)
+                                    if (isFinite(v) && v > 0)
+                                        bridge.setGenFullParams(bridge.genOn, bridge.genWave, bridge.genFreq, v, bridge.genOffset, bridge.genPhase, bridge.genDuty, bridge.genLoad50)
+                                }
                             }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 6
-                            Label { text: "Amplitud (Vpp):"; color: fgMuted; font.pixelSize: 11 }
-                            SpinBox {
-                                Layout.fillWidth: true; from: 1; to: 20; value: Math.round(bridge.genVpp); editable: true
-                                onValueModified: bridge.setGenParams(bridge.genOn, bridge.genFreq, value, bridge.genOffset, bridge.genLoad50)
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "Off(V):"; color: fgMuted; font.pixelSize: 10 }
+                            TextField {
+                                Layout.preferredWidth: 54; font.family: "Consolas"; font.pixelSize: 10
+                                text: Number(bridge.genOffset).toFixed(2)
+                                onEditingFinished: {
+                                    var v = Number(text)
+                                    if (isFinite(v)) bridge.setGenFullParams(bridge.genOn, bridge.genWave, bridge.genFreq, bridge.genVpp, v, bridge.genPhase, bridge.genDuty, bridge.genLoad50)
+                                }
+                            }
+                            Label { text: "Fase°:"; color: fgMuted; font.pixelSize: 10 }
+                            TextField {
+                                Layout.preferredWidth: 48; font.family: "Consolas"; font.pixelSize: 10
+                                text: Number(bridge.genPhase).toFixed(0)
+                                onEditingFinished: {
+                                    var v = Number(text)
+                                    if (isFinite(v)) bridge.setGenFullParams(bridge.genOn, bridge.genWave, bridge.genFreq, bridge.genVpp, bridge.genOffset, v, bridge.genDuty, bridge.genLoad50)
+                                }
+                            }
+                            Label { text: "Duty%:"; color: fgMuted; font.pixelSize: 10 }
+                            TextField {
+                                Layout.preferredWidth: 46; font.family: "Consolas"; font.pixelSize: 10
+                                text: Math.round(bridge.genDuty * 100).toString()
+                                onEditingFinished: {
+                                    var v = Number(text)
+                                    if (isFinite(v)) bridge.setGenFullParams(bridge.genOn, bridge.genWave, bridge.genFreq, bridge.genVpp, bridge.genOffset, bridge.genPhase, v / 100.0, bridge.genLoad50)
+                                }
                             }
                         }
                     }
@@ -1302,21 +1826,39 @@ ApplicationWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH1:"; color: fgMuted; font.pixelSize: 11 }
+                            Label { text: "CH1 V:"; color: fgMuted; font.pixelSize: 10 }
                             Slider {
                                 Layout.fillWidth: true; from: 0; to: 32; stepSize: 0.5; enabled: !bridge.psuLocked; value: bridge.psuVoltage
                                 onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, value, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
                             }
-                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuVout.toFixed(2) + "V/" + (bridge.psuCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
+                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuVout.toFixed(2) + "V/" + (bridge.psuCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 10; color: bridge.psuCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH2:"; color: fgMuted; font.pixelSize: 11 }
+                            Label { text: "CH1 I:"; color: fgMuted; font.pixelSize: 10 }
+                            Slider {
+                                Layout.fillWidth: true; from: 0.01; to: 3.0; stepSize: 0.05; value: bridge.psuIlimit
+                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, value, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
+                            }
+                            Label { text: bridge.psuIlimit.toFixed(2) + "A"; font.family: "Consolas"; font.pixelSize: 10; color: fgMuted }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Label { text: "CH2 V:"; color: fgMuted; font.pixelSize: 10 }
                             Slider {
                                 Layout.fillWidth: true; from: 0; to: 32; stepSize: 0.5; value: bridge.psuCh2Voltage; enabled: !bridge.psuLocked && bridge.psuMode === 0
                                 onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, value, bridge.psuCh2Ilimit)
                             }
-                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuCh2Vout.toFixed(2) + "V/" + (bridge.psuCh2PanelCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCh2PanelCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
+                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuCh2Vout.toFixed(2) + "V/" + (bridge.psuCh2PanelCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 10; color: bridge.psuCh2PanelCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Label { text: "CH2 I:"; color: fgMuted; font.pixelSize: 10 }
+                            Slider {
+                                Layout.fillWidth: true; from: 0.01; to: 3.0; stepSize: 0.05; value: bridge.psuCh2Ilimit; enabled: bridge.psuMode !== 2
+                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, value)
+                            }
+                            Label { text: bridge.psuCh2Ilimit.toFixed(2) + "A"; font.family: "Consolas"; font.pixelSize: 10; color: fgMuted }
                         }
                     }
                 }
@@ -1353,6 +1895,12 @@ ApplicationWindow {
                             HigButton { text: "+NTC 10k"; active: bridge.activeTool==="NTC"; onClicked: bridge.activeTool="NTC" }
                             HigButton { text: "+LED"; active: bridge.activeTool==="LED"; onClicked: bridge.activeTool="LED" }
                             HigButton { text: "+C polar"; active: bridge.activeTool==="CP"; onClicked: bridge.activeTool="CP" }
+                            HigButton { text: "+Zener"; active: bridge.activeTool==="ZENER_5V1"; onClicked: bridge.activeTool="ZENER_5V1" }
+                            HigButton { text: "+Fus 1A"; active: bridge.activeTool==="FUSE_1A"; onClicked: bridge.activeTool="FUSE_1A" }
+                            HigButton { text: "+SW"; active: bridge.activeTool==="SW"; onClicked: bridge.activeTool="SW" }
+                            HigButton { text: "+LDR"; active: bridge.activeTool==="LDR"; onClicked: bridge.activeTool="LDR" }
+                            HigButton { text: "+Pot 10k"; active: bridge.activeTool==="POT_10k"; onClicked: bridge.activeTool="POT_10k" }
+                            HigButton { text: "+L 10mH"; active: bridge.activeTool==="L_10mH"; onClicked: bridge.activeTool="L_10mH" }
                             HigButton { text: "Mover"; active: bridge.activeTool === "move"; onClicked: bridge.activeTool = "move" }
                             HigButton { text: "Quitar"; active: bridge.activeTool === "remove"; onClicked: bridge.activeTool = "remove" }
                             HigButton { text: "Sonda 1"; active: bridge.activeTool === "probe_tip"; onClicked: bridge.activeTool = "probe_tip" }
@@ -1363,7 +1911,18 @@ ApplicationWindow {
                             HigButton { text: "DMM COM"; active: bridge.activeTool === "dmm_b"; onClicked: bridge.activeTool = "dmm_b" }
                             HigButton { text: "Borne V"; active: !bridge.lowJack; onClicked: bridge.activateControl("GDM_JACK_V",1) }
                             HigButton { text: "Borne mA"; active: bridge.lowJack; onClicked: bridge.activateControl("GDM_JACK_MA",1) }
+                            HigButton { text: "+PSU2+"; onClicked: bridge.addWire("PSU_CH2_POS", "RAIL:2:1", 2) }
+                            HigButton { text: "+PSU2-"; onClicked: bridge.addWire("PSU_CH2_NEG", "RAIL:3:1", 1) }
+                            HigButton { text: "+PSU GND"; onClicked: bridge.addWire("PSU_GND", "RAIL:1:1", 3) }
                             HigButton { text: "Quitar cable"; active: bridge.activeTool === "remove_wire"; onClicked: bridge.activeTool = "remove_wire" }
+                            HigButton { text: "Reparar fallos"; visible: bridge.hasAnyFault; active: true; onClicked: bridge.repairAllFaultsNow() }
+                        }
+                        RowLayout {
+                            visible: bridge.hasLdr
+                            Layout.fillWidth: true; spacing: 5
+                            Label { text: "LDR lux:"; font.pixelSize: 10; color: fgMuted }
+                            Slider { Layout.fillWidth: true; from: 1; to: 2000; stepSize: 10; value: bridge.lightLux; onMoved: bridge.setLightLux(value) }
+                            Label { text: bridge.lightLux.toFixed(0); font.family: "Consolas"; font.pixelSize: 10; color: fgMain }
                         }
                         Label {
                             visible: bridge.opMode > 0
@@ -1389,7 +1948,7 @@ ApplicationWindow {
         id:practice
         readonly property bool rcBoard:bridge.presetId===10 && activeView==="Protoboard"
         z:3
-        visible: !aiPanelOpen && (bridge.presetId>=6 || bridge.hasSensor || bridge.faultSummary.length>0 || bridge.activeTool==="leg" || bridge.activeTool==="LED" || bridge.activeTool==="CP")
+        visible: !(aiPanelOpen || labsPanelOpen || schematicPanelOpen || arduinoPanelOpen) && (bridge.presetId>=6 || bridge.hasSensor || bridge.faultSummary.length>0 || bridge.activeTool==="leg" || bridge.activeTool==="LED" || bridge.activeTool==="CP")
         anchors.left:parent.left;anchors.leftMargin:10
         anchors.bottom:statusPill.top;anchors.bottomMargin:5
         width:Math.min(610,parent.width-(drawerOpen ? 370:20))

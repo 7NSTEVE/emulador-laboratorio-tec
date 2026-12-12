@@ -49,14 +49,45 @@ std::string buildSpiceNetlist(const std::vector<Element>& elements,
     os << "* Generado automaticamente desde el modelo canonico C++ (labengine)\n";
     os << ".options gmin=1e-12 rshunt=1e12 reltol=1e-4 abstol=1e-12 vntol=1e-6\n";
 
-    bool hasDiode = false;
+    bool hasDefaultDiode = false;
+    bool hasAnySemicon = false;
     for (const auto& e : elements) {
-        if (e.kind == Element::Kind::Diode) { hasDiode = true; break; }
+        if (e.kind == Element::Kind::Diode || e.kind == Element::Kind::Zener ||
+            e.kind == Element::Kind::BjtNpn || e.kind == Element::Kind::BjtPnp ||
+            e.kind == Element::Kind::Nmos) {
+            hasAnySemicon = true;
+        }
+        if (e.kind == Element::Kind::Diode &&
+            std::fabs(e.Is - 2.52e-9) < 1e-13 && std::fabs(e.n - 1.752) < 1e-6) {
+            hasDefaultDiode = true;
+        }
     }
-    if (hasDiode) {
-        // Parametros exactos de Shockley usados en engine.cpp (1N4148, kVt ~ 25.852 mV a 27 C)
+    if (hasAnySemicon) {
+        // Parametros exactos a T = 26.85 C (kVt ~ 25.852 mV)
         os << ".temp 26.85\n";
+    }
+    if (hasDefaultDiode) {
         os << ".model d1n4148 d(is=2.52e-9 n=1.752 rs=0 cjo=0 tt=0)\n";
+    }
+    for (const auto& e : elements) {
+        const std::string sid = spiceSanitizeId(e.id);
+        if (e.kind == Element::Kind::Diode &&
+            !(std::fabs(e.Is - 2.52e-9) < 1e-13 && std::fabs(e.n - 1.752) < 1e-6)) {
+            os << ".model dmod_" << sid << " d(is=" << fmtSci(std::max(1e-18, e.Is))
+               << " n=" << fmtSci(std::max(0.5, e.n)) << " rs=0 cjo=0 tt=0)\n";
+        } else if (e.kind == Element::Kind::Zener) {
+            os << ".model dz_" << sid << " d(is=" << fmtSci(std::max(1e-18, e.Is))
+               << " n=" << fmtSci(std::max(0.5, e.n))
+               << " bv=" << fmtSci(std::max(1.5, e.Vz)) << " ibv=1e-3 nbv=2.0 rs=0 cjo=0 tt=0)\n";
+        } else if (e.kind == Element::Kind::BjtNpn || e.kind == Element::Kind::BjtPnp) {
+            const double isB = (e.Is > 0.0 && e.Is < 1e-11) ? e.Is : 1e-14;
+            os << ".model q_" << sid << (e.kind == Element::Kind::BjtNpn ? " npn(" : " pnp(")
+               << "is=" << fmtSci(isB) << " bf=" << fmtSci(std::max(5.0, e.betaF))
+               << " br=" << fmtSci(std::max(0.5, e.betaR)) << ")\n";
+        } else if (e.kind == Element::Kind::Nmos) {
+            os << ".model m_" << sid << " nmos(level=1 vto=" << fmtSci(e.vth)
+               << " kp=" << fmtSci(e.kp) << " lambda=" << fmtSci(e.lambda) << ")\n";
+        }
     }
 
     const double dt = (tEnd > 0.0 && steps > 0) ? (tEnd / static_cast<double>(steps)) : 1e-6;
@@ -88,9 +119,70 @@ std::string buildSpiceNetlist(const std::vector<Element>& elements,
                        << " ic=" << fmtSci(e.i0) << "\n";
                 }
                 break;
-            case Element::Kind::Diode:
-                os << "d_" << sid << " " << na << " " << nb << " d1n4148\n";
+            case Element::Kind::Diode: {
+                const bool isDef = std::fabs(e.Is - 2.52e-9) < 1e-13 && std::fabs(e.n - 1.752) < 1e-6;
+                os << "d_" << sid << " " << na << " " << nb << " " << (isDef ? "d1n4148" : ("dmod_" + sid)) << "\n";
                 break;
+            }
+            case Element::Kind::Zener:
+                os << "d_" << sid << " " << na << " " << nb << " dz_" << sid << "\n";
+                break;
+            case Element::Kind::BjtNpn:
+            case Element::Kind::BjtPnp: {
+                const std::string nc = spiceSanitizeNode(e.c);
+                os << "q_" << sid << " " << na << " " << nb << " " << nc << " q_" << sid << "\n";
+                break;
+            }
+            case Element::Kind::Nmos: {
+                const std::string nc = spiceSanitizeNode(e.c);
+                os << "m_" << sid << " " << na << " " << nb << " " << nc << " " << nc << " m_" << sid << " w=1 l=1\n";
+                break;
+            }
+            case Element::Kind::OpAmp: {
+                const std::string nc = spiceSanitizeNode(e.c);
+                const std::string vPExpr = (na == "0") ? "0" : ("v(" + na + ")");
+                const std::string vNExpr = (nb == "0") ? "0" : ("v(" + nb + ")");
+                const std::string vccExpr = e.d.empty() ? "15" : (spiceSanitizeNode(e.d) == "0" ? "0" : ("v(" + spiceSanitizeNode(e.d) + ")"));
+                const std::string veeExpr = e.e.empty() ? "-15" : (spiceSanitizeNode(e.e) == "0" ? "0" : ("v(" + spiceSanitizeNode(e.e) + ")"));
+                os << "r_oain_" << sid << " " << na << " " << nb << " " << fmtSci(std::max(1e3, e.rin)) << "\n";
+                os << "b_oa_" << sid << " oa_int_" << sid << " 0 v = "
+                   << "(0.5*((" << vccExpr << "-" << fmtSci(e.vDrop) << ")+(" << veeExpr << "+" << fmtSci(e.vDrop) << ")))"
+                   << " + (0.5*((" << vccExpr << "-" << fmtSci(e.vDrop) << ")-(" << veeExpr << "+" << fmtSci(e.vDrop) << ")))"
+                   << "*tanh((" << fmtSci(e.gain) << "*(" << vPExpr << "-" << vNExpr << "))"
+                   << "/max(0.05,0.5*((" << vccExpr << "-" << fmtSci(e.vDrop) << ")-(" << veeExpr << "+" << fmtSci(e.vDrop) << "))))\n";
+                os << "r_oaout_" << sid << " oa_int_" << sid << " " << nc << " " << fmtSci(std::max(1.0, e.rout)) << "\n";
+                break;
+            }
+            case Element::Kind::LogicGate: {
+                const std::string nc = spiceSanitizeNode(e.c);
+                const std::string ng = e.e.empty() ? "0" : spiceSanitizeNode(e.e);
+                const std::string vA = (na == "0") ? "0" : ("v(" + na + ")");
+                const std::string vB = (nb == "0") ? "0" : ("v(" + nb + ")");
+                const std::string vHi = e.d.empty() ? "5" : (spiceSanitizeNode(e.d) == "0" ? "0" : ("v(" + spiceSanitizeNode(e.d) + ")"));
+                const std::string vLo = (ng == "0") ? "0" : ("v(" + ng + ")");
+                const std::string vThr = "(0.5*((" + vHi + ")+(" + vLo + ")))";
+                const std::string sA = "(0.5*(1+tanh(((" + vA + ")-" + vThr + ")/0.15)))";
+                const std::string sB = "(0.5*(1+tanh(((" + vB + ")-" + vThr + ")/0.15)))";
+                std::string yExpr = "(" + sA + "*" + sB + ")";
+                if (e.subtype == "NOT") yExpr = "(1-" + sA + ")";
+                else if (e.subtype == "OR") yExpr = "(1-(1-" + sA + ")*(1-" + sB + "))";
+                else if (e.subtype == "NAND") yExpr = "(1-" + sA + "*" + sB + ")";
+                else if (e.subtype == "XOR") yExpr = "(" + sA + "*(1-" + sB + ")+(1-" + sA + ")*" + sB + ")";
+                os << "r_ga_" << sid << " " << na << " " << ng << " 1e7\n";
+                if (e.subtype != "NOT") os << "r_gb_" << sid << " " << nb << " " << ng << " 1e7\n";
+                os << "b_g_" << sid << " g_int_" << sid << " 0 v = (" << vLo << ") + ((" << vHi << ")-(" << vLo << "))*" << yExpr << "\n";
+                os << "r_go_" << sid << " g_int_" << sid << " " << nc << " 50\n";
+                break;
+            }
+            case Element::Kind::Ne555: {
+                const std::string nc = spiceSanitizeNode(e.c);
+                const std::string ng = e.e.empty() ? "0" : spiceSanitizeNode(e.e);
+                os << "* NE555 macromodelo conductual en " << sid << "\n";
+                os << "r_555in_" << sid << " " << na << " " << ng << " 1e7\n";
+                os << "r_555d_" << sid << " " << nb << " " << ng << " 1e7\n";
+                os << "r_555o_" << sid << " " << nc << " " << ng << " 1e6\n";
+                break;
+            }
             case Element::Kind::ISource:
                 os << "i_" << sid << " " << na << " " << nb << " dc " << fmtSci(e.I) << "\n";
                 break;
@@ -113,7 +205,7 @@ std::string buildSpiceNetlist(const std::vector<Element>& elements,
                     os << "v_" << sid << " " << na << " " << nb << " dc " << fmtSci(s.offset)
                        << " sin(" << fmtSci(s.offset) << " " << fmtSci(amp) << " " << fmtSci(s.freq)
                        << " 0 0 " << fmtSci(s.phaseDeg) << ")\n";
-                } else if (s.type == SourceDesc::Type::Square) {
+                } else if (s.type == SourceDesc::Type::Square || s.type == SourceDesc::Type::Pulse) {
                     double amp = s.vpp * 0.5;
                     double T = s.freq > 0.0 ? (1.0 / s.freq) : 1.0;
                     double d = std::max(0.01, std::min(0.99, s.duty));

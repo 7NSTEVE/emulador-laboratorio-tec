@@ -1,6 +1,13 @@
 build/
+dist/
 __pycache__/
 *.pyc
+*.blend
+*.blend1
 .env*
 *.pem
 *.key
+references/fotos-originales-carátulas/
+AI_BROWSER_ORCHESTRATOR/
+evidencias/interacciones/ui_run/*.png
+evidencias/mcp_screens/

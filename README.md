@@ -1,42 +1,59 @@
-# Laboratorio 3D de Electrónica del TEC (EL-2110) — R8 + Hito 1.5 Unificado
+# Laboratorio 3D de Electrónica del TEC (EL-2110) — Fases 0–9 Completas (P0–P5)
 
-Simulador didáctico independiente en **C++23 + Qt 6.8.3 Quick 3D + `ngspice-47` DLL + MCP JSON-RPC 2.0**. No es software oficial del TEC ni ejecuta firmware propietario de los instrumentos reales.
+Simulador didáctico independiente en **C++23 + Qt 6.8.3 Quick 3D + `ngspice-47` DLL + KiCad 10 + Arduino Uno AVR + MCP JSON-RPC 2.0**. No es software oficial del TEC ni ejecuta firmware propietario de los instrumentos reales.
 
-## Qué incluye esta revisión unificada
+## Qué incluye esta versión (Cierre P0–P5 / Fases 3–9)
 
-- **Base R8 preservada al 100 %:** estándar C++23 (`std::expected`), geometría 3D verificada (`58` controles físicos seleccionables, `1,764` orificios de protoboard doble validados a `1 µm`, `0.0 mm` de contacto sobre mesa), pantallas GPU nativas para **GW Instek GDS-1202B**, **GDM-8341**, **GPE-2323 (2× 32 V / 3 A)** y **Hantek HDG3000B serie (CH1 + CH2)**, fusible virtual mA, capacitor polarizado con falla enclavada, LED/LED RGB, sensor NTC y `119/119` pruebas UI.
-- **Motor eléctrico dual `MNA+BE` + `ngspice-47` DLL (`src/ngspice_backend.*`, `src/spice_netlist.*`):**
-  - Carga dinámica de `ngspice-47` oficial (con fallback a `ngspice-46` de KiCad y degradación segura a `MNA`), modo **Cotejo `< 1 %`** (RC GPE `0.412 %`, RC Hantek `50 Ω` `+5 % τ` `0.548 %`, Lab 8 `10 kHz` `0.0034 %`) y exportación de netlist SPICE estándar (`.cir`, verificada en `ngspice_con.exe -b`).
-  - **15 presets (`0..14`):** `0..11` de R8 + `12` (Mesa vacía libre), `13` (RC Paso 5 V `1 kΩ / 100 µF`) y `14` (Lab 8 completo `10 kHz` + `Math` + aislamiento diferencial `ISO-TRAFO`).
+- **Escena 3D física calibrada (R8 preservada + pulido visual P5):**
+  - Geometría 3D validada a `0.000 mm` de contacto sobre la mesa (`13` puntos de apoyo, `154,847` triángulos verificados), `1,764` orificios de protoboard doble validados a `1 µm`, `58` controles físicos 3D seleccionables, y parches visuales aplicados sobre el GLB calibrado (parachoques gris neutro en **GDM-8341** acorde a foto real y serigrafía UV limpia sin duplicados en el botón `POWER` del **GDS-1202B**).
+  - Pantallas GPU nativas en tiempo real (`QPainter` -> `QQuick3DTextureData`) para **GW Instek GDS-1202B**, **GW Instek GDM-8341** (12 modos incluyendo `DBM`, `DCACV`, `HOLD`, `REL`, `MIN/MAX`), **GW Instek GPE-2323 (2× 32 V / 3 A)** y **Hantek HDG3000B serie (CH1 + CH2, variante seleccionable `15–100 MHz`, `D4`)**.
+- **Motor eléctrico dual `MNA+BE` + `ngspice-47` DLL (`src/engine.*`, `src/lab_circuit.*`, `src/numerics/semiconductors.h`, `src/ngspice_backend.*`, `src/spice_netlist.*`):**
+  - Componentes lineales y no lineales/activos en MNA Newton-Raphson con limitación logarítmica PN (`Vcrit`) y exportación/cotejo SPICE real: `R`, `C`, `L`, `D` (`1N4148`, `1N4004`), `ZENER` (`1N4733A`), `LED` / `LED_RGB`, `BJT_NPN` (`2N2222`), `BJT_PNP` (`2N3906`), `NMOS` (`2N7000`), `OPAMP` (`LM741`/`TL081`), `NE555`, `GATE`, `POT` (3 pines), `FUSE`, `SW`, `LDR`, `NTC`, `LM3914` y acoplamiento Thevenin de pines Arduino (`ARD:D0..A5`).
+  - FFT Radix-2 Cooley-Tukey $O(N\log N)$ hasta `16,384` pts, histéresis Schmitt del 10 %, `riseTime`/`fallTime` 10–90 %, potencia activa promedio, modo `XY` + `Math (CH1-CH2 / CH1+CH2 / CH1*CH2)` + `4` modos de adquisición, y **daño eléctrico/térmico persistente enclavado** (`burned`, `led_burned`, `fuse_blown`, `reverse`, `overvoltage`) con reparación individual/global (`repairComponent` / `repairAllFaults`).
+  - Cotejo verificado `< 1 %` frente a `ngspice-47`: RC fuente GPE (`0.4123 %`), RC generador Hantek `50 Ω` (`0.5478 %`), Lab 8 `10 kHz` (`0.0034 %`), Lab 10 rectificador de onda completa en régimen permanente (`7.033 V` vs `7.050 V`, `0.25 %`), Zener `1N4733A` (`5.2149 V` vs `5.2149 V`).
+- **4 Subsistemas Nativos C++23 Integrados (`labengine` + UI Apple HIG Liquid Glass + MCP):**
+  1. **IC LM3914 (`src/electronics/lm3914.*`):** modelo físico completo de datasheet (VREF `1.25 V`, red de 10 comparadores, modos BAR/DOT, disipación térmica, 3D DIP-18 + barra de 10 LEDs luminosos, `70/70` tests + 4 `.op` en `ngspice-47`).
+  2. **Arduino Uno virtual ATmega328P (`src/mcu/arduino_uno.*`):** intérprete AVR + carga Intel `.hex` + UART0 + PWM + ADC 10 bits + LCD 16×2 + sensores (`HC-SR04`, `NTC`, `LDR`, potenciómetro, servo) + 5 sketches integrados (`blink_d13`, `pwm_fade_d9`, `adc_voltmeter_a0`, `ntc_temp_alarm`, `hcsr04_servo_radar`) + acoplamiento eléctrico opcional al MNA (`70/70` tests).
+  3. **Esquemático 2D SVG y Exportación KiCad 10 (`src/schematics/kicad_exporter.*`):** vista 2D blueprint en vivo sincronizada con selección bidireccional 2D↔3D, exportación `.kicad_sch` / `.cir` / `.svg` / BOM `.csv` validada con **`kicad-cli.exe 10.0.3`** (`sch export svg` + `sch erc`: **5/5 esquemáticos, 0 errores ERC**, `190/190` tests).
+  4. **Catálogo Oficial TEC EL-2110 (`src/electronics/tec_labs_catalog.*`):** las **14 prácticas oficiales** (Labs 1–10 incluyendo partes A/B + Proyecto 1 LM3914) con rúbrica de verificación en vivo (`80/80` tests).
+- **Consola 2D Unificada (`src/main.cpp` -> `lab_gui.exe`, Decisión `D2`):** refactorizada por completo sobre el motor canónico `lab_circuit.h` + `tec_labs_catalog.h` + `kicad_exporter.h` (eliminando el solver divergente, colores invertidos y etiquetas provisionales).
 - **Control 100 % MCP (Interno y Externo) + Rotador de API Keys estilo Servulus (`src/ai/`, `src/lab_3d/LiveControlServer.*`, `src/lab_3d/AiAgentManager.*`, `tools/lab_mcp_server.py`):**
-  - Servidor loopback `127.0.0.1:18421/mcp` embebido en `lab_3d.exe` (`42` herramientas en vivo; **`45`** con el puente `stdio` `tools/lab_mcp_server.py` y `27` en modo headless `lab_cli.exe`).
-  - Panel izquierdo colapsable **`"IA & MCP"`** con `17` proveedores configurables, bóveda cifrada Windows Credential Manager / DPAPI (cero secretos en texto plano) y rotador de llaves `KeyRing` (`failover` / `round_robin`, enfriamiento por `HTTP 401/402/403/429`).
-- **Pruebas externas reales de sistema operativo Windows (`Win32 SendInput`) + video `.mp4` (`tests/test_lab3d_external_os_input.py`):** complementa las pruebas sintéticas de Qt interactuando desde fuera del proceso con ratón, rueda, arrastre y atajos `Ctrl+Z`/`Ctrl+Y`.
+  - Servidor loopback `127.0.0.1:18421/mcp` con protección CSRF (`Origin`/`Host` -> `403`) y token por sesión (`401`), exponiendo **`69` herramientas MCP en vivo**.
+  - `17` proveedores de IA configurables en bóveda Windows Credential Manager / DPAPI, formatos multi-turno nativos para OpenAI, Anthropic (`tool_use`/`tool_result`), Gemini (`functionCall`/`functionResponse`) y Azure (`?api-version=...`), worker asíncrono no bloqueante con cancelación y rotador `KeyRing` (`failover` / `round_robin`).
+- **Paquete Portable Autocontenido (`tools/package_release.py`):** genera `dist/Emulador-TEC-EL2110-portable/` con los 4 ejecutables, dependencias Qt6, `ngspice.dll` + DLLs hermanas (`sndfile.dll`, `samplerate.dll`, `libomp140.x86_64.dll`), escena 3D, puente MCP y manifiesto forense `SHA256SUMS.txt`; autoverificado fuera del repositorio con `PATH` aislado.
 
-## Compilar y probar
+## Compilar, probar y empaquetar
 
-Se verificó con C++23, CMake/Ninja, MSVC x64 (`19.44`) y Qt 6.8.3 (`Widgets`, `Quick`, `QuickControls2`, `Quick3D`, `Quick3DAssetUtils`, `Network`), más Python 3.11 y Node.js.
+Verificado con **C++23**, CMake/Ninja, MSVC x64 (`19.44`) y Qt 6.8.3 (`Widgets`, `Quick`, `QuickControls2`, `Quick3D`, `Quick3DAssetUtils`, `Network`), Python 3.11, Node.js, `ngspice-47` y KiCad `10.0.3`.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLAB_REQUIRE_QT=ON "-DCMAKE_PREFIX_PATH=D:/DevTools/Qt/6.8.3/msvc2022_64"
 cmake --build build
 ctest --test-dir build --output-on-failure
+python tools/package_release.py --verify
 ```
 
-En la PC de desarrollo, `build.bat` configura, compila y ejecuta `windeployqt` automáticamente. CMake copia los modelos y recursos 3D a `build/assets`.
+En la PC de desarrollo, `build.bat` configura, compila y ejecuta `windeployqt` automáticamente.
 
 ```powershell
 .\build\lab_3d.exe --preset 13 --camera GDS-1202B
+.\build\lab_gui.exe --preset 10
 ```
 
-## Evidencias visuales verificadas
+## Evidencias visuales y video verificados
 
-![Panel IA & MCP y cotejo ngspice-47](evidencias/simulador/mcp_live_ai_panel.png)
+![Mesa completa 3D](evidencias/auditoria_final/01_mesa_completa.png)
 
-![Cotejo eléctrico Analítico vs MNA vs ngspice-47](evidencias/pruebas-electricas/rc_lab8_ngspice_crosscheck.png)
+![Lab 7B modo XY diodo](evidencias/auditoria_final/06_lab7b_xy_diode.png)
 
-![Mesa R8](evidencias/r8/mesa.png)
+![Lab 10 rectificador onda completa](evidencias/auditoria_final/07_lab10_bridge_rectifier.png)
 
-[Osciloscopio R8](evidencias/r8/gds.png) | [Multímetro R8](evidencias/r8/gdm.png) | [Fuente R8](evidencias/r8/gpe.png) | [Generador R8](evidencias/r8/hantek.png) | [Protoboard R8](evidencias/r8/placa.png) | [Video interacción externa Win32](evidencias/interacciones/lab3d_external_interaction.mp4)
+![Proyecto 1 LM3914 barra 10 LEDs](evidencias/auditoria_final/08_proyecto1_lm3914.png)
 
-Este repositorio público incluye el código fuente, las pruebas automatizadas, los scripts de modelado, la documentación técnica y los recursos verificados para ejecutar la escena. **No incluye firmware propietario, fotografías originales privadas del laboratorio, manuales PDF de terceros ni credenciales.**
+![Esquemático 2D sincronizado y KiCad 10](evidencias/auditoria_final/09_schematic_2d_kicad.png)
+
+![Panel Arduino Uno virtual](evidencias/auditoria_final/10_arduino_uno_panel.png)
+
+[Primer plano GDS-1202B](evidencias/auditoria_final/02_gds1202b_closeup.png) | [Primer plano GDM-8341](evidencias/auditoria_final/03_gdm8341_closeup.png) | [Primer plano GPE-2323](evidencias/auditoria_final/04_gpe2323_closeup.png) | [Primer plano Hantek](evidencias/auditoria_final/05_hantek_closeup.png) | [Consola 2D unificada lab_gui](evidencias/auditoria_final/11_lab_gui_2d_unified.png) | [Cotejo ngspice-47](evidencias/pruebas-electricas/rc_lab8_ngspice_crosscheck.png) | [Video interacción OS Win32 30 FPS](evidencias/interacciones/lab3d_external_interaction.mp4)
+
+Este repositorio público incluye únicamente código fuente, pruebas automatizadas, scripts de modelado, documentación técnica y evidencias verificadas. **No incluye firmware propietario, fotografías originales privadas del laboratorio (`references/fotos-originales-carátulas/`), perfiles de navegador, manuales PDF de terceros ni credenciales.**

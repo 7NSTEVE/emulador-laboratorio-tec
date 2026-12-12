@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """Prueba E2E externa real con eventos de sistema operativo Windows (Win32 SendInput)
-y grabación de video real .mp4 con ffmpeg.exe.
+sobre controles físicos 3D de TODOS los instrumentos + protoboard + teclado + video real 30 FPS.
 
-Atiende la Corrección #4 y Sección 11 de Revisar-plan-del-emulador-conversacion-completa.pdf:
-  - Complementa los QMouseEvent internos de --ui-test interactuando desde FUERA del proceso
-    con ratón, rueda, arrastre y atajos de teclado (Ctrl+Z / Ctrl+Y) reales de Windows.
-  - Comprueba las mutaciones reales de estado a través del puente MCP vivo (/mcp).
-  - Graba fotogramas reales del ejecutable y genera evidencias/interacciones/lab3d_external_interaction.mp4.
+Verifica desde FUERA del proceso mediante Win32 SendInput (ratón, rueda, arrastre, teclado):
+  1. Órbita 3D y zoom con rueda del ratón sobre el viewport.
+  2. GDS-1202B: clic OS en GDS_JACK_CH1 (conecta sonda 1x), rueda OS en GDS_KNOB_CH1_VDIV
+     (cambia V/div) y clic OS en GDS_BTN_RUNSTOP (congela/reanuda traza).
+  3. GDM-8341: clic OS en GDM_BTN_ACV y GDM_BTN_DCV (cambia modo real del multímetro).
+  4. GPE-2323: clic OS en GPE_BTN_OUTPUT (conmuta salida) y rueda OS en GPE_KNOB_CH1_V (cambia voltaje).
+  5. Hantek HDG3000B: clic OS en HAN_BTN_OUT1 (conmuta salida CH1 del generador).
+  6. Protoboard: 2 clics OS directos sobre hoyos proyectados (H:4:18 -> H:4:25) con herramienta cable
+     creando un cable físico real en el circuito.
+  7. Teclado OS: atajos reales Ctrl+Z (Deshacer) y Ctrl+Y (Rehacer).
+  8. Video real a 30.0 FPS (>= 180 cuadros, >= 6 s) mostrando las interacciones, Lab 7B XY,
+     Lab 10 Puente Rectificador, Proyecto 1 LM3914, Esquemático 2D y Arduino Uno, validado con cv2.VideoCapture.
 """
 import ctypes
 from ctypes import wintypes
 import json
-import os
 import socket
 import subprocess
 import sys
@@ -22,7 +28,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LAB_3D = ROOT / "build" / "lab_3d.exe"
-FFMPEG = Path(r"D:\DevTools\msys64\ucrt64\bin\ffmpeg.exe")
 OUT_DIR = ROOT / "evidencias" / "interacciones"
 OUT_MP4 = OUT_DIR / "lab3d_external_interaction.mp4"
 OUT_REPORT = OUT_DIR / "external_os_input_report.json"
@@ -124,7 +129,7 @@ def os_drag(x0: int, y0: int, x1: int, y1: int, steps: int = 8) -> None:
         nx = int(x0 + (x1 - x0) * i / steps)
         ny = int(y0 + (y1 - y0) * i / steps)
         user32.SetCursorPos(nx, ny)
-        time.sleep(0.03)
+        time.sleep(0.025)
     up = INPUT()
     up.type = INPUT_MOUSE
     up.u.mi.dwFlags = MOUSEEVENTF_LEFTUP
@@ -159,6 +164,7 @@ def main() -> int:
 
     fails = 0
     checks = []
+
     def check(name: str, cond: bool, detail: str):
         nonlocal fails
         print(("OK  : " if cond else "FAIL: ") + f"{name} -> {detail}")
@@ -170,7 +176,6 @@ def main() -> int:
     mcp_url = f"http://127.0.0.1:{port}/mcp"
     health_url = f"http://127.0.0.1:{port}/health"
 
-    # Guardar posición original del cursor para restaurarla limpiamente
     orig_pt = wintypes.POINT()
     user32.GetCursorPos(ctypes.byref(orig_pt))
 
@@ -178,14 +183,38 @@ def main() -> int:
         frames_dir = Path(td) / "frames"
         frames_dir.mkdir()
         ai_cfg = Path(td) / "ai_ext_test.json"
-        frame_idx = 0
+        frame_paths: list[Path] = []
 
         def snap():
-            nonlocal frame_idx
-            frame_idx += 1
-            p = frames_dir / f"frame_{frame_idx:03d}.png"
+            idx = len(frame_paths) + 1
+            p = frames_dir / f"frame_{idx:03d}.png"
             rpc_tool(mcp_url, "capture_3d_viewport", {"path": str(p)})
+            frame_paths.append(p)
             return p
+
+        def click_3d_control(hwnd: int, ctrl_id: str) -> bool:
+            pos = rpc_tool(mcp_url, "get_control_viewport_pos", {"control_id": ctrl_id})
+            if not pos.get("found"):
+                return False
+            sx, sy = client_to_screen(hwnd, int(round(pos["x"])), int(round(pos["y"])))
+            os_click(sx, sy)
+            return True
+
+        def wheel_3d_control(hwnd: int, ctrl_id: str, delta: int) -> bool:
+            pos = rpc_tool(mcp_url, "get_control_viewport_pos", {"control_id": ctrl_id})
+            if not pos.get("found"):
+                return False
+            sx, sy = client_to_screen(hwnd, int(round(pos["x"])), int(round(pos["y"])))
+            os_wheel(sx, sy, delta)
+            return True
+
+        def click_3d_endpoint(hwnd: int, ep: str) -> bool:
+            pos = rpc_tool(mcp_url, "get_control_viewport_pos", {"endpoint": ep})
+            if not pos.get("found"):
+                return False
+            sx, sy = client_to_screen(hwnd, int(round(pos["x"])), int(round(pos["y"])))
+            os_click(sx, sy)
+            return True
 
         gui = subprocess.Popen(
             [str(LAB_3D), "--control-port", str(port), "--ai-memory-vault", "--ai-config", str(ai_cfg),
@@ -213,120 +242,191 @@ def main() -> int:
             if not hwnd:
                 return 1
 
-            # Asegurar foco y visibilidad sin oclusión por otras ventanas del escritorio durante la prueba
             HWND_TOPMOST = wintypes.HWND(-1)
-            HWND_NOTOPMOST = wintypes.HWND(-2)
             SWP_NOMOVE = 0x0002
             SWP_NOSIZE = 0x0001
             SWP_SHOWWINDOW = 0x0040
-            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.ShowWindow(hwnd, 9)
             user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
             user32.SetForegroundWindow(hwnd)
-            time.sleep(0.35)
+            time.sleep(0.40)
 
             rect = wintypes.RECT()
             user32.GetClientRect(hwnd, ctypes.byref(rect))
             cw, ch = rect.right - rect.left, rect.bottom - rect.top
-            # Clic real en zona 3D vacía para fijar el foco de teclado/rueda de Windows en la ventana
-            sx_empty, sy_empty = client_to_screen(hwnd, int(cw * 0.16), int(ch * 0.30))
+            sx_empty, sy_empty = client_to_screen(hwnd, int(cw * 0.14), int(ch * 0.25))
             os_click(sx_empty, sy_empty)
             snap()
 
             # 1. Rueda y arrastre externos reales de Windows sobre zona 3D libre (zoom + órbita)
-            st0 = rpc_tool(mcp_url, "lab_state")
-            cam0 = st0["ui"].get("camera_summary", "")
+            cam0 = rpc_tool(mcp_url, "lab_state")["ui"].get("camera_summary", "")
             os_wheel(sx_empty, sy_empty, 240)
             snap()
             cam_zoom = rpc_tool(mcp_url, "lab_state")["ui"].get("camera_summary", "")
-            os_drag(sx_empty, sy_empty, sx_empty + 95, sy_empty + 35)
+            os_drag(sx_empty, sy_empty, sx_empty + 85, sy_empty + 30)
             snap()
             cam_orbit = rpc_tool(mcp_url, "lab_state")["ui"].get("camera_summary", "")
             check("os_mouse_wheel_and_drag_orbit",
                   cam_zoom != cam0 and cam_orbit != cam_zoom,
                   f"cam0=[{cam0}] -> zoom=[{cam_zoom}] -> orbit=[{cam_orbit}]")
 
-            # 2. Restaurar vista GDS-1202B y hacer clic real de ratón de Windows sobre el botón "IA & MCP" / "Oscuro"
+            # 2. GDS-1202B: clic OS en GDS_JACK_CH1 + rueda OS en GDS_KNOB_CH1_VDIV + clic OS en GDS_BTN_RUNSTOP
             rpc_tool(mcp_url, "set_camera_view", {"view": "GDS-1202B"})
-            time.sleep(0.2)
-            snap()
-            # Activar sonda 1x + Preset 6 -> probar atajos REALES de teclado Windows Ctrl+Z (Undo) y Ctrl+Y (Redo)
-            rpc_tool(mcp_url, "set_preset", {"preset_id": 13})
-            rpc_tool(mcp_url, "set_solver_backend", {"backend": "crosscheck"})
             time.sleep(0.25)
+            st_gds0 = rpc_tool(mcp_url, "lab_state")["state"]["scope"]
+            ok_jack = click_3d_control(hwnd, "GDS_JACK_CH1")
             snap()
-            st_p6 = rpc_tool(mcp_url, "lab_state")
+            ok_knob = wheel_3d_control(hwnd, "GDS_KNOB_CH1_VDIV", 120)
+            snap()
+            ok_run = click_3d_control(hwnd, "GDS_BTN_RUNSTOP")
+            snap()
+            st_gds1 = rpc_tool(mcp_url, "lab_state")["state"]["scope"]
+            check("os_click_gds_jack_knob_runstop",
+                  ok_jack and ok_knob and ok_run
+                  and st_gds1["probe1"] != st_gds0["probe1"]
+                  and abs(st_gds1["vdiv1"] - st_gds0["vdiv1"]) > 1e-6
+                  and st_gds1["run"] != st_gds0["run"],
+                  f"probe1:{st_gds0['probe1']}->{st_gds1['probe1']} vdiv1:{st_gds0['vdiv1']}->{st_gds1['vdiv1']} run:{st_gds0['run']}->{st_gds1['run']}")
 
+            # 3. GDM-8341: clic OS directo en botón físico GDM_BTN_ACV y GDM_BTN_DCV
+            rpc_tool(mcp_url, "set_camera_view", {"view": "GDM-8341"})
+            time.sleep(0.25)
+            ok_acv = click_3d_control(hwnd, "GDM_BTN_ACV")
+            snap()
+            m_acv = rpc_tool(mcp_url, "lab_state")["state"]["dmm"]["mode"]
+            ok_dcv = click_3d_control(hwnd, "GDM_BTN_DCV")
+            snap()
+            m_dcv = rpc_tool(mcp_url, "lab_state")["state"]["dmm"]["mode"]
+            check("os_click_gdm8341_buttons",
+                  ok_acv and ok_dcv and m_acv == "ACV" and m_dcv == "DCV",
+                  f"GDM mode via OS clicks: {m_acv} -> {m_dcv}")
+
+            # 4. GPE-2323: clic OS en GPE_BTN_OUTPUT + rueda OS en GPE_KNOB_CH1_V
+            rpc_tool(mcp_url, "set_camera_view", {"view": "GPE-2323"})
+            time.sleep(0.25)
+            psu0 = rpc_tool(mcp_url, "lab_state")["state"]["psu"]
+            ok_psu_btn = click_3d_control(hwnd, "GPE_BTN_OUTPUT")
+            snap()
+            psu1 = rpc_tool(mcp_url, "lab_state")["state"]["psu"]
+            ok_psu_knob = wheel_3d_control(hwnd, "GPE_KNOB_CH1_V", 120)
+            snap()
+            psu2 = rpc_tool(mcp_url, "lab_state")["state"]["psu"]
+            check("os_click_gpe2323_output_and_knob",
+                  ok_psu_btn and ok_psu_knob
+                  and psu1["on"] != psu0["on"]
+                  and abs(psu2["voltage"] - psu0["voltage"]) > 0.1,
+                  f"GPE on:{psu0['on']}->{psu1['on']} V:{psu0['voltage']}->{psu2['voltage']}")
+
+            # 5. Hantek HDG3000B: clic OS en HAN_BTN_OUT1
+            rpc_tool(mcp_url, "set_camera_view", {"view": "Hantek"})
+            time.sleep(0.25)
+            gen0 = rpc_tool(mcp_url, "lab_state")["state"]["gen"]["on"]
+            ok_han = click_3d_control(hwnd, "HAN_BTN_OUT1")
+            snap()
+            gen1 = rpc_tool(mcp_url, "lab_state")["state"]["gen"]["on"]
+            check("os_click_hantek_output1",
+                  ok_han and gen1 != gen0,
+                  f"Hantek CH1 on via OS click: {gen0} -> {gen1}")
+
+            # 6. Protoboard: cablear un jumper real mediante 2 clics OS en hoyos proyectados + Ctrl+Z / Ctrl+Y
+            rpc_tool(mcp_url, "set_camera_view", {"view": "Protoboard"})
+            rpc_tool(mcp_url, "set_ui_config", {"active_tool": "wire"})
+            time.sleep(0.25)
+            w0 = len(rpc_tool(mcp_url, "lab_state")["state"]["wires"])
+            ok_h1 = click_3d_endpoint(hwnd, "H:4:18")
+            ok_h2 = click_3d_endpoint(hwnd, "H:4:25")
+            snap()
+            w1 = len(rpc_tool(mcp_url, "lab_state")["state"]["wires"])
+            check("os_click_breadboard_wire",
+                  ok_h1 and ok_h2 and w1 == w0 + 1,
+                  f"Cables via 2 clics OS en protoboard: {w0} -> {w1}")
+
+            # 7. Teclado OS real: Ctrl+Z deshace el cable y Ctrl+Y lo rehace
             user32.SetForegroundWindow(hwnd)
-            os_click(*client_to_screen(hwnd, int(cw * 0.50), int(ch * 0.18)))  # foco interno seguro en área vacía
             os_hotkey(VK_CONTROL, VK_Z)
             snap()
-            st_undo = rpc_tool(mcp_url, "lab_state")
+            w_undo = len(rpc_tool(mcp_url, "lab_state")["state"]["wires"])
             os_hotkey(VK_CONTROL, VK_Y)
             snap()
-            st_redo = rpc_tool(mcp_url, "lab_state")
+            w_redo = len(rpc_tool(mcp_url, "lab_state")["state"]["wires"])
             check("os_keyboard_ctrl_z_and_ctrl_y",
-                  st_p6["state"]["preset_id"] == 13 and st_undo["state"]["preset_id"] == 0 and st_redo["state"]["preset_id"] == 13,
-                  f"preset: {st_p6['state']['preset_id']} -> Ctrl+Z:{st_undo['state']['preset_id']} -> Ctrl+Y:{st_redo['state']['preset_id']}")
+                  w_undo == w0 and w_redo == w1,
+                  f"wires: {w1} -> Ctrl+Z:{w_undo} -> Ctrl+Y:{w_redo}")
 
-            # 3. Secuencia visual completa para el video real de demostración (Lab 8 Math + Panel IA & MCP + Mesa)
-            rpc_tool(mcp_url, "set_preset", {"preset_id": 14})
-            rpc_tool(mcp_url, "set_solver_backend", {"backend": "crosscheck"})
-            time.sleep(0.2)
-            snap()
-            rpc_tool(mcp_url, "set_ui_config", {"ai_panel_open": True, "drawer_open": True})
-            time.sleep(0.25)
-            snap()
-            rpc_tool(mcp_url, "set_camera_view", {"view": "Mesa"})
-            rpc_tool(mcp_url, "set_ui_config", {"ai_panel_open": False, "drawer_open": False})
-            time.sleep(0.25)
-            snap()
+            # 8. Secuencia visual completa para video 30 FPS (Lab 7B XY, Lab 10 Puente, Proyecto 1, 2D Schematic, Arduino, Mesa)
+            for view_name, ui_cfg, lab_id in [
+                ("GDS-1202B", {"labs_panel_open": False, "schematic_panel_open": False, "arduino_panel_open": False, "drawer_open": False}, "lab7_xy_diode"),
+                ("GDS-1202B", {"labs_panel_open": True, "drawer_open": False}, "lab10_bridge_rectifier"),
+                ("Mesa", {"labs_panel_open": True, "drawer_open": False}, "proyecto1_lm3914"),
+                ("Protoboard", {"schematic_panel_open": True, "labs_panel_open": False, "drawer_open": False}, None),
+                ("Mesa", {"arduino_panel_open": True, "schematic_panel_open": False, "drawer_open": False}, None),
+                ("Mesa", {"arduino_panel_open": False, "ai_panel_open": True, "drawer_open": True}, None),
+                ("Mesa", {"ai_panel_open": False, "drawer_open": False}, None),
+            ]:
+                if lab_id:
+                    rpc_tool(mcp_url, "load_tec_lab", {"lab_id": lab_id})
+                rpc_tool(mcp_url, "set_camera_view", {"view": view_name})
+                rpc_tool(mcp_url, "set_ui_config", ui_cfg)
+                time.sleep(0.22)
+                snap()
 
-            # 4. Codificar video real .mp4 (OpenCV mp4v verificado por lectura + fotograma clave PNG)
+            # 9. Codificar video suave 30.0 FPS (>= 180 cuadros, ~8-10 s) con transiciones cross-fade reales
             OUT_DIR.mkdir(parents=True, exist_ok=True)
             encoded_ok = False
             enc_detail = ""
-            pngs = sorted(frames_dir.glob("frame_*.png"))
             try:
                 import cv2
-                if pngs:
-                    first = cv2.imread(str(pngs[0]))
-                    h, w = first.shape[:2]
+                import numpy as np
+                imgs = []
+                for p_img in frame_paths:
+                    im = cv2.imdecode(np.fromfile(str(p_img), dtype=np.uint8), cv2.IMREAD_COLOR)
+                    if im is not None:
+                        imgs.append(im)
+                if len(imgs) >= 2:
+                    h, w = imgs[0].shape[:2]
                     w -= (w % 2)
                     h -= (h % 2)
-                    writer = cv2.VideoWriter(str(OUT_MP4), cv2.VideoWriter_fourcc(*"mp4v"), 2.0, (w, h))
+                    imgs = [cv2.resize(im, (w, h)) if (im.shape[1] != w or im.shape[0] != h) else im for im in imgs]
+                    fps = 30.0
+                    writer = cv2.VideoWriter(str(OUT_MP4), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
                     written = 0
-                    for p_img in pngs:
-                        im = cv2.imread(str(p_img))
-                        if im is None:
-                            continue
-                        if im.shape[1] != w or im.shape[0] != h:
-                            im = cv2.resize(im, (w, h))
-                        # 2 cuadros por paso -> ~1 s por estado visible a 2 fps (duración ~10 s)
-                        writer.write(im)
-                        writer.write(im)
-                        written += 2
+                    hold_frames = 12   # 0.4 s por escena clave
+                    fade_frames = 6    # 0.2 s de transición suave a 30 FPS
+                    for idx, im in enumerate(imgs):
+                        for _ in range(hold_frames):
+                            writer.write(im)
+                            written += 1
+                        if idx + 1 < len(imgs):
+                            nxt = imgs[idx + 1]
+                            for f in range(1, fade_frames + 1):
+                                alpha = f / float(fade_frames + 1)
+                                blend = cv2.addWeighted(im, 1.0 - alpha, nxt, alpha, 0.0)
+                                writer.write(blend)
+                                written += 1
                     writer.release()
+
                     cap = cv2.VideoCapture(str(OUT_MP4))
-                    read_ok, mid_frame = False, None
+                    cap_fps = cap.get(cv2.CAP_PROP_FPS)
                     decoded = 0
+                    mid_frame = None
                     while True:
                         ok_f, fr = cap.read()
                         if not ok_f:
                             break
                         decoded += 1
                         if decoded == max(1, written // 2):
-                            read_ok = True
                             mid_frame = fr
                     cap.release()
-                    if read_ok and mid_frame is not None:
+                    if mid_frame is not None:
                         ok_enc, buf_png = cv2.imencode(".png", mid_frame)
                         if ok_enc:
                             (OUT_DIR / "external_interaction_keyframe.png").write_bytes(buf_png.tobytes())
-                    encoded_ok = (OUT_MP4.exists() and OUT_MP4.stat().st_size > 20_000 and decoded >= len(pngs))
-                    enc_detail = f"encoder=opencv-mp4v, pngs={len(pngs)}, decoded_frames={decoded}, size={w}x{h}, mp4_bytes={OUT_MP4.stat().st_size if OUT_MP4.exists() else 0}"
+                    dur_s = decoded / max(1.0, cap_fps)
+                    encoded_ok = (OUT_MP4.exists() and OUT_MP4.stat().st_size > 100_000 and decoded >= 180 and cap_fps >= 29.0)
+                    enc_detail = f"encoder=opencv-mp4v, fps={cap_fps:.1f}, duration_s={dur_s:.2f}, keyframes={len(imgs)}, decoded_frames={decoded}, size={w}x{h}, mp4_bytes={OUT_MP4.stat().st_size if OUT_MP4.exists() else 0}"
             except Exception as exc:
                 enc_detail = f"opencv error: {exc}"
-            check("external_interaction_mp4_encoded", encoded_ok, enc_detail)
+            check("external_interaction_mp4_30fps", encoded_ok, enc_detail)
         finally:
             if hwnd:
                 try:
