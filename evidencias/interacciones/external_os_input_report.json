@@ -1,0 +1,27 @@
+{
+  "all_passed": true,
+  "fails": 0,
+  "video_path": "C:\\Users\\nelso\\.gemini\\antigravity\\brain\\ede83c0f-ea52-4273-89f8-e16aa1094eeb\\scratch\\public_repo_sync\\evidencias\\interacciones\\lab3d_external_interaction.mp4",
+  "checks": [
+    {
+      "name": "external_window_found",
+      "pass": true,
+      "detail": "pid=35820 hwnd=5049296"
+    },
+    {
+      "name": "os_mouse_wheel_and_drag_orbit",
+      "pass": true,
+      "detail": "cam0=[-8.00,0.00,0.425] -> zoom=[-8.00,0.00,0.351] -> orbit=[-14.57,-23.16,0.351]"
+    },
+    {
+      "name": "os_keyboard_ctrl_z_and_ctrl_y",
+      "pass": true,
+      "detail": "preset: 13 -> Ctrl+Z:0 -> Ctrl+Y:13"
+    },
+    {
+      "name": "external_interaction_mp4_encoded",
+      "pass": true,
+      "detail": "encoder=opencv-mp4v, pngs=10, decoded_frames=20, size=2560x1600, mp4_bytes=2422691"
+    }
+  ]
+}

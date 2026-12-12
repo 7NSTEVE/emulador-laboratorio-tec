@@ -15,13 +15,107 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "build" / "lab_cli.exe"
+LAB_3D = ROOT / "build" / "lab_3d.exe"
 TOOLS_DIR = ROOT / "tools"
 SCR_OUT_DIR = ROOT / "evidencias" / "mcp_screens"
+DISCOVERY_PATH = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TEC_Lab_Emulator" / "live_instance.json"
+
+
+class LiveGuiClient:
+    """Puente HTTP JSON-RPC 2.0 hacia la instancia viva de build/lab_3d.exe (loopback 127.0.0.1)."""
+
+    def __init__(self) -> None:
+        self._explicit_url: str | None = os.environ.get("LAB_LIVE_URL") or None
+        self._spawned: subprocess.Popen | None = None
+
+    def _discover_url(self) -> str | None:
+        if self._explicit_url:
+            return self._explicit_url
+        if DISCOVERY_PATH.exists():
+            try:
+                data = json.loads(DISCOVERY_PATH.read_text(encoding="utf-8"))
+                url = data.get("url")
+                if url:
+                    return str(url)
+            except Exception:
+                return None
+        return None
+
+    def _http_json(self, url: str, payload: dict[str, Any] | None = None, timeout: float = 15.0) -> dict[str, Any]:
+        if payload is None:
+            req = urllib.request.Request(url, method="GET")
+        else:
+            raw = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(url, data=raw, method="POST",
+                                         headers={"Content-Type": "application/json"})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def health(self) -> dict[str, Any] | None:
+        url = self._discover_url()
+        if not url:
+            return None
+        hurl = url.rsplit("/", 1)[0] + "/health"
+        try:
+            return self._http_json(hurl, None, timeout=1.5)
+        except Exception:
+            return None
+
+    def is_connected(self) -> bool:
+        return self.health() is not None
+
+    def connect(self, url: str) -> dict[str, Any]:
+        self._explicit_url = url.strip() or None
+        h = self.health()
+        if not h:
+            raise RuntimeError(f"No se pudo conectar a lab_3d vivo en {url}")
+        return {"connected": True, "url": self._discover_url(), "health": h}
+
+    def launch(self, port: int = 18421, dark: bool = False, ai_memory_vault: bool = False) -> dict[str, Any]:
+        if self.is_connected():
+            return {"already_running": True, "url": self._discover_url(), "health": self.health()}
+        if not LAB_3D.exists():
+            raise RuntimeError(f"No existe {LAB_3D}")
+        args = [str(LAB_3D), "--control-port", str(int(port))]
+        if dark:
+            args.append("--dark")
+        if ai_memory_vault:
+            args.append("--ai-memory-vault")
+        self._spawned = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        deadline = time.monotonic() + 20.0
+        while time.monotonic() < deadline:
+            if self._spawned.poll() is not None:
+                raise RuntimeError(f"lab_3d termino prematuramente ({self._spawned.returncode})")
+            if port > 0:
+                self._explicit_url = f"http://127.0.0.1:{port}/mcp"
+            h = self.health()
+            if h:
+                return {"launched": True, "pid": self._spawned.pid, "url": self._discover_url(), "health": h}
+            time.sleep(0.25)
+        raise RuntimeError("Timeout esperando LIVE_MCP_READY de lab_3d.exe")
+
+    def rpc(self, method: str, params: dict[str, Any] | None = None, timeout: float = 45.0) -> dict[str, Any]:
+        url = self._discover_url()
+        if not url:
+            raise RuntimeError("No hay instancia viva de lab_3d.exe conectada")
+        return self._http_json(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}, timeout=timeout)
+
+    def close(self) -> None:
+        if self._spawned and self._spawned.poll() is None:
+            self._spawned.terminate()
+            try:
+                self._spawned.wait(timeout=4)
+            except Exception:
+                self._spawned.kill()
 
 INSTRUMENTS = [
     {
@@ -104,7 +198,8 @@ class LabSession:
         self._last_output: dict[str, Any] = {}
         self.set_preset(0)
 
-    def _run_cli(self, state: dict[str, Any] | None = None, preset: int | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    def _run_cli(self, state: dict[str, Any] | None = None, preset: int | None = None,
+                 extra_args: list[str] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
         if not CLI.exists():
             raise RuntimeError(f"No existe el binario del motor: {CLI}")
         with tempfile.TemporaryDirectory() as td:
@@ -118,6 +213,8 @@ class LabSession:
                 cmd += ["--state-in", str(state_in)]
             elif preset is not None:
                 cmd += ["--preset", str(preset)]
+            if extra_args:
+                cmd += extra_args
             cp = subprocess.run(cmd, capture_output=True, text=True)
             if cp.returncode != 0 and not out_json.exists():
                 raise RuntimeError(f"lab_cli fallo ({cp.returncode}): {cp.stderr or cp.stdout}")
@@ -353,6 +450,50 @@ class LabSession:
                 return {"instrument": "GW Instek GPE-2323", "image_path": str(png), "telemetry": out["psu"]}
         raise ValueError(f"Instrumento sin pantalla: {instrument}")
 
+    def set_solver_backend(self, backend: str) -> dict[str, Any]:
+        b = str(backend).lower()
+        if b not in ("mna", "ngspice", "crosscheck"):
+            raise ValueError("backend debe ser mna, ngspice o crosscheck")
+        self._state["solver_backend"] = b
+        return self.sync()
+
+    def clear_breadboard(self) -> dict[str, Any]:
+        return self.set_preset(12)
+
+    def disconnect_pin(self, cid: str, pin: str, disconnected: bool = True) -> dict[str, Any]:
+        key = "pin_b_disc" if str(pin).upper() == "B" else "pin_a_disc"
+        found = False
+        for c in self._state.get("comps", []):
+            if c.get("id") == cid:
+                c[key] = bool(disconnected)
+                found = True
+        if not found:
+            raise ValueError(f"Componente no encontrado: {cid}")
+        return self.sync()
+
+    def set_scope_math(self, mode: str) -> dict[str, Any]:
+        mm = {"off": 0, "sub": 1, "ch1-ch2": 1, "add": 2, "ch1+ch2": 2}.get(str(mode).lower())
+        if mm is None:
+            raise ValueError("mode debe ser off, ch1-ch2 o ch1+ch2")
+        self._state["scope"]["math_mode"] = mm
+        return self.sync()
+
+    def set_ground_isolator(self, isolated: bool) -> dict[str, Any]:
+        self._state["scope"]["earth_isolated"] = bool(isolated)
+        return self.sync()
+
+    def export_spice_netlist(self, path: str) -> dict[str, Any]:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        self._run_cli(state=self._state, extra_args=["--export-spice", str(p)])
+        return {"exported_spice": str(p), "bytes": p.stat().st_size}
+
+    def export_scope_csv(self, path: str) -> dict[str, Any]:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        self._run_cli(state=self._state, extra_args=["--export-csv", str(p)])
+        return {"exported_csv": str(p), "bytes": p.stat().st_size}
+
     def audit_precision(self) -> dict[str, Any]:
         # Auditoría independiente contra ecuaciones de Kirchhoff para divisor 10 V / 1 MOhm / 1 MOhm (H01 estricto)
         base_saved = json.loads(json.dumps(self._state))
@@ -394,8 +535,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"name": "list_instruments", "description": "Lista los instrumentos modelados del laboratorio TEC con especificaciones y controles.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
-    {"name": "set_preset", "description": "Carga uno de los 5 presets del laboratorio (0..4).",
-     "inputSchema": {"type": "object", "properties": {"preset_id": {"type": "integer", "minimum": 0, "maximum": 4}}, "required": ["preset_id"]}},
+    {"name": "set_preset", "description": "Carga uno de los presets del laboratorio (0..7; 5=mesa vacía, 6=RC 5V, 7=Lab 8).",
+     "inputSchema": {"type": "object", "properties": {"preset_id": {"type": "integer", "minimum": 0, "maximum": 14}}, "required": ["preset_id"]}},
     {"name": "place_component", "description": "Coloca o actualiza un componente físico (R, C, L, D, POT) entre dos nodos del circuito.",
      "inputSchema": {"type": "object", "properties": {
          "id": {"type": "string"}, "kind": {"type": "string", "enum": ["R", "C", "L", "D", "POT"]},
@@ -446,6 +587,26 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}},
     {"name": "audit_precision", "description": "Audita la cadena metrológica (10V/1M/1M con carga de sonda) sin circularidad.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "set_solver_backend", "description": "Selecciona el motor eléctrico activo: mna, ngspice o crosscheck.",
+     "inputSchema": {"type": "object", "properties": {"backend": {"type": "string", "enum": ["mna", "ngspice", "crosscheck"]}}, "required": ["backend"]}},
+    {"name": "clear_breadboard", "description": "Vacía completamente la protoboard para montaje libre desde cero.",
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "disconnect_pin", "description": "Desconecta o reconecta individualmente la patilla A o B de un componente.",
+     "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "pin": {"type": "string", "enum": ["A", "B"]}, "disconnected": {"type": "boolean"}}, "required": ["id", "pin"]}},
+    {"name": "set_scope_math", "description": "Configura el canal Math del GDS-1202B (off, ch1-ch2, ch1+ch2).",
+     "inputSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["off", "ch1-ch2", "ch1+ch2"]}}, "required": ["mode"]}},
+    {"name": "set_ground_isolator", "description": "Activa o desactiva el modelo de transformador de aislamiento / sonda diferencial del osciloscopio (nunca desconectar tierra PE física).",
+     "inputSchema": {"type": "object", "properties": {"isolated": {"type": "boolean"}}, "required": ["isolated"]}},
+    {"name": "export_spice_netlist", "description": "Exporta el circuito montado a una netlist SPICE estándar (.cir con .print tran).",
+     "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}},
+    {"name": "export_scope_csv", "description": "Exporta las trazas del osciloscopio (CH1, CH2, Math) a CSV.",
+     "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}},
+    {"name": "live_status", "description": "Informa si este servidor MCP está conectado a la ventana 3D viva (lab_3d.exe) o en modo headless (lab_cli.exe).",
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "connect_live_gui", "description": "Conecta el puente MCP a una instancia viva de lab_3d.exe en http://127.0.0.1:<puerto>/mcp.",
+     "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
+    {"name": "launch_live_gui", "description": "Lanza la aplicación 3D real (build/lab_3d.exe) con el puente MCP vivo y conecta automáticamente todas las herramientas.",
+     "inputSchema": {"type": "object", "properties": {"port": {"type": "integer"}, "dark": {"type": "boolean"}, "ai_memory_vault": {"type": "boolean"}}}},
 ]
 
 
@@ -489,10 +650,24 @@ def dispatch_tool(session: LabSession, name: str, args: dict[str, Any]) -> Any:
         return session.sync()
     if name == "audit_precision":
         return session.audit_precision()
+    if name == "set_solver_backend":
+        return session.set_solver_backend(str(args["backend"]))
+    if name == "clear_breadboard":
+        return session.clear_breadboard()
+    if name == "disconnect_pin":
+        return session.disconnect_pin(str(args["id"]), str(args["pin"]), bool(args.get("disconnected", True)))
+    if name == "set_scope_math":
+        return session.set_scope_math(str(args["mode"]))
+    if name == "set_ground_isolator":
+        return session.set_ground_isolator(bool(args["isolated"]))
+    if name == "export_spice_netlist":
+        return session.export_spice_netlist(str(args["path"]))
+    if name == "export_scope_csv":
+        return session.export_scope_csv(str(args["path"]))
     raise ValueError(f"Herramienta desconocida: {name}")
 
 
-def handle_rpc(session: LabSession, req: dict[str, Any]) -> dict[str, Any] | None:
+def handle_rpc(session: LabSession, live: LiveGuiClient, req: dict[str, Any]) -> dict[str, Any] | None:
     rid = req.get("id")
     method = req.get("method", "")
     params = req.get("params") or {}
@@ -507,17 +682,44 @@ def handle_rpc(session: LabSession, req: dict[str, Any]) -> dict[str, Any] | Non
             result = {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "tec-electronics-lab-mcp", "version": "1.0.0"},
+                "serverInfo": {"name": "tec-electronics-lab-mcp", "version": "2.0.0"},
             }
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            merged: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOLS}
+            if live.is_connected():
+                try:
+                    lr = live.rpc("tools/list")
+                    for lt in lr.get("result", {}).get("tools", []):
+                        merged[lt["name"]] = lt
+                except Exception:
+                    pass
+            result = {"tools": list(merged.values())}
         elif method == "tools/call":
             tname = params.get("name", "")
             targs = params.get("arguments") or {}
-            payload = dispatch_tool(session, tname, targs)
-            result = {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+            if tname == "live_status":
+                h = live.health()
+                payload = {"connected": h is not None, "url": live._discover_url(), "health": h,
+                           "mode": "live_3d" if h else "headless_cli"}
+                result = {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+            elif tname == "connect_live_gui":
+                payload = live.connect(str(targs["url"]))
+                result = {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+            elif tname == "launch_live_gui":
+                payload = live.launch(int(targs.get("port", 18421)), bool(targs.get("dark", False)),
+                                      bool(targs.get("ai_memory_vault", False)))
+                result = {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+            elif live.is_connected():
+                lr = live.rpc("tools/call", {"name": tname, "arguments": targs})
+                if "result" in lr:
+                    result = lr["result"]
+                else:
+                    return {"jsonrpc": "2.0", "id": rid, "error": lr.get("error", {"code": -32000, "message": "Live RPC error"})}
+            else:
+                payload = dispatch_tool(session, tname, targs)
+                result = {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
         else:
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
         return {"jsonrpc": "2.0", "id": rid, "result": result}
@@ -559,15 +761,19 @@ def _write_message(stream, msg: dict[str, Any], use_framing: bool) -> None:
 
 def main() -> int:
     session = LabSession()
+    live = LiveGuiClient()
     stdin = sys.stdin.buffer
     stdout = sys.stdout.buffer
-    while True:
-        req, framed = _read_message(stdin)
-        if req is None:
-            break
-        resp = handle_rpc(session, req)
-        if resp is not None:
-            _write_message(stdout, resp, framed)
+    try:
+        while True:
+            req, framed = _read_message(stdin)
+            if req is None:
+                break
+            resp = handle_rpc(session, live, req)
+            if resp is not None:
+                _write_message(stdout, resp, framed)
+    finally:
+        live.close()
     return 0
 
 

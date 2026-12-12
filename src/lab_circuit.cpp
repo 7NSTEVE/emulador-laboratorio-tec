@@ -1,4 +1,6 @@
 #include "lab_circuit.h"
+#include "ngspice_backend.h"
+#include "spice_netlist.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -380,6 +382,44 @@ LabBenchState makePresetBench(int presetId) {
         st.scope.tip2 = "H:13:27"; st.scope.gnd2 = "H:13:37";
         st.scope.vdiv1 = st.scope.vdiv2 = .5; st.scope.sdiv = .0005;
         st.scope.offset1Div = 1.5; st.scope.offset2Div = -1.5;
+    } else if (presetId == 12) {
+        // Fase 1: Mesa vacía / Protoboard completamente libre (montaje desde cero)
+        st.psu.on = false; st.psu.voltage = 5.0; st.psu.ilimit = 0.5;
+        st.gen.on = false; st.gen.wave = "sine"; st.gen.freq = 1000.0; st.gen.vpp = 5.0; st.gen.offset = 0.0;
+        st.gen2.on = false;
+        st.dmm.mode = "DCV"; st.dmm.probeR.clear(); st.dmm.probeB.clear();
+        st.scope.probe1 = "off"; st.scope.probe2 = "off"; st.scope.ch2On = false;
+        st.scope.tip1.clear(); st.scope.gnd1.clear(); st.scope.tip2.clear(); st.scope.gnd2.clear();
+        st.scope.vdiv1 = 2.0; st.scope.sdiv = 0.001;
+    } else if (presetId == 13) {
+        // Fase 2: RC Paso 5 V (R = 1 kOhm, C = 100 uF, tau = 0.1 s, 5*tau = 0.5 s)
+        st.psu.on = true; st.psu.voltage = 5.0; st.psu.ilimit = 0.5;
+        st.gen.on = false; st.gen2.on = false;
+        mkC("R1", "R", "H:4:1", "H:4:6", 1000.0, 0.0, "R1");
+        mkC("C1", "C", "H:4:6", "H:4:11", 100e-6, 0.0, "C1");
+        st.comps.back().esr = 0.05;
+        mkW("W1", "PSU_POS", "H:0:1", 0);
+        mkW("W2", "PSU_NEG", "H:0:11", 1);
+        st.dmm.mode = "DCV"; st.dmm.probeR = "H:4:6"; st.dmm.probeB = "H:4:11";
+        st.scope.probe1 = "10x"; st.scope.screenAttn1 = 10; st.scope.tip1 = "H:4:6"; st.scope.gnd1 = "H:4:11";
+        st.scope.ch2On = true; st.scope.probe2 = "10x"; st.scope.screenAttn2 = 10; st.scope.tip2 = "H:0:1"; st.scope.gnd2 = "H:4:11";
+        st.scope.vdiv1 = 2.0; st.scope.vdiv2 = 2.0; st.scope.sdiv = 0.05; st.scope.trigLevel = 1.0;
+    } else if (presetId == 14) {
+        // TEC EL-2110 Lab 8 completo: Rm = 1 kOhm, C = 10 nF, f = 10 kHz, 10 Vpp, Math CH1-CH2
+        st.psu.on = false;
+        st.gen.on = true; st.gen.wave = "sine"; st.gen.freq = 10000.0; st.gen.vpp = 10.0; st.gen.offset = 0.0;
+        st.gen2.on = false;
+        mkC("Rm", "R", "H:4:1", "H:4:6", 1000.0, 0.0, "Rm");
+        mkC("C1", "C", "H:4:6", "H:4:11", 10e-9, 0.0, "C1");
+        st.comps.back().esr = 0.05;
+        mkW("W1", "GEN_OUT", "H:0:1", 0);
+        mkW("W2", "GEN_GND", "H:0:11", 1);
+        st.dmm.mode = "ACV"; st.dmm.probeR = "H:4:6"; st.dmm.probeB = "H:4:11";
+        st.scope.probe1 = "10x"; st.scope.screenAttn1 = 10; st.scope.tip1 = "H:0:1"; st.scope.gnd1 = "H:0:11";
+        st.scope.ch2On = true; st.scope.probe2 = "10x"; st.scope.screenAttn2 = 10; st.scope.tip2 = "H:4:6"; st.scope.gnd2 = "H:0:11";
+        st.scope.vdiv1 = 2.0; st.scope.vdiv2 = 2.0; st.scope.sdiv = 20e-6;
+        st.scope.trigLevel = 0.0; st.scope.trigSource = 1;
+        st.scope.mathMode = 1; st.scope.earthIsolated = false;
     } else {
         // Cortocircuito / sobrecarga CC: 10 V, limite 100 mA, carga 10 Ohm
         st.psu.on = true; st.psu.voltage = 10.0; st.psu.ilimit = 0.1; st.gen.on = false;
@@ -482,6 +522,10 @@ void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out) {
     for (size_t i=0;i<a.size();++i)
         out.mathSamples[i]=sc.mathMode==1 ? a[i]-b[i] : a[i]+b[i];
     out.mathStats=analyzeTrace(out.mathSamples,out.dt);
+    out.mathAcq.samples = out.mathSamples;
+    out.mathAcq.stats = out.mathStats;
+    out.mathAcq.dt = out.dt;
+    out.mathAcq.recordLength = out.mathSamples.size();
 }
 
 LabBenchOutput solveBench(const LabBenchState& st) {
@@ -589,7 +633,14 @@ LabBenchOutput solveBench(const LabBenchState& st) {
 
     bool anyDiode = false;
     for (const auto& c : st.comps) {
-        if (!c.lifted.empty() || !c.failure.empty()) continue;
+        const bool discA = c.pinADisconnected || c.lifted == "a";
+        const bool discB = c.pinBDisconnected || c.lifted == "b";
+        if (discA || discB || !c.failure.empty()) {
+            if (discA || discB) {
+                out.warnings.push_back("Componente " + c.id + ": patilla desconectada (circuito abierto en rama)");
+            }
+            continue;
+        }
         std::string na = CN(c.a), nb = CN(c.b);
         double val = c.actual > 0.0 ? c.actual : c.nominal;
         if (c.kind == "R" || c.kind == "NTC") {
@@ -660,7 +711,7 @@ LabBenchOutput solveBench(const LabBenchState& st) {
     };
     if (sc.probe1!="off" && sc.probe2!="off")
         ground("SCOPE_GROUND_LINK",sc.gnd1,sc.gnd2);
-    if (genGndWired) {
+    if (!sc.earthIsolated && genGndWired) {
         if (sc.probe1!="off" && !sc.gnd1.empty()) ground("GEN_SCOPE_RETURN",sc.gnd1,"GEN_GND");
         else if (sc.probe2!="off") ground("GEN_SCOPE_RETURN",sc.gnd2,"GEN_GND");
     }
@@ -709,7 +760,6 @@ LabBenchOutput solveBench(const LabBenchState& st) {
         } else out.warnings.push_back("Puntas en el mismo nodo: diferencia nula");
     }
 
-    out.dc = solveDC(els);
     std::set<std::string> watch;
     watch.insert("0");
     for (const auto& c : st.comps) { watch.insert(CN(c.a)); watch.insert(CN(c.b)); }
@@ -736,8 +786,91 @@ LabBenchOutput solveBench(const LabBenchState& st) {
         settling=3./gen.freq;
         tSim=std::min(15.,tSim+settling);
         steps=std::clamp(static_cast<int>(std::ceil(1000.*tSim*gen.freq-1.e-8)),1200,6500);
+    } else if (tSim > tSpan * 3.0) {
+        const int maxSteps = anyDiode ? 2400 : 6000;
+        steps = std::min(maxSteps, std::max(1200, static_cast<int>(std::llround(1000.0 * (tSim / tSpan)))));
     }
-    out.tr = solveTransient(els, tSim, steps, std::vector<std::string>(watch.begin(), watch.end()));
+    const std::vector<std::string> watchVec(watch.begin(), watch.end());
+    out.solverCheck.requested = st.solverBackend.empty() ? "mna" : st.solverBackend;
+    out.solverCheck.active = "mna";
+    const bool wantNgspice = (out.solverCheck.requested == "ngspice" || out.solverCheck.requested == "crosscheck");
+    const bool wantCrosscheck = (out.solverCheck.requested == "crosscheck");
+    if (wantNgspice) {
+        NgspiceInfo ngi = probeNgspice();
+        out.solverCheck.ngspiceAvailable = ngi.available;
+        out.solverCheck.ngspiceVersion = ngi.version;
+        out.solverCheck.ngspiceDllPath = ngi.dllPath;
+        if (ngi.available) {
+            std::string ngErr;
+            Solution ngDc = solveDCNgspice(els, &ngErr);
+            TransientResult ngTr = ngDc.ok ? solveTransientNgspice(els, tSim, steps, watchVec, &ngErr) : TransientResult{};
+            if (ngDc.ok && ngTr.ok) {
+                out.dc = std::move(ngDc);
+                out.tr = std::move(ngTr);
+                out.solverCheck.active = ngi.version.empty() ? "ngspice" : ngi.version;
+                if (wantCrosscheck) {
+                    Solution mnaDc = solveDC(els);
+                    TransientResult mnaTr = solveTransient(els, tSim, steps, watchVec);
+                    if (mnaDc.ok && mnaTr.ok) {
+                        out.solverCheck.crosscheckRan = true;
+                        std::string cmpA, cmpB;
+                        const bool sc1A = (st.scope.probe1 != "off" && !st.scope.tip1.empty() && !st.scope.gnd1.empty());
+                        if (sc1A) { cmpA = CN(st.scope.tip1); cmpB = CN(st.scope.gnd1); }
+                        else if (!st.comps.empty()) { cmpA = CN(st.comps.front().b); cmpB = "0"; }
+                        bool hasUserReactive = false;
+                        for (const auto& c : st.comps) {
+                            if (c.kind == "C" || c.kind == "CP" || c.kind == "L") { hasUserReactive = true; break; }
+                        }
+                        double maxDiff = 0.0, sumSq = 0.0, maxObs = 0.0;
+                        size_t cnt = 0;
+                        auto itNgA = out.tr.traces.find(cmpA), itMnA = mnaTr.traces.find(cmpA);
+                        auto itNgB = out.tr.traces.find(cmpB), itMnB = mnaTr.traces.find(cmpB);
+                        if (!cmpA.empty() && itNgA != out.tr.traces.end() && itMnA != mnaTr.traces.end()) {
+                            size_t n = std::min(itNgA->second.size(), itMnA->second.size());
+                            const size_t kBeg = hasUserReactive ? 1 : std::max<size_t>(1, n / 50);
+                            for (size_t k = kBeg; k < n; ++k) {
+                                double vNg = itNgA->second[k] - ((cmpB == "0" || itNgB == out.tr.traces.end()) ? 0.0 : itNgB->second[k]);
+                                double vMn = itMnA->second[k] - ((cmpB == "0" || itMnB == mnaTr.traces.end()) ? 0.0 : itMnB->second[k]);
+                                double d = std::fabs(vNg - vMn);
+                                maxDiff = std::max(maxDiff, d);
+                                sumSq += d * d;
+                                maxObs = std::max({maxObs, std::fabs(vNg), std::fabs(vMn)});
+                                ++cnt;
+                            }
+                            if (!hasUserReactive) {
+                                double dcNg = out.dc.V(cmpA) - (cmpB == "0" ? 0.0 : out.dc.V(cmpB));
+                                double dcMn = mnaDc.V(cmpA) - (cmpB == "0" ? 0.0 : mnaDc.V(cmpB));
+                                maxDiff = std::max(maxDiff, std::fabs(dcNg - dcMn));
+                                maxObs = std::max({maxObs, std::fabs(dcNg), std::fabs(dcMn)});
+                            }
+                        }
+                        double refScale = std::max(maxObs, 1.0);
+                        if (st.psu.on) refScale = std::max(refScale, std::fabs(st.psu.voltage));
+                        if (st.gen.on) refScale = std::max(refScale, std::fabs(st.gen.vpp));
+                        out.solverCheck.maxAbsDiffV = maxDiff;
+                        out.solverCheck.rmsDiffV = cnt > 0 ? std::sqrt(sumSq / static_cast<double>(cnt)) : 0.0;
+                        out.solverCheck.maxRelPct = (maxDiff / refScale) * 100.0;
+                        out.solverCheck.within1Pct = (out.solverCheck.maxRelPct < 1.0);
+                    }
+                }
+            } else {
+                out.solverCheck.fallbackUsed = true;
+                out.solverCheck.solverError = ngErr.empty() ? "Fallo en ngspice" : ngErr;
+                out.warnings.push_back("Motor SPICE fallo (fallback a MNA): " + out.solverCheck.solverError);
+                out.dc = solveDC(els);
+                out.tr = solveTransient(els, tSim, steps, watchVec);
+            }
+        } else {
+            out.solverCheck.fallbackUsed = true;
+            out.solverCheck.solverError = ngi.error;
+            out.warnings.push_back("ngspice no disponible (fallback a MNA): " + ngi.error);
+            out.dc = solveDC(els);
+            out.tr = solveTransient(els, tSim, steps, watchVec);
+        }
+    } else {
+        out.dc = solveDC(els);
+        out.tr = solveTransient(els, tSim, steps, watchVec);
+    }
     out.dt = out.tr.dt;
     out.ok = out.dc.ok;
     if (out.dc.currents.count("DMM_BURDEN")) {
@@ -1137,9 +1270,24 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     };
     os << "{\n";
     os << "  \"ok\": " << (out.ok ? "true" : "false") << ",\n";
+    os << "  \"solver\": {\n"
+       << "    \"requested\": " << jsonEscape(out.solverCheck.requested) << ",\n"
+       << "    \"active\": " << jsonEscape(out.solverCheck.active) << ",\n"
+       << "    \"ngspice_available\": " << (out.solverCheck.ngspiceAvailable ? "true" : "false") << ",\n"
+       << "    \"fallback_used\": " << (out.solverCheck.fallbackUsed ? "true" : "false") << ",\n"
+       << "    \"ngspice_version\": " << jsonEscape(out.solverCheck.ngspiceVersion) << ",\n"
+       << "    \"ngspice_dll\": " << jsonEscape(out.solverCheck.ngspiceDllPath) << ",\n"
+       << "    \"error\": " << jsonEscape(out.solverCheck.solverError) << ",\n"
+       << "    \"crosscheck_ran\": " << (out.solverCheck.crosscheckRan ? "true" : "false") << ",\n"
+       << "    \"max_abs_diff_v\": " << fmtNum(out.solverCheck.maxAbsDiffV, 6) << ",\n"
+       << "    \"rms_diff_v\": " << fmtNum(out.solverCheck.rmsDiffV, 6) << ",\n"
+       << "    \"max_rel_pct\": " << fmtNum(out.solverCheck.maxRelPct, 4) << ",\n"
+       << "    \"within_1pct\": " << (out.solverCheck.within1Pct ? "true" : "false") << "\n"
+       << "  },\n";
     os << "  \"preset_id\": " << st.presetId << ",\n";
     os << "  \"sensor_c\": " << st.sensorC << ",\n";
     os << "  \"op_mode\": " << st.opMode << ",\n";
+    os << "  \"solver_backend\": " << jsonEscape(st.solverBackend.empty() ? "mna" : st.solverBackend) << ",\n";
     os << "  \"loaded\": " << (out.ch1Connected ? "true" : "false") << ",\n";
     os << "  \"probe_mode\": " << jsonEscape(st.scope.probe1) << ",\n";
     os << "  \"v_mid_dc\": " << fmtNum(out.nodeMidVoltage, 6) << ",\n";
@@ -1205,9 +1353,11 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"ch2_vpp\": " << fmtNum(out.ch2Acq.stats.vpp, 4) << ",\n";
     os << "    \"ch2_rms\": " << fmtNum(out.ch2Acq.stats.rms, 4) << ",\n";
     os << "    \"math_mode\": " << st.scope.mathMode << ",\n";
+    os << "    \"earth_isolated\": " << (st.scope.earthIsolated ? "true" : "false") << ",\n";
     os << "    \"math_a\": " << st.scope.mathA << ", \"math_b\": " << st.scope.mathB << ",\n";
     os << "    \"math_vdiv\": " << st.scope.mathVdiv << ", \"math_y\": " << st.scope.mathY << ",\n";
     os << "    \"math_vpp\": " << (out.mathSamples.empty() ? "null" : fmtNum(out.mathStats.vpp,5)) << ",\n";
+    os << "    \"math_rms\": " << (out.mathSamples.empty() ? "0.0000" : fmtNum(out.mathStats.rms,5)) << ",\n";
     os << "    \"phase_21_deg\": " << (out.phaseValid ? fmtNum(out.phase21Deg,5) : "null") << ",\n";
     os << "    \"shared_ground\": " << (out.sharedGround?"true":"false") << ",\n";
     os << "    \"math_trace\": "; writeArr(out.mathSamples,200); os << ",\n";
@@ -1309,6 +1459,7 @@ std::string benchStateToJson(const LabBenchState& st) {
     os << "  \"preset_id\": " << st.presetId << ",\n";
     os << "  \"sensor_c\": " << st.sensorC << ",\n";
     os << "  \"op_mode\": " << st.opMode << ",\n";
+    os << "  \"solver_backend\": " << jsonEscape(st.solverBackend.empty() ? "mna" : st.solverBackend) << ",\n";
     os << "  \"psu\": {\"on\": " << (st.psu.on ? "true" : "false")
        << ", \"ch1_on\": " << (st.psu.ch1On ? "true" : "false")
        << ", \"ch2_on\": " << (st.psu.ch2On ? "true" : "false")
@@ -1339,6 +1490,7 @@ std::string benchStateToJson(const LabBenchState& st) {
        << ", \"acq_highres\": " << (st.scope.highResAcq ? "true" : "false")
        << ", \"measure_menu\": " << (st.scope.measureMenu ? "true" : "false")
        << ", \"math_mode\": " << st.scope.mathMode
+       << ", \"earth_isolated\": " << (st.scope.earthIsolated ? "true" : "false")
        << ", \"math_a\": " << st.scope.mathA << ", \"math_b\": " << st.scope.mathB
        << ", \"math_vdiv\": " << st.scope.mathVdiv << ", \"math_y\": " << st.scope.mathY
        << ", \"fft_on\": " << (st.scope.fftOn ? "true" : "false")
@@ -1360,6 +1512,8 @@ std::string benchStateToJson(const LabBenchState& st) {
            << ", \"nominal\": " << c.nominal << ", \"tol_pct\": " << c.tolPct
            << ", \"actual\": " << c.actual << ", \"esr\": " << c.esr
            << ", \"lifted\": " << jsonEscape(c.lifted) << ", \"failure\": " << jsonEscape(c.failure)
+           << ", \"pin_a_disc\": " << ((c.pinADisconnected || c.lifted == "a") ? "true" : "false")
+           << ", \"pin_b_disc\": " << ((c.pinBDisconnected || c.lifted == "b") ? "true" : "false")
            << ", \"rating_v\": " << c.ratingV << ", \"led_hex\": " << jsonEscape(c.ledHex)
            << ", \"pot_pos\": " << c.potPos << ", \"tag\": " << jsonEscape(c.tag) << "}"
            << (i + 1 < st.comps.size() ? "," : "") << "\n";
@@ -1384,6 +1538,7 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
     auto outState = makePresetBench(pid);
     outState.sensorC=std::clamp(root.getNum("sensor_c",25.),-20.,80.);
     outState.opMode = static_cast<int>(root.getNum("op_mode", outState.opMode));
+    outState.solverBackend = root.getStr("solver_backend", outState.solverBackend);
     if (auto* psu = root.get("psu")) {
         outState.psu.on = psu->getBool("on", outState.psu.on);
         outState.psu.ch1On = psu->getBool("ch1_on", outState.psu.ch1On);
@@ -1445,6 +1600,7 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
         outState.scope.fftOn = sc->getBool("fft_on", outState.scope.fftOn);
         auto& s=outState.scope;
         s.mathMode=s.fftOn?0:static_cast<int>(std::clamp(sc->getNum("math_mode",s.mathMode),0.,2.));
+        s.earthIsolated = sc->getBool("earth_isolated", s.earthIsolated);
         s.mathA=sc->getNum("math_a",1.)==2.?2:1;
         s.mathB=sc->getNum("math_b",2.)==1.?1:2;
         s.mathVdiv=std::clamp(sc->getNum("math_vdiv",1.),.005,10.);
@@ -1491,6 +1647,12 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
             c.tag = item.getStr("tag");
             c.lifted=item.getStr("lifted");
             if (c.lifted!="a" && c.lifted!="b") c.lifted.clear();
+            c.pinADisconnected = item.getBool("pin_a_disc", c.lifted == "a");
+            c.pinBDisconnected = item.getBool("pin_b_disc", c.lifted == "b");
+            if (item.get("pin_a_disc") && !c.pinADisconnected && c.lifted == "a") c.lifted.clear();
+            if (item.get("pin_b_disc") && !c.pinBDisconnected && c.lifted == "b") c.lifted.clear();
+            if (c.lifted.empty() && c.pinADisconnected) c.lifted = "a";
+            else if (c.lifted.empty() && c.pinBDisconnected) c.lifted = "b";
             if (c.kind=="CP") c.failure=item.getStr("failure");
             c.ratingV=std::clamp(item.getNum("rating_v",10.),.1,100.);
             c.ledHex=item.getStr("led_hex","#F13E36");
@@ -1518,6 +1680,131 @@ bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState
     }
     outState = std::move(*result);
     return true;
+}
+
+std::string exportBenchSpiceNetlist(const LabBenchState& st) {
+    UnionFind uf;
+    for (const auto& w : st.wires) uf.unite(rawNetOfEndpoint(w.a), rawNetOfEndpoint(w.b));
+    std::map<std::string, std::string> canonOf;
+    auto reg = [&](const std::string& ep) {
+        if (ep.empty()) return;
+        std::string r = rawNetOfEndpoint(ep);
+        canonOf[r] = uf.find(r);
+    };
+    for (const auto& w : st.wires) { reg(w.a); reg(w.b); }
+    for (const auto& c : st.comps) { reg(c.a); reg(c.b); }
+    for (const auto* ep : {&st.scope.tip1, &st.scope.gnd1, &st.scope.tip2, &st.scope.gnd2, &st.dmm.probeR, &st.dmm.probeB})
+        reg(*ep);
+    for (const char* t : {"PSU_CH1_POS", "PSU_CH1_NEG", "PSU_CH2_POS", "PSU_CH2_NEG", "PSU_GND", "GEN_OUT", "GEN2_OUT", "GEN_GND"})
+        reg(t);
+
+    bool psuCh1Neg = false, psuCh2Neg = false, genGnd = false;
+    for (const auto& w : st.wires) {
+        std::string wa = rawNetOfEndpoint(w.a), wb = rawNetOfEndpoint(w.b);
+        if (wa == "PSU_CH1_NEG" || wb == "PSU_CH1_NEG") psuCh1Neg = true;
+        if (wa == "PSU_CH2_NEG" || wb == "PSU_CH2_NEG") psuCh2Neg = true;
+        if (wa == "GEN_GND" || wb == "GEN_GND") genGnd = true;
+    }
+    std::string refCanon = "0";
+    if (st.psu.mode == 1 && psuCh2Neg) refCanon = canonOf["PSU_CH2_NEG"];
+    else if (psuCh1Neg) refCanon = canonOf["PSU_CH1_NEG"];
+    else if (psuCh2Neg) refCanon = canonOf["PSU_CH2_NEG"];
+    else if (genGnd) refCanon = canonOf["GEN_GND"];
+
+    auto CN = [&](const std::string& ep) -> std::string {
+        std::string raw = rawNetOfEndpoint(ep);
+        auto it = canonOf.find(raw);
+        std::string c = (it == canonOf.end()) ? uf.find(raw) : it->second;
+        return c == refCanon ? std::string("0") : c;
+    };
+
+    std::vector<Element> els;
+    if (st.psu.on && st.psu.ch1On) {
+        Element vs; vs.id = "PSU_CH1_V"; vs.kind = Element::Kind::VSource;
+        vs.a = "PSU_CH1_INT"; vs.b = CN("PSU_CH1_NEG");
+        vs.source.type = SourceDesc::Type::Dc; vs.source.value = std::clamp(st.psu.voltage, 0.0, 32.0);
+        els.push_back(vs);
+        Element rs; rs.id = "PSU_CH1_RS"; rs.kind = Element::Kind::Resistor;
+        rs.a = "PSU_CH1_INT"; rs.b = CN("PSU_CH1_POS"); rs.R = 0.05;
+        els.push_back(rs);
+    }
+    if (st.genPower && st.gen.on) {
+        Element g; g.id = "GEN_V"; g.kind = Element::Kind::VSource;
+        g.a = "GEN_INT"; g.b = CN("GEN_GND");
+        const double sc = st.gen.load50 ? 2.0 : 1.0;
+        g.source.type = parseWaveType(st.gen.wave); g.source.freq = st.gen.freq;
+        g.source.vpp = st.gen.vpp * sc; g.source.offset = st.gen.offset * sc;
+        g.source.phaseDeg = st.gen.phaseDeg; g.source.duty = st.gen.duty;
+        els.push_back(g);
+        Element rg; rg.id = "GEN_RS"; rg.kind = Element::Kind::Resistor;
+        rg.a = "GEN_INT"; rg.b = CN("GEN_OUT"); rg.R = 50.0;
+        els.push_back(rg);
+    }
+    for (const auto& c : st.comps) {
+        if (c.pinADisconnected || c.pinBDisconnected || !c.lifted.empty() || !c.failure.empty()) continue;
+        std::string na = CN(c.a), nb = CN(c.b);
+        double val = c.actual > 0.0 ? c.actual : c.nominal;
+        if (c.kind == "R" || c.kind == "NTC") {
+            if (c.kind == "NTC") val = ntcResistance(val, st.sensorC);
+            Element e; e.id = c.id; e.kind = Element::Kind::Resistor; e.a = na; e.b = nb; e.R = std::max(1e-3, val);
+            els.push_back(e);
+        } else if (c.kind == "C" || c.kind == "CP") {
+            std::string mid = c.id + "_ESR";
+            Element es; es.id = mid + "_r"; es.kind = Element::Kind::Resistor; es.a = na; es.b = mid; es.R = c.esr;
+            Element e; e.id = c.id; e.kind = Element::Kind::Capacitor; e.a = mid; e.b = nb; e.C = val;
+            els.push_back(es); els.push_back(e);
+        } else if (c.kind == "L") {
+            Element e; e.id = c.id; e.kind = Element::Kind::Inductor; e.a = na; e.b = nb; e.L = val;
+            els.push_back(e);
+        } else if (c.kind == "D") {
+            Element e; e.id = c.id; e.kind = Element::Kind::Diode; e.a = na; e.b = nb;
+            els.push_back(e);
+        }
+    }
+    auto addProbe = [&](const char* pid, const std::string& tip, const std::string& gnd, const std::string& mode) {
+        if (mode == "off" || tip.empty() || gnd.empty()) return;
+        std::string nt = CN(tip), ng = CN(gnd);
+        if (nt == ng) return;
+        Element r; r.id = std::string(pid) + "_R"; r.kind = Element::Kind::Resistor; r.a = nt; r.b = ng;
+        r.R = (mode == "10x") ? 10.0e6 : 1.0e6;
+        Element c; c.id = std::string(pid) + "_C"; c.kind = Element::Kind::Capacitor; c.a = nt; c.b = ng;
+        c.C = ((mode == "10x") ? 10.0 : (mode == "bnc" ? 14.0 : 46.0)) * 1e-12;
+        els.push_back(r); els.push_back(c);
+    };
+    addProbe("SC1", st.scope.tip1, st.scope.gnd1, st.scope.probe1);
+    if (st.scope.ch2On) addProbe("SC2", st.scope.tip2, st.scope.gnd2, st.scope.probe2);
+    const double tSpan = std::max(60e-6, std::min(10.0, 10.0 * st.scope.sdiv));
+    std::string net = buildSpiceNetlist(els, tSpan, 1200, false,
+        "TEC EL-2110 Emulador de Laboratorio (netlist SPICE estandar verificada en ngspice-47 -b)");
+    std::string watchNode;
+    if (!st.scope.tip1.empty() && CN(st.scope.tip1) != "0") watchNode = spiceSanitizeNode(CN(st.scope.tip1));
+    else if (!st.comps.empty() && CN(st.comps.front().b) != "0") watchNode = spiceSanitizeNode(CN(st.comps.front().b));
+    if (!watchNode.empty()) {
+        size_t pos = net.rfind(".end");
+        if (pos != std::string::npos) {
+            net.insert(pos, ".print tran v(" + watchNode + ")\n");
+        }
+    }
+    return net;
+}
+
+std::string scopeOutputToCsv(const LabBenchState& st, const LabBenchOutput& out) {
+    std::ostringstream os;
+    os << "# GW Instek GDS-1202B - Emulador Laboratorio TEC EL-2110\n";
+    os << "# solver=" << out.solverCheck.active << ", sdiv_s=" << st.scope.sdiv
+       << ", vdiv1=" << st.scope.vdiv1 << ", vdiv2=" << st.scope.vdiv2
+       << ", math_mode=" << st.scope.mathMode << ", iso_trafo=" << (st.scope.earthIsolated ? 1 : 0) << "\n";
+    os << "time_s,ch1_V,ch2_V,math_V\n";
+    os << std::setprecision(9);
+    const size_t n = std::max({out.ch1Acq.samples.size(), out.ch2Acq.samples.size(), out.mathSamples.size()});
+    const double dt = out.ch1Acq.dt > 0.0 ? out.ch1Acq.dt : out.dt;
+    for (size_t i = 0; i < n; ++i) {
+        os << (static_cast<double>(i) * dt) << ","
+           << (i < out.ch1Acq.samples.size() ? out.ch1Acq.samples[i] : 0.0) << ","
+           << (i < out.ch2Acq.samples.size() ? out.ch2Acq.samples[i] : 0.0) << ","
+           << (i < out.mathSamples.size() ? out.mathSamples[i] : 0.0) << "\n";
+    }
+    return os.str();
 }
 
 } // namespace lab

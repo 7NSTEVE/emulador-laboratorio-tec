@@ -96,6 +96,43 @@ def main():
             cli.call_tool("set_preset", {"preset_id": 1})
             m_load = cli.call_tool("load_project", {"path": p})
             check(abs(m_load["scope"]["ch1_dc"] - m2["scope"]["ch1_dc"]) < 1e-5, "save/load project preserva circuito exacto")
+
+            # Fase 1 y Fase 2 MCP tools: mesa vacia, patilla desconectada, ngspice crosscheck, Lab 8 Math/isolator, SPICE .cir y CSV
+            check({"set_solver_backend", "clear_breadboard", "disconnect_pin", "set_scope_math",
+                   "set_ground_isolator", "export_spice_netlist", "export_scope_csv"} <= names,
+                  "tools/list expone herramientas Fase 1 y Fase 2")
+
+            m_empty = cli.call_tool("clear_breadboard")
+            check(not m_empty["scope"]["ch1_connected"] and not m_empty["psu"]["on"],
+                  "clear_breadboard deja mesa vacia y sin sondas")
+
+            cli.call_tool("set_preset", {"preset_id": 13})
+            m_rc = cli.call_tool("set_solver_backend", {"backend": "crosscheck"})
+            check(m_rc["solver"]["crosscheck_ran"] and m_rc["solver"]["within_1pct"],
+                  f"Preset 6 RC crosscheck via MCP: active={m_rc['solver']['active']} diff={m_rc['solver']['max_rel_pct']:.3f}%")
+
+            m_disc = cli.call_tool("disconnect_pin", {"id": "R1", "pin": "B", "disconnected": True})
+            check(abs(m_disc["scope"]["ch1_dc"]) < 1e-3,
+                  f"disconnect_pin R1.B abre rama -> ch1_dc={m_disc['scope']['ch1_dc']:.4f}V")
+            m_rec = cli.call_tool("disconnect_pin", {"id": "R1", "pin": "B", "disconnected": False})
+            check(abs(m_rec["scope"]["ch1_dc"] - 5.0) < 0.05,
+                  f"disconnect_pin reconnect R1.B recupera -> ch1_dc={m_rec['scope']['ch1_dc']:.4f}V")
+
+            cir_p = os.path.join(td, "rc.cir")
+            csv_p = os.path.join(td, "rc.csv")
+            r_cir = cli.call_tool("export_spice_netlist", {"path": cir_p})
+            r_csv = cli.call_tool("export_scope_csv", {"path": csv_p})
+            check(os.path.exists(cir_p) and r_cir["bytes"] > 200 and ".print tran" in open(cir_p, encoding="utf-8").read(),
+                  f"export_spice_netlist genera {r_cir['bytes']} bytes con .print tran")
+            check(os.path.exists(csv_p) and r_csv["bytes"] > 1000,
+                  f"export_scope_csv genera {r_csv['bytes']} bytes")
+
+            cli.call_tool("set_preset", {"preset_id": 14})
+            cli.call_tool("set_scope_math", {"mode": "ch1-ch2"})
+            cli.call_tool("set_ground_isolator", {"isolated": False})
+            m_l8 = cli.call_tool("set_solver_backend", {"backend": "crosscheck"})
+            check(m_l8["solver"]["within_1pct"] and 4.8 < m_l8["scope"]["math_vpp"] < 5.7,
+                  f"Lab 8 Math via MCP: diff={m_l8['solver']['max_rel_pct']:.4f}% math_vpp={m_l8['scope']['math_vpp']:.3f}V")
     finally:
         cli.close()
 

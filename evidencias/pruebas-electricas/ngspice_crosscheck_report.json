@@ -1,0 +1,104 @@
+{
+  "checks": [
+    {
+      "name": "rc_ngspice_loaded",
+      "pass": true,
+      "detail": "active=ngspice-47 version=ngspice-47"
+    },
+    {
+      "name": "rc_mna_vs_ngspice_lt_1pct",
+      "pass": true,
+      "detail": "maxDiff=20.615mV (0.4123% < 1.0%), rms=5.171mV",
+      "max_rel_pct": 0.4123
+    },
+    {
+      "name": "rc_scope_vs_analytical_tau_and_5tau",
+      "pass": true,
+      "detail": "t=0.1s: ng=3.188V vs analitico=3.160V (0.54%); t=0.5s: ng=4.938V vs 4.966V (0.57%)"
+    },
+    {
+      "name": "rc_spice_netlist_exported",
+      "pass": true,
+      "detail": "bytes=535"
+    },
+    {
+      "name": "rc_exported_cir_runs_in_ngspice_con_batch",
+      "pass": true,
+      "detail": "ngspice_con exit=0, log_bytes=82293"
+    },
+    {
+      "name": "rc_hantek_50ohm_tau_shift_5pct_vs_ideal",
+      "pass": true,
+      "detail": "Rg=50Ohm tau=0.10501s (+5.0%): ng(0.1s)=3.062V vs real=3.066V (err=0.07%), vs ideal(0.1s)=3.161V (shift=-98.1mV), MNA vs ngspice=0.5478%",
+      "tau_50ohm_s": 0.10500812,
+      "max_rel_pct": 0.5478
+    },
+    {
+      "name": "lab8_mna_vs_ngspice_lt_1pct",
+      "pass": true,
+      "detail": "maxDiff=0.343mV (0.0034% < 1.0%)"
+    },
+    {
+      "name": "lab8_partA_ngspice_vs_phasor_rms",
+      "pass": true,
+      "detail": "CH1=3.502V(3.485V) CH2=2.947V(2.951V) Math=1.867V(1.854V)"
+    },
+    {
+      "name": "lab8_partB_ground_short_and_isolator_ngspice",
+      "pass": true,
+      "detail": "shortCH2=0.188V, isoMathRMS=3.483V(3.485V), diff=0.069%"
+    },
+    {
+      "name": "divider_ngspice_off",
+      "pass": true,
+      "detail": "got=4.999997V exp=5.000000V diff=0.00000%"
+    },
+    {
+      "name": "divider_ngspice_1x",
+      "pass": true,
+      "detail": "got=3.333331V exp=3.333333V diff=0.00020%"
+    },
+    {
+      "name": "divider_ngspice_10x",
+      "pass": true,
+      "detail": "got=4.761900V exp=4.761905V diff=0.00000%"
+    },
+    {
+      "name": "preset2_wheatstone_ngspice_crosscheck",
+      "pass": true,
+      "detail": "maxDiff=0.000mV (0.0000%)"
+    },
+    {
+      "name": "preset3_rectifier_1N4148_ngspice_crosscheck",
+      "pass": true,
+      "detail": "maxDiff=0.046mV (0.0005%)"
+    },
+    {
+      "name": "preset4_psu_cc_limit_ngspice_crosscheck",
+      "pass": true,
+      "detail": "maxDiff=0.000mV (0.0000%)"
+    },
+    {
+      "name": "rc_pin_disconnect_ngspice_open_circuit",
+      "pass": true,
+      "detail": "ch1_dc_disc=0.000000V diff=0.0000%"
+    },
+    {
+      "name": "negative_missing_dll_clean_fallback",
+      "pass": true,
+      "detail": "active=mna fallback=True err=LAB_NGSPICE_DLL no existe: C:\\nonexistent_dir_12345\\ngspice.dll"
+    }
+  ],
+  "metrics": {
+    "ngspice_version": "ngspice-47",
+    "rc_step_max_rel_pct": 0.4123,
+    "rc_step_rms_diff_mv": 5.171,
+    "rc_gen50_tau_s": 0.10500812,
+    "rc_gen50_max_rel_pct": 0.5478,
+    "rc_gen50_shift_mv_at_01s": 98.10279414278833,
+    "lab8_max_rel_pct": 0.0034,
+    "lab8_rms_diff_mv": 0.24000000000000002,
+    "lab8_math_rms_v": 1.86658,
+    "lab8_math_rms_theory_v": 1.8542622830471112
+  }
+}

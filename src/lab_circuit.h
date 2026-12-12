@@ -26,6 +26,8 @@ struct BenchComp {
     double potPos = 0.5; // 0..1 para POT
     std::string tag;
     std::string lifted;   // "a" / "b": retained physical position, no electrical contact
+    bool pinADisconnected = false;
+    bool pinBDisconnected = false;
     std::string failure;  // latched teaching state of a polarized capacitor
     double ratingV = 10.;
     std::string ledHex = "#F13E36";
@@ -95,6 +97,7 @@ struct ScopeState {
     int mathMode = 0; // 0 off, 1 subtraction, 2 addition (after each channel ADC)
     int mathA = 1, mathB = 2;
     double mathVdiv = 1., mathY = 0.;
+    bool earthIsolated = false; // Modelo transformador de aislamiento / sonda diferencial (NUNCA desconectar PE física)
     bool cursorsOn = false;
     double cx1Div = -2.0;
     double cx2Div = 2.0;
@@ -123,6 +126,7 @@ struct LabBenchState {
     int presetId = 0;
     double sensorC = 25.; // common imposed bead temperature, no thermal feedback
     int opMode = 1; // 0 Real, 1 Aprendizaje, 2 Diagnóstico
+    std::string solverBackend = "mna"; // "mna" | "ngspice" | "crosscheck"
     std::vector<BenchComp> comps;
     std::vector<BenchWire> wires;
     PsuState psu;
@@ -144,8 +148,24 @@ struct CompDiag {
     double sensorOhms = 0.;
 };
 
+struct SolverCheckInfo {
+    std::string requested = "mna";
+    std::string active = "mna";
+    bool ngspiceAvailable = false;
+    bool fallbackUsed = false;
+    std::string ngspiceVersion;
+    std::string ngspiceDllPath;
+    std::string solverError;
+    bool crosscheckRan = false;
+    double maxAbsDiffV = 0.0;
+    double rmsDiffV = 0.0;
+    double maxRelPct = 0.0;
+    bool within1Pct = true;
+};
+
 struct LabBenchOutput {
     bool ok = false;
+    SolverCheckInfo solverCheck;
     Solution dc;
     TransientResult tr;
     // PSU GW Instek GPE-2323 (Dual 0-32V / 3A)
@@ -175,6 +195,7 @@ struct LabBenchOutput {
     std::vector<double> physical1, physical2;
     std::vector<double> mathSamples;
     TraceStats mathStats;
+    ScopeAcqResult mathAcq;
     bool phaseValid = false;
     double phase21Deg = 0.;
     bool ch1Connected = false;
@@ -219,5 +240,7 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
 // Compatibility entry point for existing C++ clients.
 bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState, std::string& err);
 std::string benchStateToJson(const LabBenchState& st);
+std::string exportBenchSpiceNetlist(const LabBenchState& st);
+std::string scopeOutputToCsv(const LabBenchState& st, const LabBenchOutput& out);
 
 } // namespace lab

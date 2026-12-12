@@ -1,5 +1,8 @@
+#include "AiAgentManager.h"
 #include "LabBridge.h"
+#include "LiveControlServer.h"
 #include "ManifestLoader.h"
+#include "ai/secret_vault.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -405,34 +408,44 @@ int main(int argc, char** argv) {
     QString cameraView = "Mesa";
     bool dark = false, panelOnly = false;
     bool drawerOpen = true;
+    bool enableControlServer = true;
+    int controlPort = 18421;
+    bool useMemoryVault = false;
+    QString aiConfigPath;
     int benchFrames = 180;
     double psuV = -1.0;
     int psuMode = -1;
 
-    for (int i = 1; i < argc; ++i) {
-        if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
-        else if (!std::strcmp(argv[i], "--probe") && i + 1 < argc) probe = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--dmm-probes") && i + 1 < argc) dmmProbes = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--psu-v") && i + 1 < argc) psuV = std::atof(argv[++i]);
-        else if (!std::strcmp(argv[i], "--psu-mode") && i + 1 < argc) psuMode = std::atoi(argv[++i]);
-        else if (!std::strcmp(argv[i], "--shot") && i + 1 < argc) shotPath = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--size") && i + 1 < argc) shotSize = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--camera") && i + 1 < argc) cameraView = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--assets") && i + 1 < argc) explicitAssets = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--dark")) dark = true;
-        else if (!std::strcmp(argv[i], "--clean")) drawerOpen = false;
-        else if (!std::strcmp(argv[i], "--drawer") && i + 1 < argc) drawerOpen = (std::strcmp(argv[++i], "off") != 0);
-        else if (!std::strcmp(argv[i], "--input-check")) {
-            if (i + 1 >= argc || !*argv[i+1] || argv[i+1][0] == '-') return 2;
-            inputDir = QString::fromUtf8(argv[++i]);
+    const QStringList cliArgs = QCoreApplication::arguments();
+    for (int i = 1; i < cliArgs.size(); ++i) {
+        const QString& a = cliArgs[i];
+        if (a == "--preset" && i + 1 < cliArgs.size()) preset = cliArgs[++i].toInt();
+        else if (a == "--probe" && i + 1 < cliArgs.size()) probe = cliArgs[++i];
+        else if (a == "--dmm-probes" && i + 1 < cliArgs.size()) dmmProbes = cliArgs[++i];
+        else if (a == "--psu-v" && i + 1 < cliArgs.size()) psuV = cliArgs[++i].toDouble();
+        else if (a == "--psu-mode" && i + 1 < cliArgs.size()) psuMode = cliArgs[++i].toInt();
+        else if (a == "--shot" && i + 1 < cliArgs.size()) shotPath = cliArgs[++i];
+        else if (a == "--size" && i + 1 < cliArgs.size()) shotSize = cliArgs[++i];
+        else if (a == "--camera" && i + 1 < cliArgs.size()) cameraView = cliArgs[++i];
+        else if (a == "--assets" && i + 1 < cliArgs.size()) explicitAssets = cliArgs[++i];
+        else if (a == "--dark") dark = true;
+        else if (a == "--clean") drawerOpen = false;
+        else if (a == "--drawer" && i + 1 < cliArgs.size()) drawerOpen = (cliArgs[++i] != "off");
+        else if (a == "--input-check") {
+            if (i + 1 >= cliArgs.size() || cliArgs[i + 1].isEmpty() || cliArgs[i + 1].startsWith('-')) return 2;
+            inputDir = cliArgs[++i];
         }
-        else if (!std::strcmp(argv[i],"--panel-test") && i+1<argc) {
-            panelOnly = true; uiTestDir = QString::fromUtf8(argv[++i]);
+        else if (a == "--panel-test" && i + 1 < cliArgs.size()) {
+            panelOnly = true; uiTestDir = cliArgs[++i];
         }
-        else if (!std::strcmp(argv[i], "--ui-test") && i + 1 < argc) uiTestDir = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--benchmark") && i + 1 < argc) benchRes = QString::fromUtf8(argv[++i]);
-        else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) benchFrames = std::max(30, std::atoi(argv[++i]));
-        else if (!std::strcmp(argv[i], "--bench-out") && i + 1 < argc) benchOut = QString::fromUtf8(argv[++i]);
+        else if (a == "--ui-test" && i + 1 < cliArgs.size()) uiTestDir = cliArgs[++i];
+        else if (a == "--benchmark" && i + 1 < cliArgs.size()) benchRes = cliArgs[++i];
+        else if (a == "--frames" && i + 1 < cliArgs.size()) benchFrames = std::max(30, cliArgs[++i].toInt());
+        else if (a == "--bench-out" && i + 1 < cliArgs.size()) benchOut = cliArgs[++i];
+        else if (a == "--control-port" && i + 1 < cliArgs.size()) controlPort = std::max(0, std::min(65535, cliArgs[++i].toInt()));
+        else if (a == "--no-control-server") enableControlServer = false;
+        else if (a == "--ai-config" && i + 1 < cliArgs.size()) aiConfigPath = cliArgs[++i];
+        else if (a == "--ai-memory-vault") useMemoryVault = true;
     }
 
     if (!inputDir.isEmpty()) {
@@ -494,6 +507,20 @@ int main(int argc, char** argv) {
         drawerOpen = false;
     }
 
+    // Gestor de IA multi-proveedor + rotador de llaves estilo Servulus + servidor MCP en vivo (loopback 127.0.0.1)
+    std::unique_ptr<lab::ai::ISecretVault> vault = useMemoryVault
+        ? std::unique_ptr<lab::ai::ISecretVault>(std::make_unique<lab::ai::MemorySecretVault>())
+        : nullptr;
+    lab3d::AiAgentManager aiManager(std::move(vault), nullptr, aiConfigPath);
+    lab3d::LiveControlServer liveMcp(&bridge, &aiManager, &assets);
+    const bool headlessOneShot = (!shotPath.isEmpty() || !benchRes.isEmpty() || !uiTestDir.isEmpty());
+    if (enableControlServer && !headlessOneShot) {
+        if (liveMcp.start(static_cast<quint16>(controlPort))) {
+            std::printf("LIVE_MCP_READY: %s\n", liveMcp.endpointUrl().toUtf8().constData());
+            std::fflush(stdout);
+        }
+    }
+
     lab3d::LabScreenTextureData boardLegend;
     boardLegend.updateFromImage(lab3d::paintBoardLegend(assets.breadboard), true);
     lab3d::LabScreenTextureData genLegend;
@@ -506,6 +533,7 @@ int main(int argc, char** argv) {
     engine.rootContext()->setContextProperty("boardLegendData", &boardLegend);
     engine.addImageProvider("labscreens", new lab3d::LabScreenProvider(&bridge));
     engine.rootContext()->setContextProperty("bridge", &bridge);
+    engine.rootContext()->setContextProperty("liveMcp", &liveMcp);
     engine.rootContext()->setContextProperty("scopeTexData", bridge.scopeTexData());
     engine.rootContext()->setContextProperty("dmmTexData", bridge.dmmTexData());
     engine.rootContext()->setContextProperty("hantekTexData", bridge.hantekTexData());
@@ -530,6 +558,7 @@ int main(int argc, char** argv) {
 
     auto* win = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
     if (!win) return 4;
+    liveMcp.setWindow(win);
 
     // Esperar a que carguen chasis + todos los controles modulares 3D (H03 + H09)
     QElapsedTimer readyWait;

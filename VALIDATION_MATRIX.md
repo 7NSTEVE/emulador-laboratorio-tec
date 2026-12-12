@@ -1,0 +1,20 @@
+# Matriz de Validación (`VALIDATION_MATRIX.md`)
+
+Clasificación estricta basada exclusivamente en evidencia ejecutada y observada en esta sesión (`189/189` aserciones CTest + Blender live + benchmarks GPU/CPU en RX 9060 XT + inspección visual directa).
+
+| Componente / Requisito | Estado Actual | Tipo de Evidencia | Detalle Verificado |
+| --- | --- | --- | --- |
+| Solver DC MNA divisor `10 V / 1 MΩ / 1 MΩ` (`off`, `1x`, `10x`) | `Auditado independientemente` | `Unit` + `Integración` + `Auditado independientemente` | C++ (`4.999998V / 3.333332V / 4.761902V`), oráculo JS, CLI, MCP `audit_precision` y `analytical_crosscheck` Python (`12/12 OK`). |
+| `H01` Desacoplo estricto osciloscopio `probe="off"` vs nodo circuito | `Interacción real` | `Unit` + `Integración` + `Interacción real` | `node_mid_v` sube `5V -> 10V` mientras `ch1_input_dc = 0.0000V`; verificado visualmente con BNC desenchufado (`01_gds_h01_off.png`). |
+| Capacitancias de entrada diferenciadas (`bnc` `14pF`, `1x` `46pF`, `10x` `10pF`) | `Integración` | `Unit` + `Integración` | Modeladas en estampado MNA+BE y mostradas en `ScreenRenderer`. |
+| `H05` Fuente dual **GW Instek GPE-2323** (Indep / Series 64V / Parallel 6A) | `Interacción real` | `Unit` + `Integración` + `Interacción real` | `engine_tests`, `js_oracle_tests`, `lab_cli_tests`, `mcp_server_tests`, `ui_test` clic+rueda `21.00V` + dígitos 7-seg reales (`04-gpe-2323.png`). |
+| `H07` Disparo por flanco real, Freeze `Stop/Single`, Nyquist/Aliasing, Invert | `Interacción real` | `Unit` + `Integración` + `Interacción real` | `engine_tests` (5 casos), `js_oracle`, `lab_cli` (`500kHz` aliased), `ui_test` clic `GDS_BTN_RUNSTOP` congela traza a `3.3333V` mientras fuente sube a `20V`. |
+| Rectificador 1N4148 Shockley + RC + RL Backward Euler + FFT + Wheatstone + DCI Shunt | `Auditado independientemente` | `Unit` + `Integración` + `Auditado independientemente` | `engine_tests`, `js_oracle`, `analytical_crosscheck` (bisección Shockley `4.1875V vs 4.1422V`), graficado directo desde `lab_cli.exe` (`panel_curvas_y_fft.png`). |
+| `H02 / H03 / H04` Picking 3D individual de `58/58` controles + animación + cámara libre | `Interacción real` | `Interacción real` | `--ui-test`: `15/15 PASS` reales sobre `GDS_JACK_CH1/2`, `GDS_KNOB_CH1_VDIV/SDIV/HPOS`, `GDS_BTN_RUNSTOP/ACQUIRE`, `GPE_KNOB_CH1_V/SERIES`, `GDM_BTN_ACV/DCV/JACK_V`, `HAN_BTN_WAVE/KNOB_MAIN`, zoom y órbita vacía (`0` controles decorativos). |
+| `H06` Protoboard 3D interactiva (insertar, mover, eliminar R/C/D, cables, riel dividido `/21`) | `Interacción real` | `Interacción real` | `--ui-test`: rechazo doble clic `H:4:6`, montaje `R3` (`2.5000V`), `move` a `H:4:15..20` (`3.3333V`), `remove`, `wire` (`2->3`) y unit tests split-rail C++/JS. |
+| `H08` Telemetría GPU/CPU/VRAM/RAM multi-resolución + estabilidad 600 frames | `Integración` | `Integración` (`--benchmark`) | Adapter 1 `AMD Radeon RX 9060 XT`: `bench_1080p.json` (`55.8 FPS`), `bench_1440p.json` (`56.4 FPS`), `bench_4k.json` (`56.4 FPS`), `bench_soak_600f.json` (`56.4 FPS`, `575.0 MB`, `-19.9 MB`), VRAM `654.5–669.2 MB`. |
+| `H09` Empaquetado autónomo fuera de CWD y rechazo estricto de manifiesto/GLB inválido | `Integración` | `Integración` | `tests\test_lab3d_packaging.py` (`3/3 OK`: CWD ajeno `exit=0`, `--assets` vacío `exit=3`, JSON corrupto `exit=3`). |
+| Colores reales GDS-1202B (CH1 amarillo / CH2 cian) y fidelidad visual 4 equipos + protoboard | `Integración` | `Integración` + Inspección visual | Verificado lado a lado con fotos TEC reales (`evidencias\comparaciones-visuales\comp_01..06.png`). |
+| `lab_gui.exe` (Qt Widgets 2D) | `Integración` | `Integración` | Compila y ejecuta `--preset 0/1 --shot` con salida `0`. |
+| Validación externa con `ngspice` | `No implementado` / `NOT_RUN` | — | Binario `ngspice.exe` ausente en `D:\DevTools\ngspice\`; cubierto por oráculo analítico Python. |
+| Subida pública a GitHub (`gh auth` / `git push`) | `BLOCKED` | — | Token de `gh auth` inválido en keyring local del usuario (`7NSTEVE`). |

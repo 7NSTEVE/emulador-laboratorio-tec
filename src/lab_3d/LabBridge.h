@@ -41,6 +41,19 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool highResAcq READ highResAcq NOTIFY stateChanged)
     Q_PROPERTY(bool bwLimit READ bwLimit NOTIFY stateChanged)
     Q_PROPERTY(bool invert1 READ invert1 NOTIFY stateChanged)
+    Q_PROPERTY(bool invert2 READ invert2 NOTIFY stateChanged)
+    Q_PROPERTY(int scopeMathMode READ scopeMathMode NOTIFY stateChanged)
+    Q_PROPERTY(bool scopeEarthIsolated READ scopeEarthIsolated NOTIFY stateChanged)
+    Q_PROPERTY(QString solverBackend READ solverBackend NOTIFY stateChanged)
+    Q_PROPERTY(bool ngspiceAvailable READ ngspiceAvailable NOTIFY stateChanged)
+    Q_PROPERTY(QString ngspiceVersion READ ngspiceVersion NOTIFY stateChanged)
+    Q_PROPERTY(QString activeSolverLabel READ activeSolverLabel NOTIFY stateChanged)
+    Q_PROPERTY(QString crosscheckSummary READ crosscheckSummary NOTIFY stateChanged)
+    Q_PROPERTY(bool crosscheckWithin1Pct READ crosscheckWithin1Pct NOTIFY stateChanged)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY stateChanged)
+    Q_PROPERTY(bool canRedo READ canRedo NOTIFY stateChanged)
+    Q_PROPERTY(QString customCompKind READ customCompKind WRITE setCustomCompKind NOTIFY stateChanged)
+    Q_PROPERTY(double customCompValue READ customCompValue WRITE setCustomCompValue NOTIFY stateChanged)
     Q_PROPERTY(bool measureMenu READ measureMenu NOTIFY stateChanged)
     Q_PROPERTY(bool rcSource READ rcSource NOTIFY stateChanged)
     Q_PROPERTY(QString rcReading READ rcReading NOTIFY stateChanged)
@@ -141,6 +154,21 @@ public:
     bool highResAcq() const { return m_state.scope.highResAcq; }
     bool bwLimit() const { return m_state.scope.bwLimit; }
     bool invert1() const { return m_state.scope.invert1; }
+    bool invert2() const { return m_state.scope.invert2; }
+    int scopeMathMode() const { return m_state.scope.mathMode; }
+    bool scopeEarthIsolated() const { return m_state.scope.earthIsolated; }
+    QString solverBackend() const { return QString::fromStdString(m_state.solverBackend); }
+    bool ngspiceAvailable() const;
+    QString ngspiceVersion() const;
+    QString activeSolverLabel() const { return QString::fromStdString(m_output.solverCheck.active); }
+    QString crosscheckSummary() const;
+    bool crosscheckWithin1Pct() const { return m_output.solverCheck.within1Pct; }
+    bool canUndo() const { return !m_undoStack.empty(); }
+    bool canRedo() const { return !m_redoStack.empty(); }
+    QString customCompKind() const { return m_customCompKind; }
+    void setCustomCompKind(const QString& k);
+    double customCompValue() const { return m_customCompValue; }
+    void setCustomCompValue(double v);
     bool measureMenu() const { return m_state.scope.measureMenu; }
     bool fftOn() const { return m_state.scope.fftOn; }
     bool cursorsOn() const { return m_state.scope.cursorsOn; }
@@ -256,11 +284,35 @@ public:
     Q_INVOKABLE void setPreset(int id);
     Q_INVOKABLE void setOpMode(int mode);
     Q_INVOKABLE void setProbe(const QString& mode);
+    Q_INVOKABLE void setProbe2(const QString& mode);
     Q_INVOKABLE void setScreenAttn(int attn);
+    Q_INVOKABLE void setScreenAttn2(int attn);
     Q_INVOKABLE void setScopeVdiv(double v);
+    Q_INVOKABLE void setScopeVdiv2(double v);
     Q_INVOKABLE void setScopeSdiv(double s);
     Q_INVOKABLE void setScopeTrig(double level, int slope);
     Q_INVOKABLE void cycleScopeCoupling();
+    Q_INVOKABLE void cycleScopeCoupling2();
+    Q_INVOKABLE void toggleScopeInvert2();
+    Q_INVOKABLE void setScopeMathMode(int mode);
+    Q_INVOKABLE void setScopeEarthIsolated(bool isolated);
+    Q_INVOKABLE void setScopeEndpoints(int channel, const QString& tip, const QString& gnd);
+    Q_INVOKABLE void setDmmEndpoints(const QString& probeR, const QString& probeB);
+    Q_INVOKABLE void setSolverBackend(const QString& backend);
+    Q_INVOKABLE void setWireColor(int color) { chooseWire(color); }
+    Q_INVOKABLE void clearBreadboard();
+    Q_INVOKABLE bool undo();
+    Q_INVOKABLE bool redo();
+    Q_INVOKABLE bool upsertComponent(const QString& id, const QString& kind, const QString& a, const QString& b,
+                                     double nominal, double tolPct = 0.0, double esr = 0.2, double potPos = 0.5,
+                                     const QString& tag = {});
+    Q_INVOKABLE bool moveComponentPin(const QString& id, bool isPinB, const QString& newEndpoint);
+    Q_INVOKABLE bool disconnectComponentPin(const QString& id, bool isPinB);
+    Q_INVOKABLE bool reconnectComponentPin(const QString& id, bool isPinB);
+    Q_INVOKABLE bool upsertWire(const QString& id, const QString& a, const QString& b, int color = 0);
+    Q_INVOKABLE bool exportSpiceNetlist(const QString& fileUrl);
+    Q_INVOKABLE bool exportScopeCsv(const QString& fileUrl);
+    Q_INVOKABLE bool exportScopePng(const QString& fileUrl);
     Q_INVOKABLE void toggleScopeFlag(const QString& flag);
     Q_INVOKABLE void setDmmMode(const QString& mode);
     Q_INVOKABLE void setDmmProbes(bool on);
@@ -316,6 +368,7 @@ signals:
 
 private:
     void recompute(const QString& msg = {});
+    void pushUndoSnapshot();
     void rebuildDynamicMeshes();
     QVector3D resolveEndpoint3D(const std::string& ep, QVector3D& outTangent) const;
 
@@ -352,6 +405,12 @@ private:
     QString m_ledColor="#F13E36";
     QString m_liftId;
     int m_wireColor=-1;
+    QString m_customCompKind = "R";
+    double m_customCompValue = 1000.0;
+    std::vector<lab::LabBenchState> m_undoStack;
+    std::vector<lab::LabBenchState> m_redoStack;
+    bool m_suppressUndo = false;
+    bool m_hasPresetInit = false;
     QString m_lastPressedBtn;
     QString m_heldButton, m_lastPanelHold;
     QTimer m_holdTimer;

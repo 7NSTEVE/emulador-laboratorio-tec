@@ -14,11 +14,11 @@ using namespace lab;
 int main(int argc, char** argv) {
     int preset = 0;
     std::string stateIn, stateOut, outJson = "lab_result.json";
-    std::string dmmJack, samplesOut;
+    std::string dmmJack, samplesOut, solverArg, exportSpice, exportCsv, isolateGndArg;
     std::string probe1, dmmMode, genWave, dmmProbes, psuModeStr;
     double genFreq = -1, genVpp = -1, vdiv1 = -1, sdiv = -1;
     double psuV = -1, psuI = -1, psuCh2V = -1, psuCh2I = -1, trigLvl = 1e9;
-    int screenAttn = -1, stopRun = -1, trigSlope = -1;
+    int screenAttn = -1, stopRun = -1, trigSlope = -1, mathModeArg = -1;
 
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--preset") && i + 1 < argc) preset = std::atoi(argv[++i]);
@@ -45,6 +45,11 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--trig-slope") && i + 1 < argc) trigSlope = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--stop")) stopRun = 0;
         else if (!std::strcmp(argv[i], "--run")) stopRun = 1;
+        else if (!std::strcmp(argv[i], "--solver") && i + 1 < argc) solverArg = argv[++i];
+        else if (!std::strcmp(argv[i], "--export-spice") && i + 1 < argc) exportSpice = argv[++i];
+        else if (!std::strcmp(argv[i], "--export-csv") && i + 1 < argc) exportCsv = argv[++i];
+        else if (!std::strcmp(argv[i], "--isolate-gnd") && i + 1 < argc) isolateGndArg = argv[++i];
+        else if (!std::strcmp(argv[i], "--math") && i + 1 < argc) mathModeArg = std::atoi(argv[++i]);
     }
 
     LabBenchState st = makePresetBench(preset);
@@ -83,6 +88,9 @@ int main(int argc, char** argv) {
     if (trigLvl < 1e8) st.scope.trigLevel = trigLvl;
     if (trigSlope == 0 || trigSlope == 1) st.scope.trigSlope = trigSlope;
     if (stopRun >= 0) st.scope.run = (stopRun != 0);
+    if (!solverArg.empty()) st.solverBackend = solverArg;
+    if (!isolateGndArg.empty()) st.scope.earthIsolated = (isolateGndArg == "on" || isolateGndArg == "1" || isolateGndArg == "true");
+    if (mathModeArg >= 0 && mathModeArg <= 2) st.scope.mathMode = mathModeArg;
 
     LabBenchOutput out = advanceBench(st);
     {
@@ -109,6 +117,16 @@ int main(int argc, char** argv) {
         std::ofstream ofs(stateOut);
         if (!ofs) { std::fprintf(stderr, "No se pudo escribir %s\n", stateOut.c_str()); return 1; }
         ofs << benchStateToJson(st);
+    }
+    if (!exportSpice.empty()) {
+        std::ofstream ofs(exportSpice);
+        if (!ofs) { std::fprintf(stderr, "No se pudo escribir %s\n", exportSpice.c_str()); return 1; }
+        ofs << exportBenchSpiceNetlist(st);
+    }
+    if (!exportCsv.empty()) {
+        std::ofstream ofs(exportCsv);
+        if (!ofs) { std::fprintf(stderr, "No se pudo escribir %s\n", exportCsv.c_str()); return 1; }
+        ofs << scopeOutputToCsv(st, out);
     }
     std::printf("preset=%d probe=%s ch1=%.6fV dmm=%s%s -> %s\n",
                 st.presetId, st.scope.probe1.c_str(), out.ch1Dc,

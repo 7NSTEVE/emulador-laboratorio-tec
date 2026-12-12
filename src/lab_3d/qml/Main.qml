@@ -28,6 +28,8 @@ ApplicationWindow {
     minimumHeight: 480
     readonly property bool compact: width < 1130
     property bool drawerOpen: initialDrawerOpen
+    property bool aiPanelOpen: false
+    property string selectedAiProvider: liveMcp ? liveMcp.activeAiProvider : "google"
     property string hoverText: ""
     property string hoverControlId: ""
     property string activeView: initialCamera || "Mesa"
@@ -56,6 +58,26 @@ ApplicationWindow {
         nameFilters: ["Circuito JSON (*.json)"]
         onAccepted: bridge.loadJson(selectedFile)
     }
+    FileDialog {
+        id: csvDlg
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Osciloscopio CSV (*.csv)"]
+        onAccepted: bridge.exportScopeCsv(selectedFile)
+    }
+    FileDialog {
+        id: pngDlg
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Captura Pantalla PNG (*.png)"]
+        onAccepted: bridge.exportScopePng(selectedFile)
+    }
+    FileDialog {
+        id: spiceDlg
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Netlist SPICE (*.cir *.sp)"]
+        onAccepted: bridge.exportSpiceNetlist(selectedFile)
+    }
+    Shortcut { sequences: [StandardKey.Undo]; onActivated: bridge.undo() }
+    Shortcut { sequences: [StandardKey.Redo]; onActivated: bridge.redo() }
 
     Texture {
         id: studioIblTex
@@ -148,6 +170,7 @@ ApplicationWindow {
     component HigButton: Rectangle {
         property string text: ""
         property bool active: false
+        readonly property bool hovered: ma.containsMouse
         signal clicked()
         implicitHeight: 27
         implicitWidth: lbl.implicitWidth + 16
@@ -198,6 +221,15 @@ ApplicationWindow {
 
     function cameraSummary() {
         return camOrigin.eulerRotation.x.toFixed(2) + "," + camOrigin.eulerRotation.y.toFixed(2) + "," + cam.position.z.toFixed(3)
+    }
+
+    function setCameraOrbit(pitch, yaw, dist) {
+        if (pitch !== undefined && !isNaN(pitch)) camOrigin.eulerRotation.x = Math.max(-85, Math.min(10, Number(pitch)))
+        if (yaw !== undefined && !isNaN(yaw)) camOrigin.eulerRotation.y = Number(yaw)
+        if (dist !== undefined && !isNaN(dist) && Number(dist) > 0.05) {
+            nominalDistance = Math.max(0.15, Math.min(4.5, Number(dist)))
+            zoomFactor = 1
+        }
     }
 
     function findControlPos(ctrlId) {
@@ -814,7 +846,10 @@ ApplicationWindow {
                     "8 · LED y polaridad",
                     "9 · LED RGB",
                     "10 · Lab 8 / RC",
-                    "11 · Sensor NTC"
+                    "11 · Sensor NTC",
+                    "12 · Mesa vacía (libre)",
+                    "13 · RC Paso 5V (1k / 100µF)",
+                    "14 · Lab 8 Completo + Math"
                 ]
                 currentIndex: bridge.presetId
                 onActivated: bridge.setPreset(currentIndex)
@@ -827,10 +862,245 @@ ApplicationWindow {
                 onActivated: bridge.setOpMode(currentIndex)
             }
 
+            HigButton { text: "↶"; active: bridge.canUndo; onClicked: bridge.undo() }
+            HigButton { text: "↷"; active: bridge.canRedo; onClicked: bridge.redo() }
             HigButton { text: "Guardar"; onClicked: saveDlg.open() }
             HigButton { text: "Cargar"; onClicked: loadDlg.open() }
             HigButton { text: darkTheme ? "Claro" : "Oscuro"; onClicked: darkTheme = !darkTheme }
+            HigButton { text: "IA & MCP"; active: aiPanelOpen; onClicked: aiPanelOpen = !aiPanelOpen }
             HigButton { objectName: "toggleControls"; text: drawerOpen ? "Vista limpia" : "Controles"; active: !drawerOpen; onClicked: drawerOpen = !drawerOpen }
+        }
+    }
+
+    // Panel izquierdo colapsable: Agente IA Interno, Rotador de API Keys (estilo Servulus) y Puente MCP en Vivo
+    Rectangle {
+        id: aiPanel
+        z: 5
+        visible: aiPanelOpen
+        anchors.top: topBar.bottom
+        anchors.bottom: statusPill.top
+        anchors.left: parent.left
+        anchors.margins: 10
+        width: 360
+        radius: 13
+        color: bgCard
+        border.color: hairline
+        border.width: 1
+        property int aiRev: 0
+
+        function currentProviderObj() {
+            var list = liveMcp ? liveMcp.aiProviders : []
+            for (var i = 0; i < list.length; ++i) {
+                if (list[i].id === selectedAiProvider) return list[i]
+            }
+            return list.length > 0 ? list[0] : ({id: "google", display_name: "Google Gemini", base_url: "", model: "", strategy: "failover", key_count: 0})
+        }
+
+        function syncProviderFields() {
+            var list = liveMcp ? liveMcp.aiProviders : []
+            var idx = 0
+            for (var i = 0; i < list.length; ++i) {
+                if (list[i].id === selectedAiProvider) { idx = i; break }
+            }
+            if (aiProvCombo.currentIndex !== idx) aiProvCombo.currentIndex = idx
+            var p = currentProviderObj()
+            aiBaseUrlField.text = p.base_url || ""
+            aiModelField.text = p.model || ""
+        }
+
+        Connections {
+            target: liveMcp
+            function onAiChanged() {
+                if (liveMcp && liveMcp.activeAiProvider && selectedAiProvider !== liveMcp.activeAiProvider) {
+                    selectedAiProvider = liveMcp.activeAiProvider
+                }
+                aiPanel.aiRev += 1
+                aiPanel.syncProviderFields()
+            }
+        }
+
+        ScrollView {
+            anchors.fill: parent
+            anchors.margins: 10
+            clip: true
+
+            ColumnLayout {
+                width: 338
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: mcpCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: mcpCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 5
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Rectangle { width: 9; height: 9; radius: 5; color: (liveMcp && liveMcp.mcpListening) ? "#30D158" : "#FF9F0A" }
+                            Label {
+                                text: (liveMcp && liveMcp.mcpListening)
+                                    ? ("MCP Vivo · " + liveMcp.mcpToolCount + " herramientas")
+                                    : "MCP Local (inactivo)"
+                                font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain
+                                Layout.fillWidth: true
+                            }
+                            HigButton { text: "Copiar JSON"; onClicked: if (liveMcp) liveMcp.copyMcpSnippetToClipboard() }
+                        }
+                        Label {
+                            text: (liveMcp && liveMcp.mcpListening)
+                                ? (liveMcp.mcpUrl + " · llamadas: " + liveMcp.mcpCallCount + (liveMcp.mcpLastCall.length > 0 ? (" · " + liveMcp.mcpLastCall) : ""))
+                                : "Arranque normal abre 127.0.0.1:18421/mcp"
+                            font.family: "Consolas"; font.pixelSize: 10; color: fgMuted; wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: provCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: provCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "Proveedores IA & Rotador API Keys"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true }
+                            Label { text: liveMcp ? liveMcp.vaultBackend : ""; font.pixelSize: 9; color: "#30D158" }
+                        }
+                        ComboBox {
+                            id: aiProvCombo
+                            Layout.fillWidth: true
+                            model: liveMcp ? liveMcp.aiProviders : []
+                            textRole: "display_name"
+                            onActivated: {
+                                if (currentIndex >= 0 && currentIndex < model.length) {
+                                    selectedAiProvider = model[currentIndex].id
+                                    aiBaseUrlField.text = model[currentIndex].base_url || ""
+                                    aiModelField.text = model[currentIndex].model || ""
+                                }
+                            }
+                            Component.onCompleted: aiPanel.syncProviderFields()
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "URL:"; font.pixelSize: 10; color: fgMuted; Layout.preferredWidth: 36 }
+                            TextField { id: aiBaseUrlField; Layout.fillWidth: true; font.pixelSize: 10; placeholderText: "https://..." }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "Mod:"; font.pixelSize: 10; color: fgMuted; Layout.preferredWidth: 36 }
+                            TextField { id: aiModelField; Layout.fillWidth: true; font.pixelSize: 10; placeholderText: "modelo" }
+                        }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 5
+                            HigButton {
+                                text: "Failover"
+                                active: aiPanel.currentProviderObj().strategy === "failover"
+                                onClicked: if (liveMcp) liveMcp.configureAiProvider(selectedAiProvider, aiBaseUrlField.text, aiModelField.text, "failover", true)
+                            }
+                            HigButton {
+                                text: "Round-Robin"
+                                active: aiPanel.currentProviderObj().strategy === "round_robin"
+                                onClicked: if (liveMcp) liveMcp.configureAiProvider(selectedAiProvider, aiBaseUrlField.text, aiModelField.text, "round_robin", true)
+                            }
+                            HigButton {
+                                text: "Activar"
+                                active: liveMcp && liveMcp.activeAiProvider === selectedAiProvider
+                                onClicked: if (liveMcp) liveMcp.configureAiProvider(selectedAiProvider, aiBaseUrlField.text, aiModelField.text, aiPanel.currentProviderObj().strategy || "failover", true)
+                            }
+                            HigButton {
+                                text: "Reset"
+                                onClicked: if (liveMcp) liveMcp.resetAiKeyCooldowns(selectedAiProvider)
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            TextField { id: aiKeyLabelField; Layout.preferredWidth: 92; font.pixelSize: 10; placeholderText: "etiqueta" }
+                            TextField { id: aiKeySecretField; Layout.fillWidth: true; font.pixelSize: 10; echoMode: TextInput.Password; placeholderText: "API key (DPAPI)" }
+                            HigButton {
+                                text: "+ Key"
+                                onClicked: {
+                                    if (liveMcp && aiKeySecretField.text.length > 0) {
+                                        liveMcp.addAiApiKey(selectedAiProvider, aiKeyLabelField.text, aiKeySecretField.text)
+                                        aiKeySecretField.text = ""
+                                        aiKeyLabelField.text = ""
+                                    }
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: (liveMcp && aiPanel.aiRev >= 0) ? liveMcp.keyRingForProvider(selectedAiProvider) : []
+                            delegate: RowLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                Rectangle { width: 7; height: 7; radius: 4; color: modelData.cooling_down ? "#FF9F0A" : "#30D158" }
+                                Label {
+                                    text: modelData.label + " (" + modelData.masked_preview + ") · " + modelData.requests + "r/" + modelData.failures + "f"
+                                          + (modelData.cooling_down ? (" [" + modelData.cooldown_remaining_s + "s]") : "")
+                                    font.family: "Consolas"; font.pixelSize: 9; color: fgMain
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                }
+                                HigButton { text: "×"; onClicked: if (liveMcp) liveMcp.removeAiApiKey(selectedAiProvider, modelData.label) }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: chatCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: chatCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "Agente IA Interno (Control 100% Lab)"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true }
+                            HigButton { text: "Limpiar"; onClicked: if (liveMcp) liveMcp.clearAiTranscript() }
+                        }
+                        Repeater {
+                            model: liveMcp ? liveMcp.aiTranscript : []
+                            delegate: Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: msgLbl.implicitHeight + 10
+                                radius: 7
+                                color: modelData.role === "user" ? Qt.rgba(0.04, 0.52, 1.0, 0.16)
+                                     : (modelData.role === "error" ? Qt.rgba(1.0, 0.27, 0.23, 0.18) : bgCard)
+                                Label {
+                                    id: msgLbl
+                                    anchors.fill: parent; anchors.margins: 5
+                                    text: "[" + modelData.role + (modelData.tool_calls_count ? (" · " + modelData.tool_calls_count + " tools") : "") + "] " + modelData.text
+                                    font.pixelSize: 10; color: fgMain; wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            TextField {
+                                id: aiPromptField
+                                Layout.fillWidth: true; font.pixelSize: 11
+                                placeholderText: "Ej: Arma un RC 1k/100uF y mide en ngspice..."
+                                onAccepted: {
+                                    if (liveMcp && text.trim().length > 0) {
+                                        var p = text.trim(); text = ""
+                                        liveMcp.runInternalAiPrompt(p, selectedAiProvider)
+                                    }
+                                }
+                            }
+                            HigButton {
+                                text: "Enviar"; active: true
+                                onClicked: {
+                                    if (liveMcp && aiPromptField.text.trim().length > 0) {
+                                        var p = aiPromptField.text.trim(); aiPromptField.text = ""
+                                        liveMcp.runInternalAiPrompt(p, selectedAiProvider)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -856,6 +1126,35 @@ ApplicationWindow {
             ColumnLayout {
                 width: 310
                 spacing: 8
+
+                // 0. Motor eléctrico (MNA nativo / ngspice-47 / Cotejo <1%)
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: solverCol.implicitHeight + 16
+                    radius: 10; color: bgSub; border.color: hairline; border.width: 1
+                    ColumnLayout {
+                        id: solverCol
+                        anchors.fill: parent; anchors.margins: 8; spacing: 5
+                        Label {
+                            text: bridge.ngspiceAvailable
+                                ? ("Motor Eléctrico (" + bridge.ngspiceVersion + " + MNA)")
+                                : "Motor Eléctrico (MNA nativo)"
+                            font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain
+                        }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 5
+                            HigButton { text: "MNA"; active: bridge.solverBackend === "mna"; onClicked: bridge.setSolverBackend("mna") }
+                            HigButton { text: bridge.ngspiceAvailable ? bridge.ngspiceVersion : "ngspice"; active: bridge.solverBackend === "ngspice"; onClicked: bridge.setSolverBackend("ngspice") }
+                            HigButton { text: "Cotejo <1%"; active: bridge.solverBackend === "crosscheck"; onClicked: bridge.setSolverBackend("crosscheck") }
+                            HigButton { text: "SPICE .cir"; onClicked: spiceDlg.open(); ToolTip.visible: hovered; ToolTip.text: "Exporta netlist SPICE estándar (.cir, verificada en ngspice-47 -b; esquemático KiCad en Fase 6)" }
+                        }
+                        Label {
+                            text: bridge.crosscheckSummary
+                            font.family: "Consolas"; font.pixelSize: 10
+                            color: bridge.solverBackend === "crosscheck" ? (bridge.crosscheckWithin1Pct ? "#30D158" : "#FF9F0A") : fgMuted
+                        }
+                    }
+                }
 
                 // 1. GDS-1202B (H01 + H07)
                 Rectangle {
@@ -1090,7 +1389,7 @@ ApplicationWindow {
         id:practice
         readonly property bool rcBoard:bridge.presetId===10 && activeView==="Protoboard"
         z:3
-        visible:bridge.presetId>=6 || bridge.hasSensor || bridge.faultSummary.length>0 || bridge.activeTool==="leg" || bridge.activeTool==="LED" || bridge.activeTool==="CP"
+        visible: !aiPanelOpen && (bridge.presetId>=6 || bridge.hasSensor || bridge.faultSummary.length>0 || bridge.activeTool==="leg" || bridge.activeTool==="LED" || bridge.activeTool==="CP")
         anchors.left:parent.left;anchors.leftMargin:10
         anchors.bottom:statusPill.top;anchors.bottomMargin:5
         width:Math.min(610,parent.width-(drawerOpen ? 370:20))

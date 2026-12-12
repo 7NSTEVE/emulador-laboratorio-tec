@@ -1,4 +1,5 @@
 #include "LabBridge.h"
+#include "ngspice_backend.h"
 #include <QColor>
 #include <QCoreApplication>
 #include <QDir>
@@ -1772,15 +1773,19 @@ void LabBridge::resetPanelState() {
 }
 
 void LabBridge::setPreset(int id) {
+    if (m_hasPresetInit) pushUndoSnapshot();
+    m_hasPresetInit = true;
     m_pendingHoleA.clear();
     m_movingCompId.clear();
     m_hoveredHole.clear();
     m_lastPressedBtn.clear();
     m_hanParam = "freq";
     const bool fuse=m_state.dmm.fuseOpen;
+    const std::string prevSolver = m_state.solverBackend;
     m_activeTool="inspect";
-    m_state = lab::makePresetBench(std::max(0, std::min(11, id)));
+    m_state = lab::makePresetBench(std::max(0, std::min(14, id)));
     m_state.dmm.fuseOpen=fuse;
+    if (!prevSolver.empty()) m_state.solverBackend = prevSolver;
     m_liftId.clear();
     resetPanelState();
     m_hasFrozenScope = false;
@@ -2079,6 +2084,7 @@ bool LabBridge::addComponent(const QString& kind, const QString& a, const QStrin
         emit stateChanged();
         return false;
     }
+    pushUndoSnapshot();
     lab::BenchComp c;
     c.id = nextId(m_state.comps, kind.toStdString());
     c.kind = kind.toStdString();
@@ -2128,6 +2134,7 @@ bool LabBridge::addWire(const QString& a, const QString& b, int color) {
         emit stateChanged();
         return false;
     }
+    pushUndoSnapshot();
     lab::BenchWire w;
     w.id = nextId(m_state.wires, "W");
     w.a = a.toStdString();
@@ -2142,6 +2149,7 @@ bool LabBridge::addWire(const QString& a, const QString& b, int color) {
 }
 
 void LabBridge::removeComponent(const QString& id) {
+    pushUndoSnapshot();
     const std::string sid = id.toStdString();
     m_state.comps.erase(std::remove_if(m_state.comps.begin(), m_state.comps.end(),
                         [&](const lab::BenchComp& c) { return c.id == sid; }),
@@ -2150,6 +2158,7 @@ void LabBridge::removeComponent(const QString& id) {
 }
 
 void LabBridge::removeWire(const QString& id) {
+    pushUndoSnapshot();
     const std::string sid = id.toStdString();
     m_state.wires.erase(std::remove_if(m_state.wires.begin(), m_state.wires.end(),
                         [&](const lab::BenchWire& w) { return w.id == sid; }),
@@ -2268,6 +2277,254 @@ int LabBridge::markChassisPickable(QObject* sceneRoot) {
         }
     }
     return count;
+}
+
+void LabBridge::pushUndoSnapshot() {
+    if (m_suppressUndo) return;
+    m_undoStack.push_back(m_state);
+    if (m_undoStack.size() > 64) {
+        m_undoStack.erase(m_undoStack.begin());
+    }
+    m_redoStack.clear();
+}
+
+bool LabBridge::undo() {
+    if (m_undoStack.empty()) return false;
+    m_redoStack.push_back(m_state);
+    m_state = std::move(m_undoStack.back());
+    m_undoStack.pop_back();
+    m_suppressUndo = true;
+    recompute("Deshacer aplicado");
+    m_suppressUndo = false;
+    return true;
+}
+
+bool LabBridge::redo() {
+    if (m_redoStack.empty()) return false;
+    m_undoStack.push_back(m_state);
+    m_state = std::move(m_redoStack.back());
+    m_redoStack.pop_back();
+    m_suppressUndo = true;
+    recompute("Rehacer aplicado");
+    m_suppressUndo = false;
+    return true;
+}
+
+void LabBridge::clearBreadboard() {
+    setPreset(12);
+}
+
+bool LabBridge::ngspiceAvailable() const {
+    return lab::probeNgspice().available;
+}
+
+QString LabBridge::ngspiceVersion() const {
+    auto info = lab::probeNgspice();
+    return QString::fromStdString(info.version.empty() ? "ngspice" : info.version);
+}
+
+QString LabBridge::crosscheckSummary() const {
+    const auto& sc = m_output.solverCheck;
+    if (sc.requested == "crosscheck" && sc.crosscheckRan) {
+        return QString::asprintf("MNA vs %s: max=%.2f mV (%.3f%%) [%s]",
+                                 sc.active.c_str(), sc.maxAbsDiffV * 1000.0, sc.maxRelPct,
+                                 sc.within1Pct ? "PASS <1%" : "WARN >1%");
+    }
+    if (sc.fallbackUsed) {
+        return QString("Fallback MNA (%1)").arg(QString::fromStdString(sc.solverError));
+    }
+    return QString("Motor activo: %1").arg(QString::fromStdString(sc.active));
+}
+
+void LabBridge::setCustomCompKind(const QString& k) {
+    if (m_customCompKind != k) { m_customCompKind = k; emit stateChanged(); }
+}
+
+void LabBridge::setCustomCompValue(double v) {
+    if (v > 0.0 && std::fabs(m_customCompValue - v) > 1e-12) { m_customCompValue = v; emit stateChanged(); }
+}
+
+void LabBridge::setProbe2(const QString& mode) {
+    m_state.scope.probe2 = mode.toStdString();
+    m_state.scope.ch2On = (mode != "off");
+    recompute("Sonda CH2 -> " + mode);
+}
+
+void LabBridge::setScreenAttn2(int attn) {
+    m_state.scope.screenAttn2 = (attn == 10) ? 10 : 1;
+    recompute(QString("Atenuación pantalla CH2 -> %1x").arg(m_state.scope.screenAttn2));
+}
+
+void LabBridge::setScopeVdiv2(double v) {
+    m_state.scope.vdiv2 = std::max(0.005, std::min(10.0, v));
+    recompute(QString("CH2 V/div -> %1").arg(m_state.scope.vdiv2));
+}
+
+void LabBridge::cycleScopeCoupling2() {
+    m_state.scope.coupling2 = (m_state.scope.coupling2 + 1) % 3;
+    recompute("Acoplamiento CH2 actualizado");
+}
+
+void LabBridge::toggleScopeInvert2() {
+    m_state.scope.invert2 = !m_state.scope.invert2;
+    recompute(m_state.scope.invert2 ? "CH2 Invert ON" : "CH2 Invert OFF");
+}
+
+void LabBridge::setScopeMathMode(int mode) {
+    m_state.scope.mathMode = std::max(0, std::min(2, mode));
+    recompute(QString("Math -> %1").arg(m_state.scope.mathMode == 1 ? "CH1-CH2" : (m_state.scope.mathMode == 2 ? "CH1+CH2" : "OFF")));
+}
+
+void LabBridge::setScopeEarthIsolated(bool isolated) {
+    m_state.scope.earthIsolated = isolated;
+    recompute(isolated ? "Aislamiento diferencial / trafo ON (NUNCA desconectar PE física)" : "BNC Tierra común");
+}
+
+void LabBridge::setScopeEndpoints(int channel, const QString& tip, const QString& gnd) {
+    if (channel == 2) {
+        if (!tip.isEmpty()) m_state.scope.tip2 = tip.toStdString();
+        if (!gnd.isEmpty()) m_state.scope.gnd2 = gnd.toStdString();
+    } else {
+        if (!tip.isEmpty()) m_state.scope.tip1 = tip.toStdString();
+        if (!gnd.isEmpty()) m_state.scope.gnd1 = gnd.toStdString();
+    }
+    recompute(QString("Terminales osciloscopio CH%1 actualizados").arg(channel == 2 ? 2 : 1));
+}
+
+void LabBridge::setDmmEndpoints(const QString& probeR, const QString& probeB) {
+    if (!probeR.isEmpty()) m_state.dmm.probeR = probeR.toStdString();
+    if (!probeB.isEmpty()) m_state.dmm.probeB = probeB.toStdString();
+    recompute("Puntas DMM reubicadas");
+}
+
+void LabBridge::setSolverBackend(const QString& backend) {
+    QString b = backend.trimmed().toLower();
+    if (b != "mna" && b != "ngspice" && b != "crosscheck") b = "mna";
+    m_state.solverBackend = b.toStdString();
+    recompute("Motor eléctrico -> " + b);
+}
+
+bool LabBridge::upsertComponent(const QString& id, const QString& kind, const QString& a, const QString& b,
+                                double nominal, double tolPct, double esr, double potPos, const QString& tag) {
+    if (a.isEmpty() || b.isEmpty() || a == b) return false;
+    pushUndoSnapshot();
+    const std::string sid = id.toStdString();
+    for (auto& c : m_state.comps) {
+        if (!sid.empty() && c.id == sid) {
+            c.kind = kind.toStdString(); c.a = a.toStdString(); c.b = b.toStdString();
+            c.nominal = nominal; c.tolPct = tolPct; c.actual = nominal;
+            c.esr = esr; c.potPos = potPos; c.tag = tag.toStdString();
+            recompute("Componente actualizado: " + id);
+            return true;
+        }
+    }
+    lab::BenchComp c;
+    c.id = sid.empty() ? (kind.toStdString() + std::to_string(m_state.comps.size() + 1)) : sid;
+    c.kind = kind.toStdString(); c.a = a.toStdString(); c.b = b.toStdString();
+    c.nominal = nominal; c.tolPct = tolPct; c.actual = nominal;
+    c.esr = esr; c.potPos = potPos; c.tag = tag.isEmpty() ? c.id : tag.toStdString();
+    m_state.comps.push_back(c);
+    recompute("Componente agregado: " + QString::fromStdString(c.id));
+    return true;
+}
+
+bool LabBridge::moveComponentPin(const QString& id, bool isPinB, const QString& newEndpoint) {
+    if (newEndpoint.isEmpty()) return false;
+    const std::string sid = id.toStdString();
+    for (auto& c : m_state.comps) {
+        if (c.id == sid) {
+            pushUndoSnapshot();
+            if (isPinB) c.b = newEndpoint.toStdString();
+            else c.a = newEndpoint.toStdString();
+            recompute("Patilla movida: " + id);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LabBridge::disconnectComponentPin(const QString& id, bool isPinB) {
+    const std::string sid = id.toStdString();
+    for (auto& c : m_state.comps) {
+        if (c.id == sid) {
+            pushUndoSnapshot();
+            if (isPinB) { c.pinBDisconnected = true; c.lifted = "b"; }
+            else { c.pinADisconnected = true; c.lifted = "a"; }
+            recompute("Patilla desconectada: " + id);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LabBridge::reconnectComponentPin(const QString& id, bool isPinB) {
+    const std::string sid = id.toStdString();
+    for (auto& c : m_state.comps) {
+        if (c.id == sid) {
+            pushUndoSnapshot();
+            if (isPinB) { c.pinBDisconnected = false; if (c.lifted == "b") c.lifted.clear(); }
+            else { c.pinADisconnected = false; if (c.lifted == "a") c.lifted.clear(); }
+            recompute("Patilla reconectada: " + id);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LabBridge::upsertWire(const QString& id, const QString& a, const QString& b, int color) {
+    if (a.isEmpty() || b.isEmpty() || a == b) return false;
+    pushUndoSnapshot();
+    const std::string sid = id.toStdString();
+    for (auto& w : m_state.wires) {
+        if (!sid.empty() && w.id == sid) {
+            w.a = a.toStdString(); w.b = b.toStdString(); w.color = color;
+            recompute("Cable actualizado: " + id);
+            return true;
+        }
+    }
+    lab::BenchWire w;
+    w.id = sid.empty() ? ("W" + std::to_string(m_state.wires.size() + 1)) : sid;
+    w.a = a.toStdString(); w.b = b.toStdString(); w.color = color;
+    m_state.wires.push_back(w);
+    recompute("Cable conectado: " + QString::fromStdString(w.id));
+    return true;
+}
+
+bool LabBridge::exportSpiceNetlist(const QString& fileUrl) {
+    QString path = fileUrl.startsWith("file:") ? QUrl(fileUrl).toLocalFile() : fileUrl;
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    std::string net = lab::exportBenchSpiceNetlist(m_state);
+    f.write(net.data(), static_cast<qint64>(net.size()));
+    m_notice = "Netlist SPICE (.cir) exportada: " + fi.fileName();
+    emit stateChanged();
+    return true;
+}
+
+bool LabBridge::exportScopeCsv(const QString& fileUrl) {
+    QString path = fileUrl.startsWith("file:") ? QUrl(fileUrl).toLocalFile() : fileUrl;
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    std::string csv = lab::scopeOutputToCsv(m_state, displayScopeOutput());
+    f.write(csv.data(), static_cast<qint64>(csv.size()));
+    m_notice = "CSV GDS-1202B exportado: " + fi.fileName();
+    emit stateChanged();
+    return true;
+}
+
+bool LabBridge::exportScopePng(const QString& fileUrl) {
+    QString path = fileUrl.startsWith("file:") ? QUrl(fileUrl).toLocalFile() : fileUrl;
+    QFileInfo fi(path);
+    QDir().mkpath(fi.absolutePath());
+    QImage img = paintScopeScreen(m_state, displayScopeOutput(), this);
+    if (!img.save(path)) return false;
+    m_notice = "PNG GDS-1202B exportado: " + fi.fileName();
+    emit stateChanged();
+    return true;
 }
 
 } // namespace lab3d
