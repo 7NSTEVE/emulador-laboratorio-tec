@@ -96,6 +96,7 @@ struct GenState {
     bool burstOn = false;
     int burstCycles = 3;
     double burstPeriodS = 0.01;
+    std::string burstMode = "TRIG"; // "TRIG" | "GAT"
     std::string trigSource = "INT"; // "INT", "EXT", "BUS", "MAN"
 };
 
@@ -145,6 +146,10 @@ struct ScopeState {
     std::string cursorSource = "CH1"; // CH1, CH2, MATH; independent of trigSource
     std::string cursorMode = "BOTH"; // axes to restore when cursorsOn is true
     bool ch1CurrentProbe = false, ch2CurrentProbe = false;
+    // Customizable trace display colors (EL-2110 Lab 9 §5.15; defaults match GDS-1202B)
+    std::string ch1ColorHex = "#ffe050";
+    std::string ch2ColorHex = "#62d3ff";
+    std::string mathColorHex = "#ff91cf";
 };
 
 inline bool isCursorSource(std::string_view id) {
@@ -208,6 +213,16 @@ struct DmmState {
     double minVal = 1e30;
     double maxVal = -1e30;
     double dbmRefOhms = 600.0; // referencia dBm GDM-8341 (50..10000 Ohm, defecto 600 Ohm)
+    char detRate = 'M'; // SENSe:DETector:RATE: 'S' (Slow), 'M' (Medium), 'F' (Fast)
+    std::string probeR;
+    std::string probeB;
+};
+
+// Optional second instrument for experiments that require a separate series ammeter.
+// This is an independent DCI-only 50 mA / 1 Ω instrument, not the primary GDM's 2ND display.
+struct Dmm2State {
+    bool installed = false;
+    bool fuseOpen = false;
     std::string probeR;
     std::string probeB;
 };
@@ -229,6 +244,7 @@ struct LabBenchState {
     bool genPower = true;
     ScopeState scope;
     DmmState dmm;
+    Dmm2State dmm2;
     // Acoplamiento eléctrico directo con pines del Arduino Uno virtual ("ARD:D0".."ARD:A5","ARD:5V","ARD:GND")
     std::map<std::string, double> externalPinVoltages;
     std::map<std::string, double> externalPinResistances;
@@ -284,6 +300,10 @@ struct LabBenchOutput {
     DmmReading dmmMain;
     DmmReading dmmSub;
     double dmmRawV = 0.0;
+    bool dmm2Connected = false;
+    DmmReading dmm2Main{.formatted="----", .unit="mA", .rangeLabel="50 mA", .fullScale=.05, .shuntOhms=1.};
+    double dmm2RawA = 0.0;      // signed DC current in the auxiliary shunt, before display rounding
+    double dmm2ShuntRms = 0.0;  // max of |I_DC| and transient RMS for the educational fuse
     // Scope GDS-1202B (H01 + H07: separación estricta nodo vs entrada vs pantalla)
     ScopeAcqResult ch1Acq;
     ScopeAcqResult ch2Acq;
@@ -339,6 +359,10 @@ void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out);
 void evaluateScopeCursors(const ScopeState& sc, LabBenchOutput& out);
 LabBenchOutput solveBench(const LabBenchState& st); // pure snapshot without latching faults
 LabBenchOutput advanceBench(LabBenchState& st); // settle latched classroom faults, then re-solve
+bool validDmm2Endpoint(std::string_view endpoint); // canonical breadboard contact; empty means unplugged
+bool dmm2ElementIdReserved(std::string_view id);   // shared with SPICE name normalization
+bool canReplaceDmm2Fuse(const LabBenchState& st);
+bool replaceDmm2Fuse(LabBenchState& st);
 // A simulated AC voltage trace must not silently use a current clamp,
 // a grounded input or a hidden channel. This only selects a measurement;
 // disabling display does not remove the probe load from the circuit.
@@ -384,6 +408,8 @@ bool dmmProbesDetached(const LabBenchState& st);
 bool canReplaceVirtualFuse(const LabBenchState& st);
 bool replaceVirtualFuse(LabBenchState& st);
 bool replaceVirtualCap(LabBenchState& st, const std::string& id);
+// Meter fuses have independent probe interlocks; this guard is only for board parts.
+bool canRepairBoardFaults(const LabBenchState& st);
 bool repairComponent(LabBenchState& st, const std::string& id);
 int repairAllFaults(LabBenchState& st);
 std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out);

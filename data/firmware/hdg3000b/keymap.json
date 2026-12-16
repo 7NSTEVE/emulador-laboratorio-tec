@@ -1,0 +1,14 @@
+{
+  "profile": "hdg3000b",
+  "status": "BLOCKED_MISSING_FIRMWARE",
+  "lcd": { "width": 800, "height": 480, "format": "RGB888" },
+  "controls": {
+    "HAN_BTN_OUT1":   { "scpi": "OUTP1:STAT TOGGLE" },
+    "HAN_BTN_OUT2":   { "scpi": "OUTP2:STAT TOGGLE" },
+    "HAN_BTN_WAVE":   { "scpi": "SOUR1:FUNC" },
+    "HAN_BTN_MOD":    { "scpi": "SOUR1:AM:STAT" },
+    "HAN_BTN_SWEEP":  { "scpi": "SOUR1:SWE:STAT" },
+    "HAN_BTN_BURST":  { "scpi": "SOUR1:BURS:STAT" },
+    "HAN_BTN_UTIL":   { "scpi": "SYST:ERR?" }
+  }
+}

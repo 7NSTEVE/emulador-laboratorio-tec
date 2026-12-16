@@ -1,0 +1,18 @@
+{
+  "profile": "gdm8341",
+  "status": "BLOCKED_MISSING_FIRMWARE",
+  "lcd": { "width": 320, "height": 128, "format": "RGB888" },
+  "controls": {
+    "DMM_BTN_DCV":    { "scpi": "CONF:VOLT:DC" },
+    "DMM_BTN_ACV":    { "scpi": "CONF:VOLT:AC" },
+    "DMM_BTN_DCI":    { "scpi": "CONF:CURR:DC" },
+    "DMM_BTN_ACI":    { "scpi": "CONF:CURR:AC" },
+    "DMM_BTN_OHM":    { "scpi": "CONF:RES" },
+    "DMM_BTN_CONT":   { "scpi": "CONF:CONT" },
+    "DMM_BTN_DIODE":  { "scpi": "CONF:DIOD" },
+    "DMM_BTN_CAP":    { "scpi": "CONF:CAP" },
+    "DMM_BTN_FREQ":   { "scpi": "CONF:FREQ" },
+    "DMM_BTN_HOLD":   { "scpi": "CALC:FUNC HOLD;CALC:STAT ON" },
+    "DMM_BTN_REL":    { "scpi": "CALC:FUNC NULL;CALC:STAT ON" }
+  }
+}

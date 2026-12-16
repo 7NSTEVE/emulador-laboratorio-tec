@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "UF4007",
+  "expansionItemId": "electronics-3-diodos-rapidos",
+  "manufacturer": "Vishay General Semiconductor",
+  "document": {
+    "title": "UF4001 through UF4007 Ultrafast Plastic Rectifier",
+    "documentId": "Doc 88755",
+    "revision": "Rev. 1.7 (06-Apr-2020)",
+    "url": "https://www.vishay.com/docs/88755/uf4001.pdf",
+    "localFilename": "uf4001-vishay.pdf",
+    "sha256": "eb199ce364ed2793454b4e91e1af50ef12be2889a096ce32420fa21faf8e358c"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "D",
+    "subtype": "UF4007",
+    "psuV": 10.0,
+    "seriesR": 10.0,
+    "secondaryPsuV": 2.0,
+    "secondarySeriesR": 100.0,
+    "catalogEntryId": "diode_1n4004_rectifier",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_transistor_failed",
+    "package3dClass": "DO-41",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-41 body diameter",
+      "unit": "mm",
+      "expected": 2.6,
+      "tolerance": 0.3,
+      "page": 5,
+      "condition": "DO-41 diameter 2.0-2.7 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-41 body length",
+      "unit": "mm",
+      "expected": 5.0,
+      "tolerance": 0.4,
+      "page": 5,
+      "condition": "DO-41 body length 4.1-5.2 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-41 lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 5,
+      "condition": "2-lead axial DO-41",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-41 axial pad pitch",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.2,
+      "page": 5,
+      "condition": "DO-41 10.16 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "UF4007 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "UF4007 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet Doc 88755 p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Forward voltage VF at IF~0.9 A",
+      "unit": "V",
+      "expected": 0.95,
+      "tolerance": 0.25,
+      "page": 2,
+      "condition": "UF4007 VF typ ~0.95-1.2 V at ~1 A",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Forward voltage VF at low current IF~13 mA",
+      "unit": "V",
+      "expected": 0.68,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "Low-current Shockley curve",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "DO-41 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 10.0,
+      "page": 2,
+      "condition": "Vishay 88755 p.2: RthJA = 50 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Junction capacitance Cj",
+      "unit": "F",
+      "expected": 2.6e-11,
+      "tolerance": 1.4e-11,
+      "page": 2,
+      "condition": "Typ junction capacitance 17-30 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Fast rectifier fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Vishay General Semiconductor Doc 88755 Rev. 1.7 (06-Apr-2020)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

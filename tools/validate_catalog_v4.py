@@ -492,6 +492,14 @@ def audit_materials(mats):
                 pdf_p = (ds_base / local_name).resolve()
                 if pdf_p.is_relative_to(ds_base) and pdf_p.is_file():
                     tds_verified = (hashlib.sha256(pdf_p.read_bytes()).hexdigest().lower() == tds["sha256"].lower())
+            ranges = tds.get("expectedScalarRanges")
+            if isinstance(ranges, dict):
+                for prop_k, bounds in ranges.items():
+                    require(isinstance(bounds, list) and len(bounds) == 2,
+                            f"{m['id']}: invalid expectedScalarRanges for {prop_k}")
+                    val = m.get(prop_k)
+                    require(isinstance(val, (int, float)) and bounds[0] <= float(val) <= bounds[1],
+                            f"{m['id']}: {prop_k}={val} outside manufacturerTds range {bounds}")
         evidence[m["id"]] = {
             "class": "bounded_test" if len(inventory[m["id"]]) > 1 else "catalog_only",
             "family": m["family"], "name": m["name"], "provenance": m["provenance"],

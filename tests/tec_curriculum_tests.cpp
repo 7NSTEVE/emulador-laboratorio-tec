@@ -222,8 +222,178 @@ int main() {
         std::erase_if(absent.wires, [](const auto& w) { return w.id == "W16"; });
         check(!evaluateCurriculumExperiment(id, absent, lab::solveBench(absent)).passed,
               "NAND3 rejects a missing selector for C");
+        const auto sticks = nand3StickDiagramToJson(*bench);
+        check(sticks.find("\"schematicPartitionMatches\":true") != std::string::npos &&
+              sticks.find("\"lvsPerformed\":false") != std::string::npos &&
+              sticks.find("\"poly\":[{\"net\":\"A\",\"line\":[1,1,1,7]}") != std::string::npos &&
+              sticks.find("\"diffusionContacts\":[[0,2],[2,2],[4,2],[6,2],[0,6],[6,6]]") != std::string::npos,
+              "NAND3 §4 exports diffusion, poly, metal contacts and schematic partition without claiming LVS");
+        const auto catalogJson = tecCurriculumToJson("06");
+        check(catalogJson.find("\"stickDiagram\":" + sticks) != std::string::npos &&
+              tecCurriculumToJson("01").find("\"stickDiagram\"") == std::string::npos,
+              "NAND3 diagram is reachable through the existing curricular catalog export");
+        auto open = *bench;
+        std::erase_if(open.wires, [](const auto& w) { return w.id == "W12"; });
+        check(nand3StickDiagramToJson(open).find("\"schematicPartitionMatches\":false") != std::string::npos,
+              "NAND3 §4 net comparison rejects an open internal diffusion connection");
+        auto inputShort = *bench;
+        auto faultyWire = inputShort.wires.front();
+        faultyWire.id = "fixture_join_A_B";
+        faultyWire.a = "H:1:2"; faultyWire.b = "H:1:6";
+        inputShort.wires.push_back(faultyWire);
+        check(nand3StickDiagramToJson(inputShort).find("\"schematicPartitionMatches\":false") != std::string::npos,
+              "NAND3 §4 net comparison rejects a short between different gate roles");
     } else {
         check(false, "EL-5807 NAND3 is exposed as an independent curriculum bench");
+    }
+
+    if (auto bench = makeCurriculumBench("electiva_vlsi_cmos_or3")) {
+        const auto id = bench->tecLabId;
+        const auto before = lab::benchStateToJson(*bench);
+        const auto ev = evaluateCurriculumExperiment(id, *bench, lab::solveBench(*bench));
+        check(ev.passed && ev.passedCount == 8 && ev.totalCount == 8,
+              "EL-5807 Tarea 1 3(b): OR3 evaluates eight rows through NOR3 and inverter");
+        if (!ev.passed) std::cerr << "[OR3] " << ev.summary << '\n';
+        check(lab::benchStateToJson(*bench) == before,
+              "OR3 switching leaves the active bench unchanged");
+        std::set<std::string> holes;
+        const auto occupy = [&](const std::string& ep) {
+            return !ep.starts_with("H:") || holes.insert(ep).second;
+        };
+        bool fits = true;
+        for (const auto& c : bench->comps)
+            for (const auto& pin : {c.a,c.b,c.c}) fits = occupy(pin) && fits;
+        for (const auto& w : bench->wires) fits = occupy(w.a) && occupy(w.b) && fits;
+        fits = occupy(bench->dmm.probeR) && occupy(bench->dmm.probeB) && fits;
+        check(fits, "OR3 package, wire and multimeter sockets are distinct");
+        auto tied = *bench;
+        auto stage = std::find_if(tied.wires.begin(), tied.wires.end(),
+                                  [](const auto& w) { return w.id == "W20_NOR_to_inverter"; });
+        if (stage != tied.wires.end()) stage->a = "H:0:33";  // Tie inverter input to VDD.
+        check(stage != tied.wires.end() &&
+              !evaluateCurriculumExperiment(id, tied, lab::solveBench(tied)).passed,
+              "OR3 rejects replacing the interstage connection by a stuck inverter input");
+        const auto sticks = or3StickDiagramToJson(*bench);
+        check(sticks.find("\"schematicPartitionMatches\":true") != std::string::npos &&
+              sticks.find("\"polyContacts\":[[11,4]]") != std::string::npos &&
+              sticks.find("\"lvsPerformed\":false") != std::string::npos &&
+              tecCurriculumToJson("06").find("\"stickDiagram\":" + sticks) != std::string::npos,
+              "OR3 §4 exports the contact from NOR to inverter poly without claiming LVS");
+        check(or3StickDiagramToJson(tied).find("\"schematicPartitionMatches\":false") != std::string::npos,
+              "OR3 §4 stick partition rejects a tied interstage input");
+    } else {
+        check(false, "EL-5807 OR3 is exposed as an independent curriculum bench");
+    }
+
+    if (auto bench = makeCurriculumBench("electiva_vlsi_cmos_aoi21")) {
+        const auto id = bench->tecLabId;
+        const auto before = lab::benchStateToJson(*bench);
+        const auto ev = evaluateCurriculumExperiment(id, *bench, lab::solveBench(*bench));
+        check(ev.passed && ev.passedCount == 8 && ev.totalCount == 8,
+              "EL-5807 Tarea 1 3(d): AOI21 evaluates all eight switched MOSFET rows");
+        if (!ev.passed) std::cerr << "[AOI21] " << ev.summary << '\n';
+        check(lab::benchStateToJson(*bench) == before,
+              "AOI21 switching leaves the active bench unchanged");
+        std::set<std::string> holes;
+        const auto occupy = [&](const std::string& ep) {
+            return !ep.starts_with("H:") || holes.insert(ep).second;
+        };
+        bool fits = true;
+        for (const auto& c : bench->comps)
+            for (const auto& pin : {c.a,c.b,c.c}) fits = occupy(pin) && fits;
+        for (const auto& w : bench->wires) fits = occupy(w.a) && occupy(w.b) && fits;
+        fits = occupy(bench->dmm.probeR) && occupy(bench->dmm.probeB) && fits;
+        check(fits, "AOI21 package, wire and multimeter sockets are distinct");
+        auto fixedC = *bench;
+        for (auto& c : fixedC.comps) {
+            if (c.id == "MP3") c.b = "H:4:28";
+            if (c.id == "MN3") c.b = "H:3:28";
+        }
+        auto shortC = fixedC.wires.front();
+        shortC.id = "fixture_C_tied_low";
+        shortC.a = "H:0:24"; shortC.b = "H:0:28";
+        fixedC.wires.push_back(shortC);
+        check(!evaluateCurriculumExperiment(id, fixedC, lab::solveBench(fixedC)).passed,
+              "AOI21 rejects a hard-tied C transistor gate pair although the selector still moves");
+        const auto sticks = aoi21StickDiagramToJson(*bench);
+        check(sticks.find("\"schematicPartitionMatches\":true") != std::string::npos &&
+              sticks.find("{\"net\":\"P1\",\"lines\":[[0,3,4,3]") != std::string::npos &&
+              sticks.find("\"lvsPerformed\":false") != std::string::npos &&
+              tecCurriculumToJson("06").find("\"stickDiagram\":" + sticks) != std::string::npos,
+              "AOI21 §4 exports the duplicated diffusion net joined by metal without claiming LVS");
+        auto shorted = *bench;
+        auto shortInternal = shorted.wires.front();
+        shortInternal.id = "fixture_P1_Y";
+        shortInternal.a = "H:1:1"; shortInternal.b = "H:1:17";
+        shorted.wires.push_back(shortInternal);
+        check(aoi21StickDiagramToJson(fixedC).find("\"schematicPartitionMatches\":false") != std::string::npos &&
+              aoi21StickDiagramToJson(shorted).find("\"schematicPartitionMatches\":false") != std::string::npos,
+              "AOI21 §4 rejects both a tied gate pair and a short between P1 and Y");
+    } else {
+        check(false, "EL-5807 AOI21 is exposed as an independent curriculum bench");
+    }
+
+    if (auto bench = makeCurriculumBench("electiva_vlsi_cmos_mux4")) {
+        const auto id = bench->tecLabId;
+        const auto before = lab::benchStateToJson(*bench);
+        const auto ev = evaluateCurriculumExperiment(id, *bench, lab::solveBench(*bench));
+        check(ev.passed && ev.passedCount == 64 && ev.totalCount == 64,
+              "EL-5807 Tarea 1 3(c): MUX4 solves 64 data-selector vectors with sixteen MOSFETs");
+        if (!ev.passed) std::cerr << "[MUX4] " << ev.summary << '\n';
+        check(lab::benchStateToJson(*bench) == before,
+              "MUX4 switching leaves the active bench unchanged");
+        std::set<std::string> holes;
+        const auto occupy = [&](const std::string& ep) {
+            return !ep.starts_with("H:") || holes.insert(ep).second;
+        };
+        bool fits = true;
+        for (const auto& c : bench->comps)
+            for (const auto& pin : {c.a,c.b,c.c}) fits = occupy(pin) && fits;
+        for (const auto& w : bench->wires) fits = occupy(w.a) && occupy(w.b) && fits;
+        fits = occupy(bench->dmm.probeR) && occupy(bench->dmm.probeB) && fits;
+        for (int i = 0; i < 6; ++i)
+            fits = occupy("H:" + std::to_string(2 + i % 2) + ":" + std::to_string(55 + i / 2)) && fits;
+        check(fits && bench->comps.size() == 17 && bench->wires.size() == 57 && holes.size() == 170,
+              "MUX4 has 170 distinct reserved holes including all six unused throws");
+        auto swapped = *bench;
+        const auto d0 = std::find_if(swapped.wires.begin(), swapped.wires.end(),
+                                    [](const auto& w) { return w.id == "MX_D0_2"; });
+        const auto d1 = std::find_if(swapped.wires.begin(), swapped.wires.end(),
+                                    [](const auto& w) { return w.id == "MX_D1_2"; });
+        if (d0 != swapped.wires.end() && d1 != swapped.wires.end()) std::swap(d0->b, d1->b);
+        const auto broken = evaluateCurriculumExperiment(id, swapped, lab::solveBench(swapped));
+        check(d0 != swapped.wires.end() && d1 != swapped.wires.end() && !broken.passed &&
+              broken.totalCount == 64 && broken.passedCount == 48,
+              "MUX4 detects 16 wrong vectors after interchanging only D0 and D1");
+        auto incomplete = *bench;
+        std::erase_if(incomplete.wires, [](const auto& w) { return w.id == "SEL5"; });
+        check(!evaluateCurriculumExperiment(id, incomplete, lab::solveBench(incomplete)).passed,
+              "MUX4 rejects the absence of the independent S1 input");
+    } else {
+        check(false, "EL-5807 MUX4 is exposed as an independent curriculum bench");
+    }
+
+    {
+        const auto byCourse = tecCurriculumCourseToJson("EL-5807", "06");
+        const auto all06 = tecCurriculumToJson("06");
+        check(byCourse.starts_with("{\"ok\":true,\"courseQuery\":\"EL-5807\",\"count\":7,\"practices\":[") &&
+              byCourse.find("\"area\":\"06\",\"courseCode\":\"EL-5807\",\"title\":") != std::string::npos,
+              "EL-5807 course export retains legacy envelope, records and area filter");
+        bool identical = true;
+        for (const auto* id : {"electiva_vlsi_cmos_nand3", "electiva_vlsi_cmos_or3", "electiva_vlsi_cmos_aoi21"}) {
+            const auto bench = makeCurriculumBench(id);
+            if (!bench) { identical = false; continue; }
+            const auto stick = std::string(id) == "electiva_vlsi_cmos_nand3" ? nand3StickDiagramToJson(*bench) :
+                std::string(id) == "electiva_vlsi_cmos_or3" ? or3StickDiagramToJson(*bench) : aoi21StickDiagramToJson(*bench);
+            identical = identical && byCourse.find("\"stickDiagram\":" + stick) != std::string::npos &&
+                        all06.find("\"stickDiagram\":" + stick) != std::string::npos;
+        }
+        check(identical, "EL-5807 course and area export preserve the same three canonical stick diagrams");
+        check(tecCurriculumCourseToJson("EL-5807", "01") ==
+                  "{\"ok\":true,\"courseQuery\":\"EL-5807\",\"count\":0,\"practices\":[]}" &&
+              tecCurriculumCourseToJson("EL-5807\"") ==
+                  "{\"ok\":true,\"courseQuery\":\"EL-5807\\\"\",\"count\":0,\"practices\":[]}",
+              "Filtered course count matches emitted rows and user query is JSON escaped");
     }
 
     if (auto bench = makeCurriculumBench("electiva_vlsi_cmos_inverter")) {

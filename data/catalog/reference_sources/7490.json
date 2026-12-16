@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "7490",
+  "expansionItemId": "digital-contadores",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SN74LS90 Decade Counter",
+    "documentId": "SDLS940A",
+    "revision": "Rev. A (March 1988)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ls90.pdf",
+    "localFilename": "sn74ls90.pdf",
+    "sha256": "5c214d9867a0745b5562769524e1359d27c5dc9a04570e65eba334e32512da3e"
+  },
+  "probe": {
+    "circuitMode": "digital_seq",
+    "kind": "GATE",
+    "subtype": "AND",
+    "psuV": 5.0,
+    "timingSpec": "74LS:15:5:1:1",
+    "timingField": "tpLH_ns",
+    "verilogSource": "module cnt10(input wire clk, input wire rst, output reg [3:0] q); initial q=0; always @(posedge clk) if (rst) q<=0; else if (q==9) q<=0; else q<=q+1; endmodule\nmodule tb; reg clk=0, rst=1; wire [3:0] q; cnt10 u(.clk(clk),.rst(rst),.q(q)); integer i; initial begin #5 clk=1; #5 clk=0; rst=0; for(i=0;i<10;i=i+1) begin #5 clk=1; #5 clk=0; end if (q===0) $display(\"PASS=1\"); $finish; end endmodule\n",
+    "verilogExpectedToken": "PASS=1",
+    "catalogEntryId": "dig_ff_counters_msi_alu",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "digital_verilog_riscv_tests",
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "14": "IN1",
+      "1": "IN2",
+      "12": "OUT",
+      "5": "VDD",
+      "10": "VSS"
+    }
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "7490 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "7490 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SDLS940A p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "7490 clock-to-Q propagation delay tpLH",
+      "unit": "ns",
+      "expected": 15.0,
+      "tolerance": 12.0,
+      "page": 5,
+      "condition": "7490 typical tpLH",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Verilog modulo-10 wrap-around verification",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Native Verilog mod-10 cycle",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 8.0,
+      "page": 4,
+      "condition": "PDIP-14 JEDEC thermal RthJA ~57.5-67 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Cin",
+      "unit": "F",
+      "expected": 5e-12,
+      "tolerance": 3e-12,
+      "page": 5,
+      "condition": "Counter input capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "ESD clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SDLS940A Rev. A (March 1988)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

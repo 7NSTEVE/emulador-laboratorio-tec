@@ -728,9 +728,13 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             return res;
         }
         if (matchToken(tokens[idx + 1], "MODE", "MODE")) {
-            if (isQuery) { res.reply = "TRIG"; return res; }
+            if (isQuery) { res.reply = g.burstMode.empty() ? "TRIG" : g.burstMode; return res; }
             const std::string u = toUpper(arg);
-            if (u != "TRIG" && u != "TRIGGERED" && u != "GAT" && u != "GATED") {
+            if (u == "TRIG" || u == "TRIGGERED") {
+                g.burstMode = "TRIG";
+            } else if (u == "GAT" || u == "GATED") {
+                g.burstMode = "GAT";
+            } else {
                 res.ok = false; res.error = "Invalid BURSt:MODE"; pushError(-224, "Illegal parameter value"); return res;
             }
             res.mutated = true;

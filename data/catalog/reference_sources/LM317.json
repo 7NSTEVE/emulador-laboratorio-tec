@@ -25,9 +25,9 @@
     "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "IN",
-      "2": "GND",
-      "3": "OUT"
+      "1": "GND",
+      "2": "OUT",
+      "3": "IN"
     },
     "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
     "parasiticKey": "psrrDb",
@@ -92,7 +92,7 @@
       "expected": 1.0,
       "tolerance": 0.0,
       "page": 5,
-      "condition": "TO-220 3-pin net mapping",
+      "condition": "TI SLVS044Z p.5 KCS/KCT TO-220: 1=ADJ(GND), 2=OUT, 3=IN",
       "kind": "exact"
     },
     {

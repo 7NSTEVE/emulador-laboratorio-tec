@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "BC327",
+  "expansionItemId": "electronics-3-bjt-pnp",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "BC327 PNP Epitaxial Silicon Transistor",
+    "documentId": "BC327-FCS/D",
+    "revision": "Rev. 2 (January 2024)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/bc327-fcs-d.pdf",
+    "localFilename": "BC327-D.pdf",
+    "sha256": "d7cf2ff56bc4518a0e3c753251e301736207d6629ef3cdf9bb4e17559a9131ec"
+  },
+  "probe": {
+    "circuitMode": "bjt_pnp_ce",
+    "kind": "BJT_PNP",
+    "subtype": "BC327",
+    "psuV": 10.0,
+    "baseR": 220000.0,
+    "secondaryBaseR": 470000.0,
+    "collectorR": 1000.0,
+    "extract": "bjt_beta",
+    "secondaryExtract": "bjt_beta",
+    "catalogEntryId": "bjt_pnp_2n3906_darlington",
+    "parasiticKey": "cjcF",
+    "v4FaultId": "fault_transistor_failed",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "C",
+      "2": "B",
+      "3": "E"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 5,
+      "condition": "TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 5,
+      "condition": "TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 5,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 5,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "BC327 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "BC327 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet BC327-FCS/D p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Active-region DC current gain hFE (BC327)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Forward-active PNP hFE band",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Active-region hFE linearity at lower IB (BC327)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Ebers-Moll PNP beta stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-92 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 200.0,
+      "tolerance": 20.0,
+      "page": 1,
+      "condition": "BC327-FCS/D thermal RthJA=200.0 K/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Collector-base capacitance Cjc",
+      "unit": "F",
+      "expected": 4.5e-12,
+      "tolerance": 2.5e-12,
+      "page": 2,
+      "condition": "PNP Cjc parasitic capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "PNP BJT fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Transistor fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi BC327-FCS/D Rev. 2 (January 2024)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

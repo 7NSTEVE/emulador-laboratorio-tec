@@ -174,10 +174,25 @@ double extractMetric(const std::string& metricId, const lab::LabBenchState& st, 
 
 using Measurements = std::map<std::string, double>;
 
+std::string mux4Hole(int column, int row) {
+    return "H:" + std::to_string(column) + ":" + std::to_string(row);
+}
+
+std::string mux4Throw(int input, bool high) {
+    return mux4Hole(2 + input % 2, (high ? 55 : 58) + input / 2);
+}
+
+std::string cmosRowKey(int row, int inputs) {
+    std::string key = "cmos_v:";
+    for (int i = inputs - 1; i >= 0; --i) key.push_back(row & (1 << i) ? '1' : '0');
+    return key;
+}
+
 // Exercise the actual jumpers on a copy of the student's circuit. Keep the
 // transistors, load, wire faults, meter, current limit and solver selection.
 // The row currently plugged in uses its live DMM reading, not a recalculation.
-Measurements cmosTable(const LabBenchState& st, const LabBenchOutput& live, int inputCount = 2) {
+Measurements cmosTable(const LabBenchState& st, const LabBenchOutput& live, int inputCount = 2,
+                       bool outputInverter = false, const std::string& thirdHigh = "H:0:19") {
     const auto dcv = [](const LabBenchState& state, const LabBenchOutput& result) {
         if (!result.dc.converged || !result.psuCh1Connected || result.psuCC ||
             !(result.psuVout >= 4.8 && result.psuVout <= 5.2))
@@ -186,22 +201,35 @@ Measurements cmosTable(const LabBenchState& st, const LabBenchOutput& live, int 
     };
     const double present = dcv(st, live);
     if (!std::isfinite(present) || !st.psu.on || !st.psu.ch1On) return {};
-    const std::array<const char*, 6> chips{"MP1", "MP2", "MN1", "MN2", "MP3", "MN3"};
-    for (int chip = 0; chip < inputCount * 2; ++chip) {
-        const auto* id = chips[chip];
+    const auto hasChip = [&](const std::string& id) {
         const auto it = std::find_if(st.comps.begin(), st.comps.end(),
                                     [&](const auto& c) { return c.id == id; });
-        if (it == st.comps.end() || it->kind != (id[1] == 'P' ? "PMOS" : "NMOS") ||
-            it->c.empty() || it->pinADisconnected || it->pinBDisconnected ||
-            !it->lifted.empty() || !it->failure.empty()) return {};
+        return it != st.comps.end() && it->kind == (id[1] == 'P' ? "PMOS" : "NMOS") &&
+               !it->c.empty() && !it->pinADisconnected && !it->pinBDisconnected &&
+               it->lifted.empty() && it->failure.empty();
+    };
+    if (inputCount == 6) {
+        for (int i = 0; i < 8; ++i)
+            if (!hasChip("MP" + std::to_string(i)) || !hasChip("MN" + std::to_string(i))) return {};
+    } else {
+        const std::array<const char*, 8> chips{"MP1", "MP2", "MN1", "MN2", "MP3", "MN3", "MP4", "MN4"};
+        for (int chip = 0; chip < inputCount * 2 + (outputInverter ? 2 : 0); ++chip)
+            if (!hasChip(chips[chip])) return {};
     }
     auto trial = st;
     // Dedicated free holes (B4/B21 for A, C4/C21 for B). Wire direction and
     // assigned names do not matter, so a manually replugged input is accepted.
-    const std::array<std::string, 3> low{"H:1:20", "H:2:20", "H:4:20"};
-    const std::array<std::string, 3> high{"H:1:3", "H:2:3", "H:0:19"};
-    const std::array<std::string, 3> gate{"H:0:2", "H:0:6", "H:0:18"};
-    std::array<std::string*, 3> selector{};
+    std::array<std::string, 6> low{"H:1:20", "H:2:20", "H:4:20"};
+    std::array<std::string, 6> high{"H:1:3", "H:2:3", thirdHigh};
+    std::array<std::string, 6> gate{"H:0:2", "H:0:6", "H:0:18"};
+    if (inputCount == 6) {
+        for (int i = 0; i < inputCount; ++i) {
+            low[i] = mux4Throw(i, false);
+            high[i] = mux4Throw(i, true);
+            gate[i] = mux4Hole(2, 49 + i);
+        }
+    }
+    std::array<std::string*, 6> selector{};
     const auto bit = [inputCount](int i) { return 1 << (inputCount - 1 - i); };
     int active = 0;
     for (auto& w : trial.wires) {
@@ -216,13 +244,11 @@ Measurements cmosTable(const LabBenchState& st, const LabBenchOutput& live, int 
     for (int i = 0; i < inputCount; ++i) if (!selector[i]) return {};
     Measurements result;
     for (int row = 0; row < (1 << inputCount); ++row) {
-        std::string key = "cmos_v:";
         for (int i = 0; i < inputCount; ++i) {
             const bool value = (row & bit(i)) != 0;
             *selector[i] = value ? high[i] : low[i];
-            key.push_back(value ? '1' : '0');
         }
-        result[key] = row == active ? present : dcv(trial, solveBench(trial));
+        result[cmosRowKey(row, inputCount)] = row == active ? present : dcv(trial, solveBench(trial));
     }
     return result;
 }
@@ -901,6 +927,12 @@ Measurements lessonMeasurements(const std::string& id, const LabBenchState& st, 
         return cmosTable(st, out);
     if (id == "electiva_vlsi_cmos_nand3")
         return cmosTable(st, out, 3);
+    if (id == "electiva_vlsi_cmos_or3")
+        return cmosTable(st, out, 3, true, "H:0:27");
+    if (id == "electiva_vlsi_cmos_aoi21")
+        return cmosTable(st, out, 3, false, "H:0:27");
+    if (id == "electiva_vlsi_cmos_mux4")
+        return cmosTable(st, out, 6);
     if (id == "ca_rlc_parallel_bode" || id == "ca_rlc_resonance_bode") {
         if (!st.genPower || !st.gen.on || !out.tr.ok || out.ch1Acq.clipped || out.ch2Acq.clipped ||
             !std::isfinite(extractMetric("vout_div_vin", st, out))) return {};
@@ -1473,6 +1505,64 @@ const std::vector<CurriculumExperiment>& tecCurriculumCatalog() {
             }, ""
         });
         out.push_back({
+            "electiva_vlsi_cmos_or3", "06", "06 Electivas", "EL-5807", "EL-5807 VLSI",
+            "EL-5807 Tarea 1, 3(b): OR de tres entradas a nivel transistor",
+            BenchKind::BreadboardCircuit, SourceOrigin::TecDriveDerived,
+            "Construir NOR3 con seis MOSFET y conectar su salida al inversor de dos MOSFET para obtener OR3.",
+            {"Alimente VDD a 5 V; las entradas parten de A3, A7 y A19.",
+             "A: B4=1/B21=0; B: C4=1/C21=0; C: A28=1/E21=0.",
+             "Con GDM en DCV evalúe las ocho posiciones en una copia; no se verifica layout del punto 4."},
+            {"06 Electivas/VLSI/Tareas y Prácticas/Tarea_1.pdf"},
+            {
+                {"cmos_v:000","OR3 000 → 0",0.,0.,.2,"V"},
+                {"cmos_v:001","OR3 001 → 1",5.,0.,.2,"V"},
+                {"cmos_v:010","OR3 010 → 1",5.,0.,.2,"V"},
+                {"cmos_v:011","OR3 011 → 1",5.,0.,.2,"V"},
+                {"cmos_v:100","OR3 100 → 1",5.,0.,.2,"V"},
+                {"cmos_v:101","OR3 101 → 1",5.,0.,.2,"V"},
+                {"cmos_v:110","OR3 110 → 1",5.,0.,.2,"V"},
+                {"cmos_v:111","OR3 111 → 1",5.,0.,.2,"V"}
+            }, ""
+        });
+        out.push_back({
+            "electiva_vlsi_cmos_aoi21", "06", "06 Electivas", "EL-5807", "EL-5807 VLSI",
+            "EL-5807 Tarea 1, 3(d): AOI 2-1 a nivel transistor",
+            BenchKind::BreadboardCircuit, SourceOrigin::TecDriveDerived,
+            "AOI: Y = NO((A Y B) O C). La expresión de la tarea especifica la red que descarga la salida; AOI incluye la inversión.",
+            {"Alimente VDD a 5 V; las entradas parten de A3, A7 y A19.",
+             "A: B4=1/B21=0; B: C4=1/C21=0; C: A28=1/E21=0.",
+             "Mida Y con GDM DCV. La prueba usa seis MOSFET y no verifica el layout del punto 4."},
+            {"06 Electivas/VLSI/Tareas y Prácticas/Tarea_1.pdf"},
+            {
+                {"cmos_v:000","AOI21 000 → 1",5.,0.,.2,"V"},
+                {"cmos_v:001","AOI21 001 → 0",0.,0.,.2,"V"},
+                {"cmos_v:010","AOI21 010 → 1",5.,0.,.2,"V"},
+                {"cmos_v:011","AOI21 011 → 0",0.,0.,.2,"V"},
+                {"cmos_v:100","AOI21 100 → 1",5.,0.,.2,"V"},
+                {"cmos_v:101","AOI21 101 → 0",0.,0.,.2,"V"},
+                {"cmos_v:110","AOI21 110 → 0",0.,0.,.2,"V"},
+                {"cmos_v:111","AOI21 111 → 0",0.,0.,.2,"V"}
+            }, ""
+        });
+        std::vector<lab::electronics::TecLabTarget> muxTargets;
+        for (int row = 0; row < 64; ++row) {
+            const int channel = ((row & 1) << 1) | ((row >> 1) & 1);
+            const bool high = (row & (1 << (5 - channel))) != 0;
+            auto key = cmosRowKey(row, 6);
+            muxTargets.push_back({key, "MUX4 " + key.substr(7) + " → D" + std::to_string(channel),
+                                  high ? 5. : 0., 0., .2, "V"});
+        }
+        out.push_back({
+            "electiva_vlsi_cmos_mux4", "06", "06 Electivas", "EL-5807", "EL-5807 VLSI",
+            "EL-5807 Tarea 1, 3(c): multiplexor 4:1 a nivel transistor",
+            BenchKind::BreadboardCircuit, SourceOrigin::TecDriveDerived,
+            "MUX4 estático: seis compuertas de transmisión CMOS y dos inversores. Modelo didáctico D/G/S bidireccional, no verifica transistores discretos ni layout.",
+            {"Alimente a 5 V. D0..D3, S0, S1 parten de C50 a C55, respectivamente.",
+             "Para elegir 1 use C56/D56, C57/D57, C58/D58 en ese orden; para 0 use C59/D59, C60/D60, C61/D61.",
+             "La rúbrica usa orden D0,D1,D2,D3,S0,S1 y mide el GDM DCV entre C62 y C63 para las 64 combinaciones sin cambiar el banco activo."},
+            {"06 Electivas/VLSI/Tareas y Prácticas/Tarea_1.pdf"}, std::move(muxTargets), ""
+        });
+        out.push_back({
             "electiva_vlsi_cmos_nor", "06", "06 Electivas", "EL-5807", "EL-5807 VLSI",
             "EL-5807 VLSI: Compuerta NOR2 CMOS (2 PMOS en serie + 2 NMOS en paralelo)",
             BenchKind::BreadboardCircuit, SourceOrigin::CuratedBuiltin,
@@ -2032,6 +2122,118 @@ std::expected<lab::LabBenchState, std::string> makeCurriculumBench(const std::st
         return st;
     }
 
+    if (expId == "electiva_vlsi_cmos_mux4") {
+        st.psu.voltage = 5.;
+        std::map<std::string, std::vector<int>> nets;
+        int row = 1;
+        const auto mos = [&](const std::string& id, bool pmos, const char* d, const char* g, const char* s) {
+            const int base = row;
+            nets[d].push_back(row++);
+            nets[g].push_back(row++);
+            nets[s].push_back(row++);
+            st.comps.push_back(mkComp(id, pmos ? "PMOS" : "NMOS", mux4Hole(4, base),
+                                      mux4Hole(4, base + 1), 1.2, pmos ? "BS250" : "2N7000",
+                                      pmos ? .2 : 1.2, mux4Hole(4, base + 2)));
+        };
+        // Complementary pass devices, not a digital or ideal switch element.
+        // Low/high selector inputs gate the pair with opposite polarities.
+        const auto tg = [&](int i, const char* d, const char* s, const char* n, const char* p) {
+            const auto suffix = std::to_string(i);
+            mos("MP" + suffix, true, d, p, s);
+            mos("MN" + suffix, false, d, n, s);
+        };
+        tg(0, "X0", "D0", "nS0", "S0");
+        tg(1, "X0", "D1", "S0", "nS0");
+        tg(2, "X1", "D2", "nS0", "S0");
+        tg(3, "X1", "D3", "S0", "nS0");
+        tg(4, "Y", "X0", "nS1", "S1");
+        tg(5, "Y", "X1", "S1", "nS1");
+        mos("MP6", true, "nS0", "S0", "VDD");
+        mos("MN6", false, "nS0", "S0", "0");
+        mos("MP7", true, "nS1", "S1", "VDD");
+        mos("MN7", false, "nS1", "S1", "0");
+        const std::array<const char*, 6> inputs{"D0", "D1", "D2", "D3", "S0", "S1"};
+        for (int i = 0; i < 6; ++i) {
+            nets[inputs[i]].push_back(49 + i);
+            st.wires.push_back(mkWire("SEL" + std::to_string(i), mux4Hole(2, 49 + i), mux4Throw(i, false), 2));
+        }
+        nets["VDD"].insert(nets["VDD"].end(), {55,56,57});
+        nets["0"].insert(nets["0"].end(), {58,59,60,62});
+        nets["Y"].push_back(61);
+        for (const auto& [name, rows] : nets)
+            for (std::size_t i = 1; i < rows.size(); ++i)
+                st.wires.push_back(mkWire("MX_" + name + "_" + std::to_string(i),
+                                          mux4Hole(0, rows[i - 1]), mux4Hole(1, rows[i]), 4));
+        st.wires.push_back(mkWire("MX_VDD_feed", "PSU_POS", mux4Hole(4,55), 0));
+        st.wires.push_back(mkWire("MX_GND_feed", "PSU_NEG", mux4Hole(4,58), 1));
+        st.comps.push_back(mkComp("RL", "R", mux4Hole(3,61), mux4Hole(3,62), 100000.));
+        st.dmm.probeR = mux4Hole(2,61); st.dmm.probeB = mux4Hole(2,62);
+        st.scope.ch1On = false; st.scope.probe1 = "off";
+        return st;
+    }
+
+    if (expId == "electiva_vlsi_cmos_aoi21") {
+        st.psu.voltage = 5.;
+        st.comps = {
+            mkComp("MP1", "PMOS", "H:4:1", "H:4:2", 1.2, "BS250", .2, "H:4:3"),
+            mkComp("MP2", "PMOS", "H:4:5", "H:4:6", 1.2, "BS250", .2, "H:4:7"),
+            mkComp("MP3", "PMOS", "H:4:17", "H:4:18", 1.2, "BS250", .2, "H:4:19"),
+            mkComp("MN1", "NMOS", "H:4:9", "H:4:10", 1.2, "2N7000", 1.2, "H:4:11"),
+            mkComp("MN2", "NMOS", "H:4:13", "H:4:14", 1.2, "2N7000", 1.2, "H:4:15"),
+            mkComp("MN3", "NMOS", "H:4:22", "H:4:23", 1.2, "2N7000", 1.2, "H:4:24"),
+            mkComp("RL", "R", "H:2:9", "H:2:15", 100000.)
+        };
+        st.wires = {
+            mkWire("W1", "PSU_POS", "H:0:3", 0), mkWire("W2", "PSU_NEG", "H:0:20", 1),
+            mkWire("W3", "H:1:20", "H:0:2", 2), mkWire("W4", "H:2:20", "H:0:6", 3),
+            mkWire("W5", "H:4:20", "H:0:18", 5),
+            mkWire("W6", "H:3:2", "H:3:10", 2), mkWire("W7", "H:3:6", "H:3:14", 3),
+            mkWire("W8", "H:3:18", "H:3:23", 5),
+            mkWire("W9", "H:3:3", "H:3:7", 0), mkWire("W10", "H:3:1", "H:3:5", 4),
+            mkWire("W11", "H:0:1", "H:3:19", 4), mkWire("W12", "H:3:17", "H:0:9", 4),
+            mkWire("W13", "H:3:11", "H:3:13", 4), mkWire("W14", "H:3:20", "H:3:15", 1),
+            mkWire("W15", "H:0:15", "H:3:24", 1),
+            mkWire("W16_C_pull_down", "H:2:17", "H:3:22", 4),
+            mkWire("W17", "H:1:7", "H:2:27", 0)
+        };
+        st.dmm.probeR = "H:1:9"; st.dmm.probeB = "H:1:15";
+        st.scope.ch1On = false; st.scope.probe1 = "off";
+        return st;
+    }
+
+    if (expId == "electiva_vlsi_cmos_or3") {
+        st.psu.voltage = 5.0;
+        st.comps = {
+            mkComp("MP1", "PMOS", "H:4:1", "H:4:2", 1.2, "BS250", .2, "H:4:3"),
+            mkComp("MP2", "PMOS", "H:4:5", "H:4:6", 1.2, "BS250", .2, "H:4:7"),
+            mkComp("MP3", "PMOS", "H:4:17", "H:4:18", 1.2, "BS250", .2, "H:4:19"),
+            mkComp("MN1", "NMOS", "H:4:9", "H:4:10", 1.2, "2N7000", 1.2, "H:4:11"),
+            mkComp("MN2", "NMOS", "H:4:13", "H:4:14", 1.2, "2N7000", 1.2, "H:4:15"),
+            mkComp("MN3", "NMOS", "H:4:22", "H:4:23", 1.2, "2N7000", 1.2, "H:4:24"),
+            mkComp("MP4", "PMOS", "H:4:31", "H:4:32", 1.2, "BS250", .2, "H:4:33"),
+            mkComp("MN4", "NMOS", "H:4:39", "H:4:38", 1.2, "2N7000", 1.2, "H:4:37"),
+            mkComp("RL", "R", "H:2:31", "H:2:37", 100000.0)
+        };
+        st.wires = {
+            mkWire("W1", "PSU_POS", "H:0:3", 0), mkWire("W2", "PSU_NEG", "H:0:20", 1),
+            mkWire("W3", "H:1:20", "H:0:2", 2), mkWire("W4", "H:2:20", "H:0:6", 3),
+            mkWire("W5", "H:4:20", "H:0:18", 5),
+            mkWire("W6", "H:3:2", "H:3:10", 2), mkWire("W7", "H:3:6", "H:3:14", 3),
+            mkWire("W8", "H:3:18", "H:3:23", 5),
+            mkWire("W9", "H:3:1", "H:3:7", 4), mkWire("W10", "H:3:5", "H:3:19", 4),
+            mkWire("W11", "H:3:17", "H:0:9", 4), mkWire("W12", "H:1:9", "H:3:13", 4),
+            mkWire("W13", "H:2:9", "H:3:22", 4), mkWire("W14", "H:3:20", "H:3:24", 1),
+            mkWire("W15", "H:0:24", "H:3:11", 1), mkWire("W16", "H:1:24", "H:3:15", 1),
+            mkWire("W17", "H:2:24", "H:3:37", 1), mkWire("W18", "H:3:3", "H:3:33", 0),
+            mkWire("W19", "H:2:33", "H:2:27", 0),
+            mkWire("W20_NOR_to_inverter", "H:3:9", "H:3:32", 4),
+            mkWire("W21", "H:2:32", "H:3:38", 4), mkWire("W22", "H:3:31", "H:3:39", 4)
+        };
+        st.dmm.probeR = "H:0:31"; st.dmm.probeB = "H:1:37";
+        st.scope.ch1On = false; st.scope.probe1 = "off";
+        return st;
+    }
+
     if (expId == "electiva_vlsi_cmos_nand" || expId == "electiva_vlsi_cmos_nor" ||
         expId == "electiva_vlsi_cmos_nand3") {
         // Three adjacent rows per D/G/S package. Connect the series or parallel
@@ -2356,6 +2558,179 @@ std::string tecAreasToJson() {
     return os.str();
 }
 
+namespace {
+
+// Ordered diffusion regions alternate on the P bus; the three N regions
+// form a series chain. The gates at x=1,3,5 split both rows. Neither crossing
+// poly with metal nor drawing a text label creates a contact.
+constexpr std::array<const char*, 4> nand3P{"VDD", "Y", "VDD", "Y"};
+constexpr std::array<const char*, 4> nand3N{"Y", "N1", "N2", "VSS"};
+constexpr std::array<const char*, 3> nand3G{"A", "B", "C"};
+
+bool nand3MatchesStick(const LabBenchState& state) {
+    auto circuit = state;
+    // Open only the three deliberately configurable stimulus wires before
+    // comparing partitions. A hard short or a second wire remains visible.
+    const std::array<std::string, 3> gate{"H:0:2", "H:0:6", "H:0:18"};
+    const std::array<std::string, 3> lo{"H:1:20", "H:2:20", "H:4:20"};
+    const std::array<std::string, 3> hi{"H:1:3", "H:2:3", "H:0:19"};
+    for (std::size_t i = 0; i < gate.size(); ++i) {
+        const auto original = circuit.wires.size();
+        std::erase_if(circuit.wires, [&](const BenchWire& w) {
+            if (w.a == gate[i]) return w.b == lo[i] || w.b == hi[i];
+            if (w.b == gate[i]) return w.a == lo[i] || w.a == hi[i];
+            return false;
+        });
+        if (circuit.wires.size() + 1 != original) return false;
+    }
+    const BoardNets nets(circuit);
+    std::map<std::string, std::string> roles;
+    std::map<std::string, std::string> reverse;
+    const auto bind = [&](const char* role, const std::string& ep) {
+        if (ep.empty()) return false;
+        const auto actual = nets.node(ep);
+        if (roles.contains(role)) return roles.at(role) == actual;
+        if (reverse.contains(actual)) return false;
+        roles.emplace(role, actual);
+        reverse.emplace(actual, role);
+        return true;
+    };
+    if (!bind("VDD", "PSU_POS") || !bind("VSS", "PSU_NEG") ||
+        !bind("Y", circuit.dmm.probeR) || !bind("VSS", circuit.dmm.probeB)) return false;
+    if (circuit.comps.size() != 7) return false;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto suffix = std::to_string(i + 1);
+        for (bool pmos : {true, false}) {
+            const auto id = std::string(pmos ? "MP" : "MN") + suffix;
+            const auto it = std::find_if(circuit.comps.begin(), circuit.comps.end(),
+                                         [&](const BenchComp& c) { return c.id == id; });
+            if (it == circuit.comps.end() || it->kind != (pmos ? "PMOS" : "NMOS") ||
+                it->pinADisconnected || it->pinBDisconnected || !it->lifted.empty() ||
+                !it->failure.empty()) return false;
+            const auto& track = pmos ? nand3P : nand3N;
+            // For the symmetric classroom MOS model, the represented
+            // diffusion endpoints can be traversed in either direction.
+            const bool leftIsDrain = !pmos || i % 2 == 1;
+            if (!bind(nand3G[i], it->b) ||
+                !bind(track[i], leftIsDrain ? it->a : it->c) ||
+                !bind(track[i+1], leftIsDrain ? it->c : it->a)) return false;
+        }
+    }
+    return roles.size() == 8;
+}
+
+struct StickDeviceNets {
+    const char* id;
+    const char* drain;
+    const char* gate;
+    const char* source;
+};
+
+constexpr std::array<StickDeviceNets, 8> or3StickNets{{
+    {"MP1","P1","A","VDD"}, {"MP2","P2","B","P1"}, {"MP3","X","C","P2"},
+    {"MN1","X","A","VSS"}, {"MN2","X","B","VSS"}, {"MN3","X","C","VSS"},
+    {"MP4","Y","X","VDD"}, {"MN4","Y","X","VSS"}
+}};
+constexpr std::array<StickDeviceNets, 6> aoi21StickNets{{
+    {"MP1","P1","A","VDD"}, {"MP2","P1","B","VDD"}, {"MP3","Y","C","P1"},
+    {"MN1","Y","A","N1"}, {"MN2","N1","B","VSS"}, {"MN3","Y","C","VSS"}
+}};
+
+template <std::size_t N>
+bool extraStickMatches(const LabBenchState& state, const std::array<StickDeviceNets, N>& expected) {
+    auto circuit = state;
+    const std::array<std::string, 3> gate{"H:0:2", "H:0:6", "H:0:18"};
+    const std::array<std::string, 3> lo{"H:1:20", "H:2:20", "H:4:20"};
+    const std::array<std::string, 3> hi{"H:1:3", "H:2:3", "H:0:27"};
+    for (std::size_t i = 0; i < gate.size(); ++i) {
+        if (std::erase_if(circuit.wires, [&](const BenchWire& w) {
+            if (w.a == gate[i]) return w.b == lo[i] || w.b == hi[i];
+            if (w.b == gate[i]) return w.a == lo[i] || w.a == hi[i];
+            return false;
+        }) != 1) return false;
+    }
+    if (circuit.comps.size() != N + 1) return false;
+    const BoardNets nets(circuit);
+    std::map<std::string, std::string> byRole;
+    std::set<std::string> occupied;
+    const auto bind = [&](const char* role, const std::string& ep) {
+        if (ep.empty()) return false;
+        const auto actual = nets.node(ep);
+        if (byRole.contains(role)) return byRole.at(role) == actual;
+        if (!occupied.insert(actual).second) return false;
+        byRole.emplace(role, actual);
+        return true;
+    };
+    if (!bind("VDD", "PSU_POS") || !bind("VSS", "PSU_NEG") ||
+        !bind("Y", circuit.dmm.probeR) || !bind("VSS", circuit.dmm.probeB)) return false;
+    for (const auto& p : expected) {
+        const auto it = std::find_if(circuit.comps.begin(), circuit.comps.end(),
+                                     [&](const BenchComp& c) { return c.id == p.id; });
+        if (it == circuit.comps.end() || it->kind != (p.id[1] == 'P' ? "PMOS" : "NMOS") ||
+            it->pinADisconnected || it->pinBDisconnected || !it->lifted.empty() ||
+            !it->failure.empty() || !bind(p.drain, it->a) || !bind(p.gate, it->b) ||
+            !bind(p.source, it->c)) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+std::string nand3StickDiagramToJson(const LabBenchState& state) {
+    std::ostringstream os;
+    os << R"stick({"kind":"educational_cmos_sticks","exercise":"EL-5807 Tarea 1 §4 / §3(a)","referenceSha256":"f4d2f33e22d587e2a8b7dabfc093f673e6c0193bc4b1e059603ec4f7681ddeda","units":"abstract_grid","foundryRulesChecked":false,"lvsPerformed":false,"schematicPartitionMatches":)stick"
+       << (nand3MatchesStick(state) ? "true" : "false") << R"(,"diffusion":[)";
+    for (int tr = 0; tr < 2; ++tr) {
+        if (tr) os << ',';
+        const auto& regions = tr == 0 ? nand3P : nand3N;
+        os << "{\"type\":\"" << (tr == 0 ? "p" : "n") << "\",\"y\":" << (tr == 0 ? 2 : 6)
+           << ",\"regions\":[";
+        for (std::size_t i = 0; i < regions.size(); ++i) {
+            if (i) os << ',';
+            os << "{\"x\":" << 2*i << ",\"net\":\"" << regions[i] << "\"}";
+        }
+        os << "]}";
+    }
+    os << R"(],"poly":[)";
+    for (std::size_t i = 0; i < nand3G.size(); ++i) {
+        if (i) os << ',';
+        os << "{\"net\":\"" << nand3G[i] << "\",\"line\":[" << 2*i+1 << ",1," << 2*i+1 << ",7]}";
+    }
+    os << R"(],"metal1":[{"net":"VDD","lines":[[0,0,4,0],[0,0,0,2],[4,0,4,2]]},{"net":"Y","lines":[[0,4,6,4],[2,2,2,4],[6,2,6,4],[0,4,0,6]]},{"net":"VSS","lines":[[6,6,6,8]]}],"diffusionContacts":[[0,2],[2,2],[4,2],[6,2],[0,6],[6,6]]})";
+    return os.str();
+}
+
+std::string or3StickDiagramToJson(const LabBenchState& state) {
+    std::ostringstream os;
+    os << R"stick({"kind":"educational_cmos_sticks","exercise":"EL-5807 Tarea 1 §4 / §3(b)","referenceSha256":"f4d2f33e22d587e2a8b7dabfc093f673e6c0193bc4b1e059603ec4f7681ddeda","units":"abstract_grid","foundryRulesChecked":false,"lvsPerformed":false,"schematicPartitionMatches":)stick"
+       << (extraStickMatches(state, or3StickNets) ? "true" : "false")
+       << R"(,"diffusion":[{"type":"p","y":2,"regions":[{"x":0,"net":"VDD"},{"x":2,"net":"P1"},{"x":4,"net":"P2"},{"x":6,"net":"X"}]},{"type":"n","y":6,"regions":[{"x":0,"net":"VSS"},{"x":2,"net":"X"},{"x":4,"net":"VSS"},{"x":6,"net":"X"}]},{"type":"p","y":2,"regions":[{"x":10,"net":"VDD"},{"x":12,"net":"Y"}]},{"type":"n","y":6,"regions":[{"x":10,"net":"VSS"},{"x":12,"net":"Y"}]}],"poly":[{"net":"A","line":[1,1,1,7]},{"net":"B","line":[3,1,3,7]},{"net":"C","line":[5,1,5,7]},{"net":"X","line":[11,1,11,7]}],"metal1":[{"net":"VDD","lines":[[0,0,10,0],[0,0,0,2],[10,0,10,2]]},{"net":"VSS","lines":[[0,8,10,8],[0,6,0,8],[4,6,4,8],[10,6,10,8]]},{"net":"X","lines":[[2,4,11,4],[2,4,2,6],[6,2,6,6]]},{"net":"Y","lines":[[12,2,12,6]]}],"diffusionContacts":[[0,2],[6,2],[10,2],[12,2],[0,6],[2,6],[4,6],[6,6],[10,6],[12,6]],"polyContacts":[[11,4]]})";
+    return os.str();
+}
+
+std::string aoi21StickDiagramToJson(const LabBenchState& state) {
+    std::ostringstream os;
+    os << R"stick({"kind":"educational_cmos_sticks","exercise":"EL-5807 Tarea 1 §4 / §3(d)","referenceSha256":"f4d2f33e22d587e2a8b7dabfc093f673e6c0193bc4b1e059603ec4f7681ddeda","units":"abstract_grid","foundryRulesChecked":false,"lvsPerformed":false,"schematicPartitionMatches":)stick"
+       << (extraStickMatches(state, aoi21StickNets) ? "true" : "false")
+       << R"(,"diffusion":[{"type":"p","y":2,"regions":[{"x":0,"net":"P1"},{"x":2,"net":"VDD"},{"x":4,"net":"P1"},{"x":6,"net":"Y"}]},{"type":"n","y":6,"regions":[{"x":0,"net":"Y"},{"x":2,"net":"N1"},{"x":4,"net":"VSS"},{"x":6,"net":"Y"}]}],"poly":[{"net":"A","line":[1,1,1,7]},{"net":"B","line":[3,1,3,7]},{"net":"C","line":[5,1,5,7]}],"metal1":[{"net":"P1","lines":[[0,3,4,3],[0,2,0,3],[4,2,4,3]]},{"net":"VDD","lines":[[2,0,2,2]]},{"net":"Y","lines":[[0,4,6,4],[0,4,0,6],[6,2,6,6]]},{"net":"VSS","lines":[[4,6,4,8]]}],"diffusionContacts":[[0,2],[2,2],[4,2],[6,2],[0,6],[4,6],[6,6]],"polyContacts":[]})";
+    return os.str();
+}
+
+namespace {
+
+void appendStickDiagramJson(std::ostream& os, const CurriculumExperiment& e) {
+    if (e.id != "electiva_vlsi_cmos_nand3" && e.id != "electiva_vlsi_cmos_or3" &&
+        e.id != "electiva_vlsi_cmos_aoi21") return;
+    if (const auto bench = makeCurriculumBench(e.id)) {
+        os << ",\"stickDiagram\":";
+        if (e.id == "electiva_vlsi_cmos_nand3") os << nand3StickDiagramToJson(*bench);
+        else if (e.id == "electiva_vlsi_cmos_or3") os << or3StickDiagramToJson(*bench);
+        else os << aoi21StickDiagramToJson(*bench);
+    }
+}
+
+} // namespace
+
 std::string tecCurriculumToJson(const std::string& areaCodeFilter) {
     const auto list = listCurriculumByArea(areaCodeFilter);
     std::ostringstream os;
@@ -2383,7 +2758,29 @@ std::string tecCurriculumToJson(const std::string& areaCodeFilter) {
             if (j) os << ",";
             os << "\"" << jsonEsc(e.relatedDriveFiles[j]) << "\"";
         }
-        os << "],\"targetCount\":" << e.rubricTargets.size() << "}";
+        os << "],\"targetCount\":" << e.rubricTargets.size();
+        appendStickDiagramJson(os, e);
+        os << "}";
+    }
+    os << "]}";
+    return os.str();
+}
+
+std::string tecCurriculumCourseToJson(const std::string& courseQuery, const std::string& areaCodeFilter) {
+    auto matches = listCurriculumByCourse(courseQuery);
+    if (!areaCodeFilter.empty() && areaCodeFilter != "ALL") {
+        std::erase_if(matches, [&](const CurriculumExperiment& e) { return e.areaCode != areaCodeFilter; });
+    }
+    std::ostringstream os;
+    os << "{\"ok\":true,\"courseQuery\":\"" << jsonEsc(courseQuery) << "\",\"count\":" << matches.size()
+       << ",\"practices\":[";
+    for (std::size_t i = 0; i < matches.size(); ++i) {
+        if (i) os << ',';
+        const auto& e = matches[i];
+        os << "{\"id\":\"" << jsonEsc(e.id) << "\",\"area\":\"" << jsonEsc(e.areaCode)
+           << "\",\"courseCode\":\"" << jsonEsc(e.courseCode) << "\",\"title\":\"" << jsonEsc(e.title) << "\"";
+        appendStickDiagramJson(os, e);
+        os << '}';
     }
     os << "]}";
     return os.str();

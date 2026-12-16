@@ -337,7 +337,8 @@ li a2,99
           cpu.regByName("a2") == 0 && cpu.toJson().find(R"("exit_code":-23)") != std::string::npos,
           "Venus string reads simulated memory; exit2 returns a1 without executing the next instruction");
 
-    for (const int service : {9, 30, 93, -1}) {
+    // CS61C Venus defines ecall 9 (sbrk), 34 (hex), 35 (bin), 36 (uint); verify truly unsupported services reject cleanly.
+    for (const int service : {30, 93, 99, -1}) {
         const bool ok = cpu.assemble(".text\nli a7,1\nli a0," + std::to_string(service) +
                                      "\nli a1,5\necall\n", error);
         const auto r = ok ? cpu.run(20) : lab::mcu::RiscvRunResult{};
@@ -389,6 +390,78 @@ ebreak
     check(cpu.assemble(".text\nli a0,42\nli a7,93\necall\nli a2,99\n", error) &&
           cpu.run(8).exitCode == 42 && cpu.regByName("a2") == 0,
           "Switching back preserves RARS exit2 (a7=93, status in a0)");
+
+    // Extended RARS syscalls: 5 (read int), 6 (read float), 8 (read string), 9 (sbrk), 12 (read char)
+    cpu.setEcallAbi(RiscvEcallAbi::Rars);
+    const bool rarsExtLoaded = cpu.assemble(R"(
+.text
+main:
+    li a7, 5
+    ecall
+    mv s0, a0
+    li a7, 6
+    ecall
+    fmv.x.w s1, fa0
+    li a7, 12
+    ecall
+    mv s2, a0
+    li a7, 9
+    li a0, 32
+    ecall
+    mv s3, a0
+    li a7, 8
+    mv a0, s3
+    li a1, 16
+    ecall
+    li a7, 4
+    mv a0, s3
+    ecall
+    li a7, 10
+    ecall
+)", error);
+    cpu.setStdin("1234\n2.5\nZhello\n");
+    const auto rarsExtRes = rarsExtLoaded ? cpu.run(100) : lab::mcu::RiscvRunResult{};
+    check(rarsExtRes.ok && rarsExtRes.halted &&
+          cpu.regByName("s0") == 1234 &&
+          static_cast<std::uint32_t>(cpu.regByName("s1")) == 0x40200000u &&
+          cpu.regByName("s2") == static_cast<std::int32_t>('Z') &&
+          static_cast<std::uint32_t>(cpu.regByName("s3")) >= RiscvCpu::kDataBase &&
+          rarsExtRes.consoleOut.find("hello") != std::string::npos,
+          "RARS syscalls 5/6/8/9/12 (read int/float/string/char + sbrk) execute cleanly");
+
+    // Extended Venus syscalls: 9 (sbrk), 34 (hex), 35 (binary), 36 (unsigned)
+    cpu.setEcallAbi(RiscvEcallAbi::Venus);
+    const bool venusExtLoaded = cpu.assemble(R"(
+.text
+main:
+    li a0, 9
+    li a1, 16
+    ecall
+    mv s0, a0
+    li a0, 34
+    li a1, 0x2A
+    ecall
+    li a0, 11
+    li a1, 32
+    ecall
+    li a0, 35
+    li a1, 5
+    ecall
+    li a0, 11
+    li a1, 32
+    ecall
+    li a0, 36
+    li a1, -1
+    ecall
+    li a0, 10
+    ecall
+)", error);
+    const auto venusExtRes = venusExtLoaded ? cpu.run(80) : lab::mcu::RiscvRunResult{};
+    check(venusExtRes.ok && venusExtRes.halted &&
+          static_cast<std::uint32_t>(cpu.regByName("s0")) >= RiscvCpu::kDataBase &&
+          venusExtRes.consoleOut == "0x0000002a 0b00000000000000000000000000000101 4294967295",
+          "Venus syscalls 9/34/35/36 (sbrk/hex/bin/unsigned) produce exact output (" + venusExtRes.consoleOut + ")");
+    cpu.setEcallAbi(RiscvEcallAbi::Rars);
 }
 
 void testRiscvFloat() {

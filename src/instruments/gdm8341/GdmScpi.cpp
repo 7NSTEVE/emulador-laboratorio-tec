@@ -135,7 +135,10 @@ bool parseModeTokens(const std::vector<std::string>& tokens, size_t start, std::
 
 } // namespace
 
-GdmScpi::GdmScpi(LabBenchState& state) : m_state(state) {}
+GdmScpi::GdmScpi(LabBenchState& state)
+    : m_state(state),
+      m_rate((state.dmm.detRate == 'S' || state.dmm.detRate == 'M' || state.dmm.detRate == 'F')
+                 ? state.dmm.detRate : 'M') {}
 
 void GdmScpi::pushError(int code, std::string_view msg) {
     std::ostringstream os;
@@ -268,6 +271,7 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
         m_state.dmm.lowJack = lj;
         m_state.dmm.fuseOpen = fo;
         m_rate = 'M';
+        m_state.dmm.detRate = 'M';
         m_calcFunc = "NONE";
         m_calcEnabled = false;
         m_hasMeasurement = false;
@@ -376,7 +380,12 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
         }
         if (tokens.size() >= 3 && matchToken(tokens[1], "DET", "DETECTOR") &&
             matchToken(tokens[2], "RATE", "RATE")) {
-            if (isQuery) { res.reply = std::string(1, m_rate); return res; }
+            if (isQuery) {
+                if (m_state.dmm.detRate == 'S' || m_state.dmm.detRate == 'M' || m_state.dmm.detRate == 'F')
+                    m_rate = m_state.dmm.detRate;
+                res.reply = std::string(1, m_rate);
+                return res;
+            }
             const std::string u = toUpper(arg);
             if (u == "S" || u == "SLOW") m_rate = 'S';
             else if (u == "M" || u == "MED" || u == "MEDIUM") m_rate = 'M';
@@ -384,6 +393,7 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
             else {
                 res.ok = false; res.error = "Invalid SENSe:DETector:RATE (S|M|F)"; pushError(-224, "Illegal parameter value"); return res;
             }
+            m_state.dmm.detRate = m_rate;
             res.mutated = true;
             return res;
         }

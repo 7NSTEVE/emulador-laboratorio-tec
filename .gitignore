@@ -1,5 +1,6 @@
 # Salidas de compilación y temporales
 build/
+gds1000b-vm/
 kicad_test_out/
 *.obj
 *.pdb
@@ -76,3 +77,4 @@ evidencias/bom_tec/
 evidencias/visual_qa_*.png
 evidencias/*.tmp*
 evidencias/trazabilidad_curricular/*.log
+evidencias/trazabilidad_curricular/*.tmp*

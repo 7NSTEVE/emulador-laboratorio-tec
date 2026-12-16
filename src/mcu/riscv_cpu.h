@@ -124,6 +124,7 @@ public:
     // RARS por defecto. La convención elegida se conserva al resetear o cargar código.
     void setEcallAbi(RiscvEcallAbi abi) { ecallAbi_ = abi; }
     RiscvEcallAbi ecallAbi() const { return ecallAbi_; }
+    void setStdin(std::string input) { stdinBuf_ = std::move(input); stdinPos_ = 0; }
 
     // Inspección de estado
     std::uint32_t pc() const { return pc_; }
@@ -207,6 +208,9 @@ private:
     std::int32_t exitCode_ = 0;
     std::string faultMsg_;
     std::string consoleOut_;
+    std::string stdinBuf_;
+    std::size_t stdinPos_ = 0;
+    std::uint32_t heapPtr_ = kDataBase + 32768u;
 
     std::uint64_t instCount_ = 0;
     std::uint64_t cycleCount_ = 0;

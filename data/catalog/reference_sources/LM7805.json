@@ -31,7 +31,7 @@
     },
     "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
     "parasiticKey": "psrrDb",
-    "v4FaultId": "fault_reverse_polarity",
+    "faultMode": "fault_broken_trace",
     "ctestName": "catalog_reference_observations_tests"
   },
   "parameters": [
@@ -137,12 +137,12 @@
     },
     {
       "layer": "faults",
-      "metric": "Open-circuit fault injection & repair",
+      "metric": "U1 electrical open branch and restoration with load intact",
       "unit": "bool",
       "expected": 1.0,
       "tolerance": 0.0,
-      "page": 5,
-      "condition": "Open regulator pass element fault",
+      "page": 6,
+      "condition": "LM340/LM7805 table gives the nominal output context. The 10 V input / 100 ohm load U1 opening is a simulated bench check, not a failure of a physical pass element or a repair claim",
       "kind": "exact"
     },
     {

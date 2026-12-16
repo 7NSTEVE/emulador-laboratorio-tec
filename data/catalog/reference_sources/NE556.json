@@ -1,0 +1,175 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "NE556",
+  "expansionItemId": "electronics-4-temporizadores",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "Nx556, Sx556 Dual Precision Timers",
+    "documentId": "SLFS023K",
+    "revision": "NE556 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/ne556.pdf",
+    "localFilename": "ne556.pdf",
+    "sha256": "e8ad610e5c4b666a8fd31d951a2eac4ffacd3c1364272b03a4689cd879d36390"
+  },
+  "probe": {
+    "circuitMode": "ne555_astable",
+    "kind": "NE555",
+    "subtype": "NE556",
+    "psuV": 9.0,
+    "ra": 10000.0,
+    "rb": 10000.0,
+    "secondaryRb": 22000.0,
+    "capF": 1e-07,
+    "sdiv": 0.002,
+    "extract": "scope_freq_hz",
+    "secondaryExtract": "scope_freq_hz",
+    "catalogEntryId": "ic_timer_ne555_family",
+    "parasiticKey": "rDivInternalOhms",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "6": "THR",
+      "1": "DISCH",
+      "5": "OUT",
+      "14": "VCC",
+      "7": "GND"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 2,
+      "condition": "JEDEC PDIP-14 length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 2,
+      "condition": "JEDEC PDIP-14 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "14-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 2,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "NE556 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "NE556 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Datasheet SLFS023K p.2 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Astable frequency f = 1.44 / ((RA + 2*RB)*C)",
+      "unit": "Hz",
+      "expected": 480.0,
+      "tolerance": 50.0,
+      "page": 4,
+      "condition": "RA=10k, RB=10k, C=100nF -> 480 Hz",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Astable frequency scaling at RB=22 kOhm",
+      "unit": "Hz",
+      "expected": 266.7,
+      "tolerance": 30.0,
+      "page": 4,
+      "condition": "RA=10k, RB=22k, C=100nF -> 266.7 Hz",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 20.0,
+      "page": 4,
+      "condition": "PDIP-14 RthJA ~90-115 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Internal comparator divider resistance",
+      "unit": "Ohm",
+      "expected": 5000.0,
+      "tolerance": 500.0,
+      "page": 4,
+      "condition": "555 internal resistor ladder",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Timer fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SLFS023K NE556 Datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

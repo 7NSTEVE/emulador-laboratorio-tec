@@ -104,51 +104,72 @@ ApplicationWindow {
     }
     property bool drawerOpen: initialDrawerOpen
     property bool aiPanelOpen: false
-    function activateCurriculumPractice(practice) {
-        if (!practice || !practice.id)
-            return false
-        const kind = practice.benchKind
-        const id = practice.id
-        switch (kind) {
-        case "BreadboardCircuit":
-            return bridge.loadTecLab(id)
-        case "AcBodeBench":
-            if (!bridge.loadTecLab(id))
-                return false
-            bridge.runBenchAcSweep(10.0, 1e6, 20, false)
-            win.analysisSubTab = 0
-            win.toggleLeftPanel("analysis")
-            return true
-        case "ControlSystemBench":
-            win.analysisSubTab = 1
-            win.toggleLeftPanel("analysis")
-            return true
+    // A single command for pointer, keyboard and accessibility. Resolve the
+    // destination before changing the bench; a new catalog kind must fail visibly.
+    function practiceDestination(practice) {
+        if (!practice || !practice.id) return null
+        switch (practice.benchKind) {
+        case "BreadboardCircuit": return { panel: "labs", label: "Protoboard" }
+        case "AcBodeBench": return { panel: "analysis", tab: 0, label: "Bode / AC" }
+        case "ControlSystemBench": return { panel: "analysis", tab: 1, label: "Control" }
         case "SignalsCommsBench":
-        case "EmSmithBench":
-        case "BiomedicalAds1115Bench":
-            win.analysisSubTab = 2
-            win.toggleLeftPanel("analysis")
-            return true
-        case "RiscvBench":
-            win.digitalSubTab = 1
-            break
-        case "VerilogVcdBench":
-            win.digitalSubTab = 2
-            break
+            if (practice.id === "signals_am_dsbsc_modem")
+                return { panel: "analysis", tab: 2, mode: "am_dsb_sc", label: "Señales · AM-DSB-SC" }
+            if (practice.id === "signals_digital_qpsk_ber")
+                return { panel: "analysis", tab: 2, mode: "qpsk", label: "Señales · QPSK" }
+            return null
+        case "EmSmithBench": return { panel: "analysis", tab: 2, mode: "smith", label: "Carta de Smith" }
+        case "BiomedicalAds1115Bench": return { panel: "analysis", tab: 2, mode: "ads1115_ppg", label: "Señales · ADS1115" }
+        case "ArduinoBench": return { panel: "digital", tab: 0, label: "Arduino Uno" }
+        case "RiscvBench": return { panel: "digital", tab: 1, label: "RISC-V" }
+        case "VerilogVcdBench": return { panel: "digital", tab: 2, preset: "multiplier_seq", label: "HDL · Multiplicador de 32 bits" }
         case "DigitalLogicBench":
-            if (id === "digital_gray_counter" && !bridge.loadTecLab(id))
-                return false
-            win.digitalSubTab = 2
-            break
-        case "ArduinoBench":
-            if (id === "digital_arduino_i2c_servos" && !bridge.loadTecLab(id))
-                return false
-            win.digitalSubTab = 0
-            break
-        default:
+            if (practice.id === "digital_gray_counter") return { panel: "labs", label: "Contador Gray" }
+            if (practice.id === "digital_multiplier_fsm")
+                return { panel: "digital", tab: 2, preset: "multiplier_fsm", label: "HDL · Multiplicador FSM" }
+        }
+        return null
+    }
+    function activateCurriculumPractice(practice) {
+        const destination = practiceDestination(practice)
+        if (!destination) {
+            labsPanel.showPracticeError("Esta guía no tiene un banco compatible. El montaje no cambió.")
             return false
         }
-        win.toggleLeftPanel("arduino")
+        const id = practice.id
+        const changed = bridge.tecLabId !== id
+        if (changed && labsPanel.examMode && !labsPanel.examRevealed) {
+            labsPanel.showPracticeError("Termine la autoevaluación local antes de cambiar de práctica.")
+            return false
+        }
+        // Reopening the same guide must not discard the student's work.
+        if (changed && !bridge.loadTecLab(id)) {
+            labsPanel.showPracticeError(bridge.statusNotice || "No se pudo abrir la práctica.")
+            return false
+        }
+        labsPanel.practiceError = ""
+        labsPanel.rememberGuide(practice)
+        if (destination.panel === "analysis") {
+            win.analysisSubTab = destination.tab
+            if (destination.mode) analysisPanel.sigMode = destination.mode
+            win.analysisPanelOpen = true
+            if (destination.tab === 0) analysisPanel.refreshPracticeSweep()
+            else if (destination.mode && bridge.signalsEmMap.mode !== destination.mode)
+                analysisPanel.refreshSignalsTab()
+            else analysisPanel.ensureActiveResult()
+            analysisPanel.focusActiveTab()
+        } else if (destination.panel === "digital") {
+            win.digitalSubTab = destination.tab
+            win.arduinoPanelOpen = true
+            if (changed && destination.preset)
+                digitalExtension.selectHdlPreset(destination.preset)
+            const focusTarget = [unoTab, riscvTab, hdlTab][destination.tab]
+            if (focusTarget && focusTarget.visible) focusTarget.forceActiveFocus(Qt.TabFocusReason)
+        } else {
+            win.labsPanelOpen = true
+            if (changed) win.setCameraView("Protoboard", true)
+            labsPanel.focusGuide()
+        }
         return true
     }
 
@@ -157,7 +178,7 @@ ApplicationWindow {
     property bool arduinoPanelOpen: false
     property bool analysisPanelOpen: false
     property int labsSubTab: 0
-    property int analysisSubTab: 0
+    property alias analysisSubTab: analysisPanel.activeTab
     property int digitalSubTab: 0
     property bool arduinoAutoRun: false
     onAiPanelOpenChanged: if (aiPanelOpen) closeAuxiliaryExcept("ai")
@@ -170,9 +191,10 @@ ApplicationWindow {
     onAnalysisPanelOpenChanged: if (analysisPanelOpen) closeAuxiliaryExcept("analysis")
     onSchematicPanelOpenChanged: {
         if (schematicPanelOpen) closeAuxiliaryExcept("schematic")
-        bridge.setSchematicPanelActive(schematicPanelOpen)
+        bridge.setSchematicPanelActive(schematicPanelOpen || detachedSchematic)
         if (schematicPanelOpen) schematicPanel.resetView()
     }
+    onDetachedSchematicChanged: bridge.setSchematicPanelActive(schematicPanelOpen || detachedSchematic)
     onArduinoPanelOpenChanged: {
         if (arduinoPanelOpen) {
             closeAuxiliaryExcept("arduino")
@@ -201,6 +223,8 @@ ApplicationWindow {
     property string hoverText: ""
     property string hoverControlId: ""
     property string activeView: initialCamera || "Mesa"
+    onActiveViewChanged: if (activeView !== "Protoboard" && dmm2LeadArmed)
+        bridge.activeTool = "inspect"
     property bool sceneReady: false
     property int loadedControlsCount: 0
     property string hanPressedOutput: ""
@@ -221,6 +245,12 @@ ApplicationWindow {
     property real orbitLastX: 0
     property real orbitLastY: 0
     property real orbitAngleAccum: 0
+    property bool hideBoardWires: false
+    property bool detachedAnalysis: false
+    property bool detachedSchematic: false
+    property bool detachedDigital: false
+    property bool detachedAi: false
+    property string lastKicadVerifyMsg: ""
 
     FileDialog {
         id: saveDlg
@@ -260,7 +290,12 @@ ApplicationWindow {
         id: kicadDlg
         fileMode: FileDialog.SaveFile
         nameFilters: ["Esquemático KiCad 10 (*.kicad_sch)"]
-        onAccepted: bridge.exportKiCadSchematic(selectedFile)
+        onAccepted: {
+            if (bridge.exportKiCadSchematic(selectedFile)) {
+                const v = bridge.verifyExportedKicadSch(selectedFile)
+                win.lastKicadVerifyMsg = v.summary || (v.verified ? "Reimportación KiCad verificada" : (v.error || ""))
+            }
+        }
     }
     FileDialog {
         id: kicadPcbDlg
@@ -320,13 +355,29 @@ ApplicationWindow {
     Shortcut { sequence: prefs.keys.recenter; enabled: win.benchShortcuts; autoRepeat: false; onActivated: setCameraView(activeView, true) }
     Shortcut { sequence: prefs.keys.top; enabled: win.benchShortcuts; autoRepeat: false; onActivated: win.topView() }
     Shortcut { sequence: prefs.keys.orthographic; enabled: win.benchShortcuts; autoRepeat: false; onActivated: win.orthographic = !win.orthographic }
+    Shortcut { sequence: "Alt+W"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x, camOrigin.position.y, camOrigin.position.z - 0.03) }
+    Shortcut { sequence: "Alt+S"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x, camOrigin.position.y, camOrigin.position.z + 0.03) }
+    Shortcut { sequence: "Alt+A"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x - 0.03, camOrigin.position.y, camOrigin.position.z) }
+    Shortcut { sequence: "Alt+D"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x + 0.03, camOrigin.position.y, camOrigin.position.z) }
+    Shortcut { sequence: "Alt+Q"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x, Math.max(0.01, camOrigin.position.y - 0.02), camOrigin.position.z) }
+    Shortcut { sequence: "Alt+E"; enabled: win.benchShortcuts; onActivated: camOrigin.position = Qt.vector3d(camOrigin.position.x, camOrigin.position.y + 0.02, camOrigin.position.z) }
     readonly property bool boardGestureArmed: (activeView === "Protoboard" || activeView === "Montaje UNO") && bridge.activeTool !== "inspect"
+    readonly property bool dmm2LeadArmed: bridge.activeTool === "dmm2_r" || bridge.activeTool === "dmm2_b"
+    function toggleDmm2Lead(tool) {
+        if (!bridge.dmm2Installed) return
+        if (bridge.activeTool === tool) {
+            bridge.activeTool = "inspect"
+            return
+        }
+        if (activeView !== "Protoboard") setCameraView("Protoboard", true)
+        bridge.activeTool = tool
+    }
     Shortcut {
         sequence: "Escape"
         autoRepeat: false
-        enabled: win.benchShortcuts && (win.measuring || win.boardGestureArmed || win.leftOpen || win.showInspector || win.visibility === Window.FullScreen)
+        enabled: win.benchShortcuts && (win.measuring || win.dmm2LeadArmed || win.boardGestureArmed || win.leftOpen || win.showInspector || win.visibility === Window.FullScreen)
         onActivated: {
-            if (win.measuring || win.boardGestureArmed) bridge.activeTool = "inspect"
+            if (win.measuring || win.dmm2LeadArmed || win.boardGestureArmed) bridge.activeTool = "inspect"
             else if (win.leftOpen) win.closeAuxiliaryExcept("")
             else if (win.visibility === Window.FullScreen) win.toggleFullscreen()
             else win.drawerOpen = false
@@ -752,7 +803,9 @@ ApplicationWindow {
         const parts = name.split(":")
         const face = parts.length === 2 ? parts[1] : ""
         name = parts[0]
-        if (win.measuring && name !== "Protoboard" && name !== "Montaje UNO") bridge.activeTool = "inspect"
+        // A hidden auxiliary lead must never follow a camera switch.
+        if ((win.measuring && name !== "Protoboard" && name !== "Montaje UNO") ||
+            (win.dmm2LeadArmed && name !== "Protoboard")) bridge.activeTool = "inspect"
         boardMountGutter = -1
         fitUnoAssembly = false
         inspectionFace = ""
@@ -804,6 +857,10 @@ ApplicationWindow {
         } else if (name === "NanoVNA-H4") {
             camOrigin.position = Qt.vector3d(0.56, 0.042, 0.25)
             camOrigin.eulerRotation = Qt.vector3d(-46, -12, 0)
+            nominalDistance = 0.22
+        } else if (name === "tinySA Ultra" || name === "tinySA") {
+            camOrigin.position = Qt.vector3d(0.72, 0.042, 0.25)
+            camOrigin.eulerRotation = Qt.vector3d(-46, -16, 0)
             nominalDistance = 0.22
         }
         if (face) inspectFace(face)
@@ -1231,6 +1288,87 @@ ApplicationWindow {
             }
         }
 
+        // Instrumento 3D opt-in: tinySA Ultra (117 x 72 x 23 mm) con LCD 480x320 en vivo (win32-shm) y jog físico
+        Node {
+            id: tinysaBench3d
+            objectName: "TINYSA_ULTRA_UNIT"
+            visible: bridge.saFirmwareState !== "off" || win.activeView === "tinySA Ultra"
+            position: Qt.vector3d(0.72, 0.026, 0.25)
+            eulerRotation: Qt.vector3d(-34, -16, 0)
+            Model {
+                source: "#Cube"
+                scale: Qt.vector3d(0.00117, 0.00072, 0.00023)
+                pickable: false
+                materials: [PrincipledMaterial { baseColor: "#14171D"; metalness: 0.42; roughness: 0.46 }]
+            }
+            Model {
+                source: "#Cube"
+                position: Qt.vector3d(0.003, 0.0, 0.0118)
+                scale: Qt.vector3d(0.00096, 0.00062, 0.00001)
+                pickable: false
+                materials: [PrincipledMaterial { baseColor: "#080A0E"; metalness: 0.1; roughness: 0.22 }]
+            }
+            Model {
+                objectName: "SA_SCREEN"
+                source: "#Rectangle"
+                position: Qt.vector3d(0.003, 0.0, 0.0124)
+                scale: Qt.vector3d(0.00088, 0.000586, 1.0)
+                pickable: false
+                castsShadows: false
+                receivesShadows: false
+                materials: [PrincipledMaterial {
+                    lighting: PrincipledMaterial.NoLighting
+                    baseColorMap: Texture {
+                        textureData: saTexData
+                        minFilter: Texture.Linear
+                        magFilter: Texture.Linear
+                    }
+                }]
+            }
+            // Conectores SMA dorados RF IN y CAL OUT en el borde izquierdo
+            Model {
+                source: "#Cylinder"
+                position: Qt.vector3d(-0.063, 0.016, 0.0)
+                eulerRotation: Qt.vector3d(0, 0, 90)
+                scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
+                pickable: false
+                materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
+            }
+            Model {
+                source: "#Cylinder"
+                position: Qt.vector3d(-0.063, -0.016, 0.0)
+                eulerRotation: Qt.vector3d(0, 0, 90)
+                scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
+                pickable: false
+                materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
+            }
+            // Jog físico superior de 3 vías (pickable en 3D -> LabBridge::activateControl -> tinySA Ultra)
+            Model {
+                objectName: "SA_BTN_LEFT"
+                source: "#Cube"
+                position: Qt.vector3d(-0.020, 0.038, 0.0)
+                scale: Qt.vector3d(0.00014, 0.00005, 0.00009)
+                pickable: tinysaBench3d.visible
+                materials: [PrincipledMaterial { baseColor: "#404B5A"; metalness: 0.25; roughness: 0.45 }]
+            }
+            Model {
+                objectName: "SA_BTN_PUSH"
+                source: "#Cube"
+                position: Qt.vector3d(0.0, 0.039, 0.0)
+                scale: Qt.vector3d(0.00016, 0.00006, 0.00010)
+                pickable: tinysaBench3d.visible
+                materials: [PrincipledMaterial { baseColor: "#6B7C93"; metalness: 0.35; roughness: 0.35 }]
+            }
+            Model {
+                objectName: "SA_BTN_RIGHT"
+                source: "#Cube"
+                position: Qt.vector3d(0.020, 0.038, 0.0)
+                scale: Qt.vector3d(0.00014, 0.00005, 0.00009)
+                pickable: tinysaBench3d.visible
+                materials: [PrincipledMaterial { baseColor: "#404B5A"; metalness: 0.25; roughness: 0.45 }]
+            }
+        }
+
         // Controles físicos 3D individuales (H03 + H04: picking 1-a-1 + animación mecánica en eje real)
         Repeater3D {
             id: physicalControls
@@ -1343,6 +1481,9 @@ ApplicationWindow {
                 readonly property bool tracing: leadInspector.focusedLead !== ""
                 readonly property bool followed: tracing && modelData.externalLead === true
                     && leadInspector.follows(modelData.traceKey, modelData.sharedStem || 0)
+                readonly property bool aiChangedPart: partId.length > 0 && !!liveMcp
+                    && (liveMcp.aiHighlightedIds || []).indexOf(partId) >= 0
+                visible: !(sweptCable && win.hideBoardWires)
                 opacity: modelData.externalLead === true && (tracing ? !followed : win.inspectBoard) ? .13 : 1
                 castsShadows: opacity > .5 && modelData.glass !== true
                 // Analytic shapes for small fittings, cached meshes for silhouettes and extruded wire jackets.
@@ -1384,7 +1525,8 @@ ApplicationWindow {
                     PrincipledMaterial {
                         baseColor: modelData.color
                         emissiveFactor: leadMesh.followed ? Qt.vector3d(.1, .6, .76)
-                            : Qt.vector3d(modelData.er || 0, modelData.eg || 0, modelData.eb || 0)
+                            : (leadMesh.aiChangedPart ? Qt.vector3d(.08, .48, .62)
+                            : Qt.vector3d(modelData.er || 0, modelData.eg || 0, modelData.eb || 0))
                         metalness: modelData.metal
                         roughness: modelData.rough
                         alphaMode: modelData.glass === true ? PrincipledMaterial.Blend : PrincipledMaterial.Default
@@ -1750,6 +1892,7 @@ ApplicationWindow {
         propagateComposedEvents: true
 
         readonly property bool dmmAim: bridge.activeTool === "dmm_r" || bridge.activeTool === "dmm_b"
+        readonly property bool dmm2Aim: bridge.dmm2Installed && win.activeView === "Protoboard" && win.dmm2LeadArmed
         readonly property bool scopeAim: bridge.activeTool === "probe_tip" || bridge.activeTool === "probe_gnd"
                                           || bridge.activeTool === "probe2_tip" || bridge.activeTool === "probe2_gnd"
         readonly property string scopeRelease: (bridge.activeTool.endsWith("_tip") ? "Retirar punta " : "Retirar pinza ")
@@ -1829,6 +1972,8 @@ ApplicationWindow {
                     hoverControlId = ""
                     if (scopeAim) {
                         hoverText = "GDS · " + bridge.aimScope(probeEye(res.scenePosition), res.scenePosition, false)
+                    } else if (dmm2Aim) {
+                        hoverText = bridge.aimDmm2(res.scenePosition, false)
                     } else if (dmmAim) {
                         hoverText = "GDM · " + bridge.aimDmm(probeEye(res.scenePosition), res.scenePosition, false)
                     } else {
@@ -1873,7 +2018,10 @@ ApplicationWindow {
                 if (name === "PB_SURFACE") {
                     if (scopeAim)
                         bridge.aimScope(probeEye(res.scenePosition), res.scenePosition, true)
-                    else if (dmmAim)
+                    else if (win.dmm2LeadArmed) {
+                        if (dmm2Aim) bridge.aimDmm2(res.scenePosition, true)
+                        else bridge.activeTool = "inspect"
+                    } else if (dmmAim)
                         bridge.aimDmm(probeEye(res.scenePosition), res.scenePosition, true)
                     else
                         bridge.clickBreadboardPoint(res.scenePosition.x, res.scenePosition.y, res.scenePosition.z)
@@ -2007,6 +2155,7 @@ ApplicationWindow {
             LabCombo {
                 id: presetBox
                 objectName: "presetBox"
+                Accessible.name: "Montaje o práctica activa"
                 Layout.preferredWidth: win.width < 800 ? 158 : 204
                 model: [
                     "0 · Divisor 10V / 1M / 1M",
@@ -2030,7 +2179,8 @@ ApplicationWindow {
                     if (bridge.tecLabId) {
                         for (const item of bridge.tecLabsModel)
                             if (item.id === bridge.tecLabId) return item.title
-                        return bridge.tecLabId
+                        const guide = labsPanel.activeLabInfo
+                        return guide && guide.title ? win.cleanUiText(guide.title) : bridge.tecLabId
                     }
                     return currentIndex >= 0 && currentIndex < count ? currentText : "Circuito personalizado"
                 }
@@ -2040,6 +2190,7 @@ ApplicationWindow {
             LabCombo {
                 Layout.preferredWidth: 136
                 enabled: !(labsPanel.examMode && !labsPanel.examRevealed)
+                Accessible.name: "Modo de funcionamiento del banco"
                 model: ["Real", "Aprendizaje", "Diagnóstico"]
                 currentIndex: bridge.opMode
                 onActivated: bridge.setOpMode(currentIndex)
@@ -2141,6 +2292,11 @@ ApplicationWindow {
                         text: "Asistente del laboratorio"
                         font.pixelSize: 14; font.weight: Font.DemiBold
                         Layout.fillWidth: true; color: fgMain
+                    }
+                    HigButton {
+                        objectName: "btnDetachAi"
+                        text: "Desacoplar"
+                        onClicked: { win.detachedAi = true; win.aiPanelOpen = false }
                     }
                     HigButton {
                         text: aiPanel.settingsOpen ? "Conversación" : "Configuración"
@@ -2315,6 +2471,36 @@ ApplicationWindow {
                                 }
                             }
                         }
+                        Rectangle {
+                            id: aiDiffCard
+                            objectName: "aiVisualDiffCard"
+                            visible: !!liveMcp && liveMcp.lastAiDiff && (liveMcp.lastAiDiff.totalChanges || 0) > 0
+                            Layout.fillWidth: true
+                            implicitHeight: aiDiffCol.implicitHeight + 10
+                            radius: 8; color: bgSub; border.color: accentText; border.width: 1
+                            ColumnLayout {
+                                id: aiDiffCol; anchors.fill: parent; anchors.margins: 6; spacing: 4
+                                Label {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    font.family: "Consolas"; font.pixelSize: 10; font.weight: Font.DemiBold; color: accentText
+                                    text: "Último cambio IA (" + (liveMcp.lastAiDiff.totalChanges || 0) + "): " + (liveMcp.lastAiDiff.summary || "")
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 5
+                                    HigButton {
+                                        objectName: "btnRevertAiChange"
+                                        text: "Revertir cambio IA"
+                                        enabled: !!liveMcp && liveMcp.hasAiUndoSnapshot
+                                        onClicked: if (liveMcp) liveMcp.revertLastAiChange()
+                                    }
+                                    HigButton {
+                                        text: "Quitar resalte"
+                                        visible: !!liveMcp && (liveMcp.aiHighlightedIds || []).length > 0
+                                        onClicked: if (liveMcp) liveMcp.clearAiHighlight()
+                                    }
+                                }
+                            }
+                        }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 4
                             TextField {
@@ -2363,7 +2549,8 @@ ApplicationWindow {
         anchors.bottom: statusPill.top
         anchors.left: parent.left
         anchors.margins: 10
-        width: win.fitPanel(416)
+        width: win.fitPanel(labsPanel.guideExpanded ? 540 : 416)
+        property bool guideExpanded: false
         radius: 13
         color: bgCard
         border.color: hairline
@@ -2377,19 +2564,80 @@ ApplicationWindow {
         property var checkedSteps: ({})
         property bool p1UseBattery: false
         property real p1BattV: 5.0
+        // A guide survives closing this panel, changing filters, and Undo.
+        // Keep presentation data only, not the local resource paths.
+        property var knownGuides: ({})
+        property int practiceFocusIndex: 0
+        property string practiceError: ""
+        readonly property string guideId: bridge.tecLabId
+        onGuideIdChanged: {
+            examMode = false
+            examRevealed = false
+            examElapsedSec = 0
+            practiceError = ""
+        }
+        readonly property var evaluation: bridge.tecLabEvaluation || ({})
+        readonly property bool hasCriteria: (evaluation.totalCount || 0) > 0
+        readonly property bool examLocked: examMode && !examRevealed
+        function guideFrom(item) {
+            return {id: item.id, title: win.cleanUiText(item.title), objectives: item.objectives,
+                    benchKind: item.benchKind, procedureSteps: item.steps || item.procedureSteps || []}
+        }
+        function rememberGuide(item) {
+            if (knownGuides[item.id]) return
+            const next = Object.assign({}, knownGuides)
+            next[item.id] = guideFrom(item)
+            knownGuides = next
+        }
         readonly property var activeLabInfo: {
-            const id = bridge.tecLabId
+            const id = guideId
             if (!id) return null
+            if (knownGuides[id]) return knownGuides[id]
             const list = bridge.tecLabsModel || []
             for (let i = 0; i < list.length; ++i)
                 if (list[i].id === id) return list[i]
             const expanded = (win.labsPanelOpen && bridge.tecCurriculumPracticesModel) || []
-            for (let i = 0; i < expanded.length; ++i) {
-                const item = expanded[i]
-                if (item.id === id)
-                    return {objectives: item.objectives, procedureSteps: item.steps || []}
-            }
+            for (let i = 0; i < expanded.length; ++i)
+                if (expanded[i].id === id) return guideFrom(expanded[i])
             return null
+        }
+        function ensurePracticeVisible(item) {
+            if (!item || !item.visible || !win.labsPanelOpen || win.labsSubTab !== 0) return
+            const viewport = practiceScroll.contentItem
+            const top = item.mapToItem(viewport, 0, 0).y
+            const bottom = top + item.height
+            // A guide begins at the Back button. Aligning only the button's
+            // lower edge would leave the entire exercise below the viewport.
+            const delta = (item === backToPractices || top < 8) ? top - 8 : Math.max(0, bottom - viewport.height + 8)
+            viewport.contentY = Math.max(0, Math.min(viewport.contentHeight - viewport.height, viewport.contentY + delta))
+        }
+        function focusPracticeAt(index) {
+            if (practiceEntries.count === 0) return
+            const i = Math.max(0, Math.min(practiceEntries.count - 1, index))
+            const target = practiceEntries.itemAt(i)
+            if (target && target.visible) {
+                practiceFocusIndex = i
+                target.forceActiveFocus(Qt.TabFocusReason)
+                ensurePracticeVisible(target)
+            }
+        }
+        function focusGuide() {
+            Qt.callLater(function() {
+                if (!win.labsPanelOpen || !guideId || win.labsSubTab !== 0) return
+                backToPractices.forceActiveFocus(Qt.TabFocusReason)
+                ensurePracticeVisible(backToPractices)
+            })
+        }
+        function showPracticeError(message) {
+            practiceError = message
+            Qt.callLater(function() { ensurePracticeVisible(practiceErrorLabel) })
+        }
+        Connections {
+            target: bridge
+            function onCurriculumChanged() {
+                labsPanel.practiceFocusIndex = 0
+                labsPanel.practiceError = ""
+            }
         }
         Timer {
             interval: 1000; repeat: true
@@ -2398,6 +2646,8 @@ ApplicationWindow {
         }
 
         ScrollView {
+            id: practiceScroll
+            objectName: "curriculumPracticeScroll"
             anchors.fill: parent
             anchors.margins: 12
             clip: true
@@ -2434,6 +2684,8 @@ ApplicationWindow {
                     Label { text: "Área:"; font.pixelSize: 11; color: fgMuted }
                     LabCombo {
                         id: areaCombo
+                        objectName: "curriculumAreaSelector"
+                        Accessible.name: "Área curricular"
                         Layout.fillWidth: true
                         model: [
                             {code: "01", label: "01 · Circuitos y Fundamentos (EL-2110)"},
@@ -2448,7 +2700,15 @@ ApplicationWindow {
                             {code: "ALL", label: "Todas las áreas (01–09)"}
                         ]
                         textRole: "label"
-                        onActivated: bridge.selectTecArea(model[currentIndex].code)
+                        currentIndex: {
+                            const area = bridge.activeAreaCode || "ALL"
+                            for (let i = 0; i < model.length; ++i)
+                                if (model[i].code === area) return i
+                            return -1
+                        }
+                        onActivated: function(index) {
+                            if (index >= 0 && index < model.length) bridge.selectTecArea(model[index].code)
+                        }
                     }
                 }
 
@@ -2458,6 +2718,7 @@ ApplicationWindow {
                     Label { text: "Curso:"; font.pixelSize: 11; color: fgMuted }
                     LabCombo {
                         objectName: "curriculumCourseSelector"
+                        Accessible.name: win.labsSubTab === 1 ? "Curso de los archivos" : "Curso de las prácticas"
                         Layout.fillWidth: true
                         textRole: "label"
                         model: {
@@ -2541,49 +2802,99 @@ ApplicationWindow {
                         }
                     }
 
+                    Label {
+                        id: practiceErrorLabel
+                        objectName: "practiceRouteError"
+                        visible: text.length > 0
+                        text: labsPanel.practiceError
+                        Layout.fillWidth: true; wrapMode: Text.Wrap
+                        color: alertText
+                    }
+                    RowLayout {
+                        visible: bridge.tecLabId.length > 0
+                        Layout.fillWidth: true
+                        Label {
+                            Layout.fillWidth: true; elide: Text.ElideRight
+                            text: "Activa: " + (labsPanel.activeLabInfo ? labsPanel.activeLabInfo.title : bridge.tecLabId)
+                            color: fgMain
+                        }
+                        HigButton { text: "Ver guía"; onClicked: labsPanel.focusGuide() }
+                    }
+                    Label {
+                        visible: practiceEntries.count === 0
+                        text: "Sin prácticas para esta selección. Cambie de curso o área."
+                        Layout.fillWidth: true; wrapMode: Text.Wrap; color: fgMuted
+                    }
                     Repeater {
-                        model: labsPanelOpen ? bridge.tecCurriculumPracticesModel : []
+                        id: practiceEntries
+                        model: win.labsPanelOpen && win.labsSubTab === 0 ? bridge.tecCurriculumPracticesModel : []
                         delegate: Rectangle {
+                            id: practiceEntry
+                            required property var modelData
+                            required property int index
                             Layout.fillWidth: true
-                            implicitHeight: rowLab.implicitHeight + 10
+                            implicitHeight: rowLab.implicitHeight + 16
                             radius: 7
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData.title
-                            objectName: "practiceEntry_" + modelData.id
-                            Accessible.onPressAction: win.activateCurriculumPractice(modelData)
-                            Keys.onReturnPressed: win.activateCurriculumPractice(modelData)
-                            Keys.onSpacePressed: win.activateCurriculumPractice(modelData)
                             readonly property bool isCurrent: bridge.tecLabId === modelData.id
+                            readonly property var destination: win.practiceDestination(modelData)
+                            readonly property string bankName: destination ? destination.label : "Banco no disponible"
+                            activeFocusOnTab: index === Math.min(labsPanel.practiceFocusIndex, practiceEntries.count - 1)
+                            onActiveFocusChanged: if (activeFocus) {
+                                labsPanel.practiceFocusIndex = index
+                                labsPanel.ensurePracticeVisible(practiceEntry)
+                            }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: win.cleanUiText(modelData.title)
+                            Accessible.description: (isCurrent ? "Activa. " : "") + bankName + ". Flechas para recorrer, Intro o espacio para abrir."
+                            objectName: "practiceEntry_" + modelData.id
+                            function activate() { win.activateCurriculumPractice(modelData) }
+                            Accessible.onPressAction: activate()
+                            Keys.onPressed: event => {
+                                switch (event.key) {
+                                case Qt.Key_Return:
+                                case Qt.Key_Enter:
+                                case Qt.Key_Space:
+                                    event.accepted = true
+                                    if (!event.isAutoRepeat) activate()
+                                    break
+                                case Qt.Key_Up: labsPanel.focusPracticeAt(index - 1); event.accepted = true; break
+                                case Qt.Key_Down: labsPanel.focusPracticeAt(index + 1); event.accepted = true; break
+                                case Qt.Key_Home: labsPanel.focusPracticeAt(0); event.accepted = true; break
+                                case Qt.Key_End: labsPanel.focusPracticeAt(practiceEntries.count - 1); event.accepted = true; break
+                                }
+                            }
                             color: isCurrent ? Qt.rgba(0.04, 0.45, 0.78, 0.16) : (labMa.containsMouse ? bgSub : "transparent")
-                            border.color: isCurrent ? accentText : hairline
-                            border.width: isCurrent ? 1.1 : 0.5
+                            border.color: activeFocus ? fgMain : (isCurrent ? accentText : hairline)
+                            border.width: activeFocus ? 3 : (isCurrent ? 2 : 1)
                             RowLayout {
                                 id: rowLab
-                                anchors.fill: parent; anchors.margins: 6; spacing: 6
+                                anchors.fill: parent; anchors.margins: 8; spacing: 6
                                 Label {
-                                    text: modelData.courseCode || ("A" + modelData.areaCode)
-                                    font.family: "Consolas"; font.pixelSize: 10; font.bold: true
-                                    color: isCurrent ? accentText : fgMuted
-                                    Layout.preferredWidth: 54
+                                    text: practiceEntry.modelData.courseCode || ("A" + practiceEntry.modelData.areaCode)
+                                    font.family: "Consolas"; font.pixelSize: 11; font.bold: true
+                                    color: practiceEntry.isCurrent ? accentText : fgMuted
+                                    Layout.preferredWidth: 65; elide: Text.ElideRight
                                 }
                                 ColumnLayout {
-                                    Layout.fillWidth: true; spacing: 1
+                                    Layout.fillWidth: true; spacing: 2
                                     Label {
-                                        text: modelData.title
-                                        font.pixelSize: 12; font.weight: isCurrent ? Font.DemiBold : Font.Medium
-                                        color: fgMain; elide: Text.ElideRight; Layout.fillWidth: true
+                                        text: win.cleanUiText(practiceEntry.modelData.title)
+                                        font.pixelSize: 13; font.weight: practiceEntry.isCurrent ? Font.DemiBold : Font.Medium
+                                        color: fgMain; wrapMode: Text.Wrap; Layout.fillWidth: true
                                     }
                                     Label {
-                                        text: modelData.benchKind + " · " + modelData.id
-                                        font.pixelSize: 10; color: fgMuted; elide: Text.ElideRight; Layout.fillWidth: true
+                                        text: (practiceEntry.isCurrent ? "Activa · " : "") + practiceEntry.bankName
+                                        font.pixelSize: 12; color: fgMuted; elide: Text.ElideRight; Layout.fillWidth: true
                                     }
                                 }
                             }
                             MouseArea {
                                 id: labMa
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: win.activateCurriculumPractice(modelData)
+                                onClicked: {
+                                    practiceEntry.forceActiveFocus(Qt.MouseFocusReason)
+                                    practiceEntry.activate()
+                                }
                             }
                         }
                     }
@@ -2592,17 +2903,43 @@ ApplicationWindow {
                         visible: bridge.tecLabId.length > 0
                         Layout.fillWidth: true; spacing: 5
                         Rectangle { Layout.fillWidth: true; height: 1; color: hairline }
+                        HigButton {
+                            id: backToPractices
+                            objectName: "backToPracticeList"
+                            text: "Volver a la lista"
+                            onClicked: {
+                                if (practiceEntries.count) labsPanel.focusPracticeAt(labsPanel.practiceFocusIndex)
+                                else {
+                                    areaCombo.forceActiveFocus(Qt.TabFocusReason)
+                                    labsPanel.ensurePracticeVisible(areaCombo)
+                                }
+                            }
+                        }
+                        Label {
+                            objectName: "activePracticeTitle"
+                            Layout.fillWidth: true; wrapMode: Text.Wrap
+                            text: labsPanel.activeLabInfo ? labsPanel.activeLabInfo.title : bridge.tecLabId
+                            color: fgMain; font.pixelSize: 14; font.weight: Font.DemiBold
+                        }
+                        Label {
+                            Layout.fillWidth: true; wrapMode: Text.Wrap; color: fgMuted
+                            visible: text.length > 0
+                            text: labsPanel.examLocked ? "Autoevaluación local. No se guarda ni se envía un intento."
+                                : (!labsPanel.hasCriteria || labsPanel.evaluation.requiresEvaluation)
+                                    ? labsPanel.evaluation.summary || "Sin evaluación automática." : ""
+                        }
                         RowLayout {
                             Layout.fillWidth: true
                             Label {
-                                text: "Rúbrica · " + bridge.tecLabId
+                                text: labsPanel.hasCriteria ? "Criterios" : "Guía"
                                 font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true
                             }
                             HigButton {
                                 objectName: "btnExamMode"
+                                visible: labsPanel.hasCriteria
                                 text: labsPanel.examMode
-                                    ? ("Examen " + Math.floor(labsPanel.examElapsedSec / 60) + ":" + String(labsPanel.examElapsedSec % 60).padStart(2, "0"))
-                                    : "Modo examen"
+                                    ? ("Salir " + Math.floor(labsPanel.examElapsedSec / 60) + ":" + String(labsPanel.examElapsedSec % 60).padStart(2, "0"))
+                                    : "Autoevaluación"
                                 active: labsPanel.examMode
                                 onClicked: {
                                     labsPanel.examMode = !labsPanel.examMode
@@ -2646,7 +2983,7 @@ ApplicationWindow {
                                 }
                                 Label {
                                     text: (labsPanel.examMode && !labsPanel.examRevealed)
-                                        ? (String(modelData.label || modelData.metricId || "Criterio") + " — [oculto en modo examen]")
+                                        ? (String(modelData.label || modelData.metricId || "Criterio") + " — [oculto en autoevaluación]")
                                         : modelData.displayText
                                     font.family: "Consolas"; font.pixelSize: 10; color: fgMain
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
@@ -2669,6 +3006,7 @@ ApplicationWindow {
                                     readonly property string stepKey: bridge.tecLabId + ":" + index
                                     readonly property bool doneStep: !!labsPanel.checkedSteps[stepKey]
                                     CheckBox {
+                                        Accessible.name: (index + 1) + ". " + win.cleanUiText(modelData)
                                         checked: parent.doneStep
                                         implicitWidth: 20; implicitHeight: 20
                                         onToggled: {
@@ -2686,32 +3024,42 @@ ApplicationWindow {
                                 }
                             }
                         }
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true; spacing: 5
                             HigButton {
-                                text: labsPanel.examMode ? (labsPanel.examRevealed ? "Entregado" : "Entregar") : "Re-evaluar"
+                                visible: labsPanel.hasCriteria
+                                text: labsPanel.examMode ? (labsPanel.examRevealed ? "Resultado" : "Ver resultado") : "Reevaluar"
                                 active: true
                                 enabled: !(labsPanel.examMode && labsPanel.examRevealed)
                                 onClicked: { labsPanel.examRevealed = true; bridge.evaluateCurrentTecLab() }
                             }
                             HigButton {
                                 objectName: "btnBuildFromScratch"
+                                enabled: !labsPanel.examLocked
                                 text: "Desde cero"
                                 ToolTip.visible: hovered
                                 ToolTip.text: "Vacía la protoboard manteniendo la guía y rúbrica activas"
                                 onClicked: { bridge.clearBreadboardKeepLab(); win.setCameraView("Protoboard", true) }
                             }
-                            HigButton { objectName: "btnExportLabReport"; text: "Informe"; onClicked: reportDlg.open() }
+                            HigButton {
+                                objectName: "btnExpandGuide"
+                                text: labsPanel.guideExpanded ? "Compactar guía" : "Expandir guía"
+                                active: labsPanel.guideExpanded
+                                onClicked: labsPanel.guideExpanded = !labsPanel.guideExpanded
+                            }
+                            HigButton { objectName: "btnExportLabReport"; enabled: !labsPanel.examLocked; text: "Informe"; onClicked: reportDlg.open() }
                             HigButton { text: "2D"; onClicked: win.toggleLeftPanel("schematic") }
-                            HigButton { text: "Bode"; onClicked: { bridge.runBenchAcSweep(10.0, 1e6, 20, false); win.analysisSubTab = 0; win.toggleLeftPanel("analysis") } }
+                            HigButton { text: "Bode"; onClicked: { win.analysisSubTab = 0; win.analysisPanelOpen = true; analysisPanel.refreshPracticeSweep(); analysisPanel.focusActiveTab() } }
                         }
                         // Contextual 3D 3-bit Gray Counter clock/reset controls (Diseño Lógico P2)
                         RowLayout {
                             visible: bridge.tecLabId === "digital_gray_counter"
                             Layout.fillWidth: true; spacing: 6
-                            readonly property var gSt: bridge.grayCounterState()
-                            HigButton { objectName: "btnGrayClock"; text: "Reloj (+1)"; active: true; onClicked: bridge.grayCounterStep() }
-                            HigButton { objectName: "btnGrayReset"; text: "Reset (000)"; onClicked: bridge.grayCounterReset() }
+                            id: grayRow
+                            property var gSt: bridge.grayCounterState()
+                            onVisibleChanged: if (visible) gSt = bridge.grayCounterState()
+                            HigButton { objectName: "btnGrayClock"; text: "Reloj (+1)"; active: true; onClicked: grayRow.gSt = bridge.grayCounterStep() }
+                            HigButton { objectName: "btnGrayReset"; text: "Reset (000)"; onClicked: grayRow.gSt = bridge.grayCounterReset() }
                             Label {
                                 Layout.fillWidth: true
                                 text: "Q2Q1Q0 = " + (parent.gSt.binary || "000") + " (paso " + (parent.gSt.step || 0) + ")"
@@ -3130,8 +3478,10 @@ ApplicationWindow {
     TecAnalysisPanel {
         id: analysisPanel
         z: 5
-        visible: analysisPanelOpen
+        visible: analysisPanelOpen && !win.detachedAnalysis
         onFocusVna3d: win.setCameraView("NanoVNA-H4", false)
+        onFocusSa3d: win.setCameraView("tinySA Ultra", false)
+        onDetachRequested: { win.detachedAnalysis = true; win.analysisPanelOpen = false }
         anchors.top: topBar.bottom
         anchors.bottom: statusPill.top
         anchors.left: parent.left
@@ -3157,8 +3507,6 @@ ApplicationWindow {
         goodText: win.goodText
         warnText: win.warnText
         alertText: win.alertText
-        activeTab: win.analysisSubTab
-        onActiveTabChanged: win.analysisSubTab = activeTab
     }
 
     // Panel izquierdo: Esquemático 2D Vivo (IEEE/IEC SVG) + Exportación Real KiCad 10 (.kicad_sch)
@@ -3266,6 +3614,11 @@ ApplicationWindow {
                     text: diagramImage.status === Image.Ready ? "En vivo" : "…"
                     color: goodText; font.weight: Font.DemiBold
                     Layout.fillWidth: true
+                }
+                HigButton {
+                    objectName: "btnDetachSchematic"
+                    text: "Desacoplar"
+                    onClicked: { win.detachedSchematic = true; win.schematicPanelOpen = false }
                 }
                 HigButton {
                     objectName: "schInspectBoard"
@@ -3689,6 +4042,37 @@ ApplicationWindow {
                         HigButton { text: "SPICE"; Accessible.name: "Exportar circuito SPICE"; onClicked: spiceDlg.open() }
                         HigButton { text: "Informe"; onClicked: reportDlg.open() }
                     }
+                    Label {
+                        objectName: "kicadVerifyStatus"
+                        visible: win.lastKicadVerifyMsg.length > 0
+                        Layout.fillWidth: true; wrapMode: Text.Wrap
+                        font.family: "Consolas"; font.pixelSize: 10; color: goodText
+                        text: win.lastKicadVerifyMsg
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 5
+                        Label { text: "Insertar IC/Potencia 3D:"; font.pixelSize: 11; color: fgMuted }
+                        ComboBox {
+                            id: extKindCombo
+                            objectName: "extKindCombo"
+                            Layout.fillWidth: true; font.pixelSize: 11
+                            model: ["JFET", "IGBT", "TRIAC", "SCR", "REGULATOR", "OPAMP", "NE555", "LM3914", "GATE", "SHUNT", "TRAFO", "PV_PANEL"]
+                        }
+                        HigButton {
+                            objectName: "btnInsertExtendedKind"
+                            text: "+ Colocar"
+                            onClicked: {
+                                const k = extKindCombo.currentText
+                                const idx = bridge.compsList.length + 1
+                                const col = Math.min(56, 4 + (idx * 4) % 48)
+                                const cid = k.slice(0, 2) + idx
+                                const is2p = (k === "PV_PANEL" || k === "SHUNT")
+                                bridge.upsertComponent(cid, k, "H:0:" + col, "H:2:" + col, 1.0, 0.0, 0.2, 0.5, cid,
+                                                       is2p ? "" : ("H:4:" + col))
+                                bridge.setSelectedCompId(cid)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3723,6 +4107,11 @@ ApplicationWindow {
                         font.pixelSize: 13; font.weight: Font.DemiBold; color: fgMain; Layout.fillWidth: true
                     }
                     HigButton {
+                        objectName: "btnDetachDigital"
+                        text: "Desacoplar"
+                        onClicked: { win.detachedDigital = true; win.arduinoPanelOpen = false }
+                    }
+                    HigButton {
                         visible: win.digitalSubTab === 0
                         objectName: "unoCoupled"
                         text: bridge.arduinoCoupled ? "MNA ON" : (arduinoPanel.ard.couplingActive ? "MNA auto" : "MNA OFF")
@@ -3736,15 +4125,16 @@ ApplicationWindow {
                     color: bgSub; border.color: hairline; border.width: 1
                     RowLayout {
                         anchors.fill: parent; anchors.margins: 3; spacing: 3
-                        HigButton { Layout.fillWidth: true; text: "Arduino Uno"; active: win.digitalSubTab === 0; onClicked: win.digitalSubTab = 0 }
-                        HigButton { Layout.fillWidth: true; text: "RISC-V"; active: win.digitalSubTab === 1; onClicked: win.digitalSubTab = 1 }
-                        HigButton { Layout.fillWidth: true; text: "HDL / VCD"; active: win.digitalSubTab === 2; onClicked: win.digitalSubTab = 2 }
+                        HigButton { id: unoTab; Layout.fillWidth: true; text: "Arduino Uno"; active: win.digitalSubTab === 0; onClicked: win.digitalSubTab = 0 }
+                        HigButton { id: riscvTab; Layout.fillWidth: true; text: "RISC-V"; active: win.digitalSubTab === 1; onClicked: win.digitalSubTab = 1 }
+                        HigButton { id: hdlTab; Layout.fillWidth: true; text: "HDL / VCD"; active: win.digitalSubTab === 2; onClicked: win.digitalSubTab = 2 }
                     }
                 }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: hairline }
 
                 TecDigitalExtension {
+                    id: digitalExtension
                     visible: win.arduinoPanelOpen && win.digitalSubTab !== 0
                     Layout.fillWidth: true
                     bridgeRef: bridge
@@ -3919,16 +4309,53 @@ ApplicationWindow {
                     }
                 }
 
-                // Monitor Serial + Envío UART + Editor de Sketch / Intel HEX
+                // Monitor Serial + Controles de Baudios/Timestamp/Autoscroll/Limpiar + Depurador AVR
+                RowLayout {
+                    id: serialCtrlRow
+                    property int baudRate: 9600
+                    property bool showTimestamp: false
+                    property bool autoScroll: true
+                    Layout.fillWidth: true; spacing: 4
+                    ComboBox {
+                        objectName: "unoSerialBaud"
+                        implicitWidth: 88; font.pixelSize: 10
+                        model: [9600, 19200, 38400, 57600, 115200]
+                        onActivated: idx => serialCtrlRow.baudRate = Number(model[idx])
+                    }
+                    HigButton {
+                        objectName: "unoSerialTs"
+                        text: "Hora"
+                        active: serialCtrlRow.showTimestamp
+                        onClicked: serialCtrlRow.showTimestamp = !serialCtrlRow.showTimestamp
+                    }
+                    HigButton {
+                        objectName: "unoSerialAuto"
+                        text: "Auto"
+                        active: serialCtrlRow.autoScroll
+                        onClicked: serialCtrlRow.autoScroll = !serialCtrlRow.autoScroll
+                    }
+                    HigButton {
+                        objectName: "unoSerialClear"
+                        text: "Limpiar"
+                        onClicked: bridge.arduinoClearSerial()
+                    }
+                }
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 115
                     radius: 10; color: "#0C1016"; border.color: hairline; border.width: 1
                     ScrollView {
+                        id: serialScroll
                         anchors.fill: parent; anchors.margins: 6; clip: true
                         Label {
                             width: 360; wrapMode: Text.Wrap
-                            text: (arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.serialLog && arduinoPanel.ard.actuators.serialLog.length > 0)
-                                ? arduinoPanel.ard.actuators.serialLog : "(Monitor Serial UART0 9600 baud vacío)"
+                            text: {
+                                const raw = (arduinoPanel.ard.actuators && arduinoPanel.ard.actuators.serialLog) ? arduinoPanel.ard.actuators.serialLog : ""
+                                if (!raw.length) return "(Monitor Serial UART0 " + serialCtrlRow.baudRate + " baud vacío)"
+                                if (!serialCtrlRow.showTimestamp) return raw
+                                const ts = "[" + Number(arduinoPanel.ard.simTimeSec || 0).toFixed(3) + "s] "
+                                return raw.split("\n").map(l => l.length ? (ts + l) : "").join("\n")
+                            }
+                            onTextChanged: if (serialCtrlRow.autoScroll && serialScroll.contentItem) serialScroll.contentItem.contentY = Math.max(0, height - serialScroll.height)
                             font.family: "Consolas"; font.pixelSize: 11; color: "#8BE9FD"
                         }
                     }
@@ -3986,6 +4413,17 @@ ApplicationWindow {
                                 onClicked: {
                                     const res = bridge.arduinoLoadSketch(ardCodeArea.text)
                                     ardIdeCard.ideFeedback = res.ok ? "Sketch cargado correctamente" : ("Error: " + (res.error || "sintaxis"))
+                                    if (!res.ok && res.error) {
+                                        const m = /(?:line|l[íi]nea)\s*(\d+)/i.exec(res.error)
+                                        if (m) {
+                                            const ln = Math.max(1, Number(m[1]))
+                                            const lines = ardCodeArea.text.split("\n")
+                                            let off = 0
+                                            for (let i = 0; i < Math.min(ln - 1, lines.length); ++i) off += lines[i].length + 1
+                                            const endOff = off + (lines[ln - 1] ? lines[ln - 1].length : 0)
+                                            ardCodeArea.select(off, endOff)
+                                        }
+                                    }
                                 }
                             }
                             Label {
@@ -3993,6 +4431,58 @@ ApplicationWindow {
                                 font.family: "Consolas"; font.pixelSize: 10
                                 color: ardIdeCard.ideFeedback.startsWith("Error") ? alertText : goodText
                                 text: ardIdeCard.ideFeedback
+                            }
+                        }
+                        // Depurador paso a paso AVR (breakpoints por PC, registros R0..R31 y vista SRAM)
+                        ColumnLayout {
+                            id: ardDebugBox
+                            objectName: "arduinoDebuggerBox"
+                            property var dbg: ({})
+                            Layout.fillWidth: true; spacing: 4
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                HigButton {
+                                    objectName: "unoStepInstrBtn"
+                                    text: "Paso AVR"
+                                    onClicked: ardDebugBox.dbg = bridge.arduinoStepInstruction()
+                                }
+                                TextField {
+                                    id: avrBpField
+                                    objectName: "unoBpPcField"
+                                    implicitWidth: 72; implicitHeight: 26
+                                    font.family: "Consolas"; font.pixelSize: 10; color: fgMain
+                                    placeholderText: "PC (hex)"
+                                }
+                                HigButton {
+                                    objectName: "unoToggleBpBtn"
+                                    text: "+/- BP"
+                                    onClicked: {
+                                        const raw = avrBpField.text.trim()
+                                        const pcVal = raw.startsWith("0x") || raw.startsWith("0X") ? parseInt(raw, 16) : parseInt(raw, 10)
+                                        if (Number.isFinite(pcVal) && pcVal >= 0) ardDebugBox.dbg = bridge.arduinoToggleBreakpoint(pcVal)
+                                    }
+                                }
+                                HigButton {
+                                    objectName: "unoClearBpBtn"
+                                    text: "Limpiar BP"
+                                    onClicked: ardDebugBox.dbg = bridge.arduinoClearBreakpoints()
+                                }
+                            }
+                            Label {
+                                objectName: "unoDebugRegsLabel"
+                                visible: ardDebugBox.dbg && ardDebugBox.dbg.pc !== undefined
+                                Layout.fillWidth: true; wrapMode: Text.Wrap
+                                font.family: "Consolas"; font.pixelSize: 10; color: fgMuted
+                                text: {
+                                    const d = ardDebugBox.dbg || {}
+                                    if (d.pc === undefined) return ""
+                                    const regs = (d.regs || []).slice(0, 8).map((v, i) => "r" + i + "=" + v).join(" ")
+                                    const bps = (d.breakpoints || []).map(b => "0x" + Number(b).toString(16)).join(",")
+                                    return "PC=0x" + Number(d.pc).toString(16) + " SP=0x" + Number(d.sp || 0).toString(16) +
+                                           " SREG=0x" + Number(d.sreg || 0).toString(16) +
+                                           (d.hitBreakpoint ? " [BREAK]" : "") +
+                                           (bps.length ? (" · BP[" + bps + "]") : "") + "\n" + regs
+                                }
                             }
                         }
                     }
@@ -4265,6 +4755,42 @@ ApplicationWindow {
                             HigButton { text: "Aislado"; active: bridge.scopeEarthIsolated; onClicked: bridge.setScopeEarthIsolated(!bridge.scopeEarthIsolated) }
                             HigButton { text: "CSV"; onClicked: csvDlg.open() }
                             HigButton { text: "PNG"; onClicked: pngDlg.open() }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Label { text: "Color traza:"; color: themeInkDim; font.pixelSize: 10 }
+                            Repeater {
+                                model: [
+                                    { ch: 1, tag: "CH1", cols: ["#ffe050", "#45f59b", "#ff7a45", "#ffffff"] },
+                                    { ch: 2, tag: "CH2", cols: ["#62d3ff", "#ff82d6", "#a6ff4d", "#ffae42"] }
+                                ]
+                                delegate: Row {
+                                    required property var modelData
+                                    spacing: 3
+                                    Label {
+                                        text: modelData.tag
+                                        color: modelData.ch === 1 ? bridge.scopeCh1Color : bridge.scopeCh2Color
+                                        font.pixelSize: 10; font.bold: true; anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Repeater {
+                                        model: modelData.cols
+                                        delegate: Rectangle {
+                                            required property string modelData
+                                            readonly property int chNum: parent.parent.modelData.ch
+                                            readonly property bool selected: (chNum === 1 ? bridge.scopeCh1Color : bridge.scopeCh2Color).toLowerCase() === modelData.toLowerCase()
+                                            width: 13; height: 13; radius: 7
+                                            color: modelData
+                                            border.width: selected ? 2 : 1
+                                            border.color: selected ? "#ffffff" : "#3a4b5c"
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: bridge.scopeSetTraceColor(chNum, modelData)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         Label {
                             visible: bridge.scopeRefCompareSummary.length > 0
@@ -4549,6 +5075,100 @@ ApplicationWindow {
                                         if (win.activeView !== "Protoboard") win.setCameraView("Protoboard", true)
                                         bridge.activeTool = "tool_caliper"
                                     }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            objectName: "gdm2Card"
+                            Layout.fillWidth: true
+                            implicitHeight: auxMeterControls.implicitHeight + 16
+                            radius: 8; color: bgCard; border.color: hairline
+                            ColumnLayout {
+                                id: auxMeterControls
+                                anchors.fill: parent; anchors.margins: 8; spacing: 5
+                                Label {
+                                    text: "Multímetro 2 · Corriente CC"
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    color: fgMain; font.weight: Font.DemiBold
+                                }
+                                Label {
+                                    visible: bridge.dmm2Installed
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: "Equipo independiente. Rango ±50 mA. Conecte las puntas en serie."
+                                    color: fgMuted
+                                }
+                                Label {
+                                    objectName: "gdm2Reading"
+                                    visible: bridge.dmm2Installed
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: bridge.dmm2Text
+                                    Accessible.name: "Lectura del multímetro 2: " + text
+                                    color: bridge.dmm2FuseOpen ? alertText : fgMain
+                                    font.family: "Consolas"; font.pixelSize: 15; font.bold: true
+                                }
+                                Flow {
+                                    Layout.fillWidth: true; spacing: 4
+                                    HigButton {
+                                        objectName: "gdm2Install"
+                                        text: bridge.dmm2Installed ? "Retirar equipo 2" : "Instalar multímetro 2"
+                                        enabled: !bridge.dmm2Installed || (!bridge.dmm2ProbeR && !bridge.dmm2ProbeB)
+                                        Accessible.description: "Agrega un segundo instrumento con sus propias puntas"
+                                        onClicked: bridge.setDmm2Installed(!bridge.dmm2Installed)
+                                    }
+                                    HigButton {
+                                        objectName: "gdm2ProbeR"; visible: bridge.dmm2Installed
+                                        text: "Punta 2 · mA"
+                                        active: bridge.activeTool === "dmm2_r"
+                                        Accessible.description: active
+                                            ? "Punta positiva armada. Pulse otra vez para desarmarla."
+                                            : "Armar la punta positiva del multímetro 2."
+                                        onClicked: win.toggleDmm2Lead("dmm2_r")
+                                    }
+                                    HigButton {
+                                        objectName: "gdm2ProbeB"; visible: bridge.dmm2Installed
+                                        text: "Punta 2 · COM"
+                                        active: bridge.activeTool === "dmm2_b"
+                                        Accessible.description: active
+                                            ? "Punta común armada. Pulse otra vez para desarmarla."
+                                            : "Armar la punta común del multímetro 2."
+                                        onClicked: win.toggleDmm2Lead("dmm2_b")
+                                    }
+                                    HigButton {
+                                        objectName: "gdm2Unplug"; visible: bridge.dmm2Installed
+                                        text: "Retirar ambas puntas"
+                                        enabled: !!(bridge.dmm2ProbeR || bridge.dmm2ProbeB)
+                                        onClicked: bridge.detachDmm2Probes()
+                                    }
+                                    HigButton {
+                                        objectName: "gdm2ReplaceFuse"; visible: bridge.dmm2Installed && bridge.dmm2FuseOpen
+                                        text: "Reponer fusible 2"
+                                        enabled: bridge.canReplaceDmm2Fuse
+                                        Accessible.description: "Retire ambas puntas del equipo 2 antes de cambiar el fusible"
+                                        onClicked: bridge.replaceDmm2FuseNow()
+                                    }
+                                }
+                                Label {
+                                    objectName: "gdm2ArmedNote"
+                                    visible: bridge.dmm2Installed
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: win.dmm2LeadArmed
+                                        ? "Punta armada: " + (bridge.activeTool === "dmm2_r" ? "mA" : "COM") +
+                                          ". Elija un orificio libre con el puntero. Esc cancela."
+                                        : "Sin punta armada. Elija mA o COM."
+                                    color: win.dmm2LeadArmed ? fgMain : fgMuted
+                                }
+                                Label {
+                                    objectName: "gdm2RedSeat"; visible: bridge.dmm2Installed
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: "mA (naranja): " + (bridge.dmm2ProbeR ? bridge.holeLabel(bridge.dmm2ProbeR) : "sin conectar")
+                                    color: fgMuted
+                                }
+                                Label {
+                                    objectName: "gdm2ComSeat"; visible: bridge.dmm2Installed
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: "COM (violeta): " + (bridge.dmm2ProbeB ? bridge.holeLabel(bridge.dmm2ProbeB) : "sin conectar")
+                                    color: fgMuted
                                 }
                             }
                         }
@@ -4968,6 +5588,29 @@ ApplicationWindow {
             ToolTip.visible: hovered; ToolTip.text: "Cambia la visibilidad sin desconectar el circuito"
         }
         HigButton {
+            objectName: "btnHideBoardWires"
+            visible: activeView === "Protoboard" || activeView === "Montaje UNO" || win.hideBoardWires
+            text: win.hideBoardWires ? "Mostrar cables" : "Ocultar cables"
+            active: win.hideBoardWires
+            onClicked: win.hideBoardWires = !win.hideBoardWires
+            ToolTip.visible: hovered; ToolTip.text: "Oculta visualmente los cables sin alterar el circuito eléctrico"
+        }
+        HigButton {
+            objectName: "btnFocusSelectedComp"
+            visible: bridge.selectedCompId.length > 0
+            text: "Enfocar " + bridge.selectedCompId
+            onClicked: {
+                const pos = bridge.componentWorldPos(bridge.selectedCompId)
+                if (pos && pos.ok) {
+                    camOrigin.position = Qt.vector3d(pos.x, pos.y + 0.012, pos.z)
+                    camOrigin.eulerRotation = Qt.vector3d(-58, -6, 0)
+                    nominalDistance = 0.14
+                    zoomFactor = 1
+                }
+            }
+            ToolTip.visible: hovered; ToolTip.text: "Centra la cámara 3D sobre la pieza seleccionada"
+        }
+        HigButton {
             objectName: "boardMountFrame"
             visible: win.activeView === "Protoboard"
             text: "Encuadrar montaje"
@@ -5021,6 +5664,129 @@ ApplicationWindow {
                 Layout.maximumWidth: Math.max(100, (viewTools.x - 19) * .55); elide: Text.ElideRight
                 text: bridge.warningsList.join(" · ")
                 font.pixelSize: 11; color: warnText
+            }
+        }
+    }
+
+    // Ventanas secundarias desacoplables sincronizadas con bridge / liveMcp (062)
+    Window {
+        id: detachedAnalysisWin
+        objectName: "detachedAnalysisWindow"
+        visible: win.detachedAnalysis
+        title: "Análisis Científico · Ventana Desacoplada"
+        width: 560; height: 720
+        color: win.bgCard
+        onClosing: win.detachedAnalysis = false
+        TecAnalysisPanel {
+            anchors.fill: parent
+            detachedMode: true
+            bridgeRef: bridge
+            darkTheme: win.darkTheme
+            bgCard: win.bgCard; bgSub: win.bgSub; hairline: win.hairline
+            fgMain: win.fgMain; fgMuted: win.fgMuted
+            accentBlue: win.accentBlue; accentText: win.accentText
+            goodText: win.goodText; warnText: win.warnText; alertText: win.alertText
+            onFocusVna3d: win.setCameraView("NanoVNA-H4", false)
+            onFocusSa3d: win.setCameraView("tinySA Ultra", false)
+        }
+    }
+    Window {
+        id: detachedSchematicWin
+        objectName: "detachedSchematicWindow"
+        visible: win.detachedSchematic
+        title: "Esquema 2D en Vivo · Ventana Desacoplada"
+        width: 680; height: 540
+        color: win.bgCard
+        onClosing: win.detachedSchematic = false
+        ColumnLayout {
+            anchors.fill: parent; anchors.margins: 10; spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Esquema 2D Sincronizado"; font.pixelSize: 15; font.weight: Font.DemiBold; color: win.fgMain; Layout.fillWidth: true }
+                HigButton { text: "Acoplar"; onClicked: { win.detachedSchematic = false; win.schematicPanelOpen = true } }
+                HigButton { text: "Exportar KiCad"; onClicked: kicadDlg.open() }
+                HigButton { text: "Exportar SVG"; onClicked: svgDlg.open() }
+            }
+            Rectangle {
+                Layout.fillWidth: true; Layout.fillHeight: true; radius: 8; color: "#FFFFFF"; border.color: win.hairline
+                Image {
+                    anchors.fill: parent; anchors.margins: 8
+                    fillMode: Image.PreserveAspectFit
+                    source: win.detachedSchematic ? bridge.schematicSvgDataUri : ""
+                }
+            }
+        }
+    }
+    Window {
+        id: detachedDigitalWin
+        objectName: "detachedDigitalWindow"
+        visible: win.detachedDigital
+        title: "Digital / MCU / Arduino · Ventana Desacoplada"
+        width: 520; height: 640
+        color: win.bgCard
+        onClosing: win.detachedDigital = false
+        ColumnLayout {
+            anchors.fill: parent; anchors.margins: 10; spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Digital / MCU (Sincronizado)"; font.pixelSize: 15; font.weight: Font.DemiBold; color: win.fgMain; Layout.fillWidth: true }
+                HigButton { text: "Acoplar"; onClicked: { win.detachedDigital = false; win.arduinoPanelOpen = true } }
+                HigButton { text: "Paso AVR"; onClicked: bridge.arduinoStepInstruction() }
+                HigButton { text: "Reiniciar"; onClicked: bridge.arduinoReset() }
+            }
+            TecDigitalExtension {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                bridgeRef: bridge
+                subTab: Math.max(1, win.digitalSubTab)
+                darkTheme: win.darkTheme
+                bgCard: win.bgCard; bgSub: win.bgSub; hairline: win.hairline
+                fgMain: win.fgMain; fgMuted: win.fgMuted
+                accentBlue: win.accentBlue; accentText: win.accentText; goodText: win.goodText
+            }
+        }
+    }
+    Window {
+        id: detachedAiWin
+        objectName: "detachedAiWindow"
+        visible: win.detachedAi
+        title: "Asistente IA & MCP · Ventana Desacoplada"
+        width: 480; height: 600
+        color: win.bgCard
+        onClosing: win.detachedAi = false
+        ColumnLayout {
+            anchors.fill: parent; anchors.margins: 10; spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Asistente IA & MCP"; font.pixelSize: 15; font.weight: Font.DemiBold; color: win.fgMain; Layout.fillWidth: true }
+                HigButton { text: "Acoplar"; onClicked: { win.detachedAi = false; win.aiPanelOpen = true } }
+                HigButton { text: "Revertir IA"; enabled: !!liveMcp && liveMcp.hasAiUndoSnapshot; onClicked: if (liveMcp) liveMcp.revertLastAiChange() }
+            }
+            ScrollView {
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                ColumnLayout {
+                    width: detachedAiWin.width - 36; spacing: 6
+                    Repeater {
+                        model: (win.detachedAi && liveMcp) ? liveMcp.aiTranscript : []
+                        delegate: Rectangle {
+                            Layout.fillWidth: true; implicitHeight: dMsgLbl.implicitHeight + 12; radius: 7; color: win.bgSub
+                            Label { id: dMsgLbl; anchors.fill: parent; anchors.margins: 6; wrapMode: Text.Wrap; font.pixelSize: 12; color: win.fgMain; text: (modelData.role || "") + ": " + (modelData.text || "") }
+                        }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 5
+                TextField {
+                    id: detAiInput; Layout.fillWidth: true; font.pixelSize: 11
+                    placeholderText: "Instrucción para el asistente IA..."
+                    onAccepted: {
+                        if (liveMcp && !liveMcp.aiRunning && text.trim().length > 0) {
+                            const p = text.trim(); text = ""
+                            liveMcp.runInternalAiPrompt(p, aiPanel.selectedAiProvider)
+                        }
+                    }
+                }
+                HigButton { text: "Enviar"; active: true; enabled: detAiInput.text.trim().length > 0; onClicked: detAiInput.accepted() }
             }
         }
     }

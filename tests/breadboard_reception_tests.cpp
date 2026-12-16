@@ -1,6 +1,8 @@
 #include "breadboard_session.h"
+#include "bench_display_nets.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -497,6 +499,207 @@ void branchedElectrical() {
              <<worstV<<" V, max dI="<<worstI<<" A\n";
 }
 
+void nonpolarHighPassReception() {
+    constexpr double volts=5., limit=.1, resistance=1000., farads=100.e-9;
+    constexpr double capEsr=2., gpeResistance=.05, scopeDiv=100.e-6;
+    const BuildRequest r{
+        {{"R9","R"},{"C8","C"}},
+        {{"PSU_CH1_NEG","terminal","return"},{"R9","a","return"},{"R9","b","tap"},
+         {"C8","a","tap"},{"C8","b","signal"},{"PSU_CH1_POS","terminal","signal"}},
+        {{"R9",resistance},{"C8",farads}},volts,limit};
+    const auto blank=lab::makePresetBench(12);
+    const auto original=lab::benchStateToJson(blank);
+    SchematicSession session;
+    const auto preview=session.preview(r,blank,42,"high-pass");
+    const auto applied=session.consume(r,blank,42,"high-pass");
+    const auto replay=session.consume(r,blank,42,"high-pass");
+    const bool accepted=preview.status.ok && applied.status.ok && preview.bench && applied.bench &&
+        !preview.bench->psu.on && !applied.bench->psu.on && preview.route==applied.route &&
+        !replay.bench && replay.status.code=="stale_preview" && lab::benchStateToJson(blank)==original;
+    expect(accepted,"high-pass: previews and consumes once, leaves the live board untouched and CH1 off");
+    if (!accepted) return;
+
+    auto placed=lab::parseBenchStateJson(lab::benchStateToJson(*applied.bench));
+    if (!placed) { expect(false,"high-pass: saved bank does not reload"); return; }
+
+    // Hand-wire the same C-R network on other clips, without the planner.
+    auto manual=blank;
+    manual.psu.mode=0; manual.psu.on=false; manual.psu.ch1On=true; manual.psu.ch2On=false;
+    manual.psu.voltage=volts; manual.psu.ilimit=limit; manual.psu.rippleVrms=0.;
+    manual.gen.on=manual.gen2.on=false;
+    lab::BenchComp cap, res;
+    cap.id=cap.tag="C8"; cap.kind="C"; cap.a="H:14:43"; cap.b="H:14:49";
+    cap.nominal=cap.actual=farads; cap.tolPct=0.; cap.esr=capEsr;
+    res.id=res.tag="R9"; res.kind="R"; res.a="H:10:37"; res.b="H:10:43";
+    res.nominal=res.actual=resistance; res.tolPct=0.;
+    manual.comps={cap,res};
+    manual.wires={{"P","PSU_CH1_POS","H:10:49",0},{"N","PSU_CH1_NEG","H:14:37",1}};
+    const auto resistor=[](const LabBenchState& b){
+        return std::find_if(b.comps.begin(),b.comps.end(),[](const auto& p){return p.id=="R9";});
+    };
+    const auto placedResistor=resistor(*placed);
+    const auto where=resistor(manual);
+    const bool exact=!placed->psu.on && placedResistor!=placed->comps.end() && where!=manual.comps.end() &&
+        verifyBench(r.elements,r.pins,*placed,r.valuesSI,ValueCheck::JsonRoundTrip).ok &&
+        verifyBench(r.elements,r.pins,manual,r.valuesSI).ok;
+    expect(exact,"high-pass: same three electrical classes, all physical pins (including return) after reload");
+    if (!exact) return;
+    const auto tapA=lab::rawNetOfEndpoint(placedResistor->b), tapB=lab::rawNetOfEndpoint(where->b);
+    expect(!tapA.empty() && !tapB.empty() && tapA!=tapB,"high-pass: manual and automatic use physically distinct strips");
+    auto fault=*placed;
+    auto raised=std::find_if(fault.comps.begin(),fault.comps.end(),[](const auto& p){return p.id=="R9";});
+    raised->pinBDisconnected=true;
+    expect(!verifyBench(r.elements,r.pins,fault,r.valuesSI).ok,"high-pass: lifted tap cannot pass reception");
+
+    for (auto* b : {&*placed,&manual}) {
+        b->psu.on=true; b->solverBackend="mna"; b->scope.sdiv=scopeDiv;
+    }
+    const auto a=lab::solveBench(*placed), b=lab::solveBench(manual);
+    const auto ready=[](const auto& result,const std::string& tap) {
+        return result.ok && result.dc.ok && result.tr.ok && !result.psuCC && !result.dmmConnected &&
+            result.tr.traces.contains(tap) && result.tr.srcTraces.contains("PSU_CH1_V");
+    };
+    const bool valid=ready(a,tapA) && ready(b,tapB);
+    expect(valid,"high-pass: MNA has resistor voltage and source current in both wirings");
+    if (!valid) return;
+    const auto& va=a.tr.traces.at(tapA); const auto& vb=b.tr.traces.at(tapB);
+    const auto& ia=a.tr.srcTraces.at("PSU_CH1_V"); const auto& ib=b.tr.srcTraces.at("PSU_CH1_V");
+    const auto samples=va.size();
+    const bool grid=samples==1201 && samples==vb.size() && samples==ia.size() && samples==ib.size() &&
+        a.tr.dt==b.tr.dt && std::abs(a.tr.tEnd-10.*scopeDiv)<1.e-12 && a.tr.dt>0.;
+    expect(grid,"high-pass: same 1201-sample step-response time grid");
+    if (!grid) return;
+    expect(std::abs(a.dc.V(tapA))<1.e-6 && std::abs(b.dc.V(tapB))<1.e-6 &&
+        std::abs(a.psuIout)<1.e-8 && std::abs(b.psuIout)<1.e-8,"high-pass: no sustained DC across R");
+
+    // For a 0-to-5 V step into an uncharged C, tau=(R+ESR+RGPE)*C.
+    // Backward Euler advances once even at recorder index zero.
+    constexpr double seriesR=resistance+capEsr+gpeResistance;
+    const double ratio=1./(1.+a.tr.dt/(seriesR*farads));
+    double expectedI=volts/seriesR;
+    bool match=true;
+    double worstV=0., worstI=0.;
+    for (std::size_t i=0; i<samples; ++i) {
+        expectedI*=ratio;
+        const auto expectedV=resistance*expectedI; // tap minus CH1 return
+        const auto dv=std::max(std::abs(va[i]-expectedV),std::abs(vb[i]-expectedV));
+        const auto di=std::max(std::abs(ia[i]-expectedI),std::abs(ib[i]-expectedI));
+        worstV=std::max(worstV,dv); worstI=std::max(worstI,di);
+        match &= std::isfinite(va[i]) && std::isfinite(vb[i]) && std::isfinite(ia[i]) &&
+            std::isfinite(ib[i]) && dv<5.e-6 && di<2.e-8 &&
+            std::abs(va[i]-vb[i])<1.e-6 && std::abs(ia[i]-ib[i])<1.e-9;
+    }
+    expect(match,"high-pass: all 1201 voltages and source currents match hand wiring and the numerical step oracle");
+    std::cout<<"High-pass RC: "<<samples<<" sample pairs, max dV="<<worstV<<" V, max dI="<<worstI<<" A\n";
+}
+
+void twoStageRcReception() {
+    constexpr double volts=5., limit=.1, r1=1000., r2=2200.;
+    constexpr double cx=100.e-9, cy=47.e-9, esr=2., rgpe=.05, sdiv=300.e-6;
+    const BuildRequest request{
+        {{"R2","R"},{"CY","C"},{"R1","R"},{"CX","C"}},
+        {{"PSU_CH1_POS","terminal","input"},{"PSU_CH1_NEG","terminal","return"},
+         {"R1","a","input"},{"R1","b","tapX"},{"R2","a","tapX"},{"R2","b","tapY"},
+         {"CX","a","return"},{"CX","b","tapX"},{"CY","a","tapY"},{"CY","b","return"}},
+        {{"R1",r1},{"R2",r2},{"CX",cx},{"CY",cy}},volts,limit};
+    const auto blank=lab::makePresetBench(12);
+    const auto original=lab::benchStateToJson(blank);
+    SchematicSession session;
+    const auto preview=session.preview(request,blank,51,"ladder");
+    const auto applied=session.consume(request,blank,51,"ladder");
+    const auto replay=session.consume(request,blank,51,"ladder");
+    const bool ready=preview.status.ok && applied.status.ok && preview.bench && applied.bench &&
+        !preview.bench->psu.on && !applied.bench->psu.on && preview.route==applied.route &&
+        replay.status.code=="stale_preview" && !replay.bench && lab::benchStateToJson(blank)==original;
+    expect(ready,"two-stage RC: preview and apply exactly once, leave CH1 off");
+    if (!ready) return;
+
+    auto placed=lab::parseBenchStateJson(lab::benchStateToJson(*applied.bench));
+    expect(placed && !placed->psu.on && verifyBench(request.elements,request.pins,*placed,
+           request.valuesSI,ValueCheck::JsonRoundTrip).ok,"two-stage RC: exact pin partition after reload");
+    if (!placed || placed->wires.size()!=3 || placed->comps.size()!=4) return;
+    auto removed=*placed;
+    removed.wires.pop_back(); // the blue jumper joins the two physical clips of X
+    expect(!verifyBench(request.elements,request.pins,removed,request.valuesSI).ok,
+           "two-stage RC: broken jumper opens X, not the common return");
+
+    auto manual=blank; // independently wired in the other board bank
+    manual.psu.mode=0; manual.psu.on=false; manual.psu.ch1On=true; manual.psu.ch2On=false;
+    manual.psu.voltage=volts; manual.psu.ilimit=limit; manual.psu.rippleVrms=0.;
+    manual.gen.on=manual.gen2.on=false;
+    const auto part=[](const char* id,const char* kind,const char* a,const char* b,double v) {
+        lab::BenchComp c;
+        c.id=c.tag=id; c.kind=kind; c.a=a; c.b=b; c.actual=c.nominal=v; c.tolPct=0.;
+        if (c.kind=="C") c.esr=2.;
+        return c;
+    };
+    manual.comps={part("R1","R","H:14:49","H:14:43",r1),part("R2","R","H:14:25","H:14:31",r2),
+                  part("CX","C","H:10:37","H:10:43",cx),part("CY","C","H:12:31","H:12:37",cy)};
+    manual.wires={{"W1","PSU_CH1_POS","H:10:49",0},{"W2","PSU_CH1_NEG","H:14:37",1},
+                  {"W3","H:12:43","H:10:25",4}};
+    const bool reference=verifyBench(request.elements,request.pins,manual,request.valuesSI).ok;
+    expect(reference,"two-stage RC: independent hand wiring has the same declared classes");
+    if (!reference) return;
+    const auto taps=[](const LabBenchState& source) {
+        const lab::BoardNets nets(source);
+        std::array<std::string,2> result;
+        for (const auto& c:source.comps) {
+            if (c.id=="CX") result[0]=nets.node(c.b);
+            if (c.id=="CY") result[1]=nets.node(c.a);
+        }
+        return result;
+    };
+    const auto aa=taps(*placed), bb=taps(manual);
+    for (auto* board : {&*placed,&manual}) {
+        board->psu.on=true; board->solverBackend="mna"; board->scope.sdiv=sdiv;
+    }
+    const auto a=lab::solveBench(*placed), b=lab::solveBench(manual);
+    const auto traceReady=[](const auto& data,const auto& pins) {
+        return !pins[0].empty() && !pins[1].empty() && pins[0]!="0" && pins[1]!="0" &&
+            pins[0]!=pins[1] && data.ok && data.dc.ok && data.tr.ok && !data.psuCC &&
+            data.tr.traces.contains(pins[0]) && data.tr.traces.contains(pins[1]) &&
+            data.tr.srcTraces.contains("PSU_CH1_V");
+    };
+    const bool usable=traceReady(a,aa) && traceReady(b,bb) && aa[0]!=bb[0] && aa[1]!=bb[1];
+    expect(usable,"two-stage RC: two simultaneous distinct physical taps in both banks");
+    if (!usable) return;
+    const auto& ax=a.tr.traces.at(aa[0]); const auto& ay=a.tr.traces.at(aa[1]);
+    const auto& bx=b.tr.traces.at(bb[0]); const auto& by=b.tr.traces.at(bb[1]);
+    const auto& ai=a.tr.srcTraces.at("PSU_CH1_V"); const auto& bi=b.tr.srcTraces.at("PSU_CH1_V");
+    const bool grid=ax.size()==1201 && ax.size()==ay.size() && ax.size()==bx.size() &&
+        ax.size()==by.size() && ax.size()==ai.size() && ax.size()==bi.size() &&
+        a.tr.dt==b.tr.dt && a.tr.dt>0. && std::abs(a.tr.tEnd-10.*sdiv)<1.e-12;
+    expect(grid,"two-stage RC: both nodes share a physical time base");
+    if (!grid) return;
+
+    // Independent two-node KCL. Replace each capacitor by its previous
+    // internal voltage plus the BE companion resistance dt/C and its ESR.
+    const double dt=a.tr.dt, gx=1./(esr+dt/cx), gy=1./(esr+dt/cy);
+    constexpr double gIn=1./(r1+rgpe), gMid=1./r2;
+    const double xx=gIn+gMid+gx, yy=gMid+gy, det=xx*yy-gMid*gMid;
+    double ux=0., uy=0., worst=0.;
+    bool matches=true;
+    for (std::size_t i=0; i<ax.size(); ++i) {
+        const double kx=gIn*volts+gx*ux, ky=gy*uy;
+        const double x=(yy*kx+gMid*ky)/det, y=(gMid*kx+xx*ky)/det;
+        ux+=dt*gx*(x-ux)/cx;
+        uy+=dt*gy*(y-uy)/cy;
+        const double dv=std::max({std::abs(ax[i]-x),std::abs(ay[i]-y),std::abs(bx[i]-x),std::abs(by[i]-y)});
+        const double expectedI=(volts-x)*gIn;
+        worst=std::max(worst,dv);
+        matches &= std::isfinite(ax[i]) && std::isfinite(ay[i]) && std::isfinite(bx[i]) &&
+            std::isfinite(by[i]) && dv<5.e-6 && std::abs(ai[i]-expectedI)<2.e-8 &&
+            std::abs(bi[i]-expectedI)<2.e-8;
+    }
+    const auto half=[](const auto& v) {
+        return static_cast<std::size_t>(std::find_if(v.begin(),v.end(),[](double n){return n>=2.5;})-v.begin());
+    };
+    expect(matches && half(ax)<half(ay) && half(ay)<ay.size() && ax.back()>4.99 && ay.back()>4.99,
+           "two-stage RC: independent KCL, same input current and distinct half-rise times");
+    std::cout<<"Two-stage RC: "<<ax.size()<<" 2-channel samples, max dV="<<worst
+             <<" V, t50(X/Y)="<<half(ax)*dt<<"/"<<half(ay)*dt<<" s\n";
+}
+
 void parallelTransient() {
     // Two 2k paths in parallel must charge the same simulated capacitor as
     // one 1k path. Compare every sample, including source current and ESR.
@@ -837,6 +1040,8 @@ int main() {
     equalDegreeRewires();
     electrical();
     manualParity();
+    nonpolarHighPassReception();
+    twoStageRcReception();
     branchedElectrical();
     wheatstoneElectrical();
     independentPaths();

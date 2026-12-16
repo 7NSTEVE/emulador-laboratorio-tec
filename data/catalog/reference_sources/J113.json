@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "J113",
+  "expansionItemId": "electronics-3-jfet",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "J111, J112, J113 N-Channel Switch JFET",
+    "documentId": "MMBFJ113/D",
+    "revision": "Rev. 5 (March 2023)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/mmbfj113-d.pdf",
+    "localFilename": "j113-jfet.pdf",
+    "sha256": "2e235e0b1bc266bcd99568006efdd12b045a58d912f468dd8ed3b0bd7082f93b"
+  },
+  "probe": {
+    "circuitMode": "jfet_bias",
+    "kind": "JFET",
+    "subtype": "J113",
+    "psuV": 12.0,
+    "drainR": 1000.0,
+    "sourceR": 0.1,
+    "secondarySourceR": 470.0,
+    "catalogEntryId": "jfet_2n5457_j201",
+    "parasiticKey": "cissF",
+    "faultMode": "fault_broken_trace",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "S",
+      "3": "G"
+    },
+    "ctestName": "catalog_reference_observations_tests",
+    "nominal": 0.00154,
+    "param2": 1.8
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 7,
+      "condition": "TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 7,
+      "condition": "TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 7,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "J113 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "J113 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet MMBFJ113/D p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Drain voltage at VGS=0 (IDSS=5.0 mA typ, RD=1k -> VD~7.0 V)",
+      "unit": "V",
+      "expected": 7.0,
+      "tolerance": 1.0,
+      "page": 2,
+      "condition": "onsemi MMBFJ113/D p.2: IDSS >= 2.0 mA, VGS(off)=-0.5..-3.0 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Self-bias drain voltage with RS=470 Ohm (pinch-off)",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 1.2,
+      "page": 2,
+      "condition": "Self-bias VGS=-ID*RS reduces ID below IDSS",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-92 J113 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 200.0,
+      "tolerance": 20.0,
+      "page": 1,
+      "condition": "onsemi MMBFJ113/D p.1: TO-92 RthJA = 200 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Gate capacitance Ciss/Cdg",
+      "unit": "F",
+      "expected": 7e-12,
+      "tolerance": 2e-12,
+      "page": 2,
+      "condition": "J113 small-signal capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open Q1 electrical break and restore",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Live Q1 broken-trace cycle",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi MMBFJ113/D Rev. 5 (March 2023)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

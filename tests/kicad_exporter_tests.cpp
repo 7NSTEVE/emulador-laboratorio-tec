@@ -723,6 +723,9 @@ int main(int argc, char** argv) {
     // (d) Empty Bench Edge Case
     {
         LabBenchState st = makeEmptyBench();
+        const auto courseSvg = exportBenchSchematicSvg(st, nullptr, "EL-2113");
+        check("SVG header, footer and empty state do not inject a different course",
+              courseSvg.find("EL-2113") != std::string::npos && courseSvg.find("EL-2110") == std::string::npos);
         verifyCircuitCase(
             outDir,
             "04_empty_bench",
@@ -1004,7 +1007,7 @@ int main(int argc, char** argv) {
         st.wires.push_back({"W1", "PSU_POS", "H:4:1", 0});
         st.wires.push_back({"W2", "PSU_NEG", "H:4:4", 1});
         BenchComp r1; r1.id = "R1"; r1.kind = "R"; r1.a = "H:4:1"; r1.b = "H:4:2"; r1.nominal = 330.0;
-        BenchComp d1; d1.id = "D1"; d1.kind = "D"; d1.a = "H:4:2"; d1.b = "H:4:3"; d1.subtype = "1N4004";
+        BenchComp d1; d1.id = "D1"; d1.kind = "D"; d1.a = "H:4:2"; d1.b = "H:4:3"; d1.subtype = "1N4007";
         BenchComp z1; z1.id = "DZ1"; z1.kind = "ZENER"; z1.a = "H:4:4"; z1.b = "H:4:3"; z1.nominal = 5.1;
         BenchComp led; led.id = "LED1"; led.kind = "LED"; led.a = "H:4:3"; led.b = "H:4:4"; led.nominal = 2.0;
         st.comps = {r1, d1, z1, led};
@@ -1032,14 +1035,42 @@ int main(int argc, char** argv) {
               ledBlock.find("\"GND\"") != std::string::npos &&
               ledBlock.find("(pad \"2\" thru_hole circle (at 2.54 0)") != std::string::npos &&
               ledBlock.find("\"S3L\"") != std::string::npos);
-        const auto dPos = pcb.find("(footprint \"D_DO-41_SOD81_P10.16mm_Horizontal\"");
-        const auto dEnd = dPos != std::string::npos ? pcb.find("\n\t)\n", dPos) : std::string::npos;
-        const std::string dBlock = (dPos != std::string::npos && dEnd != std::string::npos)
-            ? pcb.substr(dPos, dEnd - dPos) : std::string{};
-        check("DO-41 diode PCB pad 1=K at (0 0) roundrect on S3L, pad 2=A at (10.16 0) circle on S2L",
-              !dBlock.empty() &&
-              dBlock.find("(pad \"1\" thru_hole roundrect (at 0 0)") != std::string::npos &&
-              dBlock.find("(pad \"2\" thru_hole circle (at 10.16 0)") != std::string::npos);
+        // Local KiCad 10.0.3 footprint: pad 1 roundrect (radius ratio 0.113636)
+        // and pad 2 circle; both 2.2 mm copper, 1.1 mm plated drill.
+        const auto exactDo41=[&](const std::string& board) {
+            const auto pos=board.find("(footprint \"D_DO-41_SOD81_P10.16mm_Horizontal\"");
+            if (pos==std::string::npos) return false;
+            const auto end=board.find("\n\t)\n",pos);
+            if (end==std::string::npos) return false;
+            const auto part=board.substr(pos,end-pos);
+            const std::regex cathode(R"pad(\(pad "1" thru_hole roundrect \(at 0 0\) \(size 2\.2 2\.2\) \(drill 1\.1\)[^\r\n]*\(roundrect_rratio 0\.113636\) \(net \d+ "S3L"\))pad");
+            const std::regex anode(R"pad(\(pad "2" thru_hole circle \(at 10\.16 0\) \(size 2\.2 2\.2\) \(drill 1\.1\)[^\r\n]*\(net \d+ "S2L"\))pad");
+            return part.find("(property \"Reference\" \"D1\"")!=std::string::npos &&
+                   part.find("(property \"Value\" \"1N4007\"")!=std::string::npos &&
+                   std::regex_search(part,cathode) && std::regex_search(part,anode);
+        };
+        check("1N4007 automatic DO-41 2-layer: exact installed KiCad pad geometry and K/A nets",
+              exactDo41(pcb));
+        for (const int layers : {4,6,8}) {
+            const auto multi=exportBenchKiCadPcb(st,"1N4007 DO-41",fps,layers);
+            check("1N4007 automatic DO-41, "+std::to_string(layers)+" layers: same K/A geometry",exactDo41(multi));
+            if (layers==6)
+                check("write 6-layer DO-41 example for independent KiCad DRC and Excellon verification",
+                      writeTextFile(outDir/"09_auto_do41_1n4007_6l.kicad_pcb",multi));
+        }
+        const auto parts=describeBenchPcb(st,fps);
+        const auto do41=std::find_if(parts.begin(),parts.end(),[](const auto& part) { return part.id=="D1"; });
+        check("DO-41 draft identity retains v1 dimensions; editor uses real copper and drill",
+              do41!=parts.end() && do41->v1Width==1.6 && do41->v1Height==1.6 &&
+              do41->padWidth==2.2 && do41->padHeight==2.2 && do41->drill==1.1);
+        auto genericFps=fps;
+        genericFps.erase("D1");
+        const auto generic=exportBenchKiCadPcb(st,"Generic diode",genericFps);
+        const auto gPos=generic.find("(footprint \"D_THT\"");
+        const auto gEnd=gPos!=std::string::npos ? generic.find("\n\t)\n",gPos) : std::string::npos;
+        check("without a selected footprint the diode remains an educational carrier",
+              gPos!=std::string::npos && gEnd!=std::string::npos &&
+              generic.substr(gPos,gEnd-gPos).find("(size 1.6 1.6) (drill 0.85)")!=std::string::npos);
     }
 
     // A real manual board, not the automatic export. Rotated headers
@@ -1222,7 +1253,8 @@ int main(int argc, char** argv) {
             const auto parts=describeBenchPcb(st,fp);
             bool pcbLinks=parts.size()==2;
             for (const auto& p : parts) {
-                pcbLinks=pcbLinks && p.pads.size()==3 && p.footprint==*item.footprint;
+                pcbLinks=pcbLinks && p.pads.size()==3 && p.footprint==*item.footprint &&
+                         p.value==(sku.empty() ? "NMOS" : sku);
                 for (std::size_t i=0; i<p.pads.size() && i<3; ++i) {
                     const std::string role=roles.substr(i,1), net="PINROLE_"+role;
                     const auto& pad=p.pads[i];
@@ -1308,6 +1340,16 @@ int main(int argc, char** argv) {
                       q.pads[j].role==roles.substr(j,1) && q.pads[j].net==q.pads[j].endpoint;
         }
         check("four transistors preserve C-B-E / D-G-S, exact contacts, package and pitch",exact);
+        const auto genericMosValues=[](const std::string& artifact) {
+            return artifact.find("(property \"Value\" \"NMOS\"")!=std::string::npos &&
+                   artifact.find("(property \"Value\" \"PMOS\"")!=std::string::npos &&
+                   artifact.find("(property \"Value\" \"2N7000\"")==std::string::npos &&
+                   artifact.find("(property \"Value\" \"BS250\"")==std::string::npos;
+        };
+        check("unspecified TO-220 MOSFETs remain generic in parts, schematic and automatic PCB",
+              parts.size()==4 && parts[2].value=="NMOS" && parts[3].value=="PMOS" &&
+              genericMosValues(exportBenchKiCadSchematicWithFootprints(st,"Generic MOSFETs",fp)) &&
+              genericMosValues(exportBenchKiCadPcb(st,"Generic MOSFETs",fp)));
         PcbLayout board;
         board.placements={{"Q1",15,10,0},{"Q2",15,38,0},{"Q3",57,10,0},{"Q4",57,38,0}};
         for (const auto& suffix : {".1",".2",".3"}) {
@@ -1319,6 +1361,7 @@ int main(int argc, char** argv) {
               review.ready() && review.singletonNets==0 && review.disconnected==0 && review.copperLength==168.);
         if (review.ready()) {
             const auto pcb=exportManualKiCadPcb(st,board,fp);
+            check("manual PCB does not invent a physical MOSFET part number",genericMosValues(pcb));
             check("write three-pin board for independent KiCad DRC, Gerber and drill verification",
                   verifySexpBalanced(pcb) && pcb.find("(start 17.54 10) (end 17.54 38)")!=std::string::npos &&
                   pcb.find("(start 62.08 10) (end 62.08 38)")!=std::string::npos &&
@@ -1328,10 +1371,25 @@ int main(int argc, char** argv) {
         wide.tracks[2].width=1.5;
         check("overwide track cannot escape between adjacent TO-92 pads",
               !inspectPcbLayout(parts,wide).issues.empty());
-        bool blocked=false;
-        try { (void)describeBenchPcb(st,{{"Q1",to220}}); }
-        catch (const std::invalid_argument&) { blocked=true; }
-        check("reject footprint not on the verified per-kind list",blocked);
+        const auto rejects=[&](const LabBenchState& input,const std::string& footprint,std::string_view cause) {
+            try { (void)describeBenchPcb(input,{{"Q1",footprint}}); }
+            catch (const std::invalid_argument& e) { return std::string_view(e.what()).find(cause)!=std::string_view::npos; }
+            return false;
+        };
+        check("reject a known capacitor footprint outside the BJT family",
+              rejects(st,"Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm","Unsupported or incompatible footprint for: Q1"));
+        // TO-220 is now allowed for the family (e.g. TIP31), not for the named TO-92 2N3904.
+        auto namedBjt=st;
+        namedBjt.comps[0].subtype="2N3904";
+        check("reject TO-220 for explicit TO-92 2N3904 even when allowed for the BJT family",
+              rejects(namedBjt,to220,"2N3904"));
+        const auto namedParts=describeBenchPcb(namedBjt,{{"Q1",to92}});
+        check("allow named 2N3904 TO-92 and preserve E/B/C roles and endpoint nets",
+              namedParts.size()==4 && namedParts[0].value=="2N3904" && namedParts[0].footprint==to92 &&
+              namedParts[0].pads.size()==3 &&
+              namedParts[0].pads[0].number=="1" && namedParts[0].pads[0].role=="E" && namedParts[0].pads[0].net=="EMIT" &&
+              namedParts[0].pads[1].number=="2" && namedParts[0].pads[1].role=="B" && namedParts[0].pads[1].net=="BASE" &&
+              namedParts[0].pads[2].number=="3" && namedParts[0].pads[2].role=="C" && namedParts[0].pads[2].net=="COL");
         st.comps[0].c.clear();
         st.comps[2].pinBDisconnected=true;
         const auto isolated=describeBenchPcb(st,fp);
@@ -1340,7 +1398,7 @@ int main(int argc, char** argv) {
               isolated[0].pads[2].role=="E" && isolated[0].pads[2].net.empty() &&
               isolated[2].pads[1].role=="G" && isolated[2].pads[1].net.empty() &&
               open.disconnected==2 && open.singletonNets==2 && open.unrouted==4);
-        blocked=false;
+        bool blocked=false;
         try { (void)exportManualKiCadPcb(st,board,fp); }
         catch (const std::invalid_argument&) { blocked=true; }
         check("reject existing copper reaching a newly isolated emitter or gate",blocked);
@@ -1536,6 +1594,60 @@ int main(int argc, char** argv) {
               verifySexpBalanced(pcb8) && pcb8.find("(zone (net 6)") != std::string::npos &&
               pcb8.find("(6 \"In6.Cu\"") != std::string::npos &&
               writeTextFile(outDir / "15_controlled_8layer_100ohm.kicad_pcb", pcb8));
+    }
+
+    {
+        std::printf("\n[Case: 16 IGBT / TRIAC / JFET Physical Package Pinouts (1=G,2=C,3=E / 1=MT1,2=MT2,3=G / 1=D,2=S,3=G)]\n");
+        LabBenchState st;
+        BenchComp ig; ig.id = "Q1"; ig.kind = "IGBT"; ig.subtype = "IRG4BC20U";
+        ig.a = "H:4:1"; ig.b = "H:4:2"; ig.c = "H:4:3";
+        BenchComp tr; tr.id = "Q2"; tr.kind = "TRIAC"; tr.subtype = "BT136";
+        tr.a = "H:4:6"; tr.b = "H:4:7"; tr.c = "H:4:8";
+        BenchComp jf; jf.id = "Q3"; jf.kind = "JFET"; jf.subtype = "2N5457";
+        jf.a = "H:4:11"; jf.b = "H:4:12"; jf.c = "H:4:13";
+        st.comps = {ig, tr, jf};
+        const auto sch = exportBenchKiCadSchematic(st, "Power & JFET Pinouts");
+        auto symHasPin = [&](const std::string& libId, const std::string& pinName, const std::string& pinNum) {
+            const auto pos = sch.find("(symbol \"" + libId + "\"");
+            if (pos == std::string::npos) return false;
+            const auto end = sch.find("(embedded_fonts no)", pos);
+            if (end == std::string::npos) return false;
+            const std::string blk = sch.substr(pos, end - pos);
+            const std::string needle = "(name \"" + pinName + "\" (effects (font (size 1.016 1.016))))\n\t\t\t\t\t(number \"" + pinNum + "\"";
+            return blk.find(needle) != std::string::npos;
+        };
+        check("IGBT emits tec_el2110:IGBT_GCE with 1=G, 2=C, 3=E",
+              verifySexpBalanced(sch) &&
+              symHasPin("tec_el2110:IGBT_GCE", "G", "1") &&
+              symHasPin("tec_el2110:IGBT_GCE", "C", "2") &&
+              symHasPin("tec_el2110:IGBT_GCE", "E", "3"));
+        check("TRIAC emits tec_el2110:Triac_MT1_MT2_G with 1=MT1, 2=MT2, 3=G",
+              symHasPin("tec_el2110:Triac_MT1_MT2_G", "MT1", "1") &&
+              symHasPin("tec_el2110:Triac_MT1_MT2_G", "MT2", "2") &&
+              symHasPin("tec_el2110:Triac_MT1_MT2_G", "G", "3"));
+        check("JFET emits tec_el2110:Q_JFET_DSG with 1=D, 2=S, 3=G",
+              symHasPin("tec_el2110:Q_JFET_DSG", "D", "1") &&
+              symHasPin("tec_el2110:Q_JFET_DSG", "S", "2") &&
+              symHasPin("tec_el2110:Q_JFET_DSG", "G", "3"));
+        const std::map<std::string, std::string> fpMap{
+            {"Q1", "Package_TO_SOT_THT:TO-220-3_Vertical"},
+            {"Q2", "Package_TO_SOT_THT:TO-220-3_Vertical"},
+            {"Q3", "Package_TO_SOT_THT:TO-92_Inline"},
+        };
+        const auto parts = describeBenchPcb(st, fpMap);
+        auto partPadRole = [&](const std::string& ref, const std::string& num, const std::string& role) {
+            for (const auto& p : parts) {
+                if (p.ref != ref) continue;
+                for (const auto& pad : p.pads) {
+                    if (pad.number == num && pad.role == role) return true;
+                }
+            }
+            return false;
+        };
+        check("PCB pads match physical pinouts for IGBT (1=G,2=C,3=E), TRIAC (1=MT1,2=MT2,3=G), JFET (1=D,2=S,3=G)",
+              partPadRole("Q1", "1", "G") && partPadRole("Q1", "2", "C") && partPadRole("Q1", "3", "E") &&
+              partPadRole("Q2", "1", "MT1") && partPadRole("Q2", "2", "MT2") && partPadRole("Q2", "3", "G") &&
+              partPadRole("Q3", "1", "D") && partPadRole("Q3", "2", "S") && partPadRole("Q3", "3", "G"));
     }
 
     std::printf("\nSummary: %d passed, %d failed\n", gPass, gFail);

@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "importers/f3d_importer.h"
 #include "importers/ggb_importer.h"
+#include "importers/ms14_importer.h"
 #include "importers/pdsprj_importer.h"
 #include "importers/slx_importer.h"
 #include "importers/stl_inspector.h"
@@ -1181,6 +1182,153 @@ int main() {
                     }
                 }
             }
+        }
+
+        // ====================================================================
+        // Oleada 4: KiCad hierarchical multi-instance pin binding, Gerber+Drill,
+        // 6-layer manual PCB, GeoGebra user functions, extended MS14 writer
+        // ====================================================================
+        {
+            // 9a. KiCad hierarchical multi-instance subsheet with isolated local nets + sheet pin binding
+            const auto mhDir = fs::temp_directory_path() / "lab_kicad_multi_inst_test";
+            fs::create_directories(mhDir);
+            const std::string childDivSch =
+                "(kicad_sch (version 20231120) (generator \"test\")\n"
+                "  (lib_symbols\n"
+                "    (symbol \"Device:R\" (symbol \"R_1_1\"\n"
+                "      (pin passive line (at 0 2.54 270) (length 1.27) (name \"1\") (number \"1\"))\n"
+                "      (pin passive line (at 0 -2.54 90) (length 1.27) (name \"2\") (number \"2\"))\n"
+                "    ))\n"
+                "  )\n"
+                "  (symbol (lib_id \"Device:R\") (at 20 20 0) (property \"Reference\" \"R1\" (at 20 20 0)) (property \"Value\" \"1k\" (at 20 20 0)))\n"
+                "  (symbol (lib_id \"Device:R\") (at 20 30 0) (property \"Reference\" \"R2\" (at 20 30 0)) (property \"Value\" \"1k\" (at 20 30 0)))\n"
+                "  (wire (pts (xy 10 17.46) (xy 20 17.46)))\n"
+                "  (wire (pts (xy 20 22.54) (xy 20 27.46)))\n"
+                "  (wire (pts (xy 20 25) (xy 30 25)))\n"
+                "  (wire (pts (xy 20 32.54) (xy 20 38)))\n"
+                "  (hierarchical_label \"SIG_IN\" (at 10 17.46 0))\n"
+                "  (label \"MID\" (at 20 25 0))\n"
+                "  (hierarchical_label \"SIG_OUT\" (at 30 25 0))\n"
+                "  (label \"GND\" (at 20 38 0))\n"
+                ")\n";
+            { std::ofstream f(mhDir / "div_sub.kicad_sch"); f << childDivSch; }
+            const std::string topMultiSch =
+                "(kicad_sch (version 20231120) (generator \"test\")\n"
+                "  (lib_symbols\n"
+                "    (symbol \"Simulation_SPICE:VDC\" (symbol \"VDC_1_1\"\n"
+                "      (pin passive line (at 0 2.54 270) (length 1.27) (name \"+\") (number \"1\"))\n"
+                "      (pin passive line (at 0 -2.54 90) (length 1.27) (name \"-\") (number \"2\"))\n"
+                "    ))\n"
+                "  )\n"
+                "  (symbol (lib_id \"Simulation_SPICE:VDC\") (at 10 20 0) (property \"Reference\" \"V1\" (at 10 20 0)) (property \"Value\" \"10\" (at 10 20 0)))\n"
+                "  (wire (pts (xy 10 17.46) (xy 40 17.46)))\n"
+                "  (wire (pts (xy 40 17.46) (xy 50 17.46)))\n"
+                "  (wire (pts (xy 70 17.46) (xy 90 17.46)))\n"
+                "  (wire (pts (xy 110 17.46) (xy 125 17.46)))\n"
+                "  (wire (pts (xy 10 22.54) (xy 10 30)))\n"
+                "  (label \"VIN\" (at 40 17.46 0))\n"
+                "  (label \"STAGE1_OUT\" (at 80 17.46 0))\n"
+                "  (label \"STAGE2_OUT\" (at 125 17.46 0))\n"
+                "  (label \"GND\" (at 10 30 0))\n"
+                "  (sheet (at 50 10) (size 20 15)\n"
+                "    (property \"Sheetname\" \"StageA\" (at 50 9 0))\n"
+                "    (property \"Sheetfile\" \"div_sub.kicad_sch\" (at 50 26 0))\n"
+                "    (pin \"SIG_IN\" input (at 50 17.46 180))\n"
+                "    (pin \"SIG_OUT\" output (at 70 17.46 0))\n"
+                "  )\n"
+                "  (sheet (at 90 10) (size 20 15)\n"
+                "    (property \"Sheetname\" \"StageB\" (at 90 9 0))\n"
+                "    (property \"Sheetfile\" \"div_sub.kicad_sch\" (at 90 26 0))\n"
+                "    (pin \"SIG_IN\" input (at 90 17.46 180))\n"
+                "    (pin \"SIG_OUT\" output (at 110 17.46 0))\n"
+                "  )\n"
+                ")\n";
+            { std::ofstream f(mhDir / "top_multi.kicad_sch"); f << topMultiSch; }
+            const auto mhImp = importKicadSchFile(mhDir / "top_multi.kicad_sch");
+            bool hasStageAR1 = false, hasStageBR1 = false, isolatedIds = true;
+            std::set<std::string> seenIds;
+            for (const auto& el : mhImp.elements) {
+                if (!seenIds.insert(el.id).second) isolatedIds = false;
+                if (el.id == "StageA_R1") hasStageAR1 = true;
+                if (el.id == "StageB_R1") hasStageBR1 = true;
+            }
+            check(mhImp.ok && hasStageAR1 && hasStageBR1 && isolatedIds &&
+                  mhImp.metadata.at("hierarchical_sheets") == "2",
+                  "KiCad hierarchical multi-instance subsheet imports StageA & StageB with isolated IDs/nets");
+
+            // 9b. Gerber RS-274X + Excellon NC-Drill export
+            const auto benchG = lab::makePresetBench(0);
+            const auto gDir = fs::temp_directory_path() / "lab_gerber_drill_test";
+            std::error_code gec;
+            fs::remove_all(gDir, gec);
+            const auto gRes = lab::schematics::exportPcbGerberAndDrill(benchG, nullptr, {}, gDir);
+            check(gRes.ok && gRes.filesWritten.size() == 5 && gRes.drillHits > 0 &&
+                  fs::is_regular_file(gDir / "F_Cu.gbr") &&
+                  fs::is_regular_file(gDir / "B_Cu.gbr") &&
+                  fs::is_regular_file(gDir / "Edge_Cuts.gbr") &&
+                  fs::is_regular_file(gDir / "F_SilkS.gbr") &&
+                  fs::is_regular_file(gDir / "board.drl"),
+                  "exportPcbGerberAndDrill writes valid RS-274X Gerbers + Excellon .drl (" +
+                      std::to_string(gRes.drillHits) + " drill hits)");
+            const auto fcuCheck = inspectEdaOrMeshFile(gDir / "F_Cu.gbr");
+            check(fcuCheck.ok && fcuCheck.format == "gerber_rs274x",
+                  "Exported F_Cu.gbr passes gerber_rs274x structural inspection");
+
+            // 9c. Manual PCB layout preserved on 6-layer stackup (no silent reset)
+            lab::LabBenchState twoR;
+            twoR.comps.push_back(lab::BenchComp{"R1", "R", "N_A", "N_B", 1000.0});
+            twoR.comps.push_back(lab::BenchComp{"R2", "R", "N_A", "N_B", 2200.0});
+            const auto pcbParts = lab::schematics::describeBenchPcb(twoR);
+            lab::schematics::PcbLayout man6;
+            man6.width = 60.0; man6.height = 40.0;
+            man6.placements = {{"R1", 12.0, 14.0, 0}, {"R2", 12.0, 26.0, 0}};
+            man6.tracks = {{"R1.1", "R2.1", "F.Cu", 0.3, {}}, {"R1.2", "R2.2", "B.Cu", 0.3, {}}};
+            const auto rev6 = lab::schematics::inspectPcbLayout(pcbParts, man6);
+            std::string pcb6Text;
+            if (rev6.ready()) {
+                pcb6Text = lab::schematics::exportManualKiCadPcb(twoR, man6, {}, "Manual6L", 6);
+            }
+            check(rev6.ready() &&
+                  pcb6Text.find("In1.Cu") != std::string::npos &&
+                  pcb6Text.find("In4.Cu") != std::string::npos &&
+                  pcb6Text.find("(at 12 14") != std::string::npos,
+                  "exportManualKiCadPcb preserves manual placements on 6-layer stackup");
+
+            // 9d. GeoGebra user-defined function call f(a) and nested g(x+1)
+            GgbDocument ggbDoc;
+            ggbDoc.ok = true;
+            GgbElement slA; slA.type = "numeric"; slA.label = "a"; slA.hasValue = true; slA.value = 3.0; slA.isSlider = true;
+            ggbDoc.elements.push_back(slA);
+            ggbDoc.expressions.push_back({"f", "f(x) = x^2 + 1"});
+            ggbDoc.expressions.push_back({"g", "g(x) = f(x + 1) + 2"});
+            ggbDoc.expressions.push_back({"val", "val = f(a) + g(2)"});
+            const auto ggbEv = evaluateGgbDocument(ggbDoc, {}, -2.0, 2.0, 5);
+            // f(3) = 10, g(2) = f(3) + 2 = 12 => val = 22
+            check(ggbEv.ok && ggbEv.scalars.contains("val") && near(ggbEv.scalars.at("val"), 22.0, 1e-9),
+                  "GeoGebra evaluator resolves user-defined function calls f(a) + g(2) == 22");
+
+            // 9e. Extended MS14 writer round-trip for additional semiconductor/IC kinds
+            lab::LabBenchState msExt;
+            auto addC = [&](const std::string& id, const std::string& kind, double nom, int col, int pins = 3) {
+                lab::BenchComp c;
+                c.id = id; c.kind = kind; c.nominal = nom;
+                c.a = "H:0:" + std::to_string(col);
+                c.b = "H:2:" + std::to_string(col);
+                if (pins >= 3) c.c = "H:4:" + std::to_string(col);
+                msExt.comps.push_back(c);
+            };
+            addC("Q1", "BJT_PNP", 150.0, 4);
+            addC("M1", "NMOS", 1.5, 8);
+            addC("IG1", "IGBT", 5.0, 12);
+            addC("TR1", "TRIAC", 1.0, 16);
+            addC("U1", "NE555", 0.0, 20);
+            addC("VR1", "REGULATOR", 5.0, 24);
+            addC("BT1", "BATTERY", 9.0, 28, 2);
+            const auto msBytes = exportMs14Bytes(msExt, "ExtendedKinds");
+            const auto msRt = importMs14Bytes(msBytes);
+            check(!msBytes.empty() && msRt.ok && msRt.components.size() >= 7,
+                  "exportMs14Bytes writes & round-trips extended component kinds (" +
+                      std::to_string(msRt.components.size()) + " comps)");
         }
     }
 

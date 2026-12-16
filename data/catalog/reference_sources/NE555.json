@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "NE555",
-  "expansionItemId": "electronics-4-temporizadores-ref",
+  "expansionItemId": "electronics-4-temporizadores",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "xx555 Precision Timers",
@@ -28,14 +28,17 @@
     "materialDimKey": "widthMm",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "THR",
-      "2": "DISCH",
-      "3": "OUT"
+      "2": "THR",
+      "7": "DISCH",
+      "3": "OUT",
+      "8": "VCC",
+      "1": "GND"
     },
     "catalogEntryId": "ic_timer_ne555_family",
     "parasiticKey": "rDivInternalOhms",
     "v4FaultId": "fault_reverse_polarity",
-    "ctestName": "ne555_lm3914_live_transistor_tests"
+    "ctestName": "ne555_lm3914_live_transistor_tests",
+    "kicadFootprint": "Package_DIP:DIP-8_W7.62mm"
   },
   "parameters": [
     {

@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "2N3055",
+  "expansionItemId": "electronics-3-bjt-npn",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "Complementary Silicon Power Transistors 2N3055, MJ2955",
+    "documentId": "2N3055/D",
+    "revision": "Rev. 7 (October 2024)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/2n3055-d.pdf",
+    "localFilename": "2N3055-D.pdf",
+    "sha256": "492cfd180a4a94852c3f7729621f3f0f26d23d53cde47327e99213716b6ab7be"
+  },
+  "probe": {
+    "circuitMode": "bjt_npn_ce",
+    "kind": "BJT_NPN",
+    "subtype": "2N3055",
+    "psuV": 10.0,
+    "baseR": 220000.0,
+    "secondaryBaseR": 470000.0,
+    "collectorR": 1000.0,
+    "extract": "bjt_beta",
+    "secondaryExtract": "bjt_beta",
+    "catalogEntryId": "bjt_npn_2n2222_family",
+    "parasiticKey": "cjcF",
+    "v4FaultId": "fault_transistor_failed",
+    "thermalKey": "rThetaJA_2N3055_KW",
+    "package3dClass": "TO-3",
+    "visual3dDimKey": "flangeLengthMm",
+    "materialDimKey": "canDiamMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-3",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "B",
+      "2": "E",
+      "3": "C"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-3 (TO-204AA) flange length",
+      "unit": "mm",
+      "expected": 39.4,
+      "tolerance": 0.6,
+      "page": 4,
+      "condition": "TO-204AA flange length 38.86-39.75 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-3 (TO-204AA) cap diameter",
+      "unit": "mm",
+      "expected": 20.6,
+      "tolerance": 0.6,
+      "page": 4,
+      "condition": "TO-204AA cap diameter 19.43-21.08 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-3 terminal count (B, E, Case=C)",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "TO-204AA 2 pins + collector case",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-3 B-E pin spacing",
+      "unit": "mm",
+      "expected": 10.9,
+      "tolerance": 0.25,
+      "page": 4,
+      "condition": "TO-204AA 10.90 mm pin pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "2N3055 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "2N3055 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Datasheet 2N3055/D p.4 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Active-region DC current gain hFE (2N3055)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Forward-active hFE band (20-260)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Active-region hFE linearity at lower IB (2N3055)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Ebers-Moll beta stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-3 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 35.0,
+      "tolerance": 5.0,
+      "page": 1,
+      "condition": "2N3055/D thermal RthJA=35.0 K/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Collector-base capacitance Cjc",
+      "unit": "F",
+      "expected": 8e-12,
+      "tolerance": 4e-12,
+      "page": 2,
+      "condition": "BJT Cjc/Cobo parasitic capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "BJT fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Transistor fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi 2N3055/D Rev. 7 (October 2024)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

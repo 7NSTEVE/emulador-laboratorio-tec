@@ -1,0 +1,95 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "SnBi",
+  "expansionItemId": "material-soldaduras",
+  "manufacturer": "MG Chemicals",
+  "document": {
+    "title": "4902P Sn42/Bi57/Ag1 Low Temperature Solder Paste T3 TDS",
+    "documentId": "MG-4902P-TDS",
+    "revision": "Ver. 3.1 (29 April 2026)",
+    "url": "https://mgchemicals.com/downloads/tds/tds-4902p.pdf",
+    "localFilename": "snbi-tds.pdf",
+    "sha256": "56e6a85e695ab47514f555959089b4f4a9e6cc9f6801bd3e713484d0636d0d8b"
+  },
+  "notApplicableLayers": {
+    "visual3d": "Aleación de soldadura comercial (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
+    "package": "Material de aporte en carrete o pasta; no posee encapsulado JEDEC ni conteo de patillas.",
+    "symbol": "Aleación metálica consumible; no tiene símbolo esquemático eléctrico propio en KiCad.",
+    "footprint": "Material de unión para soldadura; no define una huella PCB independiente.",
+    "pinout": "Material conductor homogéneo sin terminales numerados.",
+    "parasitics": "Aleación a granel caracterizada por resistividad volumétrica en electrical; no tiene parásitos de encapsulado.",
+    "faults": "Los modos de avería de uniones soldadas se modelan en fault_taxonomy_v4.json, no sobre el consumible."
+  },
+  "probe": {
+    "circuitMode": "solder_alloy",
+    "materialId": "mat_solder_snbi",
+    "materialPropKey": "densityKgM3",
+    "electricalPropKey": "resistivityOhmM",
+    "phaseCheckTempC": 138.0,
+    "phaseKey": "meltingPointC",
+    "thermalPropKey": "thermalConductivityWmK",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "materialDims",
+      "metric": "SnBi bulk density",
+      "unit": "kg/m3",
+      "expected": 8560.0,
+      "tolerance": 120.0,
+      "page": 1,
+      "condition": "MG-4902P-TDS p.1 bulk density",
+      "kind": "typical"
+    },
+    {
+      "layer": "electrical",
+      "metric": "SnBi volume resistivity",
+      "unit": "Ohm*m",
+      "expected": 3.8e-07,
+      "tolerance": 3e-08,
+      "page": 1,
+      "condition": "MG-4902P-TDS p.1 volume resistivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "SnBi solidus / melting temperature",
+      "unit": "C",
+      "expected": 138.0,
+      "tolerance": 1.5,
+      "page": 1,
+      "condition": "MG-4902P-TDS / J-STD-006 solidus=138.0 C",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SnBi thermal conductivity",
+      "unit": "W/(m*K)",
+      "expected": 19.0,
+      "tolerance": 2.0,
+      "page": 1,
+      "condition": "MG-4902P-TDS thermal conductivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer TDS PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "MG Chemicals MG-4902P-TDS Ver. 3.1 (29 April 2026)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered",
+      "kind": "exact"
+    }
+  ]
+}

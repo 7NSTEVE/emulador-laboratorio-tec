@@ -410,6 +410,8 @@ void RiscvCpu::reset() {
     std::fill(bitmapMem_.begin(), bitmapMem_.end(), 0);
     halted_ = false;
     faulted_ = false;
+    heapPtr_ = kDataBase + 32768u;
+    stdinPos_ = 0;
     exitCode_ = 0;
     faultMsg_.clear();
     consoleOut_.clear();
@@ -1006,6 +1008,15 @@ bool RiscvCpu::executeVenusEcall(std::string* errOut) {
             }
             return fail("cadena sin terminador NUL en 1024 bytes");
         }
+        case 9: { // Venus Sbrk: a1 = bytes -> returns base address in a0
+            if (arg < 0) return fail("sbrk tamano negativo");
+            const std::uint32_t nBytes = (static_cast<std::uint32_t>(arg) + 3u) & ~3u;
+            if (heapPtr_ + nBytes > kDataBase + kDataSize) return fail("sbrk sin memoria en heap");
+            const std::uint32_t ptr = heapPtr_;
+            heapPtr_ += nBytes;
+            setReg(10, static_cast<std::int32_t>(ptr));
+            return true;
+        }
         case 10:
         case 17:
             exitCode_ = (svc == 17) ? arg : 0;
@@ -1014,6 +1025,22 @@ bool RiscvCpu::executeVenusEcall(std::string* errOut) {
         case 11:
             if (arg < 0 || arg > 127) return fail("caracter fuera de ASCII");
             consoleOut_.push_back(static_cast<char>(arg));
+            return true;
+        case 34: { // Venus PrintHex
+            char buf[24];
+            std::snprintf(buf, sizeof(buf), "0x%08x", static_cast<std::uint32_t>(arg));
+            consoleOut_ += buf;
+            return true;
+        }
+        case 35: { // Venus PrintBin
+            const std::uint32_t val = static_cast<std::uint32_t>(arg);
+            std::string bits = "0b";
+            for (int b = 31; b >= 0; --b) bits.push_back(((val >> b) & 1u) ? '1' : '0');
+            consoleOut_ += bits;
+            return true;
+        }
+        case 36: // Venus PrintUInt
+            consoleOut_ += std::to_string(static_cast<std::uint32_t>(arg));
             return true;
         default:
             return fail("servicio no soportado en el emulador");
@@ -1972,10 +1999,25 @@ bool RiscvCpu::step(std::string* errOut) {
         } else {
             // RARS: a7 (x17) = service id, a0 (x10) / fa0 = argument.
             const std::int32_t svc = reg(17);
+            auto readLineStdin = [&]() -> std::string {
+                if (stdinPos_ >= stdinBuf_.size()) return {};
+                const auto nl = stdinBuf_.find('\n', stdinPos_);
+                std::string line;
+                if (nl == std::string::npos) {
+                    line = stdinBuf_.substr(stdinPos_);
+                    stdinPos_ = stdinBuf_.size();
+                } else {
+                    line = stdinBuf_.substr(stdinPos_, nl - stdinPos_);
+                    stdinPos_ = nl + 1;
+                }
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                return line;
+            };
             if (svc == 1) {
                 consoleOut_ += std::to_string(reg(10));
-            } else if (svc == 2) {
-                char buf[32]; std::snprintf(buf, sizeof(buf), "%.4g", static_cast<double>(freg(10)));
+            } else if (svc == 2 || svc == 3) { // PrintFloat (2) / PrintDouble (3)
+                char buf[48];
+                std::snprintf(buf, sizeof(buf), svc == 3 ? "%.8g" : "%.4g", static_cast<double>(freg(10)));
                 consoleOut_ += buf;
             } else if (svc == 4) {
                 std::uint32_t addr = static_cast<std::uint32_t>(reg(10));
@@ -1984,8 +2026,36 @@ bool RiscvCpu::step(std::string* errOut) {
                     if (!readByte(addr + static_cast<std::uint32_t>(k), ch) || ch == 0) break;
                     consoleOut_.push_back(static_cast<char>(ch));
                 }
+            } else if (svc == 5) { // ReadInt -> a0
+                const std::string ln = readLineStdin();
+                setReg(10, ln.empty() ? 0 : static_cast<std::int32_t>(std::strtol(ln.c_str(), nullptr, 0)));
+            } else if (svc == 6 || svc == 7) { // ReadFloat (6) / ReadDouble (7) -> fa0
+                const std::string ln = readLineStdin();
+                setFreg(10, ln.empty() ? 0.0f : static_cast<float>(std::strtod(ln.c_str(), nullptr)));
+            } else if (svc == 8) { // ReadString(buf=a0, maxLen=a1)
+                const std::uint32_t dst = static_cast<std::uint32_t>(reg(10));
+                const int maxLen = std::max(0, static_cast<int>(reg(11)));
+                const std::string ln = readLineStdin();
+                if (maxLen > 0) {
+                    const std::size_t n = std::min<std::size_t>(ln.size(), static_cast<std::size_t>(maxLen - 1));
+                    for (std::size_t k = 0; k < n; ++k) writeByte(dst + static_cast<std::uint32_t>(k), static_cast<std::uint8_t>(ln[k]));
+                    writeByte(dst + static_cast<std::uint32_t>(n), 0u);
+                }
+            } else if (svc == 9) { // Sbrk(bytes=a0) -> a0
+                const std::uint32_t req = static_cast<std::uint32_t>(std::max(0, static_cast<int>(reg(10))));
+                const std::uint32_t nBytes = (req + 3u) & ~3u;
+                if (heapPtr_ + nBytes <= kDataBase + kDataSize) {
+                    const std::uint32_t ptr = heapPtr_;
+                    heapPtr_ += nBytes;
+                    setReg(10, static_cast<std::int32_t>(ptr));
+                } else {
+                    setReg(10, -1);
+                }
             } else if (svc == 11) {
                 consoleOut_.push_back(static_cast<char>(reg(10) & 0x7F));
+            } else if (svc == 12) { // ReadChar -> a0
+                const std::int32_t ch = (stdinPos_ < stdinBuf_.size()) ? static_cast<std::int32_t>(static_cast<unsigned char>(stdinBuf_[stdinPos_++])) : 0;
+                setReg(10, ch);
             } else if (svc == 30) { // RARS Time (ms since start, deterministic from cycleCount)
                 setReg(10, static_cast<std::int32_t>(cycleCount_ & 0xFFFFFFFFu));
                 setReg(11, static_cast<std::int32_t>((cycleCount_ >> 32) & 0xFFFFFFFFu));

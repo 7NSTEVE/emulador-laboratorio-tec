@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "AO3400A",
+  "expansionItemId": "electronics-3-mosfet-canal-n",
+  "manufacturer": "Alpha & Omega Semiconductor",
+  "document": {
+    "title": "AO3400A 30V N-Channel MOSFET",
+    "documentId": "AO3400A",
+    "revision": "Rev. 3.1 (July 2023)",
+    "url": "https://www.aosmd.com/res/datasheets/AO3400A.pdf",
+    "localFilename": "AO3400A.pdf",
+    "sha256": "9c60d0b6c1ddc7609a4b788a91181468d8ffe6c3e9ba425c3d8ffc5ba88c5033"
+  },
+  "probe": {
+    "circuitMode": "nmos_switch",
+    "kind": "NMOS",
+    "subtype": "AO3400A",
+    "psuV": 10.0,
+    "drainR": 100.0,
+    "gateR1": 10000.0,
+    "gateR2": 90000.0,
+    "secondaryGateR1": 90000.0,
+    "secondaryGateR2": 10000.0,
+    "catalogEntryId": "mosfet_n_2n7000_irf540n",
+    "thermalKey": "rThetaJA_AO3400A_KW",
+    "parasiticKey": "cissAO3400AF",
+    "v4FaultId": "fault_solder_bridge",
+    "package3dClass": "SOT-23",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_TO_SOT_SMD:SOT-23",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "G",
+      "2": "S",
+      "3": "D"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "SOT-23 body length",
+      "unit": "mm",
+      "expected": 2.9,
+      "tolerance": 0.2,
+      "page": 1,
+      "condition": "SOT-23 body length 2.80-3.04 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "SOT-23 body width",
+      "unit": "mm",
+      "expected": 1.3,
+      "tolerance": 0.15,
+      "page": 1,
+      "condition": "SOT-23 body width 1.20-1.40 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "SOT-23 terminal count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-terminal SOT-23",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "SOT-23 SMD pad pitch",
+      "unit": "mm",
+      "expected": 0.95,
+      "tolerance": 0.1,
+      "page": 1,
+      "condition": "SOT-23 0.95 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "AO3400A schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "AO3400A physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet AO3400A p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "ON-state VDS at VGS=9 V, RD=100 Ohm",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.1,
+      "page": 1,
+      "condition": "AO3400A RDS(on) < 26.5 mOhm @ VGS=10 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "OFF-state VDS at VGS=1.0 V",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Subthreshold cutoff",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SOT-23 steady-state RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 25.0,
+      "page": 1,
+      "condition": "AOS AO3400A p.1: RthJA typ 90-100 C/W (max 125)",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 6.3e-10,
+      "tolerance": 1e-10,
+      "page": 2,
+      "condition": "AO3400A Ciss = 630 pF typ",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "MOSFET short fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Alpha & Omega Semiconductor AO3400A Rev. 3.1 (July 2023)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

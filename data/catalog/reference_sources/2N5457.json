@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "2N5457",
-  "expansionItemId": "electronics-3-jfet-ref",
+  "expansionItemId": "electronics-3-jfet",
   "manufacturer": "onsemi",
   "document": {
     "title": "JFETs General Purpose N-Channel Depletion 2N5457, 2N5458",
@@ -26,12 +26,12 @@
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
       "1": "D",
-      "2": "G",
-      "3": "S"
+      "2": "S",
+      "3": "G"
     },
     "catalogEntryId": "jfet_2n5457_j201",
     "parasiticKey": "cissF",
-    "v4FaultId": "fault_reverse_polarity",
+    "faultMode": "fault_broken_trace",
     "ctestName": "catalog_reference_observations_tests"
   },
   "parameters": [
@@ -92,7 +92,7 @@
       "expected": 1.0,
       "tolerance": 0.0,
       "page": 2,
-      "condition": "D/G/S net mapping",
+      "condition": "TO-92 CASE 29 style 5: pad 1=D, 2=S, 3=G; bench a=D, b=G, c=S",
       "kind": "exact"
     },
     {
@@ -142,7 +142,7 @@
       "expected": 1.0,
       "tolerance": 0.0,
       "page": 2,
-      "condition": "Open JFET channel fault",
+      "condition": "Q1 electrical branch open and restored; not physical die damage",
       "kind": "exact"
     },
     {

@@ -211,12 +211,12 @@ void TinySaBridgeDaemon::probeVmReady() {
         };
         m_lcdPx = parseU64(QStringLiteral("lcd_px"));
         const bool readyFlag = st.contains(QLatin1String("ready=1"));
-        if (readyFlag && (m_shellPromptSeen || m_lcdPx > 10000 || m_bootTimer.elapsed() > 3500)) {
+        if (readyFlag && m_lcdPx > 5000) {
             bool complete = false;
             const QString ver = sendShell(QStringLiteral("version"), 2500, &complete);
             if (complete && !ver.isEmpty()) {
                 m_version = ver.section(QLatin1Char('\n'), 0, 0).trimmed();
-            } else if (m_lcdPx > 10000) {
+            } else if (m_bootTimer.elapsed() > 4000) {
                 m_version = QStringLiteral("tinySA4_v1.4");
             }
             if (!m_version.isEmpty()) {
@@ -321,6 +321,10 @@ void TinySaBridgeDaemon::handleRequest(QTcpSocket *sock, const QByteArray &line)
                 {QStringLiteral("seq"), static_cast<qint64>(m_frameSeq)},
                 {QStringLiteral("detail"), fr},
             };
+            if (req.value(QStringLiteral("include_b64")).toBool(false) && m_shm.data()) {
+                QByteArray raw(reinterpret_cast<const char *>(m_shm.data()), static_cast<qsizetype>(m_shm.byteSize()));
+                resp.insert(QStringLiteral("rgb_b64"), QString::fromLatin1(raw.toBase64()));
+            }
         } else if (cmd == QLatin1String("shell") || cmd == QLatin1String("scpi") || cmd == QLatin1String("command")) {
             const QString scmd = req.value(QStringLiteral("command")).toString(req.value(QStringLiteral("scpi")).toString());
             const int tmo = req.value(QStringLiteral("timeout_ms")).toInt(8000);

@@ -138,6 +138,27 @@ const auto runBodeUi = [&]() {
         addCheck("control_gs_restore_plant", motor && preset.value("ok").toBool() &&
                  preset.value("title").toString().contains("Motor DC") && !item("controlCustomRun"),
                  preset.value("title").toString());
+        // Changing the plant while PID is active used to run the motor's
+        // native gains while retaining the mass model labels and range caps.
+        const auto displayedPid = [&](double kp, double ki, double kd) {
+            const auto actual = bridge.controlAnalysisMap().value("effectivePid").toMap();
+            const auto matchesGain = [&](const char* field, const char* name, double expected) {
+                const auto* q = item(name);
+                return q && actual.contains(field) &&
+                       std::abs(actual.value(field).toDouble() - expected) < 1e-7 &&
+                       std::abs(q->property("value").toDouble() - expected) < 1e-7 &&
+                       q->property("to").toDouble() >= expected;
+            };
+            return !label("controlPidEffective").isEmpty() &&
+                   matchesGain("kp","controlPidKp",kp) && matchesGain("ki","controlPidKi",ki)
+                   && matchesGain("kd","controlPidKd",kd);
+        };
+        const bool initialMotor = activate(item("controlMode_pid")) && displayedPid(100.,200.,10.);
+        const bool trms = choose(2) && displayedPid(1.8,1.2,2.);
+        const bool againMotor = choose(1) && displayedPid(100.,200.,10.) &&
+                               bridge.controlAnalysisMap().value("plantId").toString() == "dc_motor";
+        addCheck("control_pid_gains", initialMotor && trms && againMotor,
+                 label("controlPidEffective"), snap("bode-control-pid-motor.png"));
         (void)choose(0);
         (void)activate(item("controlMode_step"));
     }

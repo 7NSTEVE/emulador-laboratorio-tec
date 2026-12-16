@@ -13,6 +13,12 @@ Item {
         property var acBodeMap: ({})
         property var compsList: []
         property var controlAnalysisMap: ({})
+        property var curricularPlantsModel: [
+            {id:"mass_spring_damper", suggestedPid:{kp:12,ki:8,kd:2.5,setpoint:1}},
+            {id:"dc_motor", suggestedPid:{kp:100,ki:200,kd:10,setpoint:1}},
+            {id:"trms_33942", suggestedPid:{kp:1.8,ki:1.2,kd:2,setpoint:0.5}},
+            {id:"inverted_pendulum", suggestedPid:{kp:100,ki:1,kd:20,setpoint:0}}
+        ]
         property var signalsEmMap: ({})
         property bool ngspiceAvailable: true
         property bool scopeBodeOverlay: false
@@ -47,7 +53,11 @@ Item {
             } else {
                 // Routing fixture only; the product solver is covered by the native/MCP suites.
                 const num = numOrPlant.replace(/^\[|\]$/g, "")
+                const plant = curricularPlantsModel.find(item => item.id === numOrPlant)
+                const effective = plant && !kp && !ki && !kd ? plant.suggestedPid
+                    : {kp:kp,ki:ki,kd:kd,setpoint:plant ? plant.suggestedPid.setpoint : 1}
                 controlAnalysisMap = {mode:mode, ok:true, tfString:den ? num + " / " + den : num,
+                    effectivePid:mode === "pid" ? effective : undefined,
                     response:{ok:true, t:[0,1], y:[0,0.5],
                               stepInfo:{riseTime:0.8,settlingTime:1,overshootPct:0,steadyState:0.5}}}
             }
@@ -107,6 +117,7 @@ Item {
             selector.activated(index)
         }
         function init() {
+            panel.multiResult = ({})
             panel.activeTab = 0
             panel.ctrlUseCustom = false
             panel.ctrlCustomDirty = false
@@ -165,6 +176,108 @@ Item {
             compare(engine.controlCalls[7], ["dc_motor","","pid",0,0,0,0,0])
             verify(!controlUi("CustomRun").visible)
         }
+        function test_multi_details_beyond_summary_and_nested_arrays() {
+            panel.activeTab = 3
+            const fixture = {ok:true}
+            for (let i = 0; i < 23; ++i)
+                fixture["field" + i] = i
+            fixture.drcViolations = Array.from({length:33}, (_,i) => ({rule:"DRC-" + i}))
+            fixture.log = "a".repeat(6100) + "FIN-LOG"
+            fixture.maskPreview = "image-data"
+            fixture.exportRevision = "private-capability"
+            panel.multiResult = fixture
+            function item(name) {
+                const row = name.match(/^Details(?:Value|Drill)(\d+)$/)
+                const value = row ? findChild(item("DetailsRows").itemAt(Number(row[1])), "multi" + name)
+                    : findChild(panel, "multi" + name) || findChild(host, "multi" + name)
+                verify(value, name)
+                return value
+            }
+            verify(item("SolverResult").text.includes("Resumen: 12 de 26"))
+            mouseClick(item("DetailsOpen"))
+            const pop = item("DetailsPopup")
+            tryCompare(pop, "visible", true)
+            compare(item("DetailsStatus").text, "1–12 de 26")
+            mouseClick(item("DetailsNext"))
+            compare(item("DetailsValue11").text, "field22: 22")
+            mouseClick(item("DetailsNext"))
+            compare(item("DetailsStatus").text, "25–26 de 26")
+            compare(item("DetailsValue0").text, "drcViolations: 33 elementos")
+            const drill = item("DetailsDrill0")
+            verify(drill.visible && drill.enabled, "DRC desplegable")
+            drill.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            compare(item("DetailsStatus").text, "1–12 de 33")
+            mouseClick(item("DetailsNext"))
+            mouseClick(item("DetailsNext"))
+            compare(item("DetailsStatus").text, "25–33 de 33")
+            mouseClick(item("DetailsDrill8"))
+            compare(item("DetailsValue0").text, "rule: DRC-32")
+            mouseClick(item("DetailsBack"))
+            mouseClick(item("DetailsBack"))
+            mouseClick(item("DetailsNext"))
+            mouseClick(item("DetailsNext"))
+            const log = item("DetailsDrill1")
+            verify(log.visible && log.enabled, "Registro desplegable")
+            log.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            compare(item("DetailsStatus").text, "1–12 de 13")
+            mouseClick(item("DetailsNext"))
+            compare(item("DetailsStatus").text, "13–13 de 13")
+            verify(item("DetailsValue0").text.endsWith("FIN-LOG"))
+            panel.multiResult = {ok:false, error:"fallo nuevo"}
+            tryCompare(pop, "visible", false)
+            mouseClick(item("DetailsOpen"))
+            tryCompare(pop, "visible", true)
+            compare(item("DetailsValue1").text, "error: fallo nuevo")
+            keyClick(Qt.Key_Escape)
+            tryCompare(pop, "visible", false)
+            verify(item("DetailsOpen").activeFocus)
+            panel.multiResult = ({})
+        }
+
+        function test_control_pid_matches_plant_and_reset() {
+            panel.activeTab = 1
+            chooseControl(1)
+            mouseClick(controlUi("Mode_pid"))
+            for (const i of [1,2,3,0]) {
+                chooseControl(i)
+                const expected = engine.curricularPlantsModel[i].suggestedPid
+                for (const gain of ["Kp","Ki","Kd"]) {
+                    const slider = controlUi("Pid" + gain)
+                    compare(slider.value, expected[gain.toLowerCase()])
+                    verify(slider.to >= slider.value)
+                    verify(slider.Accessible.name.length > 0)
+                }
+                verify(controlUi("PidEffective").text.includes("consigna " + expected.setpoint))
+            }
+            chooseControl(1)
+            const ki = controlUi("PidKi")
+            ki.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+            fuzzyCompare(panel.pidKi,200.1,1e-7)
+            fuzzyCompare(engine.controlAnalysisMap.effectivePid.ki,200.1,1e-7)
+            mouseClick(controlUi("PidReset"))
+            compare(ki.value,200)
+            verify(controlUi("PidEffective").text.includes("100 / 200 / 10"))
+        }
+
+        function test_practice_does_not_reset_current_bode() {
+            panel.refreshPracticeSweep()
+            compare(engine.calls.length,0)
+            engine.schematicBenchRevision = "13"
+            panel.refreshPracticeSweep()
+            compare(engine.calls,[10,1e6,20,false,"AUTO"])
+            const latest = engine.acBodeMap.sweepId
+            panel.refreshPracticeSweep()
+            compare(engine.acBodeMap.sweepId,latest)
+            for (let i = 0; i < 4; ++i) {
+                panel.activeTab = i
+                panel.focusActiveTab()
+                verify(findChild(panel,"analysis" + ["Bode","Control","Signals","Advanced"][i] + "Tab").activeFocus)
+            }
+        }
+
         function test_control_custom_draft_validation_and_narrow_layout() {
             panel.activeTab = 1
             host.width = 348

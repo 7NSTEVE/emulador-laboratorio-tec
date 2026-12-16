@@ -1,0 +1,170 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "LM4040",
+  "expansionItemId": "electronics-4-referencias-de-tension",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "LM4040-N Precision Micropower Shunt Voltage Reference (2.5 V)",
+    "documentId": "SNOS633N",
+    "revision": "Rev. N (August 2025)",
+    "url": "https://www.ti.com/lit/ds/symlink/lm4040-n.pdf",
+    "localFilename": "lm4040-n.pdf",
+    "sha256": "c06c6337438bd950ee514ddd863070ab505f5d90e2dabf9ffc4c4a0843058ff6"
+  },
+  "probe": {
+    "circuitMode": "regulator_dc",
+    "kind": "REGULATOR",
+    "subtype": "LM4040",
+    "nominal": 2.5,
+    "psuV": 10.0,
+    "secondaryPsuV": 15.0,
+    "loadR": 100.0,
+    "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
+    "thermalKey": "rThetaJA_LM4040_LP_KW",
+    "parasiticKey": "psrrDb",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "2": "IN",
+      "3": "GND",
+      "1": "OUT"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 3,
+      "condition": "TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 3,
+      "condition": "TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "LM4040 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "LM4040 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SNOS633N p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Shunt reference voltage VZ=2.500 V at VIN=10 V",
+      "unit": "V",
+      "expected": 2.5,
+      "tolerance": 0.05,
+      "page": 5,
+      "condition": "LM4040-2.5 Vout = 2.500 V +/- 0.1%",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Line regulation VZ at VIN=15 V",
+      "unit": "V",
+      "expected": 2.5,
+      "tolerance": 0.05,
+      "page": 5,
+      "condition": "Shunt reference line stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-92 LP junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 170.0,
+      "tolerance": 20.0,
+      "page": 5,
+      "condition": "LM4040 LP TO-92 RthJA ~170 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Ripple rejection PSRR",
+      "unit": "dB",
+      "expected": 78.0,
+      "tolerance": 10.0,
+      "page": 6,
+      "condition": "Reference ripple rejection",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Reference fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 5,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SNOS633N Rev. N (August 2025)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

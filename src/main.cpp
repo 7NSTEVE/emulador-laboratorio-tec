@@ -11,6 +11,8 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -458,24 +460,118 @@ struct BreadboardCanvas2D : QWidget {
 struct CurvePlot2D : QWidget {
     QString title;
     QString summary;
+    QString xLabel, primaryLabel, secondaryLabel;
+    QString provenance;
     std::vector<double> xs, ys, ys2;
     bool logX = false;
+    bool commonScale = false;
     bool smithMode = false;
     double swrRadius = 0.0;
+    std::size_t cursor = 0;
+    QPushButton* tableButton = nullptr;
 
-    CurvePlot2D() { setMinimumHeight(180); }
+    CurvePlot2D() {
+        setMinimumHeight(210);
+        setFocusPolicy(Qt::StrongFocus);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    }
+    bool hasCurve() const { return xs.size() >= 2 && xs.size() == ys.size(); }
+    bool hasSecond() const { return hasCurve() && xs.size() == ys2.size(); }
+    static QString number(double x) {
+        return std::isfinite(x) ? QString::number(x, 'g', 7) : QStringLiteral("—");
+    }
+    QString cursorText() const {
+        if (!hasCurve() || cursor >= xs.size()) return {};
+        return QString("%1 %2  ·  %3 %4").arg(xLabel, number(xs[cursor]), primaryLabel, number(ys[cursor]))
+            + (hasSecond() ? QString("  ·  %1 %2").arg(secondaryLabel, number(ys2[cursor])) : QString{});
+    }
+    void refresh() {
+        if (!hasCurve() || cursor >= xs.size()) cursor = 0;
+        if (tableButton) tableButton->setEnabled(hasCurve());
+        setAccessibleName(title);
+        const QString info = QStringList{provenance, summary, cursorText()}.filter(QRegularExpression(".+")).join("\n");
+        setAccessibleDescription(info);
+        setToolTip(info);
+        update();
+    }
+    void clearCurve(const QString& newTitle, const QString& message) {
+        xs.clear(); ys.clear(); ys2.clear(); provenance.clear();
+        smithMode = false; logX = false; commonScale = false;
+        cursor = 0; swrRadius = 0.;
+        xLabel.clear(); primaryLabel.clear(); secondaryLabel.clear();
+        title = newTitle; summary = message;
+        refresh();
+    }
+    void keyPressEvent(QKeyEvent* event) override {
+        if (hasCurve()) {
+            switch(event->key()) {
+                case Qt::Key_Left: if (cursor > 0) --cursor; break;
+                case Qt::Key_Right: if (cursor+1 < xs.size()) ++cursor; break;
+                case Qt::Key_Home: cursor = 0; break;
+                case Qt::Key_End: cursor = xs.size()-1; break;
+                default: QWidget::keyPressEvent(event); return;
+            }
+            refresh();
+            event->accept();
+        } else QWidget::keyPressEvent(event);
+    }
+    QPushButton* makeTableButton() {
+        tableButton = new QPushButton("Tabla de datos");
+        tableButton->setEnabled(false);
+        connect(tableButton, &QPushButton::clicked, this, [this] {
+            if (!hasCurve()) return;
+            QDialog dlg(this);
+            dlg.setWindowTitle(title);
+            auto* box = new QVBoxLayout(&dlg);
+            auto* legend = new QLabel(&dlg);
+            legend->setTextFormat(Qt::PlainText);
+            legend->setWordWrap(true);
+            legend->setText(provenance.isEmpty() ? summary : provenance + "\n" + summary);
+            box->addWidget(legend);
+            auto* table = new QTableWidget(int(xs.size()), hasSecond() ? 3 : 2, &dlg);
+            table->setAccessibleName("Muestras de " + title);
+            table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+            table->setSelectionBehavior(QAbstractItemView::SelectRows);
+            table->setSelectionMode(QAbstractItemView::SingleSelection);
+            table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+            table->setAlternatingRowColors(true);
+            QStringList headers{xLabel, primaryLabel};
+            if (hasSecond()) headers << secondaryLabel;
+            table->setHorizontalHeaderLabels(headers);
+            for (int i = 0; i < table->rowCount(); ++i) {
+                table->setItem(i, 0, new QTableWidgetItem(number(xs[i])));
+                table->setItem(i, 1, new QTableWidgetItem(number(ys[i])));
+                if (hasSecond()) table->setItem(i, 2, new QTableWidgetItem(number(ys2[i])));
+            }
+            table->setCurrentCell(int(cursor), 0);
+            box->addWidget(table);
+            connect(table, &QTableWidget::currentCellChanged, &dlg, [this](int row, int, int, int) {
+                if (row >= 0 && row < int(xs.size())) { cursor = std::size_t(row); refresh(); }
+            });
+            auto* close = new QDialogButtonBox(QDialogButtonBox::Close);
+            connect(close, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+            box->addWidget(close);
+            dlg.resize(QSize(690, 480).boundedTo(screen()->availableGeometry().size()-QSize(40,80)));
+            dlg.exec();
+        });
+        return tableButton;
+    }
 
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         p.fillRect(rect(), QColor(18, 26, 38));
-        p.setPen(QColor(56, 76, 102));
+        p.setPen(hasFocus() ? QPen(QColor(255,211,94), 3.) : QPen(QColor(56, 76, 102)));
         p.drawRect(rect().adjusted(0, 0, -1, -1));
         p.setPen(QColor(225, 238, 252));
         p.setFont(QFont("Segoe UI", 9, QFont::DemiBold));
-        p.drawText(10, 18, title);
+        p.drawText(10, 18, p.fontMetrics().elidedText(title, Qt::ElideRight, width()-20));
+        if (!hasCurve()) {
+            p.drawText(rect().adjusted(14,30,-14,-10), Qt::AlignCenter | Qt::TextWordWrap, summary);
+            return;
+        }
 
-        const QRectF g(42, 26, std::max(40, width() - 56), std::max(40, height() - 56));
+        const QRectF g(69, 29, std::max(40, width() - 86), std::max(40, height() - 99));
         p.fillRect(g, QColor(11, 18, 28));
         p.setPen(QColor(40, 58, 80));
         p.drawRect(g);
@@ -502,40 +598,70 @@ struct CurvePlot2D : QWidget {
             }
             p.setPen(QPen(QColor(96, 184, 255), 2.0));
             p.drawPath(path);
+            p.setBrush(QColor(255,211,94));
+            p.drawEllipse(QPointF(c.x()+xs[cursor]*R, c.y()-ys[cursor]*R), 4., 4.);
         } else if (xs.size() >= 2 && ys.size() == xs.size()) {
             double minX = logX ? std::log10(std::max(1e-4, xs.front())) : xs.front();
             double maxX = logX ? std::log10(std::max(1e-4, xs.back())) : xs.back();
-            double minY = ys[0], maxY = ys[0];
-            for (double y : ys) { if (std::isfinite(y)) { minY = std::min(minY, y); maxY = std::max(maxY, y); } }
             if (std::abs(maxX - minX) < 1e-9) { minX -= 1; maxX += 1; }
-            if (std::abs(maxY - minY) < 1e-9) { minY -= 1; maxY += 1; }
-            for (int i = 1; i < 4; ++i) {
-                p.setPen(QColor(34, 50, 70));
-                p.drawLine(QPointF(g.left(), g.top() + g.height() * i / 4.0), QPointF(g.right(), g.top() + g.height() * i / 4.0));
-            }
-            auto buildPath = [&](const std::vector<double>& yv, double loY, double hiY) {
-                QPainterPath path;
-                for (std::size_t i = 0; i < xs.size(); ++i) {
-                    const double xv = logX ? std::log10(std::max(1e-4, xs[i])) : xs[i];
-                    const double px = g.left() + (xv - minX) / (maxX - minX) * g.width();
-                    const double py = g.top() + (1.0 - (std::clamp(yv[i], loY, hiY) - loY) / std::max(1e-9, hiY - loY)) * g.height();
-                    if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
-                }
-                return path;
+            const bool split = hasSecond() && !commonScale;
+            const double h = split ? (g.height()-10.)/2. : g.height();
+            const QRectF first(g.x(),g.y(),g.width(),h);
+            const QRectF second(g.x(),g.bottom()-h,g.width(),h);
+            auto mapX = [&](std::size_t i) {
+                const double x = logX ? std::log10(std::max(1e-4, xs[i])) : xs[i];
+                return g.left() + (x - minX)/(maxX - minX)*g.width();
             };
-            p.setPen(QPen(QColor(96, 184, 255), 2.0));
-            p.drawPath(buildPath(ys, minY, maxY));
-            if (ys2.size() == xs.size()) {
-                double lo2 = ys2[0], hi2 = ys2[0];
-                for (double y : ys2) { lo2 = std::min(lo2, y); hi2 = std::max(hi2, y); }
-                if (std::abs(hi2 - lo2) < 1e-9) { lo2 -= 1; hi2 += 1; }
-                p.setPen(QPen(QColor(88, 214, 163), 1.5, Qt::DashLine));
-                p.drawPath(buildPath(ys2, lo2, hi2));
-            }
+            auto drawSeries = [&](const std::vector<double>& yv, const QRectF& r, bool extra) {
+                double loY = INFINITY, hiY = -INFINITY;
+                const auto include = [&](const auto& v) {
+                    for (double y : v) if (std::isfinite(y)) { loY = std::min(loY,y); hiY = std::max(hiY,y); }
+                };
+                include(yv);
+                if (hasSecond() && commonScale) include(extra ? ys : ys2);
+                if (!std::isfinite(loY) || !std::isfinite(hiY)) return;
+                if (std::abs(hiY-loY) < 1e-12) { loY -= 1.; hiY += 1.; }
+                const QColor color = extra ? QColor(103,226,181) : QColor(123,202,255);
+                if (!extra || split) {
+                    p.setPen(QColor(56, 76, 102)); p.drawRect(r);
+                    p.drawLine(QPointF(r.left(),r.center().y()), QPointF(r.right(),r.center().y()));
+                    p.setPen(color);
+                    const auto axisText=[&](double v) { return QString::number(v,'g',3); };
+                    p.drawText(QRectF(0,r.top(),63,17), Qt::AlignRight | Qt::AlignVCenter, axisText(hiY));
+                    p.drawText(QRectF(0,r.bottom()-17,63,17), Qt::AlignRight | Qt::AlignVCenter, axisText(loY));
+                    p.drawText(QRectF(0,r.center().y()-9,63,18), Qt::AlignRight | Qt::AlignVCenter,
+                               extra ? secondaryLabel : primaryLabel);
+                }
+                QPainterPath path;
+                bool start = true;
+                for (std::size_t i = 0; i < xs.size(); ++i) {
+                    if (!std::isfinite(yv[i]) || !std::isfinite(xs[i])) { start = true; continue; }
+                    const double px = mapX(i);
+                    const double py = r.bottom()-(yv[i]-loY)/(hiY-loY)*r.height();
+                    // Never draw false vertical transitions across wrapped phase.
+                    if (start || (logX && extra && std::abs(yv[i]-yv[i-1])>180.))
+                        path.moveTo(px,py);
+                    else path.lineTo(px,py);
+                    start = false;
+                }
+                p.setPen(QPen(color, extra ? 1.6 : 2.0, extra ? Qt::DashLine : Qt::SolidLine));
+                p.drawPath(path);
+            };
+            p.setFont(QFont("Consolas", 9));
+            drawSeries(ys, first, false);
+            if (hasSecond()) drawSeries(ys2, second, true);
+            p.setPen(QPen(QColor(255,211,94),1.,Qt::DotLine));
+            p.drawLine(QPointF(mapX(cursor),g.top()), QPointF(mapX(cursor),g.bottom()));
+            p.setPen(QColor(180,205,232));
+            p.drawText(QRectF(g.left(),g.bottom()+2,g.width(),18), Qt::AlignLeft, number(xs.front()));
+            p.drawText(QRectF(g.left(),g.bottom()+2,g.width(),18), Qt::AlignHCenter, xLabel);
+            p.drawText(QRectF(g.left(),g.bottom()+2,g.width(),18), Qt::AlignRight, number(xs.back()));
         }
         p.setPen(QColor(175, 200, 224));
         p.setFont(QFont("Consolas", 9));
-        p.drawText(10, height() - 9, summary);
+        p.drawText(10, height()-29, p.fontMetrics().elidedText(summary, Qt::ElideRight, width()-20));
+        p.setPen(QColor(255,211,94));
+        p.drawText(10, height()-10, p.fontMetrics().elidedText(cursorText(), Qt::ElideRight, width()-20));
     }
 };
 
@@ -555,7 +681,12 @@ public:
     QComboBox* areaCombo = nullptr;
     QComboBox* labCombo = nullptr;
     CurvePlot2D* bodePlot = nullptr;
+    QLabel* bodeContext = nullptr;
     CurvePlot2D* suitePlot = nullptr;
+    QComboBox* suiteMode = nullptr;
+    QPushButton* btnSweep = nullptr;
+    QPushButton* btnRunSuite = nullptr;
+    QTabWidget* tabs = nullptr;
     QPlainTextEdit* digitalLog = nullptr;
     QComboBox* solverCombo = nullptr;
     QComboBox* dmmModeCombo = nullptr;
@@ -577,41 +708,45 @@ public:
     QCheckBox* darkBox = nullptr;
     QPushButton* rubricDetails = nullptr;
     QJsonObject preservedExtras; // Preserves schematicEditor & instanceFootprints from 3D saves
-    std::vector<LabBenchState> undoStack;
-    std::vector<LabBenchState> redoStack;
+    // A drawing and its physical footprints travel with exactly one topology.
+    // The parked endpoints belong to this same document, not the next one.
+    struct Snapshot {
+        LabBenchState bench;
+        QJsonObject extras;
+        std::string red, black;
+    };
+    bool hasTopology = false;
+    std::vector<Snapshot> undoStack;
+    std::vector<Snapshot> redoStack;
+    std::optional<lab::electronics::TecLabEvaluation> rubric;
     QAction* undoAct = nullptr;
     QAction* redoAct = nullptr;
     void pushUndo() {
-        undoStack.push_back(state);
+        undoStack.push_back({state, preservedExtras, parkedRed, parkedBlack});
         if (undoStack.size() > 64) undoStack.erase(undoStack.begin());
         redoStack.clear();
         if (undoAct) undoAct->setEnabled(!undoStack.empty());
         if (redoAct) redoAct->setEnabled(!redoStack.empty());
     }
-    void undo2D() {
-        if (undoStack.empty()) return;
-        redoStack.push_back(state);
-        LabBenchState prev = std::move(undoStack.back());
-        undoStack.pop_back();
-        prev.dmm.fuseOpen = state.dmm.fuseOpen;
-        state = std::move(prev);
+    void restoreTopology(std::vector<Snapshot>& from, std::vector<Snapshot>& to) {
+        if (from.empty()) return;
+        to.push_back({state, preservedExtras, parkedRed, parkedBlack});
+        auto next = std::move(from.back());
+        from.pop_back();
+        // Undoing a circuit change cannot replace or trip a meter fuse.
+        next.bench.dmm.fuseOpen = state.dmm.fuseOpen;
+        next.bench.dmm2.fuseOpen = state.dmm2.fuseOpen;
+        state = std::move(next.bench);
+        preservedExtras = std::move(next.extras);
         resetSelection();
+        parkedRed = std::move(next.red);
+        parkedBlack = std::move(next.black);
         recompute();
         if (undoAct) undoAct->setEnabled(!undoStack.empty());
         if (redoAct) redoAct->setEnabled(!redoStack.empty());
     }
-    void redo2D() {
-        if (redoStack.empty()) return;
-        undoStack.push_back(state);
-        LabBenchState next = std::move(redoStack.back());
-        redoStack.pop_back();
-        next.dmm.fuseOpen = state.dmm.fuseOpen;
-        state = std::move(next);
-        resetSelection();
-        recompute();
-        if (undoAct) undoAct->setEnabled(!undoStack.empty());
-        if (redoAct) redoAct->setEnabled(!redoStack.empty());
-    }
+    void undo2D() { restoreTopology(undoStack, redoStack); }
+    void redo2D() { restoreTopology(redoStack, undoStack); }
     void appearance(bool dark) {
         const QString sheet=QString(R"(
             QMainWindow, QWidget#desk { background: %1; }
@@ -641,7 +776,17 @@ public:
                                    border:0; border-bottom:1px solid %4; }
             QSplitter::handle {background:%1;}
             QSplitter::handle:hover {background:%5;}
+            QTabWidget::pane { background:%3; border:1px solid %4; border-radius:6px; top:-1px; }
+            QTabBar::tab { background:%7; color:%6; border:1px solid %4; border-bottom:none;
+                           border-top-left-radius:5px; border-top-right-radius:5px;
+                           padding:5px 12px; margin-right:2px; font-weight:500; }
+            QTabBar::tab:!selected { background:%1; color:%6; margin-top:2px; }
+            QTabBar::tab:!selected:hover { background:%7; color:%2; border-color:%5; }
+            QTabBar::tab:selected { background:%3; color:%5; border-color:%5; font-weight:600; }
+            QTabBar::tab:selected:focus { border:2px solid %5; padding:4px 11px; }
             QDialog {background:%3;}
+            QPlainTextEdit {background:%7; color:%2; border:1px solid %4; selection-color:%3; selection-background-color:%5;}
+            QPlainTextEdit:focus {border-color:%5;}
         )").arg(dark?"#0c1520":"#edf2f6",dark?"#e3edf7":"#122f42",dark?"#182636":"#ffffff",
                 dark?"#354658":"#d2dee8",dark?"#6be1d6":"#036970",dark?"#b9cbdc":"#486579",
                 dark?"#213348":"#f5f8fb");
@@ -733,13 +878,14 @@ public:
         });
 
         presetCombo->setPlaceholderText("Práctica");
-        for(auto* box:{presetCombo,labCombo}) {
+        for(auto* box:{presetCombo,areaCombo,labCombo}) {
             box->setMinimumContentsLength(13);
             box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
             box->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
             box->setMinimumWidth(125);
         }
         presetCombo->setAccessibleName("Montaje de ejemplo");
+        areaCombo->setAccessibleName("Área curricular de la práctica");
         labCombo->setAccessibleName("Práctica");
         solverCombo->setAccessibleName("Motor de simulación");
         auto* fileMenu=new QMenu(this);
@@ -791,9 +937,11 @@ public:
         auto* scopeGrp = new QGroupBox("Osciloscopio   /   GW Instek GDS-1202B");
         auto* scopeLay = new QVBoxLayout(scopeGrp);
         scopeDisp = new ScopeDisplay2D();
+        scopeDisp->setAccessibleName("Osciloscopio GDS-1202B");
         scopeLay->addWidget(scopeDisp);
         auto* scopeCtrls = new QHBoxLayout();
         probeCombo = new QComboBox();
+        probeCombo->setAccessibleName("Sonda del canal 1");
         probeCombo->addItems({"off", "bnc", "1x", "10x"});
         connect(probeCombo, QOverload<int>::of(&QComboBox::activated), [this](int) {
             state.scope.probe1 = probeCombo->currentText().toStdString();
@@ -804,14 +952,14 @@ public:
         connect(xyBox, &QCheckBox::toggled, [this](bool v) {
             if (updatingUi) return;
             state.scope.xyMode = v;
-            recompute();
+            recompute(false);
         });
         auto* btnAuto = new QPushButton("Autoset");
         connect(btnAuto, &QPushButton::clicked, [this] {
             double v = std::max(0.5, std::max(out.ch1Acq.stats.vpp, std::fabs(out.ch1DisplayedDc)));
             static const double steps[] = {0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0};
             for (double vd : steps) if (vd * 3.2 >= v) { state.scope.vdiv1 = vd; break; }
-            recompute();
+            recompute(false);
         });
         scopeCtrls->addWidget(new QLabel("Sonda CH1:"));
         scopeCtrls->addWidget(probeCombo);
@@ -824,9 +972,11 @@ public:
         auto* dmmGrp = new QGroupBox("Multímetro   /   GW Instek GDM-8341");
         auto* dmmLay = new QVBoxLayout(dmmGrp);
         dmmVfd = new VfdWidget();
+        dmmVfd->setAccessibleName("Lectura del multímetro GDM-8341");
         dmmLay->addWidget(dmmVfd);
         auto* dmmRow = new QHBoxLayout();
         dmmModeCombo = new QComboBox();
+        dmmModeCombo->setAccessibleName("Función del multímetro");
         dmmModeCombo->addItems({"DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV"});
         connect(dmmModeCombo, QOverload<int>::of(&QComboBox::activated), [this](int) {
             state.dmm.mode = dmmModeCombo->currentText().toStdString();
@@ -888,6 +1038,7 @@ public:
         genOnBox = new QCheckBox("Salida CH1");
         connect(genOnBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.gen.on = v; recompute(); } });
         genWaveCombo = new QComboBox();
+        genWaveCombo->setAccessibleName("Forma de onda del generador");
         const QStringList names={"Senoidal","Cuadrada","Triangular","Rampa","Pulso","Ruido","Continua"};
         const QStringList codes={"sine","square","triangle","ramp","pulse","noise","dc"};
         for(int i=0;i<names.size();++i)genWaveCombo->addItem(names[i],codes[i]);
@@ -903,6 +1054,13 @@ public:
         genForm->addRow("Onda:", genWaveCombo);
         genForm->addRow("Frecuencia:", genFreqSpin);
         genForm->addRow("Amplitud:", genVppSpin);
+        psuOnBox->setAccessibleName("Salida de la fuente GPE-2323");
+        genOnBox->setAccessibleName("Salida del generador, canal 1");
+        psuCh1V->setAccessibleName("Tensión de la fuente, canal 1");
+        psuCh1I->setAccessibleName("Límite de corriente, canal 1");
+        psuCh2V->setAccessibleName("Tensión de la fuente, canal 2");
+        genFreqSpin->setAccessibleName("Frecuencia del generador");
+        genVppSpin->setAccessibleName("Amplitud pico a pico del generador");
         srcRow->addWidget(genGrp, 1);
         rightLay->addLayout(srcRow);
 
@@ -925,6 +1083,7 @@ public:
         vertical->setChildrenCollapsible(false);
         vertical->addWidget(boardCanvas);
         diagTable = new QTableWidget(0, 7);
+        diagTable->setAccessibleName("Mediciones de componentes: punto de operación DC y valor RMS");
         diagTable->setHorizontalHeaderLabels({"ID", "Tipo", "V DC (op.)", "I DC (op.)", "V RMS", "I RMS", "Estado"});
         for(int i:{2,3})diagTable->horizontalHeaderItem(i)->setToolTip("Punto de operación DC del modelo. No es la media del transitorio.");
         for(int i:{4,5})diagTable->horizontalHeaderItem(i)->setToolTip("RMS total (AC + DC) sobre muestras del transitorio tras el primer 10 %. I RMS solo para ramas resistivas.");
@@ -946,45 +1105,81 @@ public:
         vertical->setSizes({380,175});
 
         // Pestañas compactas D2: Protoboard (defecto) · Bode / AC · Control & Señales · Digital / RISC-V
-        auto* tabs = new QTabWidget();
+        tabs = new QTabWidget();
+        tabs->tabBar()->setAccessibleName("Estaciones de trabajo 2D");
         tabs->addTab(vertical, "Protoboard y Diagnóstico");
 
         auto* bodeTab = new QWidget();
         auto* bodeLay = new QVBoxLayout(bodeTab);
         bodePlot = new CurvePlot2D();
-        bodePlot->title = "Diagrama de Bode AC (MNA / ngspice)";
-        bodePlot->logX = true;
-        auto* btnSweep = new QPushButton("Ejecutar barrido AC (10 Hz – 1 MHz)");
+        bodePlot->clearCurve("Diagrama de Bode AC", "Ejecute un barrido para ver la magnitud y la fase.");
+        bodeContext = new QLabel();
+        bodeContext->setTextFormat(Qt::PlainText);
+        bodeContext->setTextInteractionFlags(Qt::TextSelectableByKeyboard | Qt::TextSelectableByMouse);
+        bodeContext->setWordWrap(true);
+        bodeContext->hide();
+        btnSweep = new QPushButton("Ejecutar barrido AC (10 Hz – 1 MHz)");
         connect(btnSweep, &QPushButton::clicked, this, [this] {
-            const auto ac = lab::solveBenchAC(state, 10.0, 1e6, 20, {}, state.solverBackend == "ngspice");
-            bodePlot->xs.clear(); bodePlot->ys.clear(); bodePlot->ys2.clear();
+            lab::BenchAcProvenance origin;
+            const auto ac = lab::solveBenchAC(state, 10.0, 1e6, 100, {}, state.solverBackend == "ngspice", &origin);
+            const QString requested = QString::fromStdString(state.solverBackend);
+            const QString used = ac.ok && !origin.backend.empty() ? QString::fromStdString(origin.backend) : QStringLiteral("ninguno");
+            QString context = QString("Solicitado: %1 · AC ejecutado: %2 · Fuente: %3 · Salida: %4 · Referencia: %5")
+                .arg(requested, used, QString::fromStdString(origin.sourceId),
+                     QString::fromStdString(origin.outputEndpoint), QString::fromStdString(origin.referenceNode));
+            if (!origin.fallbackReason.empty()) context += "\nSustitución: " + QString::fromStdString(origin.fallbackReason);
+            else if (requested == "crosscheck") context += "\nEste barrido AC no es una comparación entre motores.";
+            bodePlot->clearCurve("Bode AC · magnitud y fase", {});
+            bodePlot->provenance = context;
+            bodeContext->setText(context);
+            bodeContext->show();
+            if (!ac.ok || ac.points.size() < 2) {
+                bodePlot->summary = ac.error.empty() ? QStringLiteral("Barrido sin muestras suficientes.") : QString::fromStdString(ac.error);
+                bodePlot->refresh();
+                return;
+            }
+            bodePlot->logX = true;
+            bodePlot->xLabel = "Hz (log)";
+            bodePlot->primaryLabel = "dB";
+            bodePlot->secondaryLabel = "°";
             for (const auto& pt : ac.points) {
                 bodePlot->xs.push_back(pt.freqHz);
                 bodePlot->ys.push_back(pt.magDb);
                 bodePlot->ys2.push_back(pt.phaseDeg);
             }
-            bodePlot->summary = ac.ok
-                ? QString("fc(-3dB)=%1 Hz · f0=%2 Hz · Q=%3 (%4 pts)")
-                      .arg(ac.cutoffMinus3DbHz, 0, 'f', 1).arg(ac.resonanceHz, 0, 'f', 1)
-                      .arg(ac.qualityFactorQ, 0, 'f', 2).arg(ac.points.size())
-                : QString::fromStdString(ac.error);
-            bodePlot->update();
+            const auto hz = [](double f) { return f > 0. && std::isfinite(f) ? formatSI(f, "Hz") : QStringLiteral("—"); };
+            bodePlot->summary = QString("Corte relativo: %1 · Pico muestreado: %2 · %3 pts")
+                .arg(hz(ac.cutoffMinus3DbHz), hz(ac.resonanceHz)).arg(ac.points.size());
+            if (ac.qualityFactorQ > 0.) bodePlot->summary += QString(" · Q=%1").arg(ac.qualityFactorQ,0,'g',4);
+            bodePlot->refresh();
         });
-        bodeLay->addWidget(btnSweep);
+        auto* bodeActions = new QHBoxLayout();
+        bodeActions->addWidget(btnSweep,1);
+        bodeActions->addWidget(bodePlot->makeTableButton());
+        bodeLay->addLayout(bodeActions);
+        bodeLay->addWidget(bodeContext);
         bodeLay->addWidget(bodePlot, 1);
         tabs->addTab(bodeTab, "Bode / AC");
 
         auto* suiteTab = new QWidget();
         auto* suiteLay = new QVBoxLayout(suiteTab);
         auto* suiteBar = new QHBoxLayout();
-        auto* suiteMode = new QComboBox();
+        suiteMode = new QComboBox();
+        suiteMode->setAccessibleName("Ejemplo de Control y Señales");
         suiteMode->addItems({"Control: TRMS 33-942 (PID)", "Control: Motor DC (Escalón)", "Señales: FFT / PSD", "Comms: AM-DSB-SC", "EM: Carta de Smith (100+j50 Ω)", "Energía: Panel FV (I-V / P-V)", "Comunidad: ADS1115 PPG 72 BPM"});
-        auto* btnRunSuite = new QPushButton("Calcular");
+        btnRunSuite = new QPushButton("Calcular ejemplo");
         suitePlot = new CurvePlot2D();
-        connect(btnRunSuite, &QPushButton::clicked, this, [this, suiteMode] {
+        const auto clearExample = [this] {
+            suitePlot->clearCurve(suiteMode->currentText(), "Pulse «Calcular ejemplo» para esta selección.\nLas demostraciones tienen parámetros propios, independientes de la placa.");
+        };
+        connect(suiteMode, &QComboBox::currentIndexChanged, this, clearExample);
+        clearExample();
+        connect(btnRunSuite, &QPushButton::clicked, this, [this] {
             const int idx = suiteMode->currentIndex();
-            suitePlot->smithMode = false; suitePlot->logX = false;
-            suitePlot->xs.clear(); suitePlot->ys.clear(); suitePlot->ys2.clear();
+            suitePlot->clearCurve(suiteMode->currentText(), {});
+            suitePlot->provenance = "Ejemplo con parámetros propios, independiente del banco.";
+            suitePlot->xLabel = "t (s)";
+            suitePlot->primaryLabel = "Salida";
             if (idx == 0) {
                 const auto p = lab::control::plantTrms33942();
                 const auto r = lab::control::simulateClosedLoopPid(p.tf, p.suggestedPid, p.suggestedTEnd, 0.01);
@@ -1001,17 +1196,21 @@ public:
                 const auto t = lab::dsp::timeAxis(1024.0, 512, false);
                 const auto sp = lab::dsp::computeSpectrum(lab::dsp::genMultitone(t, {50.0, 200.0}, {1.5, 0.7}), 1024.0);
                 suitePlot->title = "Espectro FFT / PSD (Hann)";
+                suitePlot->xLabel = "Hz"; suitePlot->primaryLabel = "dB";
                 suitePlot->xs = sp.freqHz; suitePlot->ys = sp.magDb;
                 suitePlot->summary = QString("Pico: %1 Hz (%2 dB)").arg(sp.peakFreqHz,0,'f',1).arg(sp.peakDb,0,'f',1);
             } else if (idx == 3) {
                 const auto am = lab::dsp::simulateAmDsbSc();
-                suitePlot->title = "AM-DSB-SC · Mensaje vs Demodulada";
+                suitePlot->title = "AM · Demodulada (azul) y mensaje (discontinua), escala común";
+                suitePlot->primaryLabel = "Demod."; suitePlot->secondaryLabel = "Mensaje";
+                suitePlot->commonScale = true;
                 suitePlot->xs = am.t; suitePlot->ys = am.demodulated; suitePlot->ys2 = am.message;
                 suitePlot->summary = QString("Correlación recuperación: %1 · fc=%2 Hz").arg(am.recoveryCorrelation,0,'f',4).arg(am.fcHz,0,'f',0);
             } else if (idx == 4) {
                 const auto tl = lab::dsp::analyzeTransmissionLine({50.0, {100.0, 50.0}, 0.25, 300e6, 1.0, 0.0});
                 suitePlot->title = "Carta de Smith (Z0=50 Ω, ZL=100+j50 Ω)";
                 suitePlot->smithMode = true; suitePlot->swrRadius = tl.swrCircleRadius;
+                suitePlot->xLabel = "Re Γ"; suitePlot->primaryLabel = "Im Γ";
                 suitePlot->xs = tl.smithArcRe; suitePlot->ys = tl.smithArcIm;
                 suitePlot->summary = QString("VSWR=%1 · RL=%2 dB · Zin=%3%4j%5 Ω").arg(tl.vswr,0,'f',2).arg(tl.returnLossDb,0,'f',1).arg(tl.zIn.real(),0,'f',1).arg(tl.zIn.imag()>=0?"+":"-").arg(std::abs(tl.zIn.imag()),0,'f',1);
             } else if (idx == 5) {
@@ -1020,19 +1219,22 @@ public:
                 pv.tempC = 25.0; pv.cellsSeries = 36.0; pv.rSeries = 0.35; pv.rShunt = 200.0;
                 const auto c = lab::sweepPvCurve(pv, 60);
                 suitePlot->title = "Panel Fotovoltaico · Curvas I-V y P-V (1000 W/m²)";
+                suitePlot->xLabel = "V"; suitePlot->primaryLabel = "A"; suitePlot->secondaryLabel = "W";
                 for (const auto& pt : c.points) { suitePlot->xs.push_back(pt.voltageV); suitePlot->ys.push_back(pt.currentA); suitePlot->ys2.push_back(pt.powerW); }
                 suitePlot->summary = QString("Voc=%1 V · Isc=%2 A · Pmpp=%3 W · FF=%4%").arg(c.vocV,0,'f',2).arg(c.iscA,0,'f',2).arg(c.pmppW,0,'f',1).arg(c.fillFactor*100.0,0,'f',1);
             } else {
                 lab::electronics::PpgSynthParams sp; sp.targetBpm = 72.0;
                 const auto r = lab::electronics::simulateAndAnalyzePpg(sp);
                 suitePlot->title = "ADS1115 16-bit · PPG Educativo Sintético";
+                suitePlot->primaryLabel = "V";
                 suitePlot->xs = r.timeS; suitePlot->ys = r.filteredVolts;
                 suitePlot->summary = QString("BPM=%1 · Est. educativa: %2/%3 mmHg (Notch 60 Hz)").arg(r.estimatedBpm,0,'f',1).arg(r.systolicMmHg,0,'f',0).arg(r.diastolicMmHg,0,'f',0);
             }
-            suitePlot->update();
+            suitePlot->refresh();
         });
         suiteBar->addWidget(suiteMode, 1);
         suiteBar->addWidget(btnRunSuite);
+        suiteBar->addWidget(suitePlot->makeTableButton());
         suiteLay->addLayout(suiteBar);
         suiteLay->addWidget(suitePlot, 1);
         tabs->addTab(suiteTab, "Control y Señales");
@@ -1043,6 +1245,7 @@ public:
         auto* btnRv = new QPushButton("Ejecutar RISC-V (fibonacci)");
         auto* btnVl = new QPushButton("Simular Verilog (suma)");
         digitalLog = new QPlainTextEdit();
+        digitalLog->setAccessibleName("Resultados de RISC-V y Verilog");
         digitalLog->setReadOnly(true);
         digitalLog->setFont(QFont("Consolas", 9));
         connect(btnRv, &QPushButton::clicked, this, [this] {
@@ -1079,6 +1282,10 @@ public:
         auto* footRow = new QHBoxLayout();
         solverLbl = new QLabel();
         rubricLbl = new QLabel();
+        rubricLbl->setTextFormat(Qt::PlainText);
+        rubricLbl->setWordWrap(true);
+        rubricLbl->setMinimumWidth(160);
+        solverLbl->setTextFormat(Qt::PlainText);
         footRow->addWidget(solverLbl, 1);
         footRow->addWidget(rubricLbl, 2);
         root->addLayout(footRow);
@@ -1086,22 +1293,18 @@ public:
         rubricDetails=new QPushButton("Ver criterios");
         footRow->addWidget(rubricDetails);
         connect(rubricDetails,&QPushButton::clicked,this,[this] {
-            auto info=lab::electronics::findTecLab(state.tecLabId);
-            if(!info)return;
-            const auto ev=lab::electronics::evaluateTecLab(state.tecLabId,state,out);
-            QStringList lines;
-            for(size_t i=0;i<ev.checks.size()&&i<info->targets.size();++i) {
-                const auto& c=ev.checks[i];
-                const auto& t=info->targets[i];
-                const double delta=std::max({t.absTolerance,std::abs(c.expected)*t.tolerancePct/100.,1e-9});
-                lines<<QString("%1 · %2\n%3 %4   |   Referencia: %5 ± %6 %4")
-                    .arg(c.passed?"Cumple":"Revisar").arg(QString::fromStdString(c.label))
-                    .arg(c.measured,0,'g',5).arg(QString::fromStdString(c.unit))
-                    .arg(c.expected,0,'g',5).arg(delta,0,'g',5);
-            }
-            QMessageBox box(this);
-            box.setWindowTitle("Criterios de la práctica");box.setTextFormat(Qt::PlainText);
-            box.setText(lines.join("\n\n"));box.setInformativeText("Se compara la diferencia absoluta con la tolerancia indicada. La rúbrica no evalúa la interfaz.");
+            QDialog box(this);
+            box.setWindowTitle("Criterios de la práctica");
+            auto* layout = new QVBoxLayout(&box);
+            auto* details = new QPlainTextEdit(&box);
+            details->setAccessibleName("Resultado, mediciones y tolerancias");
+            details->setReadOnly(true);
+            details->setPlainText(rubricText());
+            layout->addWidget(details);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &box);
+            connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);
+            layout->addWidget(buttons);
+            box.resize(QSize(630, 460).boundedTo(screen()->availableGeometry().size()-QSize(40,80)));
             box.exec();
         });
         appearance(false);
@@ -1109,11 +1312,16 @@ public:
         loadPreset(0);
     }
 
-    void loadTopology(LabBenchState next) {
-        if (!state.comps.empty() || !state.wires.empty()) pushUndo();
+    void loadTopology(LabBenchState next, QJsonObject extras = {}) {
+        // The empty bench is a document too. Always record the outgoing one
+        // before installing incoming metadata, even for JSON -> JSON.
+        if (hasTopology) pushUndo();
+        hasTopology = true;
         // Switching circuits must not repair the instrument or transplant parked leads.
         next.dmm.fuseOpen = next.dmm.fuseOpen || state.dmm.fuseOpen;
+        next.dmm2.fuseOpen = next.dmm2.fuseOpen || state.dmm2.fuseOpen;
         state = std::move(next);
+        preservedExtras = std::move(extras);
         resetSelection();
         recompute();
     }
@@ -1123,9 +1331,38 @@ public:
     }
 
     void loadTecLab(const QString& labId) {
-        auto res = lab::electronics::makeTecLabBench(labId.toStdString());
-        if (!res) res = lab::curriculum::makeCurriculumBench(labId.toStdString());
-        if (res) loadTopology(std::move(*res));
+        auto res = lab::curriculum::makeCurriculumBench(labId.toStdString());
+        if (res) {
+            loadTopology(std::move(*res));
+            return;
+        }
+        labCombo->setCurrentIndex(std::max(0, labCombo->findData(QString::fromStdString(state.tecLabId))));
+        statusBar()->showMessage(QString::fromStdString(res.error()), 10000);
+    }
+
+    QString rubricText() const {
+        if (!rubric) return "No hay una práctica activa.";
+        const auto& ev = *rubric;
+        const auto info = lab::curriculum::findCurriculumExperiment(ev.labId);
+        if (!info || ev.totalCount == 0) return QString::fromStdString(ev.summary);
+        QStringList lines{QString::fromStdString(ev.title), QString::fromStdString(ev.summary)};
+        for (const auto& c : ev.checks) {
+            const auto target = std::find_if(info->rubricTargets.begin(), info->rubricTargets.end(),
+                [&](const auto& t) { return t.metricId == c.metricId; });
+            QString allowed;
+            if (target != info->rubricTargets.end()) {
+                // Match each evaluator's absolute/relative tolerance, including zero references.
+                const auto limit = info->legacyTecLabId.empty()
+                    ? std::max(target->absTolerance, std::max(std::abs(c.expected), 1e-9)*target->tolerancePct/100.)
+                    : std::max({target->absTolerance, std::abs(c.expected)*target->tolerancePct/100., 1e-9});
+                allowed = QString(" ± %1").arg(limit, 0, 'g', 6);
+            }
+            const auto measured = std::isfinite(c.measured) ? QString::number(c.measured,'g',7) : QStringLiteral("No disponible");
+            lines << QString("%1 · %2\nMedido: %3 %4   |   Referencia: %5%6 %4")
+                .arg(c.passed ? "Cumple" : "Revisar").arg(QString::fromStdString(c.label))
+                .arg(measured, QString::fromStdString(c.unit), QString::number(c.expected,'g',7), allowed);
+        }
+        return lines.join("\n\n");
     }
 
     void importTecArtifact() {
@@ -1180,7 +1417,12 @@ public:
         recompute();
     }
 
-    void recompute() {
+    void recompute(bool invalidateBode = true) {
+        if (invalidateBode && (bodePlot->hasCurve() || !bodePlot->provenance.isEmpty())) {
+            bodePlot->clearCurve("Bode AC · banco modificado", "El barrido anterior ya no corresponde al banco. Ejecute otro barrido.");
+            bodeContext->clear();
+            bodeContext->hide();
+        }
         out = lab::advanceBench(state);
         updatingUi = true;
         const QString lab=QString::fromStdString(state.tecLabId);
@@ -1201,10 +1443,14 @@ public:
         const bool fuseReady = canReplaceVirtualFuse(state);
         const bool boardFault = std::any_of(state.comps.begin(), state.comps.end(),
             [](const BenchComp& c){ return !c.failure.empty(); });
-        repair->setEnabled(fuseReady || boardFault);
-        repair->setToolTip(state.dmm.fuseOpen && !fuseReady
-            ? "El fusible de mA requiere retirar ambas puntas. Los fallos de la placa son independientes."
-            : "Reparar los fallos del banco virtual");
+        const bool canRepairBoard = lab::canRepairBoardFaults(state);
+        repair->setEnabled(fuseReady || canReplaceDmm2Fuse(state) || (boardFault && canRepairBoard));
+        QStringList repairNotes;
+        if (state.dmm.fuseOpen && !fuseReady) repairNotes << "Para el fusible de mA, retire ambas puntas del GDM.";
+        if (state.dmm2.installed && state.dmm2.fuseOpen && !canReplaceDmm2Fuse(state))
+            repairNotes << "Para el segundo fusible, retire ambas puntas del GDM 2.";
+        if (boardFault && !canRepairBoard) repairNotes << "Apague las salidas para reparar los fallos de la placa en modo Real.";
+        repair->setToolTip(repairNotes.isEmpty() ? QStringLiteral("Reparar fallos del banco virtual") : repairNotes.join("\n"));
         psuOnBox->setChecked(state.psu.on);
         psuCh1V->setValue(state.psu.voltage);
         psuCh1I->setValue(state.psu.ilimit);
@@ -1217,8 +1463,9 @@ public:
 
         scopeDisp->state = state;
         scopeDisp->out = out;
-        scopeDisp->setToolTip("CH1 DC: "+formatSI(out.ch1DisplayedDc,"V")+"  ·  CH2 DC: "+formatSI(out.ch2DisplayedDc,"V")+
+        scopeDisp->setToolTip("CH1 DC: "+scopeReading(false,false)+"  ·  CH2 DC: "+scopeReading(true,false)+
             "\nDisparo: "+formatSI(state.scope.trigLevel,"V"));
+        scopeDisp->setAccessibleDescription(scopeDisp->toolTip());
         scopeDisp->update();
 
         if (out.dmmConnected)
@@ -1235,11 +1482,13 @@ public:
             dmmVfd->subText = fuseReady ? "Reparar fallos" : "Retire puntas";
         dmmVfd->modeText = QString::fromStdString(state.dmm.mode);
         dmmVfd->statusText = state.dmm.fuseOpen ? "FUSIBLE" : (out.jackMismatch ? "REVISE ENTRADA" : "50 000 cuentas");
+        dmmVfd->setAccessibleDescription(dmmVfd->modeText + " · " + dmmVfd->mainText + " · " +
+                                         dmmVfd->subText + " · " + dmmVfd->statusText);
         dmmVfd->update();
 
-        psuReadoutLbl->setText(QString("CH1 %1 V / %2 mA (%3) | CH2 %4 V")
+        psuReadoutLbl->setText(QString("CH1 %1 V / %2 (%3) | CH2 %4 V")
                                .arg(out.psuVout, 0, 'f', 2)
-                               .arg(out.psuIout * 1000.0, 0, 'f', 1)
+                               .arg(formatSI(out.psuIout, "A"))
                                .arg(out.psuCC ? "CC" : "CV")
                                .arg(out.psuCh2Vout, 0, 'f', 2));
 
@@ -1283,133 +1532,225 @@ public:
         solverLbl->setText(QString("Motor: %1   /   %2")
                            .arg(QString::fromStdString(out.solverCheck.active))
                            .arg(lab::probeNgspice().available ? QString::fromStdString(lab::probeNgspice().version) : "no"));
+        rubric.reset();
         if (!state.tecLabId.empty()) {
-            auto ev = lab::electronics::evaluateTecLab(state.tecLabId, state, out);
-            rubricLbl->setText(QString("Rúbrica: %2 (%3/%4)   ·   %1")
-                               .arg("DC: punto de operación   |   RMS: transitorio")
-                               .arg(ev.passed ? "CUMPLE" : "REVISAR")
-                               .arg(ev.passedCount).arg(ev.totalCount));
-        } else {
-            rubricLbl->setText(QString("Nodo (%1): %2 V")
-                               .arg(QString::fromStdString(out.nodeMidLabel))
-                               .arg(out.nodeMidVoltage, 0, 'f', 4));
-        }
+            // This evaluator also delegates EL-2110 to its original catalog.
+            rubric = lab::curriculum::evaluateCurriculumExperiment(state.tecLabId, state, out);
+            const auto& ev = *rubric;
+            rubricLbl->setText(ev.totalCount > 0
+                ? QString("Rúbrica: %1 (%2/%3)   ·   DC: operación   |   RMS: transitorio")
+                    .arg(ev.passed ? "CUMPLE" : "REVISAR").arg(ev.passedCount).arg(ev.totalCount)
+                : QString::fromStdString(ev.summary));
+        } else if (out.ok && !out.nodeMidLabel.empty() && std::isfinite(out.nodeMidVoltage)) {
+            rubricLbl->setText(QString("Nodo con carga (%1): %2 V")
+                               .arg(QString::fromStdString(out.nodeMidLabel)).arg(out.nodeMidVoltage, 0, 'f', 4));
+        } else rubricLbl->setText("Sin lectura de nodo disponible");
+        rubricLbl->setToolTip(rubric ? QString::fromStdString(rubric->summary) : QString{});
     }
 
-    void saveJson() {
-        QString p = QFileDialog::getSaveFileName(this, "Guardar banco JSON", "banco.json", "JSON (*.json)");
-        if (p.isEmpty()) return;
-        QFile f(p);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            std::string s = lab::benchStateToJson(state);
-            if (!preservedExtras.isEmpty()) {
-                QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(s));
-                if (doc.isObject()) {
-                    QJsonObject obj = doc.object();
-                    for (auto it = preservedExtras.begin(); it != preservedExtras.end(); ++it) {
-                        obj[it.key()] = it.value();
-                    }
-                    const QByteArray merged = QJsonDocument(obj).toJson(QJsonDocument::Indented);
-                    f.write(merged);
-                    return;
-                }
-            }
-            f.write(s.data(), static_cast<qint64>(s.size()));
+    // Keep the engine's original numeric serialization. Only the extension
+    // envelope belongs to Qt; reparsing every SI value could change precision.
+    QByteArray projectBytes() const {
+        auto bytes = QByteArray::fromStdString(lab::benchStateToJson(state));
+        if (!bytes.startsWith('{')) return {};
+        if (!preservedExtras.isEmpty()) {
+            const auto extra = QJsonDocument(preservedExtras).toJson(QJsonDocument::Compact);
+            bytes.insert(1, extra.mid(1, extra.size()-2) + ",");
         }
+        return bytes;
+    }
+    static QString saveBytes(const QString& path, const QByteArray& bytes) {
+        if (bytes.isEmpty()) return QStringLiteral("No se generó ningún dato. El archivo anterior se conserva.");
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) return file.errorString();
+        if (file.write(bytes) != bytes.size()) {
+            const QString error = file.errorString();
+            file.cancelWriting();
+            return error;
+        }
+        if (!file.commit()) return file.errorString();
+        return {};
+    }
+    void writeExport(const QString& path, const QByteArray& bytes) {
+        const auto error = saveBytes(path, bytes);
+        if (!error.isEmpty()) {
+            QMessageBox::warning(this, "No se pudo guardar", error);
+            return;
+        }
+        statusBar()->showMessage("Guardado: " + QDir::toNativeSeparators(path), 5000);
+    }
+    void saveJson() {
+        const QString path = QFileDialog::getSaveFileName(this, "Guardar banco JSON", "banco.json", "JSON (*.json)");
+        if (!path.isEmpty()) writeExport(path, projectBytes());
     }
     void loadJson() {
         QString p = QFileDialog::getOpenFileName(this, "Cargar banco JSON", "", "JSON (*.json)");
         if (p.isEmpty()) return;
         QFile f(p);
-        if (!f.open(QIODevice::ReadOnly)) return;
-        openBenchJson(f.readAll().toStdString());
-    }
-    bool openBenchJson(const std::string& json) {
-        auto parsed = lab::parseBenchStateJson(json);
-        if (!parsed) return false;
-        preservedExtras = QJsonObject{};
-        const QJsonDocument rawDoc = QJsonDocument::fromJson(QByteArray::fromStdString(json));
-        if (rawDoc.isObject()) {
-            const QJsonObject rawObj = rawDoc.object();
-            if (rawObj.contains("schematicEditor")) preservedExtras["schematicEditor"] = rawObj.value("schematicEditor");
-            if (rawObj.contains("instanceFootprints")) preservedExtras["instanceFootprints"] = rawObj.value("instanceFootprints");
+        if (!f.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, "No se pudo abrir", f.errorString());
+            return;
         }
-        loadTopology(std::move(*parsed));
+        const auto bytes = f.readAll();
+        QString error;
+        if (f.error() != QFileDevice::NoError) error = f.errorString();
+        else if (openBenchJson(bytes.toStdString(), &error)) return;
+        QMessageBox::warning(this, "Se conserva el banco actual", error);
+    }
+    bool openBenchJson(const std::string& json, QString* error = nullptr) {
+        const auto fail = [error](const QString& message) {
+            if (error) *error = message;
+            return false;
+        };
+        auto parsed = lab::parseBenchStateJson(json);
+        if (!parsed) return fail(QString::fromStdString(parsed.error()));
+        QJsonObject incoming;
+        const QJsonDocument rawDoc = QJsonDocument::fromJson(QByteArray::fromStdString(json));
+        if (!rawDoc.isObject()) return fail("No se pudo leer el documento de banco.");
+        const auto rawObj = rawDoc.object();
+        for (const auto& key : {QStringLiteral("schematicEditor"), QStringLiteral("instanceFootprints")}) {
+            if (!rawObj.contains(key)) continue;
+            if (!incoming.isEmpty() || !rawObj.value(key).isObject())
+                return fail("El dibujo o sus huellas tienen un formato inválido o duplicado.");
+            incoming.insert(key, rawObj.value(key));
+        }
+        loadTopology(std::move(*parsed), std::move(incoming));
         return true;
     }
-    void exportReport() {
-        QString p = QFileDialog::getSaveFileName(this, "Exportar informe de laboratorio", "informe_lab.html", "HTML imprimible (*.html);;Markdown (*.md)");
-        if (p.isEmpty()) return;
-        QFile f(p);
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return;
-        const bool isHtml = p.endsWith(".html", Qt::CaseInsensitive) || p.endsWith(".htm", Qt::CaseInsensitive);
-        const BoardNets nets(state);
-        if (isHtml) {
-            const std::string svg = lab::schematics::exportBenchSchematicSvg(state, &out, "Esquemático 2D");
-            QString html = QStringLiteral("<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\">"
-                "<title>Informe de Laboratorio — EL-2110</title>"
-                "<style>body{font-family:'Segoe UI',system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#112233}"
-                "h1,h2{color:#0b4f6c}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}"
-                "th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}"
-                ".svgwrap{border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin:12px 0}</style></head><body>"
-                "<h1>Informe de Laboratorio — EL-2110</h1>");
-            html += QString("<p><b>Práctica / Preset:</b> %1 (Preset %2) · <b>Motor:</b> %3</p>")
-                        .arg(state.tecLabId.empty() ? QStringLiteral("Personalizado") : QString::fromStdString(state.tecLabId))
-                        .arg(state.presetId).arg(QString::fromStdString(out.solverCheck.active));
-            html += QString("<p><b>Fuente GPE-2323:</b> CH1=%1 V (%2 mA, %3) · <b>GDM-8341:</b> %4 · <b>GDS-1202B:</b> CH1 Vpp=%5 V</p>")
-                        .arg(out.psuVout, 0, 'f', 3).arg(out.psuIout * 1000.0, 0, 'f', 2).arg(out.psuCC ? "CC" : "CV")
-                        .arg(dmmVfd ? dmmVfd->mainText : QStringLiteral("—")).arg(out.ch1Acq.stats.vpp, 0, 'f', 4);
-            html += "<div class=\"svgwrap\">" + QString::fromStdString(svg) + "</div>";
-            html += "<h2>Componentes (DC vs RMS)</h2><table><tr><th>ID</th><th>Tipo</th><th>Nominal</th><th>V DC</th><th>V RMS</th><th>P (mW)</th></tr>";
-            for (size_t i = 0; i < state.comps.size(); ++i) {
-                const auto& c = state.comps[i];
-                const auto* d = (i < out.compDiags.size()) ? &out.compDiags[i] : nullptr;
-                const double rms = nets.rms(c, out);
-                html += QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4 V</td><td>%5</td><td>%6</td></tr>")
-                            .arg(QString::fromStdString(c.id), QString::fromStdString(c.kind))
-                            .arg(c.nominal).arg(d ? d->voltageV : 0.0, 0, 'f', 4)
-                            .arg(std::isfinite(rms) ? QString::number(rms, 'f', 4) + " V" : QStringLiteral("—"))
-                            .arg(d ? d->thermal.powerW * 1000.0 : 0.0, 0, 'f', 2);
+    QString scopeReading(bool second, bool detail) const {
+        const auto& acq = second ? out.ch2Acq : out.ch1Acq;
+        if (!(second ? state.scope.ch2On : state.scope.ch1On)) return "Sin lectura";
+        if (!(second ? out.ch2Connected : out.ch1Connected)) return "Sin conexión";
+        if (!out.ok || acq.samples.empty()) return "Sin lectura";
+        if (acq.aliased) return "Sin lectura fiable: aliasing";
+        if (acq.clipped) return "Sin lectura fiable: señal recortada";
+        const auto dc = formatSI(second ? out.ch2DisplayedDc : out.ch1DisplayedDc, "V");
+        if (!detail) return dc;
+        const auto hz = acq.stats.freq > 0 && std::isfinite(acq.stats.freq)
+                      ? formatSI(acq.stats.freq, "Hz") : QStringLiteral("Frecuencia indeterminada");
+        return QString("DC %1 · Vpp %2 · %3").arg(dc, formatSI(acq.stats.vpp, "V"), hz);
+    }
+    QString reportText(bool html) const {
+        const auto info = lab::curriculum::findCurriculumExperiment(state.tecLabId);
+        const auto heading = QString("Informe de laboratorio") +
+            (info ? " · " + QString::fromStdString(info->courseCode) : QString{});
+        // Reuse the current, loaded instrument display and rubric. Do not run a
+        // second simulation, fill disconnected readings with zeros, or grade a demo.
+        const auto activity = info ? QString::fromStdString(info->title+" ("+info->id+")")
+            : state.tecLabId.empty() ? (state.presetId >= 0 ? QString("Montaje %1").arg(state.presetId) : QString("Personalizado"))
+                                      : QString::fromStdString(state.tecLabId);
+        const auto motor = QString("Solicitado: %1 · Activo: %2 · %3")
+            .arg(QString::fromStdString(state.solverBackend),
+                 out.solverCheck.active.empty() ? QStringLiteral("—") : QString::fromStdString(out.solverCheck.active),
+                 out.ok ? QStringLiteral("Con solución") : QStringLiteral("Sin solución"));
+        QString text = html ? QStringLiteral(
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>%1</title>"
+            "<style>body{font:15px/1.45 'Segoe UI',sans-serif;max-width:1050px;margin:24px auto;padding:0 16px;color:#123}"
+            "h1,h2{color:#0b4f6c}table{border-collapse:collapse;width:100%;font-size:13px}"
+            "th,td{border:1px solid #cbd5e1;padding:6px;text-align:left}th{background:#f1f5f9}"
+            "svg{max-width:100%;height:auto}pre{white-space:pre-wrap;font:inherit}</style></head><body>"
+            "<h1>%1</h1>").arg(heading.toHtmlEscaped()) : "# "+heading+"\n\n";
+        const auto plain = [html](const QString& s) {
+            auto escaped = s.toHtmlEscaped();
+            if (!html) {
+                escaped.replace("\\","\\\\").replace("|","\\|").replace("[","\\[").replace("]","\\]")
+                       .replace("*","\\*").replace("_","\\_").replace(QChar(u'`'), "&#96;");
             }
-            html += "</table></body></html>";
-            f.write(html.toUtf8());
-        } else {
-            QString md = "# Informe de Laboratorio — EL-2110\n\n";
-            md += QString("- **Práctica / Preset:** `%1` (Preset %2)\n- **Motor:** `%3`\n")
-                      .arg(state.tecLabId.empty() ? QStringLiteral("personalizado") : QString::fromStdString(state.tecLabId))
-                      .arg(state.presetId).arg(QString::fromStdString(out.solverCheck.active));
-            md += QString("- **GPE-2323:** CH1=%1 V (%2 mA, %3) | **GDM-8341:** %4 | **GDS-1202B:** CH1 Vpp=%5 V\n")
-                      .arg(out.psuVout, 0, 'f', 3).arg(out.psuIout * 1000.0, 0, 'f', 2).arg(out.psuCC ? "CC" : "CV")
-                      .arg(dmmVfd ? dmmVfd->mainText : QStringLiteral("—")).arg(out.ch1Acq.stats.vpp, 0, 'f', 4);
-            f.write(md.toUtf8());
+            return escaped;
+        };
+        const auto entry = [&](const QString& label, const QString& value) {
+            const auto v = plain(value.simplified());
+            text += html ? "<p><b>"+label+":</b> "+v+"</p>" : "- **"+label+":** "+v+"\n";
+        };
+        entry("Práctica / montaje", activity);
+        entry("Motor del banco", motor);
+        const auto supply = [&](bool enabled, bool connected, double v, double i, bool cc) -> QString {
+            if (!enabled) return "Salida apagada";
+            if (!out.ok) return "Sin lectura";
+            if (!connected) return "Sin conexión";
+            return formatSI(v,"V")+" / "+formatSI(i,"A")+(cc ? " (CC)" : " (CV)");
+        };
+        entry("GPE-2323 CH1", supply(state.psu.on && state.psu.ch1On, out.psuCh1Connected,
+                                    out.psuVout, out.psuIout, out.psuCC));
+        entry("GPE-2323 CH2", supply(state.psu.on && state.psu.ch2On, out.psuCh2Connected,
+                                    out.psuCh2Vout, out.psuCh2Iout, out.psuCh2CC));
+        entry("GDM-8341", out.ok ? dmmVfd->modeText+" · "+dmmVfd->mainText : QStringLiteral("Sin lectura"));
+        entry("GDS-1202B CH1", scopeReading(false,true));
+        entry("GDS-1202B CH2", scopeReading(true,true));
+        if (bodePlot->hasCurve()) {
+            entry("Barrido AC", bodePlot->provenance);
+            entry("Muestra seleccionada", bodePlot->cursorText());
         }
+        if (html) {
+            const auto svg = lab::schematics::exportBenchSchematicSvg(state, &out, "Esquemático 2D");
+            text += "<h2>Esquemático del banco</h2>"+QString::fromStdString(svg);
+        }
+        const QString explanation = "DC: punto de operación. RMS: transitorio (AC + DC). —: sin lectura disponible.";
+        text += html ? "<h2>Componentes</h2><p>"+explanation+"</p><table>"
+                     : "\n## Componentes\n\n"+explanation+"\n\n";
+        const auto row = [&](const QStringList& values, bool header) {
+            const QString tag = header ? "th" : "td";
+            text += html ? "<tr>" : "|";
+            for (const auto& value : values) {
+                const auto v = plain(value.simplified());
+                text += html ? "<"+tag+">"+v+"</"+tag+">" : " "+v+" |";
+            }
+            text += html ? "</tr>" : "\n";
+            if (!html && header) text += "|" + QString("---|").repeated(values.size()) + "\n";
+        };
+        row({"ID","Tipo","Nominal","V DC","I DC","V RMS","I RMS","Potencia","Estado"}, true);
+        for (int i=0; i<diagTable->rowCount(); ++i) {
+            const auto& c = state.comps[i];
+            const auto cell = [&](int col){ return diagTable->item(i,col)->text(); };
+            const auto unit = c.kind=="R" ? "Ω" : (c.kind=="C"||c.kind=="CP") ? "F" : c.kind=="L" ? "H" : "";
+            const auto nominal = *unit ? formatSI(c.nominal,unit) : QString::number(c.nominal,'g',7);
+            const auto power = out.ok && i<int(out.compDiags.size()) && cell(2)!="—"
+                             ? formatSI(out.compDiags[i].thermal.powerW,"W") : QStringLiteral("—");
+            row({cell(0),cell(1),nominal,cell(2),cell(3),cell(4),cell(5),power,cell(6)}, false);
+        }
+        if (html) text += "</table>";
+        if (rubric) {
+            if (html) text += "<h2>Criterios</h2><pre>"+rubricText().toHtmlEscaped()+"</pre>";
+            else text += "\n## Criterios\n\n    "+rubricText().replace("\n","\n    ")+"\n";
+        }
+        if (html) text += "</body></html>";
+        return text;
+    }
+    void exportReport() {
+        const auto p = QFileDialog::getSaveFileName(this, "Exportar informe de laboratorio", "informe_lab.html", "HTML imprimible (*.html);;Markdown (*.md)");
+        if (p.isEmpty()) return;
+        const bool html = p.endsWith(".html",Qt::CaseInsensitive) || p.endsWith(".htm",Qt::CaseInsensitive);
+        writeExport(p, reportText(html).toUtf8());
+    }
+    std::string kiCadDocument() const {
+        if (preservedExtras.isEmpty()) return lab::schematics::exportBenchKiCadSchematic(state, "Lab GUI");
+        const auto envelope = preservedExtras.constBegin().value().toObject();
+        const auto value = envelope.value("footprints");
+        if (!value.isObject()) throw std::invalid_argument("Bloque de huellas no reconocido.");
+        const auto fps = value.toObject();
+        std::map<std::string, std::string> footprints;
+        for (auto it = fps.constBegin(); it != fps.constEnd(); ++it)
+            footprints.emplace(it.key().toStdString(), it.value().toString().toStdString());
+        return lab::schematics::exportBenchKiCadSchematicWithFootprints(state, "Lab GUI", footprints);
     }
     void exportKiCad() {
         QString p = QFileDialog::getSaveFileName(this, "Exportar KiCad 10", "circuito.kicad_sch", "KiCad (*.kicad_sch)");
         if (p.isEmpty()) return;
-        QFile f(p);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            std::string s = lab::schematics::exportBenchKiCadSchematic(state, "EL-2110 Lab GUI");
-            f.write(s.data(), static_cast<qint64>(s.size()));
+        try {
+            writeExport(p, QByteArray::fromStdString(kiCadDocument()));
+        } catch (const std::exception& e) {
+            QMessageBox::warning(this, "No se pudo exportar a KiCad", QString::fromUtf8(e.what()));
         }
     }
     void exportSvg() {
         QString p = QFileDialog::getSaveFileName(this, "Exportar Esquemático 2D SVG", "circuito.svg", "SVG (*.svg)");
         if (p.isEmpty()) return;
-        QFile f(p);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            std::string s = lab::schematics::exportBenchSchematicSvg(state, &out, "EL-2110 Lab GUI");
-            f.write(s.data(), static_cast<qint64>(s.size()));
-        }
+        writeExport(p, QByteArray::fromStdString(lab::schematics::exportBenchSchematicSvg(state, &out, "Lab GUI")));
     }
     void exportSpice() {
         QString p = QFileDialog::getSaveFileName(this, "Exportar Netlist SPICE", "circuito.cir", "SPICE (*.cir)");
         if (p.isEmpty()) return;
-        QFile f(p);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            std::string s = lab::exportBenchSpiceNetlist(state);
-            f.write(s.data(), static_cast<qint64>(s.size()));
-        }
+        writeExport(p, QByteArray::fromStdString(lab::exportBenchSpiceNetlist(state)));
     }
 };
 
@@ -1461,6 +1802,12 @@ int main(int argc, char** argv) {
                     w.diagTable->item(i,2)->text()=="0 V" && w.diagTable->item(i,3)->text()=="0 A";
             }
             tests["operating_point_vs_rms"]=rl;
+            const auto originalReport = w.reportText(true);
+            const auto originalMarkdown = w.reportText(false);
+            tests["legacy_report_real_zero"] = w.rubric && w.rubric->totalCount>0 &&
+                originalReport.contains("EL-2110") && originalReport.contains("<td>0 V</td><td>0 A</td>") &&
+                originalMarkdown.contains("| 0 V | 0 A |") &&
+                originalReport.contains(w.rubricText().toHtmlEscaped());
             w.presetCombo->setCurrentIndex(9);
             key(w.presetCombo,Qt::Key_Down);
             tests["selector_rc"]=w.state.presetId==10 && w.labCombo->currentIndex()==0 &&
@@ -1512,6 +1859,135 @@ int main(int argc, char** argv) {
             key(w.dmmLeads, Qt::Key_Space);
             w.loadPreset(12);
             tests["gdm_no_stale_leads"] = dmmProbesDetached(w.state) && !w.dmmLeads->isEnabled();
+            tests["empty_no_fake_voltage"] = w.out.nodeMidLabel.empty() && !w.rubricLbl->text().contains("0.0000 V");
+            const auto emptyReport = w.reportText(true);
+            const auto emptyMarkdown = w.reportText(false);
+            tests["empty_report_no_default_course"] = !emptyReport.contains("EL-2110") &&
+                !emptyMarkdown.contains("EL-2110") && emptyReport.contains("Salida apagada") &&
+                emptyReport.contains("GDS-1202B CH1:</b> Sin conexión") &&
+                emptyMarkdown.contains("GDS-1202B CH1:** Sin conexión") &&
+                !emptyReport.contains("Vpp 0 V") && !emptyMarkdown.contains("## Criterios");
+            tests["named_station_controls"] = !w.areaCombo->accessibleName().isEmpty() &&
+                !w.suiteMode->accessibleName().isEmpty() && !w.tabs->tabBar()->accessibleName().isEmpty();
+            w.loadTecLab("cc_thevenin_maxpower");
+            const auto task = lab::curriculum::findCurriculumExperiment("cc_thevenin_maxpower");
+            tests["curriculum_criteria"] = task && w.rubric && w.rubric->totalCount > 0 &&
+                w.rubric->totalCount == int(task->rubricTargets.size()) && !w.rubric->checks.empty() &&
+                w.rubricText().contains(QString::fromStdString(w.rubric->checks.front().label)) &&
+                !w.rubricLbl->text().contains("0/0");
+            const auto courseHtml = w.reportText(true);
+            const auto courseMd = w.reportText(false);
+            const auto initialCriteria = w.rubricText();
+            key(w.psuCh1V,Qt::Key_Down);
+            const auto editedHtml = w.reportText(true);
+            tests["curriculum_report_after_edit"] = courseHtml.contains("EL-2113") && courseMd.contains("EL-2113") &&
+                !courseHtml.contains("EL-2110") && !courseMd.contains("EL-2110") &&
+                courseHtml.contains(initialCriteria.toHtmlEscaped()) && courseMd.contains("## Criterios") &&
+                initialCriteria!=w.rubricText() && editedHtml.contains(w.rubricText().toHtmlEscaped()) &&
+                !editedHtml.contains(initialCriteria.toHtmlEscaped());
+            // Inspect the actual modal reader, including both themes, without
+            // waiting for manual interaction or reaching outside this process.
+            const auto readableCriteria = [&w](bool darkTheme) {
+                w.darkBox->setChecked(darkTheme);
+                bool readable = false;
+                QTimer inspect;
+                inspect.setSingleShot(true);
+                QObject::connect(&inspect, &QTimer::timeout, &w, [&] {
+                    auto* dialog = w.findChild<QDialog*>(QString(), Qt::FindDirectChildrenOnly);
+                    if (!dialog) return;
+                    if (auto* reader = dialog->findChild<QPlainTextEdit*>()) {
+                        const auto palette = reader->palette();
+                        const auto luminance = [](QColor color) {
+                            const auto linear = [](double c) {
+                                return c <= .04045 ? c/12.92 : std::pow((c+.055)/1.055,2.4);
+                            };
+                            return .2126*linear(color.redF())+.7152*linear(color.greenF())+.0722*linear(color.blueF());
+                        };
+                        const auto a = luminance(palette.color(QPalette::Text));
+                        const auto b = luminance(palette.color(QPalette::Base));
+                        readable = reader->isReadOnly() && reader->toPlainText()==w.rubricText() &&
+                            !reader->accessibleName().isEmpty() && (a>b)==darkTheme &&
+                            (std::max(a,b)+.05)/(std::min(a,b)+.05) >= 4.5;
+                    }
+                    dialog->reject();
+                });
+                inspect.start(0);
+                w.rubricDetails->click();
+                inspect.stop();
+                return readable;
+            };
+            tests["criteria_dark_contrast"] = readableCriteria(true);
+            tests["criteria_light_contrast"] = readableCriteria(false);
+            w.tabs->setCurrentIndex(2);
+            w.suiteMode->setCurrentIndex(1);
+            key(w.btnRunSuite, Qt::Key_Space);
+            const bool motor = w.suitePlot->hasCurve() && w.suitePlot->title.contains("Motor");
+            key(w.suiteMode, Qt::Key_Down);
+            tests["suite_invalidates_stale_curve"] = motor && w.suiteMode->currentIndex()==2 &&
+                w.suitePlot->xs.empty() && w.suitePlot->ys.empty() && w.suitePlot->ys2.empty() &&
+                !w.suitePlot->tableButton->isEnabled() && !w.suitePlot->toolTip().contains("Motor");
+            key(w.btnRunSuite, Qt::Key_Space);
+            key(w.suitePlot, Qt::Key_End);
+            tests["spectrum_keyboard_cursor"] = w.suitePlot->hasCurve() &&
+                w.suitePlot->cursor+1==w.suitePlot->xs.size() && w.suitePlot->cursorText().contains("Hz");
+            w.loadPreset(10);
+            w.tabs->setCurrentIndex(1);
+            key(w.btnSweep, Qt::Key_Space);
+            const bool swept = w.bodePlot->hasSecond() && w.bodePlot->primaryLabel=="dB" &&
+                w.bodePlot->secondaryLabel=="°" && w.bodePlot->tableButton->isEnabled() &&
+                w.bodePlot->provenance.contains("AC ejecutado: mna_ac");
+            tests["bode_units_and_engine"] = swept;
+            const bool capturedAc = w.reportText(true).contains("AC ejecutado: mna_ac") &&
+                                    w.reportText(false).contains("Muestra seleccionada");
+            w.applyDivisorLoad(2);
+            tests["report_excludes_stale_ac"] = capturedAc &&
+                !w.reportText(true).contains("AC ejecutado:") && !w.reportText(false).contains("Muestra seleccionada");
+            tests["bode_change_invalidates"] = swept && !w.bodePlot->hasCurve() && w.bodePlot->provenance.isEmpty() &&
+                w.bodeContext->text().isEmpty() && !w.bodePlot->tableButton->isEnabled();
+            w.tabs->setCurrentIndex(0);
+            // Two distinct project extensions must never travel to a new topology.
+            const auto fps = lab::schematics::supportedKiCadFootprintsForKind("R");
+            const QString fp = fps.empty() ? QString{} : QString::fromStdString(fps.front());
+            const QJsonObject physical{{"version",1},{"footprints",QJsonObject{{"R1",fp}}}};
+            const QJsonObject drawing{{"version",1},{"footprints",QJsonObject{}},{"wires",QJsonArray{}},
+                {"parts",QJsonArray{QJsonObject{{"id","R1"},{"kind","R"},{"u",0.5},{"v",0.4},{"turn",0},{"value",1000.},{"limitAmps",1.}}}}};
+            const auto project = [](int preset, const QString& name, const QJsonObject& ext) {
+                auto obj = QJsonDocument::fromJson(QByteArray::fromStdString(benchStateToJson(makePresetBench(preset)))).object();
+                obj.insert(name, ext);
+                return QJsonDocument(obj).toJson(QJsonDocument::Compact).toStdString();
+            };
+            const auto saved = [&w] { return QJsonDocument::fromJson(w.projectBytes()).object(); };
+            const bool a = w.openBenchJson(project(0,"instanceFootprints",physical)) &&
+                saved().value("instanceFootprints").toObject()==physical;
+            bool footprintExported = false;
+            try { footprintExported = a && !fp.isEmpty() && w.kiCadDocument().find(fp.toStdString())!=std::string::npos; }
+            catch (const std::exception&) {}
+            tests["kicad_instance_footprint"] = footprintExported;
+            const bool b = w.openBenchJson(project(12,"schematicEditor",drawing)) &&
+                saved().value("schematicEditor").toObject()==drawing && !saved().contains("instanceFootprints");
+            const auto beforeError = w.projectBytes();
+            tests["bad_load_atomic"] = b && !w.openBenchJson("{") && beforeError==w.projectBytes();
+            w.loadPreset(6);
+            const bool clean = w.preservedExtras.isEmpty() && !saved().contains("schematicEditor");
+            w.undoAct->trigger();
+            const bool restoredEmpty = saved().value("schematicEditor").toObject()==drawing && w.state.presetId==12;
+            w.undoAct->trigger();
+            const bool restoredA = saved().value("instanceFootprints").toObject()==physical && !saved().contains("schematicEditor");
+            w.redoAct->trigger();
+            const bool restoredB = saved().value("schematicEditor").toObject()==drawing && !saved().contains("instanceFootprints");
+            w.redoAct->trigger();
+            tests["isolated_document_undo_redo"] = a && b && clean && restoredEmpty && restoredA && restoredB &&
+                w.state.presetId==6 && w.preservedExtras.isEmpty();
+            QTemporaryDir scratch;
+            bool safeWrite = false;
+            if (scratch.isValid()) {
+                const auto path = scratch.filePath("bench.json");
+                QFile checkFile(path);
+                safeWrite = MainWindow2D::saveBytes(path,beforeError).isEmpty() &&
+                    !MainWindow2D::saveBytes(path,QByteArray{}).isEmpty() &&
+                    checkFile.open(QIODevice::ReadOnly) && checkFile.readAll()==beforeError;
+            }
+            tests["atomic_file_write"] = safeWrite;
             bool pass=true;
             for(auto v:tests)pass=pass && v.toBool();
             QFile f(report);QDir().mkpath(QFileInfo(report).absolutePath());

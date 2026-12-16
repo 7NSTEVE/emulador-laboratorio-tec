@@ -1,6 +1,6 @@
 # Del circuito vacío a la placa: matriz de 147 referencias
 
-**Unidad de revisión: una imagen, no una función desarrollada.** Hay 66 referencias con criterios de ensayo acotados, 26 con una base que revisar, 48 con una brecha concreta y 7 ilustraciones o composiciones. Varias filas comparten el mismo ensayo. Ninguna columna acredita por sí sola equivalencia visual, escala, fidelidad de instrumentos o fabricación.
+**Unidad de revisión: una imagen, no una función desarrollada.** Hay 67 referencias con criterios de ensayo acotados, 25 con una base que revisar, 48 con una brecha concreta y 7 ilustraciones o composiciones. Varias filas comparten el mismo ensayo. Ninguna columna acredita por sí sola equivalencia visual, escala, fidelidad de instrumentos o fabricación.
 
 ## Cómo leerla
 
@@ -124,6 +124,17 @@ if ($LASTEXITCODE -ne 0) { throw 'No validar capturas de otra ejecución.' }
 & 'D:\DevTools\Python311\python.exe' -B tests\test_reference_traceability.py --gallery evidencias\referencias-visuales-20261215 --live build\test-results\live-sync\ui_test_report.json --drawing build\test-results\schematic\ui_test_report.json --asymmetric build\test-results\asymmetric-workflow\ui_test_report.json --workflow build\test-results\reference-workflow\ui_test_report.json --bode build\test-results\bode\ui_test_report.json --kicad-cli "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin\kicad-cli.exe" --drc-dir evidencias\referencias-implementacion-20261215\placa-qa --html evidencias\referencias-visuales-20261215\VERIFICAR-147.html
 ```
 
+### Ensayo aislado N04
+
+No se incorporan sus PNG al manifiesto histórico de 12 vistas. La prueba usa eventos Qt de la misma ventana y mide, por separado, el montaje en 3D y las tensiones calculadas de ambos nodos. El estado E indica que existe un ensayo, no que haya un informe aprobado. No adjunte un informe fallido, anterior a este cambio ni de otro ejecutable.
+
+```powershell
+Set-Location -LiteralPath 'D:\Proyectos\Emulador Electrónica'
+& 'D:\DevTools\CMake\bin\ctest.exe' --test-dir build --output-on-failure -R '^lab3d_schematic_n04$'
+if ($LASTEXITCODE -ne 0) { throw 'No validar evidencia N04 de una ejecución fallida.' }
+& 'D:\DevTools\Python311\python.exe' -B tests\test_reference_traceability.py --n04 build\test-results\schematic-n04\ui_test_report.json
+```
+
 ## 01-Tinkercad · 20
 
 | ID | Tipo | Módulo | Comprobaciones | Qué se exige | Lo que no se debe inferir |
@@ -215,7 +226,7 @@ if ($LASTEXITCODE -ne 0) { throw 'No validar capturas de otra ejecución.' }
 | N01 | P | N | - | Separar entrada de comandos, barrido NMOS, estado y cancelación de la gráfica. | No se confirmó una consola WinGUI equivalente integrada. |
 | N02 | B | N | - | Mostrar circuito cargado, configuración, eventual error y resultado del motor. | Hay puente de simulación; falta comprobar la experiencia de consola. |
 | N03 | P | N | - | Mantener juntos terminal, instrucciones de simulación y curva de amplificador operacional. | Un panel de Bode no reemplaza una consola interactiva. |
-| N04 | B | N | - | Comparar dos nodos RC en un mismo transitorio y verificar sus escalas de tiempo. | La solución de un RC simple no acredita las dos etapas. |
+| N04 | E | E | sch_n04_draw,sch_n04_preview,sch_n04_topology,sch_n04_jackets,sch_n04_two_taps,sch_n04_undo | Dibujar y montar una cascada RC no polar de dos etapas desde cero, contrastar dos tensiones en la misma rejilla temporal y deshacer. | Un circuito de CH1 con 1 kΩ, 2,2 kΩ, 100 nF y 47 nF. Tensiones calculadas por MNA en una copia de la mesa montada, sin sondas ni adquisición, no ngspice ni paridad de gráficos. La holgura compara tres mallas de cables, no todo el montaje. |
 | N05 | E | A | bode_auto,bode_ch2_rc,bode_markers | Mostrar respuesta RC en AC con frecuencia, magnitud y fase legibles. | La interacción no prueba que cada punto provenga de ngspice. |
 | N06 | B | A | - | Leer las curvas de un barrido con fondo claro y leyendas distinguibles. | Comprobar contraste, leyendas y curva NMOS específica. |
 | N07 | P | N | - | Vincular transitorio y transferencia DC del mismo inversor entre ventanas. | No mezclar modo AC ni secuencia lógica con el barrido DC. |

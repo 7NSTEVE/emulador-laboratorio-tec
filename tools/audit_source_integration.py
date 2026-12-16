@@ -72,7 +72,7 @@ HISTORICAL_DIRS = {
     "laboratorios_a_completar", "circuitos a armar", "fotos de los labs",
     "gpt personalizado", "instructivos", "libros", "lab 3", "lab 4", "lab 9",
 }
-OUTPUT_DIRS = {"build", "dist", "kicad_test_out", "evidencias", "references", "docs"}
+OUTPUT_DIRS = {"build", "dist", "gds1000b-vm", "kicad_test_out", "evidencias", "references", "docs"}
 CODE_EXTENSIONS = NATIVE | HEADERS | {
     ".py", ".qml", ".qrc", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".cs",
     ".ps1", ".sh", ".bat", ".cmd", ".ino", ".v", ".sv", ".vhdl", ".m", ".cmake",

@@ -241,7 +241,10 @@ Source sourceOf(const lab::LabBenchState& bench, const QVariantMap& fps, const Q
     }
     if (aliases.size()!=endpointLabels.size()) reject("No se encontró el terminal de una etiqueta.");
     QJsonArray list,identity;
+    std::size_t compIndex=0;
     for (const auto& part : src.parts) {
+        // describeBenchPcb emits sources first, then one part per original component.
+        const auto* comp=part.source ? nullptr : &src.state.comps.at(compIndex++);
         QJsonArray pads;
         for (const auto& pad : part.pads) {
             QJsonObject p{{"number",QString::fromStdString(pad.number)},
@@ -264,7 +267,14 @@ Source sourceOf(const lab::LabBenchState& bench, const QVariantMap& fps, const Q
                                 {"pitch",part.pitch},{"padWidth",part.v1Width},{"padHeight",part.v1Height},{"pads",pads}};
         // Keep .tecpcb v1 source identity stable. Geometry is not imported
         // from the file: always recompute it, and DRC, from the chosen package.
-        identity.append(entry);
+        auto v1Entry=entry;
+        // Only the v1 fingerprint keeps the old labels for unspecified MOSFETs.
+        // Keep the actual subtype, footprint, pin numbers and nets in the digest.
+        if (comp && comp->subtype.empty()) {
+            if (part.kind=="NMOS") v1Entry["value"]=QStringLiteral("2N7000");
+            else if (part.kind=="PMOS") v1Entry["value"]=QStringLiteral("BS250");
+        }
+        identity.append(v1Entry);
         entry["padWidth"]=part.padWidth;
         entry["padHeight"]=part.padHeight;
         entry["drill"]=part.drill;
@@ -377,14 +387,11 @@ bool LabBridge::savePcbDesign(const QString& fileUrl, const QVariantMap& design)
         QByteArray data;
         if (board) {
             const int reqLayers = d.value("copperLayers").toInt(2);
-            if (reqLayers >= 4) {
-                data = QByteArray::fromStdString(exportBenchKiCadPcb(
-                    src.state, "EL-2110 | Placa multicapa FR-4 · validar encapsulados y DRC",
-                    src.footprints, reqLayers));
-            } else {
-                data=QByteArray::fromStdString(exportManualKiCadPcb(src.state,layout,src.footprints,
-                    "EL-2110 | Placa didáctica THT · validar encapsulados y DRC"));
-            }
+            data = QByteArray::fromStdString(exportManualKiCadPcb(
+                src.state, layout, src.footprints,
+                reqLayers >= 4 ? "EL-2110 | Placa multicapa FR-4 · validar encapsulados y DRC"
+                               : "EL-2110 | Placa didáctica · validar encapsulados y DRC",
+                reqLayers));
         } else if (path.endsWith(".tecpcb",Qt::CaseInsensitive)) {
             inspectPcbLayout(src.parts,layout);
             data=QJsonDocument(QJsonObject{{"format","EL2110-PCB"},{"version",1},{"design",d}}).toJson();
@@ -400,6 +407,31 @@ bool LabBridge::savePcbDesign(const QString& fileUrl, const QVariantMap& design)
         m_notice=QString::fromUtf8(e.what());
         emit stateChanged();
         return false;
+    }
+}
+
+QVariantMap LabBridge::exportPcbGerberDrill(const QString& dirUrl, const QVariantMap& design) {
+    try {
+        const auto dirPath = localFile(dirUrl);
+        const auto d = json(design);
+        const auto src = sourceOf(m_state, m_instanceFootprints, d);
+        const auto layout = layoutOf(d);
+        const auto res = exportPcbGerberAndDrill(
+            src.state, &layout, src.footprints,
+            std::filesystem::u8path(dirPath.toUtf8().constData()));
+        QVariantList files;
+        for (const auto& f : res.filesWritten) files.push_back(QString::fromStdString(f));
+        m_notice = res.ok
+            ? QStringLiteral("Gerber RS-274X + NC-Drill exportados (%1 archivos, %2 taladros)")
+                  .arg(files.size()).arg(res.drillHits)
+            : QString::fromStdString(res.error);
+        emit stateChanged();
+        return {{"ok", res.ok}, {"error", QString::fromStdString(res.error)},
+                {"files", files}, {"drillHits", res.drillHits}, {"apertureCount", res.apertureCount}};
+    } catch (const std::exception& e) {
+        m_notice = QString::fromUtf8(e.what());
+        emit stateChanged();
+        return failure(e);
     }
 }
 

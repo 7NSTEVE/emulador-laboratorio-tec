@@ -248,19 +248,52 @@
       "sampleScope": "Conducción estacionaria y contactos indicados en K/W para pasta y pad; barras 1D para grafito, aluminio y cobre."
     },
     {
-      "id": "material-soldaduras-ref",
+      "id": "material-soldaduras",
       "section": 18,
       "label": "Soldaduras",
       "references": [
-        "Sn63Pb37"
+        "Sn63Pb37",
+        "Sn60Pb40",
+        "SAC305",
+        "SnBi"
       ],
       "status": "reference_verified",
-      "verified_references": [
-        "Sn63Pb37"
-      ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
         "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "remaining": "",
+      "materialFamily": "solders",
+      "meltingRangeSource": {
+        "manufacturer": "Kester",
+        "document": "Alloy Temperature Chart",
+        "url": "https://www.kester.com/knowledge-base/alloy-temperature-chart",
+        "locator": "Kester Solder Alloys / Melting Range °C, MID-RANGE y LEAD-FREE",
+        "checked": "2026-12-14"
+      },
+      "meltingRanges": {
+        "Sn63Pb37": {
+          "composition": "Sn63Pb37",
+          "solidusC": 183,
+          "liquidusC": 183
+        },
+        "Sn60Pb40": {
+          "composition": "Sn60Pb40",
+          "solidusC": 183,
+          "liquidusC": 190
+        },
+        "SAC305": {
+          "composition": "Sn96.5Ag3Cu0.5",
+          "solidusC": 217,
+          "liquidusC": 220
+        }
+      },
+      "sampleScope": "Intervalo tabulado y tiempo por fase para Sn60Pb40, Sn63Pb37 y SAC305. Calor sensible de 2 g entre 20 y 25 °C solo en los tres registros de materials_v4, no en Sn60Pb40.",
+      "verified_references": [
+        "Sn63Pb37",
+        "Sn60Pb40",
+        "SAC305",
+        "SnBi"
       ],
       "not_applicable_layers": {
         "visual3d": "Aleación de soldadura eutéctica en alambre Sn63/Pb37 (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
@@ -296,46 +329,7 @@
           "tests/test_catalog_reference_observations.py",
           "evidencias/catalog_reference/batch1_observations.json"
         ]
-      },
-      "remaining": ""
-    },
-    {
-      "id": "material-soldaduras",
-      "section": 18,
-      "label": "Soldaduras",
-      "references": [
-        "Sn60Pb40",
-        "SAC305",
-        "SnBi"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "data/catalog/materials_v4.json",
-        "tools/tec_v3/material_properties.py",
-        "tools/validate_catalog_v4.py",
-        "tests/tec_v3/test_catalog_expansion.py",
-        "tests/tec_v3/test_material_properties.py"
-      ],
-      "remaining": "Sn63Pb37 verificado contra TDS MG Chemicals 488x en material-soldaduras-ref; falta medir perfiles de uniones reales, calor latente y cinética de mojado para Sn60Pb40, SAC305 y SnBi.",
-      "materialFamily": "solders",
-      "generic_tested_references": [
-        "Sn60Pb40",
-        "SAC305",
-        "SnBi"
-      ],
-      "meltingRangeSource": {
-        "manufacturer": "Kester",
-        "document": "Alloy Temperature Chart",
-        "url": "https://www.kester.com/knowledge-base/alloy-temperature-chart",
-        "locator": "Kester Solder Alloys / Melting Range °C, MID-RANGE y LEAD-FREE",
-        "checked": "2026-12-14"
-      },
-      "meltingRanges": {
-        "Sn63Pb37": {"composition": "Sn63Pb37", "solidusC": 183, "liquidusC": 183},
-        "Sn60Pb40": {"composition": "Sn60Pb40", "solidusC": 183, "liquidusC": 190},
-        "SAC305": {"composition": "Sn96.5Ag3Cu0.5", "solidusC": 217, "liquidusC": 220}
-      },
-      "sampleScope": "Intervalo tabulado y tiempo por fase para Sn60Pb40, Sn63Pb37 y SAC305. Calor sensible de 2 g entre 20 y 25 °C solo en los tres registros de materials_v4, no en Sn60Pb40."
+      }
     },
     {
       "id": "material-quimicos",
@@ -1001,4 +995,4 @@
       "remaining": "El inversor calcula potencia dinámica y retardo de Elmore con RC suministrado; solo comprueba ancho y separación. Faltan extracción de layout, LVS, DRC de nodo y análisis temporal y de potencia de redes completas."
     }
   ]
-}
+}

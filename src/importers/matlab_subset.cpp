@@ -1,5 +1,6 @@
 #include "importers/matlab_subset.h"
 #include "importers/slx_importer.h"
+#include "importers/universal_format_importers.h"
 #include "importers/zip_inflate.h"
 
 #include <algorithm>
@@ -2081,6 +2082,44 @@ MatlabExecResult executeMatlabCode(const std::string& code,
                 continue;
             }
 
+            // Comando load('archivo.mat') o load archivo.mat -> inyecta variables al workspace
+            if (s.starts_with("load(") || s.starts_with("load ")) {
+                std::string arg;
+                if (s.starts_with("load(")) {
+                    const auto rp = s.rfind(')');
+                    if (rp != std::string::npos && rp > 5) arg = trim(s.substr(5, rp - 5));
+                } else {
+                    arg = trim(s.substr(5));
+                }
+                if (arg.size() >= 2 && ((arg.front() == '\'' && arg.back() == '\'') ||
+                                        (arg.front() == '"' && arg.back() == '"'))) {
+                    arg = arg.substr(1, arg.size() - 2);
+                }
+                if (!arg.empty()) {
+                    std::filesystem::path matP = std::filesystem::u8path(arg);
+                    std::error_code ec;
+                    if (matP.is_relative() && !res.sourcePath.empty()) {
+                        const auto cand = std::filesystem::u8path(res.sourcePath).parent_path() / matP;
+                        if (std::filesystem::is_regular_file(cand, ec)) matP = cand;
+                    }
+                    if (!std::filesystem::is_regular_file(matP, ec) && matP.extension().empty()) {
+                        auto withExt = matP; withExt += ".mat";
+                        if (std::filesystem::is_regular_file(withExt, ec)) matP = withExt;
+                    }
+                    const auto mf = readMatV5File(matP);
+                    if (mf.ok) {
+                        for (const auto& [vname, arr] : mf.arrays) {
+                            if (arr.rows == 1 && arr.cols == 1 && !arr.realData.empty()) {
+                                res.workspace[vname] = MatlabValue::makeScalar(arr.realData[0]);
+                            } else if (!arr.realData.empty()) {
+                                res.workspace[vname] = MatlabValue::makeRealVector(arr.realData);
+                            }
+                        }
+                        continue;
+                    }
+                }
+            }
+
             // Comandos de limpieza o formato de figura sin paréntesis
             if (s == "clc" || s == "clear" || s == "clear all" || s == "close all" || s == "close" ||
                 s == "clf" || s == "figure" || s == "hold on" || s == "hold off" ||
@@ -2195,12 +2234,24 @@ MatlabExecResult executeMatlabFile(const std::filesystem::path& path,
     res.sourcePath.assign(reinterpret_cast<const char*>(u8.data()), u8.size());
     std::ifstream f(path, std::ios::binary);
     if (!f) {
-        res.error = "No se pudo abrir archivo .m: " + res.sourcePath;
+        res.error = "No se pudo abrir archivo MATLAB: " + res.sourcePath;
         return res;
     }
-    std::ostringstream ss;
-    ss << f.rdbuf();
-    const std::string code = ss.str();
+    std::string ext = path.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::string code;
+    if (ext == ".mlx") {
+        const std::vector<std::uint8_t> raw((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        const auto rep = extractMlxCodeBytes(raw, &code);
+        if (!rep.ok || code.empty()) {
+            res.error = rep.error.empty() ? "No se pudo extraer codigo MATLAB de .mlx" : rep.error;
+            return res;
+        }
+    } else {
+        std::ostringstream ss;
+        ss << f.rdbuf();
+        code = ss.str();
+    }
 
     MatlabExecOptions effOpts = options;
     std::string autoLoadedSlxName;
@@ -2613,7 +2664,28 @@ MatV5File readMatV5Bytes(std::span<const std::uint8_t> data) {
         data[512] == 0x89u && data[513] == 'H' && data[514] == 'D' && data[515] == 'F' &&
         data[516] == '\r' && data[517] == '\n' && data[518] == 0x1Au && data[519] == '\n';
     if (mf.version == 0x0200u || hasHdf5Sig) {
-        mf.error = "Archivo .mat v7.3 (HDF5) detectado; el lector nativo soporta MAT Level 5 (v5/v7)";
+        const auto h5 = readHdf5DatasetsBytes(data);
+        if (h5.ok && !h5.datasets.empty()) {
+            for (const auto& ds : h5.datasets) {
+                if (ds.name.empty() || ds.values.empty()) continue;
+                MatV5Array arr;
+                arr.name = ds.name;
+                if (ds.dims.size() >= 2) {
+                    arr.rows = static_cast<std::size_t>(ds.dims[0]);
+                    arr.cols = static_cast<std::size_t>(ds.dims[1]);
+                } else {
+                    arr.rows = 1;
+                    arr.cols = ds.values.size();
+                }
+                arr.realData = ds.values;
+                mf.arrays[arr.name] = std::move(arr);
+            }
+            if (!mf.arrays.empty()) {
+                mf.ok = true;
+                return mf;
+            }
+        }
+        mf.error = "Archivo .mat v7.3 (HDF5) detectado sin datasets legibles por el lector HDF5 nativo";
         return mf;
     }
     if (mf.version != 0x0100u) {

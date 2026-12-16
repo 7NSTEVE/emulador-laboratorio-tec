@@ -96,6 +96,36 @@ int main() {
     check(capRepaired.ok && std::fabs(capRepaired.nodeMidVoltage - capHealthy.nodeMidVoltage) < 1e-3,
           "Repaired capacitor restores exact DC blocking voltage");
 
+    // Individual/bulk actions share the Real-mode interlock. Neither can
+    // consume an explicit resoldering job; both meters have their own rules.
+    for (int source = 0; source < 3; ++source) {
+        auto trial = st;
+        trial.opMode = 0;
+        trial.psu.on = source == 0;
+        trial.genPower = true;
+        trial.gen.on = source == 1;
+        trial.gen2.on = source == 2;
+        trial.comps[0].failure = "fault_cold_solder";
+        trial.comps[1].failure = "fault_resistor_burned";
+        const auto before = benchStateToJson(trial);
+        check(!canRepairBoardFaults(trial) && !repairComponent(trial, trial.comps[1].id)
+              && repairAllFaults(trial) == 0 && benchStateToJson(trial) == before,
+              "Real: no board repair while PSU / GEN1 / GEN2 active");
+        trial.dmm.fuseOpen = true;
+        trial.dmm2.installed = trial.dmm2.fuseOpen = true;
+        trial.dmm2.probeR = "H:0:1";
+        check(repairAllFaults(trial) == 1 && !trial.dmm.fuseOpen && trial.dmm2.fuseOpen
+              && trial.comps[1].failure == "fault_resistor_burned",
+              "Only detached primary meter can be repaired on live bench");
+        trial.dmm2.probeR.clear();
+        trial.psu.on = trial.genPower = false;
+        check(canRepairBoardFaults(trial) && repairAllFaults(trial) == 2
+              && !trial.dmm2.fuseOpen && trial.comps[1].failure.empty()
+              && !repairComponent(trial, trial.comps[0].id)
+              && trial.comps[0].failure == "fault_cold_solder" && repairAllFaults(trial) == 0,
+              "Detached second meter and board repair preserve explicit cold joint");
+    }
+
     // 3. AC Sweep reflects capacitor leakage fault cleanly on Preset 1 (RC 10k / 100uF, probing C1 output tip1)
     LabBenchState acSt = makePresetBench(1);
     const auto acHealthy = solveBenchAC(acSt, 0.01, 100.0, 10, acSt.scope.tip1);

@@ -332,6 +332,8 @@ QVariantMap LabBridge::repairBenchComponentFault(const QString& compId, const QS
         };
     }
 
+    if (!lab::canRepairBoardFaults(m_state))
+        return reworkError("bench_energized",QStringLiteral("Apague las salidas simuladas antes de reparar el montaje."));
     const QString prevFault = QString::fromStdString(target->failure);
     pushUndoSnapshot();
     target->failure.clear();

@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "IRF540N",
-  "expansionItemId": "electronics-3-mosfet-canal-n-ref",
+  "expansionItemId": "electronics-3-mosfet-canal-n",
   "manufacturer": "Infineon Technologies",
   "document": {
     "title": "HEXFET Power MOSFET IRF540NPbF",
@@ -27,8 +27,8 @@
     "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "D",
-      "2": "G",
+      "1": "G",
+      "2": "D",
       "3": "S"
     },
     "catalogEntryId": "mosfet_n_2n7000_irf540n",

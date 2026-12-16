@@ -1071,13 +1071,18 @@ def main():
             invalid = subprocess.run([CLI, *args], capture_output=True, text=True, timeout=15)
             check(invalid.returncode == 2 and "--riscv-ecall-abi" in invalid.stderr,
                   f"CLI rejects invalid or orphan ABI flag: {args}")
+        venus_sbrk = json.loads(run_cli("--riscv-ecall-abi", "venus", "--riscv",
+                                        ".text\nli a7,1\nli a0,9\nli a1,16\necall\nmv s0,a0\nli a0,10\necall\n"))
+        check(venus_sbrk.get("faulted") is False and venus_sbrk.get("console") == "" and
+              venus_sbrk.get("regs", {}).get("s0", 0) >= 0x10018000,
+              "CLI Venus sbrk (ecall 9) allocates heap in a0 without falling through to RARS a7")
         unsupported = subprocess.run([CLI, "--riscv-ecall-abi", "venus", "--riscv",
-                                      ".text\nli a7,1\nli a0,9\nli a1,16\necall\n"],
+                                      ".text\nli a7,1\nli a0,93\nli a1,16\necall\n"],
                                      capture_output=True, text=True, timeout=15)
         report = json.loads(unsupported.stdout)
         check(unsupported.returncode == 1 and report.get("faulted") is True and
-              report.get("console") == "" and report.get("fault", "").startswith("ECALL Venus 9:"),
-              "CLI unsupported Venus sbrk is a fault; it cannot fall through to RARS")
+              report.get("console") == "" and report.get("fault", "").startswith("ECALL Venus 93:"),
+              "CLI unsupported Venus service (93) is a fault; it cannot fall through to RARS")
         pv_j = json.loads(run_cli("--pv-sweep", "--pv-irrad", "1000", "--pv-temp", "25"))
         check(pv_j.get("ok") is True and pv_j.get("pmppW", 0.0) > 30.0, f"CLI --pv-sweep Pmpp={pv_j.get('pmppW', 0):.1f}W")
         ppg_j = json.loads(run_cli("--ads1115-bpm", "72"))

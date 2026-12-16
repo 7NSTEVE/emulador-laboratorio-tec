@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -801,6 +802,69 @@ Model {
         check(sim.ok && std::fabs(yFinal - 1.5) < 0.05,
               "Legacy .mdl + Saturation + TransferFcn + DeadZone settles to 1.5 (got " + std::to_string(yFinal) + ")");
         check(!parseMdlText("NOT AN MDL FILE").ok, "Neg .mdl parser rejects malformed input");
+    }
+
+    // 8. Oleada 4: MATLAB load('file.mat'), .mlx execution via executeMatlabFile, and MAT v7.3 HDF5 delegation
+    {
+        const auto mDir = fs::temp_directory_path() / "lab_matlab_load_mlx_test";
+        fs::create_directories(mDir);
+        std::map<std::string, MatV5Array> saveMap;
+        MatV5Array gainArr;
+        gainArr.name = "k_gain"; gainArr.rows = 1; gainArr.cols = 1; gainArr.realData = {7.5};
+        MatV5Array vecArr;
+        vecArr.name = "samples"; vecArr.rows = 1; vecArr.cols = 3; vecArr.realData = {2.0, 4.0, 6.0};
+        saveMap["k_gain"] = gainArr;
+        saveMap["samples"] = vecArr;
+        const auto matPath = mDir / "bench_data.mat";
+        std::string wErr;
+        check(writeMatV5File(matPath, saveMap, &wErr), "writeMatV5File succeeded for load() test");
+
+        const auto loadScriptPath = mDir / "run_load.m";
+        {
+            std::ofstream sf(loadScriptPath, std::ios::trunc);
+            sf << "load('bench_data.mat');\ntotal = k_gain * sum(samples);\n";
+        }
+        const auto loadRes = executeMatlabFile(loadScriptPath);
+        check(loadRes.ok && loadRes.workspace.contains("k_gain") && loadRes.workspace.contains("total") &&
+              near(loadRes.workspace.at("total").scalar, 90.0, 1e-9),
+              "MATLAB load('bench_data.mat') populates workspace (total == 90.0)");
+
+        // Synthetic .mlx Live Script ZIP executed directly by executeMatlabFile()
+        auto makeStoredZip = [](const std::string& fname, const std::string& body) {
+            std::vector<std::uint8_t> z;
+            auto p16 = [&](std::uint16_t v) { z.push_back(v & 0xFF); z.push_back((v >> 8) & 0xFF); };
+            auto p32 = [&](std::uint32_t v) { for (int k = 0; k < 4; ++k) z.push_back((v >> (8 * k)) & 0xFF); };
+            std::uint32_t crc = 0xFFFFFFFFu;
+            for (unsigned char c : body) {
+                crc ^= c;
+                for (int b = 0; b < 8; ++b) crc = (crc & 1u) ? ((crc >> 1) ^ 0xEDB88320u) : (crc >> 1);
+            }
+            crc ^= 0xFFFFFFFFu;
+            p32(0x04034B50u); p16(20); p16(0); p16(0); p16(0); p16(0);
+            p32(crc); p32(static_cast<std::uint32_t>(body.size())); p32(static_cast<std::uint32_t>(body.size()));
+            p16(static_cast<std::uint16_t>(fname.size())); p16(0);
+            z.insert(z.end(), fname.begin(), fname.end());
+            z.insert(z.end(), body.begin(), body.end());
+            const std::uint32_t cdOff = static_cast<std::uint32_t>(z.size());
+            p32(0x02014B50u); p16(20); p16(20); p16(0); p16(0); p16(0); p16(0);
+            p32(crc); p32(static_cast<std::uint32_t>(body.size())); p32(static_cast<std::uint32_t>(body.size()));
+            p16(static_cast<std::uint16_t>(fname.size())); p16(0); p16(0); p16(0); p16(0); p32(0); p32(0);
+            z.insert(z.end(), fname.begin(), fname.end());
+            const std::uint32_t cdSz = static_cast<std::uint32_t>(z.size()) - cdOff;
+            p32(0x06054B50u); p16(0); p16(0); p16(1); p16(1); p32(cdSz); p32(cdOff); p16(0);
+            return z;
+        };
+        const auto mlxPath = mDir / "live_calc.mlx";
+        const auto mlxBytes = makeStoredZip("matlab/document.xml",
+            "<w:document><w:body><w:p><w:pPr><w:pStyle w:val=\"code\"/></w:pPr>"
+            "<w:r><w:t>a = 6; b = 7; prod = a * b;</w:t></w:r></w:p></w:body></w:document>");
+        {
+            std::ofstream mf(mlxPath, std::ios::binary | std::ios::trunc);
+            mf.write(reinterpret_cast<const char*>(mlxBytes.data()), static_cast<std::streamsize>(mlxBytes.size()));
+        }
+        const auto mlxRes = executeMatlabFile(mlxPath);
+        check(mlxRes.ok && mlxRes.workspace.contains("prod") && near(mlxRes.workspace.at("prod").scalar, 42.0, 1e-9),
+              "executeMatlabFile() extracts and executes .mlx Live Script (prod == 42.0)");
     }
 
     std::cout << "control_slx_matlab_tests: " << g_pass << " passed, " << g_fail << " failed\n";

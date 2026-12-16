@@ -341,8 +341,8 @@ static uint16_t sa_st7796s_read_px(TinySaSocState *s)
 static void sa_st7796s_spi_byte(TinySaSocState *s, uint8_t b)
 {
     uint32_t gpiob_odr = s->gpio_regs[1][5];
-    if (gpiob_odr & (1u << 6)) return;
-    bool is_data = (gpiob_odr & (1u << 7)) != 0;
+    if (gpiob_odr & (1u << 11)) return;           /* PB11: LCD_CS active-low */
+    bool is_data = (gpiob_odr & (1u << 10)) != 0; /* PB10: LCD_DC (0=cmd, 1=data) */
     if (!is_data) {
         s->lcd_cmd = b;
         s->lcd_param_idx = 0;
@@ -552,7 +552,7 @@ static void sa_handle_ctl_line(TinySaSocState *s, char *line)
         uint32_t cur_pc = s->armv7m.cpu ? s->armv7m.cpu->env.regs[15] : 0;
         snprintf(reply, sizeof(reply),
                  "OK ready=%d usb_enum=%d pc=0x%08x freq_hz=%.1f spec_n=%d lcd_px=%llu shm=%s\n",
-                 (s->usb_enum_step == 3 || s->lcd_pixel_writes > 0) ? 1 : 0,
+                 (s->usb_enum_step == 3 && s->lcd_pixel_writes > 0) ? 1 : 0,
                  s->usb_enum_step, cur_pc, s->tuned_freq_hz, s->spec_n,
                  (unsigned long long)s->lcd_pixel_writes,
                  s->shm_name[0] ? s->shm_name : "none");
@@ -785,7 +785,14 @@ static void sa_gpio_write(void *opaque, hwaddr off, uint64_t val, unsigned size)
     if (port >= 6 || reg >= 12) return;
     uint32_t v = (uint32_t)val;
     if (reg == 6) {
-        s->gpio_regs[port][5] = (s->gpio_regs[port][5] & ~((v >> 16) & 0xFFFFu)) | (v & 0xFFFFu);
+        /* STM32F303 BSRR (+0x18): ChibiOS HAL writes 16-bit strh to +0x18 (set) or +0x1A (clear) */
+        if (size == 2 && (off & 2u)) {
+            s->gpio_regs[port][5] &= ~(v & 0xFFFFu);
+        } else if (size == 2) {
+            s->gpio_regs[port][5] |= (v & 0xFFFFu);
+        } else {
+            s->gpio_regs[port][5] = (s->gpio_regs[port][5] & ~((v >> 16) & 0xFFFFu)) | (v & 0xFFFFu);
+        }
     } else if (reg == 10) {
         s->gpio_regs[port][5] &= ~(v & 0xFFFFu);
     } else {
@@ -1484,7 +1491,10 @@ static void tinysa_soc_realize(DeviceState *dev_soc, Error **errp)
     memory_region_add_subregion(sysmem, 0x50000000, &s->mmio_adc);
     memory_region_init_io(&s->mmio_dwt, OBJECT(dev_soc), &sa_dwt_ops, s, "sa.dwt", 0x1000);
     memory_region_add_subregion_overlap(&s->armv7m.container, 0xE0001000, &s->mmio_dwt, 2);
-    memory_region_init_io(&s->mmio_dbgmcu, OBJECT(dev_soc), &sa_simple_ops, s->dbgmcu_regs, "sa.dbgmcu", 0x1000);
+    SaSimpleBank *dbgmcu_bank = g_new0(SaSimpleBank, 1);
+    dbgmcu_bank->regs = s->dbgmcu_regs;
+    dbgmcu_bank->count = ARRAY_SIZE(s->dbgmcu_regs);
+    memory_region_init_io(&s->mmio_dbgmcu, OBJECT(dev_soc), &sa_simple_ops, dbgmcu_bank, "sa.dbgmcu", 0x1000);
     memory_region_add_subregion_overlap(&s->armv7m.container, 0xE0042000, &s->mmio_dbgmcu, 2);
 
     Chardev *cdc = qemu_chr_find("sacdc");

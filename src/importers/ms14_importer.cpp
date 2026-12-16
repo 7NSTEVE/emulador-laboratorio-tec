@@ -1022,9 +1022,9 @@ std::vector<std::uint8_t> exportMs14Bytes(const LabBenchState& st, const std::st
             c.params = {"", fmtVal(val)};
             addPin(c, "1", p.pads[0].net);
             addPin(c, "2", p.pads[1].net);
-        } else if ((p.kind == "C" || p.kind == "CE") && p.pads.size() >= 2) {
-            c.family = "CAPACITOR";
-            c.part = "CAPACITOR";
+        } else if ((p.kind == "C" || p.kind == "CE" || p.kind == "CP") && p.pads.size() >= 2) {
+            c.family = (p.kind == "CP") ? "CAP_ELECTROLIT" : "CAPACITOR";
+            c.part = (p.kind == "CP") ? "CAP_ELECTROLIT" : "CAPACITOR";
             c.displayVal = fmtVal(val) + "F";
             c.params = {"", fmtVal(val)};
             addPin(c, "1", p.pads[0].net);
@@ -1036,9 +1036,9 @@ std::vector<std::uint8_t> exportMs14Bytes(const LabBenchState& st, const std::st
             c.params = {"", fmtVal(val)};
             addPin(c, "1", p.pads[0].net);
             addPin(c, "2", p.pads[1].net);
-        } else if ((p.kind == "D" || p.kind == "LED" || p.kind == "ZENER") && p.pads.size() >= 2) {
-            c.family = "SWITCHING_DIODE";
-            c.part = (p.kind == "LED") ? "LED_red" : "1N4148";
+        } else if ((p.kind == "D" || p.kind == "LED" || p.kind == "ZENER" || p.kind == "SCHOTTKY") && p.pads.size() >= 2) {
+            c.family = (p.kind == "ZENER") ? "ZENER" : (p.kind == "SCHOTTKY") ? "SCHOTTKY_DIODE" : "SWITCHING_DIODE";
+            c.part = (p.kind == "LED") ? "LED_red" : (bc && !bc->subtype.empty() ? bc->subtype : "1N4148");
             c.displayVal = c.part;
             addPin(c, "A", p.pads[0].net);
             addPin(c, "K", p.pads[1].net);
@@ -1050,17 +1050,47 @@ std::vector<std::uint8_t> exportMs14Bytes(const LabBenchState& st, const std::st
             addPin(c, "1", p.pads[0].net);
             addPin(c, "2", p.pads[1].net);
             addPin(c, "3", p.pads[2].net);
-        } else if ((p.kind == "BJT_NPN" || p.kind == "NPN") && p.pads.size() >= 3) {
-            c.family = "TRANSISTOR";
-            c.part = "BJT_NPN";
-            c.displayVal = "2N2222";
+        } else if ((p.kind == "BJT_NPN" || p.kind == "NPN" || p.kind == "BJT_PNP" || p.kind == "PNP") && p.pads.size() >= 3) {
+            const bool isPnp = (p.kind == "BJT_PNP" || p.kind == "PNP");
+            c.family = isPnp ? "BJT_PNP" : "BJT_NPN";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : (isPnp ? "2N3906" : "2N2222");
+            c.displayVal = c.part;
             addPin(c, "C", p.pads[0].net);
             addPin(c, "B", p.pads[1].net);
             addPin(c, "E", p.pads[2].net);
+        } else if ((p.kind == "NMOS" || p.kind == "PMOS") && p.pads.size() >= 3) {
+            const bool isP = (p.kind == "PMOS");
+            c.family = isP ? "MOS_P" : "MOS_N";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : (isP ? "IRF9540" : "2N7000");
+            c.displayVal = c.part;
+            addPin(c, "D", p.pads[0].net);
+            addPin(c, "G", p.pads[1].net);
+            addPin(c, "S", p.pads[2].net);
+        } else if (p.kind == "JFET" && p.pads.size() >= 3) {
+            c.family = "JFET_N";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : "2N5457";
+            c.displayVal = c.part;
+            addPin(c, "D", p.pads[0].net);
+            addPin(c, "G", p.pads[1].net);
+            addPin(c, "S", p.pads[2].net);
+        } else if (p.kind == "IGBT" && p.pads.size() >= 3) {
+            c.family = "IGBT";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : "IRG4BC20U";
+            c.displayVal = c.part;
+            addPin(c, "C", p.pads[0].net);
+            addPin(c, "G", p.pads[1].net);
+            addPin(c, "E", p.pads[2].net);
+        } else if ((p.kind == "TRIAC" || p.kind == "SCR") && p.pads.size() >= 3) {
+            c.family = p.kind;
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : (p.kind == "TRIAC" ? "BT136" : "2N5060");
+            c.displayVal = c.part;
+            addPin(c, p.kind == "TRIAC" ? "MT1" : "A", p.pads[0].net);
+            addPin(c, p.kind == "TRIAC" ? "MT2" : "K", p.pads[1].net);
+            addPin(c, "G", p.pads[2].net);
         } else if (p.kind == "OPAMP" && p.pads.size() >= 3) {
             c.family = "OPAMP";
-            c.part = "741";
-            c.displayVal = "LM741";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : "LM741";
+            c.displayVal = c.part;
             addPin(c, "IN+", p.pads[0].net);
             addPin(c, "IN-", p.pads[1].net);
             addPin(c, "OUT", p.pads[2].net);
@@ -1068,6 +1098,62 @@ std::vector<std::uint8_t> exportMs14Bytes(const LabBenchState& st, const std::st
                 addPin(c, "VS+", p.pads[3].net);
                 addPin(c, "VS-", p.pads[4].net);
             }
+        } else if (p.kind == "NE555" && p.pads.size() >= 3) {
+            c.family = "MIXED_VIRTUAL";
+            c.part = "555_TIMER";
+            c.displayVal = (bc && !bc->subtype.empty()) ? bc->subtype : "NE555";
+            addPin(c, "THR", p.pads[0].net);
+            addPin(c, "DIS", p.pads[1].net);
+            addPin(c, "OUT", p.pads[2].net);
+            if (p.pads.size() >= 4) addPin(c, "VCC", p.pads[3].net);
+            if (p.pads.size() >= 5) addPin(c, "GND", p.pads[4].net);
+        } else if (p.kind == "GATE" && p.pads.size() >= 3) {
+            c.family = "TTL";
+            c.part = (bc && !bc->subtype.empty()) ? ("GATE_" + bc->subtype) : "74LS00";
+            c.displayVal = c.part;
+            addPin(c, "A", p.pads[0].net);
+            addPin(c, "B", p.pads[1].net);
+            addPin(c, "Y", p.pads[2].net);
+            if (p.pads.size() >= 4) addPin(c, "VCC", p.pads[3].net);
+            if (p.pads.size() >= 5) addPin(c, "GND", p.pads[4].net);
+        } else if (p.kind == "LM3914" && p.pads.size() >= 3) {
+            c.family = "MIXED_VIRTUAL";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : "LM3914";
+            c.displayVal = c.part;
+            addPin(c, "SIG", p.pads[0].net);
+            addPin(c, "GND", p.pads[1].net);
+            addPin(c, "V+", p.pads[2].net);
+            if (p.pads.size() >= 4) addPin(c, "REF_OUT", p.pads[3].net);
+            if (p.pads.size() >= 5) addPin(c, "REF_ADJ", p.pads[4].net);
+        } else if (p.kind == "REGULATOR" && p.pads.size() >= 3) {
+            c.family = "VOLTAGE_REGULATOR";
+            c.part = (bc && !bc->subtype.empty()) ? bc->subtype : "LM7805";
+            c.displayVal = c.part;
+            addPin(c, "IN", p.pads[0].net);
+            addPin(c, "GND", p.pads[1].net);
+            addPin(c, "OUT", p.pads[2].net);
+        } else if (p.kind == "TRANSFORMER" && p.pads.size() >= 4) {
+            c.family = "TRANSFORMER";
+            c.part = "TS_IDEAL";
+            c.displayVal = fmtVal(val) + ":1";
+            c.params = {"", fmtVal(val)};
+            addPin(c, "P1", p.pads[0].net);
+            addPin(c, "P2", p.pads[1].net);
+            addPin(c, "S1", p.pads[2].net);
+            addPin(c, "S2", p.pads[3].net);
+        } else if (p.kind == "BATTERY" && p.pads.size() >= 2) {
+            c.family = "POWER_SOURCES";
+            c.part = "DC_POWER";
+            c.displayVal = fmtVal(val) + "V";
+            c.params = {"", fmtVal(val)};
+            addPin(c, "1", p.pads[0].net);
+            addPin(c, "2", p.pads[1].net);
+        } else if ((p.kind == "SW" || p.kind == "FUSE") && p.pads.size() >= 2) {
+            c.family = (p.kind == "SW") ? "SWITCH" : "FUSE";
+            c.part = (p.kind == "SW") ? "SPST" : "FUSE";
+            c.displayVal = c.part;
+            addPin(c, "1", p.pads[0].net);
+            addPin(c, "2", p.pads[1].net);
         } else {
             continue;
         }

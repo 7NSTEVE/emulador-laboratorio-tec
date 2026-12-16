@@ -32,6 +32,9 @@ class LiveControlServer : public QObject {
     Q_PROPERTY(QVariantList activeKeyRing READ activeKeyRing NOTIFY aiChanged)
     Q_PROPERTY(QVariantList aiTranscript READ aiTranscript NOTIFY aiChanged)
     Q_PROPERTY(bool aiRunning READ aiRunning NOTIFY aiChanged)
+    Q_PROPERTY(QVariantMap lastAiDiff READ lastAiDiff NOTIFY aiChanged)
+    Q_PROPERTY(bool hasAiUndoSnapshot READ hasAiUndoSnapshot NOTIFY aiChanged)
+    Q_PROPERTY(QStringList aiHighlightedIds READ aiHighlightedIds NOTIFY aiChanged)
 public:
     LiveControlServer(LabBridge* bridge,
                       AiAgentManager* aiManager,
@@ -59,6 +62,9 @@ public:
     QVariantList activeKeyRing() const { return m_ai ? m_ai->keyRingStatusVariant(activeAiProvider()) : QVariantList{}; }
     QVariantList aiTranscript() const { return m_ai ? m_ai->transcriptVariant() : QVariantList{}; }
     bool aiRunning() const { return m_ai && m_ai->isAgentRunning(); }
+    QVariantMap lastAiDiff() const { return m_lastAiDiff; }
+    bool hasAiUndoSnapshot() const { return !m_preAiBenchJson.isEmpty(); }
+    QStringList aiHighlightedIds() const { return m_aiHighlightedIds; }
     QString authToken() const { return m_authToken; }
 
     Q_INVOKABLE QVariantList keyRingForProvider(const QString& providerId) const;
@@ -68,6 +74,8 @@ public:
     Q_INVOKABLE QVariantMap removeAiApiKey(const QString& providerId, const QString& label);
     Q_INVOKABLE void resetAiKeyCooldowns(const QString& providerId);
     Q_INVOKABLE QVariantMap runInternalAiPrompt(const QString& prompt, const QString& providerId = {});
+    Q_INVOKABLE QVariantMap revertLastAiChange();
+    Q_INVOKABLE void clearAiHighlight();
     Q_INVOKABLE void cancelAiPrompt();
     Q_INVOKABLE void clearAiTranscript();
     Q_INVOKABLE void copyMcpSnippetToClipboard();
@@ -105,6 +113,9 @@ private:
     int m_callCount = 0;
     QString m_lastCallSummary;
     QHash<QTcpSocket*, QByteArray> m_buffers;
+    QString m_preAiBenchJson;
+    QVariantMap m_lastAiDiff;
+    QStringList m_aiHighlightedIds;
 };
 
 } // namespace lab3d

@@ -931,7 +931,9 @@
       },
       "thermalParams": {
         "rThetaJA_KW": 50.0,
-        "tMaxC": 125.0
+        "tMaxC": 125.0,
+        "rThetaJA_SS14_KW": 88.0,
+        "rThetaJA_SS34_KW": 55.0
       },
       "parasitics": {
         "rsOhms": 0.08,
@@ -1002,7 +1004,9 @@
       },
       "thermalParams": {
         "rThetaJA_KW": 100.0,
-        "tMaxC": 175.0
+        "tMaxC": 175.0,
+        "rThetaJA_BZX55_KW": 300.0,
+        "rThetaJA_BZX84_KW": 556.0
       },
       "parasitics": {
         "cjoF": 1.8e-10
@@ -1221,7 +1225,9 @@
       "thermalParams": {
         "rThetaJA_KW": 200.0,
         "tMaxC": 150.0,
-        "pdMaxW": 0.625
+        "pdMaxW": 0.625,
+        "rThetaJA_TIP31_KW": 62.5,
+        "rThetaJA_2N3055_KW": 35.0
       },
       "parasitics": {
         "cjcF": 8e-12,
@@ -1297,7 +1303,9 @@
       "thermalParams": {
         "rThetaJA_KW": 200.0,
         "tMaxC": 150.0,
-        "pdMaxW": 0.625
+        "pdMaxW": 0.625,
+        "rThetaJA_TIP32_KW": 62.5,
+        "rThetaJA_MJ2955_KW": 35.0
       },
       "parasitics": {
         "cjcF": 4.5e-12,
@@ -1365,10 +1373,12 @@
       },
       "thermalParams": {
         "rThetaJA_KW": 200.0,
-        "tMaxC": 150.0
+        "tMaxC": 150.0,
+        "rThetaJA_MMBFJ201_KW": 357.0
       },
       "parasitics": {
-        "cissF": 7e-12
+        "cissF": 7e-12,
+        "cissJ201F": 5e-12
       },
       "faultModes": [
         "fault_transistor_failed",
@@ -1441,12 +1451,19 @@
       },
       "thermalParams": {
         "rThetaJA_KW": 62.0,
+        "rThetaJA_2N7000_KW": 312.5,
         "rThetaJC_KW": 1.15,
-        "tMaxC": 175.0
+        "tMaxC": 175.0,
+        "rThetaJA_BS170_KW": 357.0,
+        "rThetaJA_AO3400A_KW": 100.0
       },
       "parasitics": {
         "cissF": 1.96e-09,
-        "qgC": 7.1e-08
+        "ciss2N7000F": 2e-11,
+        "qgC": 7.1e-08,
+        "cissBS170F": 2.4e-11,
+        "cissIRLZ44NF": 1.7e-09,
+        "cissAO3400AF": 6.3e-10
       },
       "faultModes": [
         "fault_mosfet_overheat",
@@ -1896,7 +1913,10 @@
       },
       "thermalParams": {
         "rThetaJA_KW": 50.0,
-        "tMaxC": 150.0
+        "tMaxC": 150.0,
+        "rThetaJA_TL431_LP_KW": 140.0,
+        "rThetaJA_LM4040_LP_KW": 170.0,
+        "rThetaJA_REF02_P_KW": 120.0
       },
       "parasitics": {
         "psrrDb": 78.0

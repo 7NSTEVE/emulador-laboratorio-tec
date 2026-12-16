@@ -208,10 +208,15 @@ def run_ninja(qemu_root: Path, build_dir: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--qemu-root", type=Path, default=Path(r"D:\gds1000b-vm"))
+    ap.add_argument("--qemu-root", type=Path, default=None)
     args = ap.parse_args()
 
-    qemu_root = args.qemu_root
+    if args.qemu_root is not None:
+        qemu_root = args.qemu_root
+    elif (ROOT / "gds1000b-vm").is_dir():
+        qemu_root = ROOT / "gds1000b-vm"
+    else:
+        qemu_root = Path(r"D:\gds1000b-vm")
     qemu_src = qemu_root / "src" / "qemu-10.0.0"
     build_dir = qemu_root / "build"
     bin_dir = qemu_root / "bin"

@@ -243,7 +243,8 @@ namespace detail {
 
 // This bank can carry a chain of two-terminal stages without any flying
 // jumpers. A stage is a single resistor, two parallel resistors or a single
-// terminal capacitor. Names, values and direction of drawing are irrelevant.
+// terminal capacitor. The two-stage nonpolar C-R family also permits the capacitor
+// first. Names, values and direction of drawing are irrelevant.
 // 63 rows accommodate ten six-pitch spans; reserve one end row at either
 // edge on the longest path. Keep the original divider centred on row 26.
 constexpr int maxStages = 10;
@@ -296,6 +297,14 @@ inline Plan manual(std::string code, std::string reason) {
     return {false, std::move(code), std::move(reason) + " Puede montarlo manualmente.", {}, {}};
 }
 
+// Additional verified seat pattern, not arbitrary placement of a capacitor
+// along a chain. In particular, do not extend the rule to polarized parts.
+inline bool isTwoPartNonpolarRc(const std::vector<Component>& parts) {
+    return parts.size() == 2 &&
+           ((parts[0].kind == "C" && parts[1].kind == "R") ||
+            (parts[0].kind == "R" && parts[1].kind == "C"));
+}
+
 // Call only after planCandidate has validated pin uniqueness, ports, polarity,
 // degree and connectedness. Collapse parallel edges, then traverse from CH1+;
 // a bridge, cycle, third parallel leg or branch without a return is NOT a path.
@@ -334,8 +343,12 @@ inline Plan manual(std::string code, std::string reason) {
         }
         if (stage.parts.empty() || !reached.insert(next).second)
             return manual("route_path", "El trazado de CH1 no llega al retorno sin repetir una red.");
-        if (stage.capacitor && (path.empty() || next != negative || stage.parts.size() != 1))
-            return manual("route_capacitor", "Use un único C o CP al final, después de las resistencias.");
+        if (stage.capacitor) {
+            const bool endCap = !path.empty() && next == negative;
+            const bool leadingC = path.empty() && next != negative && isTwoPartNonpolarRc(parts);
+            if (stage.parts.size() != 1 || (!endCap && !leadingC))
+                return manual("route_capacitor", "Use un único C o CP al final de la serie, o un C no polar seguido de un solo resistor.");
+        }
         for (const auto& p : stage.parts) remaining.erase(p.id);
         path.push_back(std::move(stage));
         node = next;
@@ -407,7 +420,7 @@ inline Plan manual(std::string code, std::string reason) {
     for (const auto& a : p.assignments)
         if (!taken.insert(a.hole).second || !holes.emplace(std::pair{a.id,a.pin},a.hole).second) return false;
     std::array<int, maxStages> counts{}, masks{};
-    bool hasCap = false;
+    int capacitorStage = -1;
     std::set<std::string> ids;
     for (const auto& part : parts) {
         const auto a = holes.find({part.id, "a"}), b = holes.find({part.id, "b"});
@@ -418,13 +431,21 @@ inline Plan manual(std::string code, std::string reason) {
         for (int i = 0; i < n && !fitted; ++i) {
             const int row = top - 6 * i;
             for (int lane = 0; lane < 5; ++lane) {
-                if (cap && (reverse || i != n - 1 || lane == 4)) continue;
+                if (cap) {
+                    const bool endCap = i == n - 1 && lane != 4;
+                    const bool leadingC = n == 2 && i == 0 && lane == 4 &&
+                                          isTwoPartNonpolarRc(parts);
+                    if (reverse || (!endCap && !leadingC)) continue;
+                }
                 const auto high = seat(lane, row), low = seat(lane, row - 6);
                 if ((a->second == high && b->second == low) ||
                     (part.kind != "CP" && a->second == low && b->second == high)) {
                     ++counts[i];
                     masks[i] |= 1 << lane;
-                    hasCap |= cap;
+                    if (cap) {
+                        if (capacitorStage >= 0) return false;
+                        capacitorStage = i;
+                    }
                     fitted = true;
                     break;
                 }
@@ -442,7 +463,9 @@ inline Plan manual(std::string code, std::string reason) {
             if (reverse || masks[i] != ((1 << a) | (counts[i] == 2 ? (1 << b) : 0))) return false;
         } else if (masks[i] & 0b01010) return false;
     }
-    return !hasCap || counts[n - 1] == 1;
+    if (capacitorStage == 0) // C in E33/E27, R in A27/A21; leads stay A33 and E21.
+        return counts[0] == 1 && counts[1] == 1 && masks[0] == 0b10000 && masks[1] == 0b00001;
+    return capacitorStage < 0 || counts[n - 1] == 1;
 }
 
 // After planCandidate has checked pins, kinds, connectedness and CH1.
@@ -513,6 +536,83 @@ inline Plan manual(std::string code, std::string reason) {
     result.ok = true;
     return result;
 }
+// Exact two-node nonpolar RC ladder: P-R1-X-R2-Y, C1 from X to N,
+// C2 from Y to N. This is not a graph-wide fallback. We place the
+// four edges along the physical walk P-X-N-Y-X, joining the two X
+// clips once. Fixed seats keep the three sleeves on separate approaches.
+// Call only after planCandidate has validated the declared graph.
+[[nodiscard]] inline Plan twoStageRcLayout(const std::vector<Component>& parts,
+                                           const std::vector<PinNet>& pins) {
+    if (parts.size() != 4 || pins.size() != 10) return {};
+    struct Link { std::string a, b; bool capacitor; };
+    std::map<std::string,Link> links;
+    int nCap = 0;
+    for (const auto& part : parts) {
+        if ((part.kind != "R" && part.kind != "C") ||
+            !links.emplace(part.id,Link{{},{},part.kind == "C"}).second) return {};
+        nCap += part.kind == "C";
+    }
+    if (nCap != 2) return {};
+    std::string pos, neg;
+    for (const auto& pin : pins) {
+        if (pin.id == "PSU_CH1_POS") pos = pin.net;
+        else if (pin.id == "PSU_CH1_NEG") neg = pin.net;
+        else {
+            auto& e = links.at(pin.id);
+            (pin.pin == "a" ? e.a : e.b) = pin.net;
+        }
+    }
+    const auto other = [](const Link& e,const std::string& node) -> std::string {
+        if (e.a == node) return e.b;
+        if (e.b == node) return e.a;
+        return {};
+    };
+    using Entry = std::pair<const std::string,Link>;
+    const Entry *first = nullptr, *second = nullptr;
+    for (const auto& e : links) {
+        if (e.second.capacitor) continue;
+        const bool atInput = !other(e.second,pos).empty();
+        auto& slot = atInput ? first : second;
+        if (slot) return {};
+        slot = &e;
+    }
+    if (!first || !second) return {};
+    const auto x = other(first->second,pos), y = other(second->second,x);
+    if (x.empty() || y.empty() || x == pos || x == neg || y == pos || y == neg || x == y) return {};
+
+    const Entry *shuntX = nullptr, *shuntY = nullptr;
+    for (const auto& e : links) {
+        if (!e.second.capacitor) continue;
+        const auto end = other(e.second,neg);
+        if (end == x && !shuntX) shuntX = &e;
+        else if (end == y && !shuntY) shuntY = &e;
+        else return {};
+    }
+    if (!shuntX || !shuntY) return {};
+
+    constexpr std::array rows{38,32,26,20,14};
+    constexpr std::array lanes{2,0,2,4};
+    const std::array<std::string,5> walk{pos,x,neg,y,x};
+    const std::array<const Entry*,4> stages{first,shuntX,shuntY,second};
+    const auto source = seat(0,rows.front()), ground = seat(4,rows[2]);
+    const auto bridgeA = seat(4,rows[1]), bridgeB = seat(0,rows.back());
+    std::set<std::string> occupied{source,ground,bridgeA,bridgeB};
+    Plan result;
+    for (std::size_t i=0; i<stages.size(); ++i) {
+        const auto& [id,part] = *stages[i];
+        const bool fromA = part.a == walk[i];
+        if (other(part,walk[i]) != walk[i+1]) return {};
+        auto a = seat(lanes[i],rows[fromA ? i : i+1]);
+        auto b = seat(lanes[i],rows[fromA ? i+1 : i]);
+        if (!occupied.insert(a).second || !occupied.insert(b).second) return {};
+        result.assignments.push_back({id,"a",std::move(a)});
+        result.assignments.push_back({id,"b",std::move(b)});
+    }
+    if (occupied.size() != 12) return {};
+    result.jumpers = {{"PSU_CH1_POS",source,"0"},{"PSU_CH1_NEG",ground,"1"},{bridgeA,bridgeB,"4"}};
+    result.ok = true;
+    return result;
+}
 } // namespace detail
 
 // Single public route for preview and apply. Reject all other placements
@@ -525,6 +625,7 @@ inline Plan manual(std::string code, std::string reason) {
     if (detail::validatedSeats(components, candidate)) return candidate;
     auto bridge = detail::wheatstoneLayout(components, pins);
     if (bridge.ok) return bridge;
+    if (auto rc = detail::twoStageRcLayout(components, pins); rc.ok) return rc;
     if (!candidate.ok && !candidate.code.empty()) return candidate;
     return detail::manual("route_unverified", "No se verificó la separación de las piezas.");
 }

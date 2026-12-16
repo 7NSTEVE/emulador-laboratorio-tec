@@ -10,6 +10,7 @@ from datetime import datetime
 from hashlib import sha256
 from html import escape
 import json
+from math import isfinite
 import os
 from pathlib import Path
 import re
@@ -37,7 +38,14 @@ INCLUDES = {
     "asymmetric_workflow_only": ("asymmetric_workflow_ui.inc",),
     "bode_only": ("bode_workflow_ui.inc",),
 }
+N04 = "schematic_n04_only"
+N04_TEST = "schematic_n04_ui.inc"
+N04_STEPS = ("sch_n04_draw", "sch_n04_preview", "sch_n04_topology",
+             "sch_n04_jackets", "sch_n04_two_taps", "sch_n04_undo")
+N04_SHOTS = {"sch_n04_draw": "n04-drawing.png", "sch_n04_preview": "n04-preview.png",
+             "sch_n04_topology": "n04-mount-oblique.png", "sch_n04_undo": "n04-after-undo.png"}
 EDITOR = {
+    N04: set(N04_STEPS),
     "schematic_only": {"sch_cp_project_reopen", "sch_project_history", "sch_project_invalid",
         "sch_reject_dangling", "sch_reject_short", "sch_reject_bypass", "sch_manual_footprint_open",
         "sch_manual_footprint_history", "sch_manual_footprint_invalid", "sch_bridge_sync", "sch_wheatstone_mna",
@@ -80,6 +88,11 @@ def matrix():
     declared = set(re.findall(r'\baddCheck\(\s*"((?:sch_|live_)\w+)"', editor))
     if 'addCheck("sch_reject_"+k' in editor:
         declared.update("sch_reject_" + k for k in re.findall(r'\brejected\(\s*"(\w+)"', editor))
+    require(f'#include "{N04_TEST}"' in editor, "native N04 entry is missing")
+    rc_editor = (ROOT / "tests" / N04_TEST).read_text(encoding="utf-8-sig")
+    n04_ids = tuple(re.findall(r'\baddCheck\(\s*"(sch_n04_\w+)"', rc_editor))
+    require(n04_ids == N04_STEPS and not declared.intersection(N04_STEPS), "N04 checks missing, reordered or duplicated")
+    declared.update(n04_ids)
     for flag, ids in EDITOR.items():
         require(ids <= declared, f"missing declared {flag} checks: {ids - declared}")
         checks[flag] = ids
@@ -250,13 +263,34 @@ def verify_live_csv(checks, report, stamp):
     return filename
 
 
+def verify_n04(checks):
+    actual = tuple(step for step in checks if step.startswith("sch_n04_"))
+    require(actual == N04_STEPS, "N04: incomplete or out-of-order focused evidence")
+    for key, name in N04_SHOTS.items():
+        require(checks[key][1] is not None and checks[key][1].name == name,
+                f"N04: missing the contemporaneous {key} frame")
+    mesh = json.loads(checks["sch_n04_jackets"][0])
+    require(mesh["source"] == "rendered_jackets" and mesh["housings"] == 4 and mesh["jacket_count"] == 3 and
+            isfinite(mesh["lower_bound_mm"]) and mesh["lower_bound_mm"] > .20,
+            "N04: incomplete modeled cable fit evidence")
+    metrics = json.loads(checks["sch_n04_two_taps"][0])
+    require(metrics["source"] == "mna_copy_not_acquisition" and metrics["samples"] == 1201 and
+            abs(metrics["dt_s"] - 2.5e-6) < 1.e-12 and
+            (metrics["x_half_index"], metrics["y_half_index"]) == (33, 78),
+            "N04: wrong source or time base")
+    for key, expected in (("x60_v", 3.3871512513), ("y60_v", 1.9444416210),
+                          ("x120_v", 4.2808222072), ("y120_v", 3.5162289286)):
+        require(isfinite(metrics[key]) and abs(metrics[key] - expected) < 5.e-6,
+                f"N04: wrong unloaded numerical voltage at {key}")
+
+
 def read_run(report, flag, required, binaries):
     from PIL import Image
 
     report = report.resolve(strict=True)
     payload = json.loads(report.read_text("utf-8-sig"))
     active = {key for key in (*INCLUDES, *EDITOR) if payload.get(key) is True}
-    expected = {flag, "schematic_only"} if flag == "live_sync_only" else {flag}
+    expected = {flag, "schematic_only"} if flag in {"live_sync_only", N04} else {flag}
     require(active == expected, f"{report}: wrong test group: {active} vs. {expected}")
     exe = Path(payload["executable_path"]).resolve(strict=True)
     require(exe.name in {"lab_3d", "lab_3d.exe"}, "unexpected binary name")
@@ -273,6 +307,11 @@ def read_run(report, flag, required, binaries):
     require(exe.stat().st_mtime < stamp + 2, f"{report}: this executable is newer than the test")
     for name in INCLUDES.get(flag, ("schematic_ui.inc",)):
         require((ROOT / "tests" / name).stat().st_mtime < stamp+2, f"outdated result: {name}")
+    if flag == N04:
+        require((ROOT / "tests" / N04_TEST).stat().st_mtime < stamp+2,
+                "outdated focused N04 fixture")
+        require((ROOT / "src/breadboard_plan.h").stat().st_mtime < stamp+2,
+                "N04 result predates the route planner")
     if flag == "asymmetric_workflow_only":
         require((ROOT / "tests/reference_workflow_ui.inc").stat().st_mtime < stamp+2,
                 "outdated shared input helpers for asymmetric workflow")
@@ -298,7 +337,9 @@ def read_run(report, flag, required, binaries):
             frames.add(shot)
         checks[key] = (entry["detail"], shot, report)
     require(required <= checks.keys(), f"{report}: missing {sorted(required - checks.keys())}")
-    require(len(frames) >= {"bode_only": 2, "live_sync_only": 7}.get(flag, 12), f"{report}: missing UI evidence")
+    require(len(frames) >= {"bode_only": 2, "live_sync_only": 7, N04: 4}.get(flag, 12), f"{report}: missing UI evidence")
+    if flag == N04:
+        verify_n04(checks)
     if flag == "asymmetric_workflow_only":
         verify_inventory_csv(checks, report, stamp)
     if flag == "live_sync_only":
@@ -568,6 +609,7 @@ def main():
     parser.add_argument("--asymmetric", type=Path, help="report from --asymmetric-workflow-only; needs Pillow")
     parser.add_argument("--drawing", type=Path, help="separate --schematic-only report; needs Pillow")
     parser.add_argument("--live", type=Path, help="separate --live-sync-only report; needs Pillow")
+    parser.add_argument("--n04", type=Path, help="separate --schematic-n04-only report; needs Pillow")
     parser.add_argument("--bode", type=Path, help="report from --bode-ui-test; needs Pillow")
     parser.add_argument("--kicad-cli", type=Path, help="run KiCad DRC on this exact workflow export")
     parser.add_argument("--drc-dir", type=Path, help="separate destination for the DRC JSON")
@@ -590,12 +632,14 @@ def main():
     runs, binaries = {}, set()
     for provided, flag in [(args.workflow, "reference_workflow_only"), (args.bode, "bode_only"),
                            (args.asymmetric, "asymmetric_workflow_only"),
-                           (args.drawing, "schematic_only"), (args.live, "live_sync_only")]:
+                           (args.drawing, "schematic_only"), (args.live, "live_sync_only"), (args.n04, N04)]:
         if provided:
             results = read_run(provided, flag, required[flag], binaries)
-            # The preamble of both editor runs confirms the same empty state.
+            # Isolated editor runs share a preamble with --drawing. Do not count that as another run.
             if flag == "live_sync_only":
                 results = {k: v for k, v in results.items() if k.startswith("live_")}
+            if flag == N04:
+                results = {k: v for k, v in results.items() if k in N04_STEPS}
             require(not (results.keys() & runs.keys()), "unexpected duplicate names across runs")
             runs.update(results)
     if binaries:

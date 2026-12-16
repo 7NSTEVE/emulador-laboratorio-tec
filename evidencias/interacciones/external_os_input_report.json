@@ -1,12 +1,12 @@
 {
-  "all_passed": true,
-  "fails": 0,
+  "all_passed": false,
+  "fails": 1,
   "video_path": "D:\\Proyectos\\Emulador Electr\u00f3nica\\evidencias\\interacciones\\lab3d_external_interaction.mp4",
   "checks": [
     {
       "name": "external_window_found",
       "pass": true,
-      "detail": "pid=35500 hwnd=15537938"
+      "detail": "pid=5424 hwnd=12125532"
     },
     {
       "name": "os_mouse_wheel_and_drag_orbit",
@@ -19,64 +19,9 @@
       "detail": "probe1, vdiv1, run=[('off', 2, True), ('1x', 2, True), ('1x', 5, True), ('1x', 5, False)]; controles=['GDS_JACK_CH1', 'GDS_KNOB_CH1_VDIV', 'GDS_BTN_RUNSTOP']; c\u00e1mara=['-8.00,0.00,0.425', '-8.00,0.00,0.425', '-8.00,0.00,0.425', '-8.00,0.00,0.425']"
     },
     {
-      "name": "os_click_gds_atlas_menus_7_roots",
-      "pass": true,
-      "detail": "7/7 roots via OS clicks (APP fft_on=False): GDS_BTN_UTILITY->utility, GDS_BTN_DISPLAY->display, GDS_BTN_SAVE_RECALL->save_recall, GDS_BTN_ZOOM->zoom, GDS_BTN_REF->ref, GDS_BTN_BUS->bus, GDS_BTN_FFT->app"
-    },
-    {
-      "name": "os_click_gds_unsupported_1202b_popups",
-      "pass": true,
-      "detail": "5/5 controles no soportados mostraron popup oficial 1202B v\u00eda Win32 SendInput"
-    },
-    {
-      "name": "os_click_gds_help_toggle_trap",
-      "pass": true,
-      "detail": "Help->Default->Help: help -> help -> open=False"
-    },
-    {
-      "name": "os_click_gds_hw_probecomp_pushzero_ext_power",
-      "pass": true,
-      "detail": "cal=True hpos:0.01->0 ext_popup='EXT Trigger unavailable when CH1 & CH2 are both ON (GDS-1202B)' pwr:False->True"
-    },
-    {
-      "name": "os_click_gds_language_en_es_toggle",
-      "pass": true,
-      "detail": "lang: ENGLISH->SPANISH (F1='Idioma\\nEspa\u00f1ol')->ENGLISH"
-    },
-    {
-      "name": "os_click_all_57_gds_controls_state_verified",
-      "pass": true,
-      "detail": "57-control OS SendInput sweep: 57/57 controls + 4/4 push-to-zero verified; fails=[]"
-    },
-    {
-      "name": "os_click_gdm8341_buttons",
-      "pass": true,
-      "detail": "GDM mode via OS clicks: ACV -> DCV"
-    },
-    {
-      "name": "os_click_gpe2323_output_and_knob",
-      "pass": true,
-      "detail": "GPE on:True->False V:10->10.5"
-    },
-    {
-      "name": "os_click_hantek_output1",
-      "pass": true,
-      "detail": "Hantek CH1 on via OS click: True -> False"
-    },
-    {
-      "name": "os_click_breadboard_wire",
-      "pass": true,
-      "detail": "Cables via 2 clics OS en protoboard: 2 -> 3"
-    },
-    {
-      "name": "os_keyboard_ctrl_z_and_ctrl_y",
-      "pass": true,
-      "detail": "wires: 3 -> Ctrl+Z:2 -> Ctrl+Y:3"
-    },
-    {
-      "name": "external_interaction_mp4_30fps",
-      "pass": true,
-      "detail": "encoder=opencv-mp4v, fps=30.0, duration_s=16.00, keyframes=27, decoded_frames=480, size=2560x1600, mp4_bytes=36050447"
+      "name": "win32_input_routing",
+      "pass": false,
+      "detail": "Cursor desviado: esperado=1280,404 actual=1273,404"
     }
   ],
   "scope_trace": [

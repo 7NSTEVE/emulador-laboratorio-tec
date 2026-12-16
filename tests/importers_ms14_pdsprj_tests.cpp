@@ -695,6 +695,26 @@ int main() {
                       pdsPat.error.starts_with("PDSPRJ_PATCH_DISABLED:") && pdsWr.bytes == originalPds,
                   "PDS template patch fails closed without altering input or emitting bytes");
         }
+        // 6d. 4013 DFF open async reset respects policy.tieOpenAsyncControlsLow (no silent tie to 0 when false)
+        {
+            std::vector<PdsExportDevice> dffDevs;
+            dffDevs.push_back({"ST_D", "LOGICSTATE", {{"Q0", "START"}}});
+            dffDevs.push_back({"ST_CLK", "LOGICSTATE", {{"Q0", "CLK"}}});
+            dffDevs.push_back({"U1", "4013", {{"D", "START"}, {"CLK", "CLK"}, {"Q", "Q_OUT"}}});
+            dffDevs.push_back({"PRQ", "LOGICPROBE", {{"D0", "Q_OUT"}}});
+            auto dffWr = exportPdsprjFromScratch(dffDevs, "DffOpenR");
+            check(dffWr.ok, "exportPdsprjFromScratch builds 4013 with open R/S");
+            auto strictRep = importPdsprjBytes(dffWr.bytes, "dff_open_r.pdsprj", ProteusSimPolicy{false, false});
+            auto tiedRep = importPdsprjBytes(dffWr.bytes, "dff_open_r.pdsprj", ProteusSimPolicy{false, true});
+            check(strictRep.ok && !strictRep.assumedByPolicy &&
+                      strictRep.decodedProbeFinalStates.contains("Q_OUT") &&
+                      strictRep.decodedProbeFinalStates.at("Q_OUT") == "x",
+                  "4013 open R stays uncertain (x) and assumedByPolicy=false when tieOpenAsyncControlsLow=false");
+            check(tiedRep.ok && tiedRep.assumedByPolicy &&
+                      tiedRep.decodedProbeFinalStates.contains("Q_OUT") &&
+                      tiedRep.decodedProbeFinalStates.at("Q_OUT") == "1",
+                  "4013 open R ties low and clocks Q=1 when tieOpenAsyncControlsLow=true");
+        }
     }
 
     std::cout << "[SUMMARY] importers_ms14_pdsprj_tests: " << gPassed << " passed, " << gFailed << " failed\n";

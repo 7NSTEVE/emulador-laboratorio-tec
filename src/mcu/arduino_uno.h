@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -229,6 +230,15 @@ public:
     int stepInstruction();
     std::uint64_t stepCycles(std::uint64_t targetCycles);
 
+    // Debugger breakpoints (PC word addresses)
+    void addBreakpoint(std::uint16_t pcWord) { breakpoints_.insert(pcWord); }
+    void removeBreakpoint(std::uint16_t pcWord) { breakpoints_.erase(pcWord); }
+    void clearBreakpoints() { breakpoints_.clear(); hitBreakpoint_ = false; }
+    const std::set<std::uint16_t>& breakpoints() const { return breakpoints_; }
+    bool hitBreakpoint() const { return hitBreakpoint_; }
+    std::uint16_t lastBreakpointPc() const { return lastBreakpointPc_; }
+    void clearBreakpointHit() { hitBreakpoint_ = false; }
+
     // External pin/ADC/UART coupling
     void setExternalPortInputs(std::uint8_t extPinB, std::uint8_t extPinC, std::uint8_t extPinD,
                                std::uint8_t drivenMaskB = 0, std::uint8_t drivenMaskC = 0,
@@ -409,6 +419,9 @@ private:
     bool oledExpectControl_ = true;
     std::uint16_t oledCursor_ = 0;
     std::uint64_t oledBytesWritten_ = 0;
+    std::set<std::uint16_t> breakpoints_;
+    bool hitBreakpoint_ = false;
+    std::uint16_t lastBreakpointPc_ = 0;
 
     static bool isTwoWordInstruction(std::uint16_t opcode);
     void pushByte(std::uint8_t v);
@@ -525,6 +538,12 @@ public:
     // AVR Core & simulation control
     AvrCore& avr();
     const AvrCore& avr() const;
+    int stepSingleInstruction();
+    void addBreakpoint(std::uint16_t pcWord) { avr_.addBreakpoint(pcWord); }
+    void removeBreakpoint(std::uint16_t pcWord) { avr_.removeBreakpoint(pcWord); }
+    void clearBreakpoints() { avr_.clearBreakpoints(); }
+    const std::set<std::uint16_t>& breakpoints() const { return avr_.breakpoints(); }
+    std::string debugSnapshotJson() const;
     double simTimeSec() const;
     void setMaxCyclesPerStep(std::uint64_t maxCycles);
     void setBlinkPeriodSec(double periodSec);

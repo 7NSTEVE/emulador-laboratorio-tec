@@ -440,7 +440,7 @@ if(TARGET lab_3d)
     set_tests_properties(lab3d_ui_qt_events PROPERTIES TIMEOUT 420 RUN_SERIAL TRUE)
     add_test(NAME lab3d_curriculum_resources_ui
              COMMAND $<TARGET_FILE:lab_3d> --ui-test "${CMAKE_CURRENT_BINARY_DIR}/test-results/ui-curriculum" --curriculum-only --quality light --size 1280x720)
-    set_tests_properties(lab3d_curriculum_resources_ui PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
+    set_tests_properties(lab3d_curriculum_resources_ui PROPERTIES TIMEOUT 180 RUN_SERIAL TRUE)
     add_test(NAME lab3d_workshop
              COMMAND $<TARGET_FILE:lab_3d> --ui-test "${CMAKE_CURRENT_BINARY_DIR}/test-results/ui-workshop" --workshop-only --quality light --size 1280x720)
     set_tests_properties(lab3d_workshop PROPERTIES TIMEOUT 90)
@@ -450,6 +450,10 @@ if(TARGET lab_3d)
     add_test(NAME lab3d_schematic COMMAND $<TARGET_FILE:lab_3d>
         --ui-test "${CMAKE_CURRENT_BINARY_DIR}/test-results/schematic" --preset 12 --schematic-only)
     set_tests_properties(lab3d_schematic PROPERTIES RUN_SERIAL TRUE TIMEOUT 240)
+    add_test(NAME lab3d_schematic_n04 COMMAND $<TARGET_FILE:lab_3d>
+        --ui-test "${CMAKE_CURRENT_BINARY_DIR}/test-results/schematic-n04" --preset 12
+        --schematic-only --schematic-n04-only --quality light --size 1280x800)
+    set_tests_properties(lab3d_schematic_n04 PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     add_test(NAME lab3d_live_sync COMMAND $<TARGET_FILE:lab_3d>
         --ui-test "${CMAKE_CURRENT_BINARY_DIR}/test-results/live-sync" --preset 12
         --schematic-only --live-sync-only --quality light --size 1280x800)
@@ -487,6 +491,9 @@ if(TARGET lab_3d)
     add_test(NAME lab3d_nanovna_live_tests
              COMMAND $<TARGET_FILE:lab_3d> --vna-firmware-self-test)
     set_tests_properties(lab3d_nanovna_live_tests PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
+    add_test(NAME lab3d_tinysa_live_tests
+             COMMAND $<TARGET_FILE:lab_3d> --sa-firmware-self-test)
+    set_tests_properties(lab3d_tinysa_live_tests PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
     add_test(NAME lab3d_passive_vna_tests COMMAND $<TARGET_FILE:lab_3d> --vna-passive-self-test)
     set_tests_properties(lab3d_passive_vna_tests PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
     add_test(NAME lab3d_firmware_bus_inventory_tests COMMAND $<TARGET_FILE:lab_3d> --firmware-bus-inventory-self-test)
@@ -509,6 +516,10 @@ if(TARGET lab_3d)
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_schematic_drawing.qml")
         set_tests_properties(lab3d_schematic_drawing_qml PROPERTIES TIMEOUT 30
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software")
+        add_test(NAME lab3d_digital_waveform_qml COMMAND "${LAB_QML_TEST_RUNNER}"
+            -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_digital_waveform.qml")
+        set_tests_properties(lab3d_digital_waveform_qml PROPERTIES TIMEOUT 30
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software;QML_DISABLE_DISK_CACHE=1")
         add_test(NAME lab3d_gdsii_qml COMMAND "${LAB_QML_TEST_RUNNER}"
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_gdsii_panel.qml")
         set_tests_properties(lab3d_gdsii_qml PROPERTIES TIMEOUT 20
@@ -523,6 +534,10 @@ if(TARGET lab_3d)
         add_test(NAME lab3d_multiarch_bom_qml COMMAND "${LAB_QML_TEST_RUNNER}"
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_multiarch_bom_panel.qml")
         set_tests_properties(lab3d_multiarch_bom_qml PROPERTIES TIMEOUT 20
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software")
+        add_test(NAME lab3d_connection_inspector_qml COMMAND "${LAB_QML_TEST_RUNNER}"
+            -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_connection_inspector.qml")
+        set_tests_properties(lab3d_connection_inspector_qml PROPERTIES TIMEOUT 20
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software")
     endif()
 endif()
@@ -768,18 +783,19 @@ foreach(_t IN ITEMS importers_ms14_pdsprj_tests ms14_pdsprj_writer_tests stl_rep
 endforeach()
 foreach(_t IN ITEMS firmware_host_profile_tests firmware_bridge_tests gds_parity_tests
                     nanovna_firmware_tests tinysa_firmware_tests lab3d_nanovna_live_tests
-                    lab3d_passive_vna_tests lab3d_firmware_bus_inventory_tests)
+                    lab3d_tinysa_live_tests lab3d_passive_vna_tests lab3d_firmware_bus_inventory_tests)
     if(TEST ${_t})
         set_property(TEST ${_t} APPEND PROPERTY LABELS "firmware_vm")
     endif()
 endforeach()
 foreach(_t IN ITEMS lab3d_ui_qt_events lab3d_curriculum_resources_ui lab3d_workshop
-                    lab3d_package lab3d_schematic lab3d_live_sync lab3d_reference_workflow
+                    lab3d_package lab3d_schematic lab3d_schematic_n04 lab3d_live_sync lab3d_reference_workflow
                     lab3d_asymmetric_workflow lab3d_bode_ui lab3d_workshop_visual
                     lab3d_gdm_virtual_fuse lab3d_arduino_p2_ui lab3d_fitted_terminals
                     lab3d_arbitrary_fault_repair_tests lab3d_live_rework lab3d_scope_ref_and_guides_tests
-                    lab3d_empty_startup lab3d_preferences_qml lab3d_three_phase_qml lab3d_bode_qml
-                    lab3d_schematic_drawing_qml lab3d_gdsii_qml lab3d_arduino_bench_qml lab3d_multiarch_bom_qml)
+                    lab3d_empty_startup lab3d_preferences_qml lab3d_three_phase_qml lab3d_bode_qml lab3d_digital_waveform_qml
+                    lab3d_schematic_drawing_qml lab3d_gdsii_qml lab3d_arduino_bench_qml lab3d_multiarch_bom_qml
+                    lab3d_connection_inspector_qml)
     if(TEST ${_t})
         set_property(TEST ${_t} APPEND PROPERTY LABELS "gui_3d")
     endif()

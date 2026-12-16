@@ -238,6 +238,96 @@ void firstTargets() {
     }
 }
 
+void nonpolarHighPass() {
+    for (int mask = 0; mask < 4; ++mask) {
+        const bool capFlipped = (mask & 1) != 0, resFlipped = (mask & 2) != 0;
+        Case c("N-17", "return");
+        c.add("A9","R",resFlipped ? "return" : "tap",resFlipped ? "tap" : "return");
+        c.add("Z7","C",capFlipped ? "tap" : "N-17",capFlipped ? "N-17" : "tap");
+        const auto routed = good(c,true);
+        const std::vector<Assignment> expected{
+            {"Z7","a",capFlipped ? "H:4:26" : "H:4:32"},
+            {"Z7","b",capFlipped ? "H:4:32" : "H:4:26"},
+            {"A9","a",resFlipped ? "H:0:20" : "H:0:26"},
+            {"A9","b",resFlipped ? "H:0:26" : "H:0:20"}};
+        require(routed.assignments == expected &&
+                routed.jumpers == std::vector<Jumper>{{pos,"H:0:32","0"},{neg,"H:4:20","1"}},
+                "nonpolar high-pass must retain pin identity and approved cable seats");
+        for (bool reverse : {false,true}) {
+            auto q = c;
+            if (reverse) std::reverse(q.parts.begin(),q.parts.end());
+            std::array<int,6> order{0,1,2,3,4,5};
+            do {
+                for (std::size_t i = 0; i < order.size(); ++i)
+                    q.pins[i] = c.pins[static_cast<std::size_t>(order[i])];
+                require(plan(q.parts,q.pins) == routed,"high-pass changed on input permutation");
+                ++permutations;
+            } while (std::next_permutation(order.begin(),order.end()));
+        }
+        // Same nets do not establish the narrowly verified physical route.
+        for (const std::string id : {"Z7","A9"}) {
+            auto altered = routed;
+            for (auto& a : altered.assignments)
+                if (a.id == id) a.hole[2] = '2';
+            require(verify(c.parts,c.pins,altered).ok &&
+                    !detail::validatedSeats(c.parts,altered),
+                    "electrically valid high-pass must not unlock unchecked seats");
+            ++mutations;
+        }
+    }
+}
+
+void twoStageRcLadder() {
+    std::mt19937 gen(60421);
+    for (unsigned mask=0; mask<16; ++mask) {
+        Case c("enter","ret");
+        const auto at = [&](const char* id,const char* kind,const char* from,
+                            const char* to,unsigned bit) {
+            const bool flip = (mask & (1u << bit)) != 0;
+            c.add(id,kind,flip ? to : from,flip ? from : to);
+        };
+        at("AA","R","nodeX","nodeY",0);
+        at("ZZ","R","enter","nodeX",1);
+        at("BB","C","nodeY","ret",2);
+        at("YY","C","nodeX","ret",3);
+        const auto routed=good(c,true);
+        const auto pins = [&](const char* id,const char* high,const char* low,unsigned bit) {
+            const bool flip = (mask & (1u << bit)) != 0;
+            return std::array<Assignment,2>{{{id,"a",flip ? low : high},
+                                            {id,"b",flip ? high : low}}};
+        };
+        const std::vector<Jumper> expectedWires{
+            {pos,"H:0:38","0"},{neg,"H:4:26","1"},{"H:4:32","H:0:14","4"}};
+        std::vector<Assignment> expectedParts;
+        for (const auto& stage : {
+                pins("ZZ","H:2:38","H:2:32",1), pins("YY","H:0:32","H:0:26",3),
+                pins("BB","H:2:20","H:2:26",2), pins("AA","H:4:14","H:4:20",0)})
+            expectedParts.insert(expectedParts.end(),stage.begin(),stage.end());
+        require(routed.assignments == expectedParts && routed.jumpers == expectedWires,
+                "two-stage RC did not keep all terminals and exact seats");
+        for (int p=0; p<32; ++p) {
+            auto q=c;
+            std::shuffle(q.parts.begin(),q.parts.end(),gen);
+            std::shuffle(q.pins.begin(),q.pins.end(),gen);
+            require(plan(q.parts,q.pins) == routed,"two-stage RC changed on input permutation");
+            ++permutations;
+        }
+        for (int fault=0; fault<3; ++fault) {
+            auto copy = routed;
+            if (fault==0) copy.jumpers.pop_back();
+            else if (fault==1) copy.jumpers.back().to="H:0:20";
+            else std::swap(copy.assignments[2].hole,copy.assignments[3].hole);
+            require(!verify(c.parts,c.pins,copy).ok,"two-stage RC pin or bridge fault escaped");
+            ++mutations;
+        }
+        if ((mask & 4u)==0) {
+            // The same graph does not license a polarized package.
+            c.parts[2].kind="CP";
+            bad(c,"route_fork");
+        }
+    }
+}
+
 void negatives() {
     bad(Case{}, "empty");
     auto a = series("C");
@@ -311,9 +401,16 @@ void pilotBoundary() {
     auto beyond = series("R");
     beyond.add("R3","R","0","Y"); beyond.add("R4","R","Y","0");
     manual(beyond,"route_extra");
+    auto leadingOrMiddle = chain(3,false);
+    leadingOrMiddle.parts[0].kind = "C";
+    manual(leadingOrMiddle,"route_capacitor");
+    leadingOrMiddle.parts[0].kind = "R";
+    leadingOrMiddle.parts[1].kind = "C";
+    manual(leadingOrMiddle,"route_capacitor");
+    auto twoC = series("C");
+    twoC.parts.front().kind = "C";
+    manual(twoC,"route_capacitor");
     auto capFirst = series("R");
-    capFirst.parts.front().kind = "C";
-    manual(capFirst,"route_capacitor");
     capFirst.parts.front().kind = "CP";
     manual(capFirst,"route_capacitor");
     capFirst.parts.back().kind = "CP";
@@ -445,6 +542,8 @@ void topologies() {
 int main() {
     try {
         firstTargets();
+        nonpolarHighPass();
+        twoStageRcLadder();
         negatives();
         pilotBoundary();
         stagedRoutes();

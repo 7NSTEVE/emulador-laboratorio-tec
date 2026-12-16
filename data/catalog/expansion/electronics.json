@@ -219,83 +219,7 @@
         "1N4004",
         "1N4005",
         "1N4006",
-        "1N4007"
-      ],
-      "status": "reference_verified",
-      "verified_references": [
-        "1N4001",
-        "1N4002",
-        "1N4003",
-        "1N4004",
-        "1N4005",
-        "1N4006",
-        "1N4007"
-      ],
-      "evidence": [
-        "tests/test_catalog_reference_observations.py",
-        "evidencias/catalog_reference/batch1_observations.json"
-      ],
-      "layer_evidence": {
-        "visual3d": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "materialDims": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "package": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "symbol": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "footprint": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "pinout": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "electrical": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "physicsModel": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "thermalMech": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "parasitics": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "faults": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "datasheet": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "automatedTests": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ]
-      },
-      "remaining": ""
-    },
-    {
-      "id": "electronics-3-diodos-rectificadores-1n5400",
-      "section": 3,
-      "label": "Diodos rectificadores",
-      "references": [
+        "1N4007",
         "1N5400",
         "1N5401",
         "1N5402",
@@ -306,25 +230,24 @@
         "1N5407",
         "1N5408"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tools/tec_v3/electronics_models.py",
-        "tests/tec_v3/test_electronics_models.py"
-      ],
-      "remaining": "Unión PN genérica a tensión interna fijada; verificar cada referencia con resistencia serie, recuperación, fugas y temperatura."
-    },
-    {
-      "id": "electronics-3-diodos-rapidos-ref",
-      "section": 3,
-      "label": "Diodos rápidos",
-      "references": [
-        "1N4148",
-        "1N914"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "1N4148",
-        "1N914"
+        "1N4001",
+        "1N4002",
+        "1N4003",
+        "1N4004",
+        "1N4005",
+        "1N4006",
+        "1N4007",
+        "1N5400",
+        "1N5401",
+        "1N5402",
+        "1N5403",
+        "1N5404",
+        "1N5405",
+        "1N5406",
+        "1N5407",
+        "1N5408"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -391,29 +314,17 @@
       "section": 3,
       "label": "Diodos rápidos",
       "references": [
+        "1N4148",
+        "1N914",
         "UF4007",
         "FR107"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/engine_tests.cpp",
-        "tools/tec_v3/electronics_models.py",
-        "tests/tec_v3/test_electronics_models.py"
-      ],
-      "remaining": "Se ensayó polarización estática; falta recuperación inversa transitoria y validación de capacitancias para cada referencia."
-    },
-    {
-      "id": "electronics-3-schottky-ref",
-      "section": 3,
-      "label": "Schottky",
-      "references": [
-        "1N5817",
-        "1N5819"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "1N5817",
-        "1N5819"
+        "1N4148",
+        "1N914",
+        "UF4007",
+        "FR107"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -480,28 +391,17 @@
       "section": 3,
       "label": "Schottky",
       "references": [
+        "1N5817",
+        "1N5819",
         "SS14",
         "SS34"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/engine.cpp",
-        "src/spice_netlist.cpp",
-        "tests/ac_bode_power_pv_tests.cpp",
-        "tests/engine_tests.cpp"
-      ],
-      "remaining": "Diodo Schottky nativo MNA cotejado contra ngspice-47 y oráculo JS (Vf bajo, KCL); faltan caracterización por número de parte comercial (1N5817/SS34) y curvas de fuga inversa vs temperatura."
-    },
-    {
-      "id": "electronics-3-zener-ref",
-      "section": 3,
-      "label": "Zener",
-      "references": [
-        "1N4733A"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "1N4733A"
+        "1N5817",
+        "1N5819",
+        "SS14",
+        "SS34"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -568,14 +468,75 @@
       "section": 3,
       "label": "Zener",
       "references": [
+        "1N4733A",
         "BZX55",
         "BZX84"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp"
+      "status": "reference_verified",
+      "verified_references": [
+        "1N4733A",
+        "BZX55",
+        "BZX84"
       ],
-      "remaining": "Regulador didáctico de 5,1 V; faltan corriente de rodilla, impedancia dinámica y deriva de cada variante."
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
     },
     {
       "id": "electronics-3-tvs",
@@ -681,105 +642,25 @@
       "remaining": "Puentes de diodos de caída fija con fuente sinusoidal y carga R; faltan conmutación, filtros y pérdidas dinámicas."
     },
     {
-      "id": "electronics-3-bjt-npn-ref",
-      "section": 3,
-      "label": "BJT NPN",
-      "references": [
-        "2N2222",
-        "2N3904",
-        "BC547"
-      ],
-      "status": "reference_verified",
-      "verified_references": [
-        "2N2222",
-        "2N3904",
-        "BC547"
-      ],
-      "evidence": [
-        "tests/test_catalog_reference_observations.py",
-        "evidencias/catalog_reference/batch1_observations.json"
-      ],
-      "layer_evidence": {
-        "visual3d": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "materialDims": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "package": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "symbol": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "footprint": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "pinout": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "electrical": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "physicsModel": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "thermalMech": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "parasitics": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "faults": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "datasheet": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ],
-        "automatedTests": [
-          "tests/test_catalog_reference_observations.py",
-          "evidencias/catalog_reference/batch1_observations.json"
-        ]
-      },
-      "remaining": ""
-    },
-    {
       "id": "electronics-3-bjt-npn",
       "section": 3,
       "label": "BJT NPN",
       "references": [
+        "2N2222",
+        "2N3904",
+        "BC547",
         "BC337",
         "TIP31",
         "2N3055"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp"
-      ],
-      "remaining": "Se comprobó un punto de polarización NPN; faltan ganancia, saturación, capacitancias y área segura para cada transistor."
-    },
-    {
-      "id": "electronics-3-bjt-pnp-ref",
-      "section": 3,
-      "label": "BJT PNP",
-      "references": [
-        "2N3906"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "2N3906"
+        "2N2222",
+        "2N3904",
+        "BC547",
+        "BC337",
+        "TIP31",
+        "2N3055"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -846,44 +727,21 @@
       "section": 3,
       "label": "BJT PNP",
       "references": [
+        "2N3906",
         "2N2907",
         "BC557",
         "BC327",
         "TIP32",
         "MJ2955"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp"
-      ],
-      "remaining": "Se comprobó un punto de polarización PNP; faltan ganancia, saturación, capacitancias y área segura para cada transistor."
-    },
-    {
-      "id": "electronics-3-darlington",
-      "section": 3,
-      "label": "Darlington",
-      "references": [
-        "TIP120",
-        "TIP122",
-        "TIP127"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/physics/multidomain_expansion.cpp",
-        "tests/advanced_multidomain_solvers_tests.cpp"
-      ],
-      "remaining": "Modelo Darlington C++23 (beta compuesto, Vbe/Vce_sat); faltan curvas SOA TIP120/TIP122/TIP127 por fabricante."
-    },
-    {
-      "id": "electronics-3-jfet-ref",
-      "section": 3,
-      "label": "JFET",
-      "references": [
-        "2N5457"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "2N5457"
+        "2N3906",
+        "2N2907",
+        "BC557",
+        "BC327",
+        "TIP32",
+        "MJ2955"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -946,32 +804,35 @@
       "remaining": ""
     },
     {
+      "id": "electronics-3-darlington",
+      "section": 3,
+      "label": "Darlington",
+      "references": [
+        "TIP120",
+        "TIP122",
+        "TIP127"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo Darlington C++23 (beta compuesto, Vbe/Vce_sat); faltan curvas SOA TIP120/TIP122/TIP127 por fabricante."
+    },
+    {
       "id": "electronics-3-jfet",
       "section": 3,
       "label": "JFET",
       "references": [
+        "2N5457",
         "J201",
         "J113"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/engine.cpp",
-        "tests/engine_tests.cpp"
-      ],
-      "remaining": "JFET canal N nativo en MNA cotejado con ngspice-47; faltan variantes J201/J113 y dispersión Idss/Vp por lote."
-    },
-    {
-      "id": "electronics-3-mosfet-canal-n-ref",
-      "section": 3,
-      "label": "MOSFET canal N",
-      "references": [
-        "2N7000",
-        "IRF540N"
-      ],
       "status": "reference_verified",
       "verified_references": [
-        "2N7000",
-        "IRF540N"
+        "2N5457",
+        "J201",
+        "J113"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -1038,15 +899,79 @@
       "section": 3,
       "label": "MOSFET canal N",
       "references": [
+        "2N7000",
+        "IRF540N",
         "BS170",
         "IRLZ44N",
         "AO3400A"
       ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp"
+      "status": "reference_verified",
+      "verified_references": [
+        "2N7000",
+        "IRF540N",
+        "BS170",
+        "IRLZ44N",
+        "AO3400A"
       ],
-      "remaining": "Canal N didáctico en saturación; validar curvas por dispositivo, carga de puerta, diodo de cuerpo y resistencia en conducción."
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
     },
     {
       "id": "electronics-3-mosfet-canal-p",
@@ -1163,21 +1088,35 @@
       "remaining": "Oscilador de relajación UJT/PUT (eta, Vp, período) en C++23; faltan modelos fototransistor y PUT comerciales."
     },
     {
-      "id": "electronics-4-amplificadores-operacionales-ref",
+      "id": "electronics-4-amplificadores-operacionales",
       "section": 4,
       "label": "Amplificadores operacionales",
       "references": [
         "LM741",
         "LM358",
         "TL071",
-        "TL072"
+        "TL072",
+        "LM324",
+        "TL074",
+        "NE5532",
+        "OP07",
+        "OP27",
+        "OPA2134",
+        "MCP6002"
       ],
       "status": "reference_verified",
       "verified_references": [
         "LM741",
         "LM358",
         "TL071",
-        "TL072"
+        "TL072",
+        "LM324",
+        "TL074",
+        "NE5532",
+        "OP07",
+        "OP27",
+        "OPA2134",
+        "MCP6002"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -1238,25 +1177,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "electronics-4-amplificadores-operacionales",
-      "section": 4,
-      "label": "Amplificadores operacionales",
-      "references": [
-        "LM324",
-        "TL074",
-        "NE5532",
-        "OP07",
-        "OP27",
-        "OPA2134",
-        "MCP6002"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp"
-      ],
-      "remaining": "Se ensayaron ganancia inversora y saturación de un ejemplo; validar margen de entrada, corriente, frecuencia y slew rate por integrado."
     },
     {
       "id": "electronics-4-operacionales-de-precision",
@@ -1343,105 +1263,79 @@
       "remaining": "Modelo Clase AB (potencia RMS, eficiencia, disipación) en C++23; falta THD armónica medida de LM386/TDA2030/TDA2050."
     },
     {
-      "id": "electronics-4-temporizadores-ref",
+      "id": "electronics-4-temporizadores",
       "section": 4,
       "label": "Temporizadores",
       "references": [
-        "NE555"
+        "NE555",
+        "NE556",
+        "TLC555"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "NE555"
+        "NE555",
+        "NE556",
+        "TLC555"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
-        "tests/ne555_lm3914_live_transistor_tests.cpp",
         "evidencias/catalog_reference/batch1_observations.json"
       ],
       "layer_evidence": {
         "visual3d": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "materialDims": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "package": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "symbol": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "footprint": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "pinout": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "electrical": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "physicsModel": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "thermalMech": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "parasitics": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "faults": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "datasheet": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "automatedTests": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "electronics-4-temporizadores",
-      "section": 4,
-      "label": "Temporizadores",
-      "references": [
-        "NE556",
-        "TLC555"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "tests/fases3_5_physics_tests.cpp",
-        "src/catalog/master_catalog_db.cpp",
-        "tests/master_catalog_multidomain_v4_tests.cpp"
-      ],
-      "remaining": "Se probaron un astable y una expansión didáctica parcial; faltan ramas dobles, variantes CMOS y temporización con cargas reales."
     },
     {
       "id": "electronics-4-reguladores-positivos",
@@ -1558,15 +1452,19 @@
       "remaining": "Modelo LDO (bajo dropout, eficiencia, disipación) en C++23; falta estabilidad con ESR de salida para AMS1117/MCP1700."
     },
     {
-      "id": "electronics-4-referencias-de-tension-ref",
+      "id": "electronics-4-referencias-de-tension",
       "section": 4,
       "label": "Referencias de tensión",
       "references": [
-        "TL431"
+        "TL431",
+        "LM4040",
+        "REF02"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "TL431"
+        "TL431",
+        "LM4040",
+        "REF02"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -1627,21 +1525,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "electronics-4-referencias-de-tension",
-      "section": 4,
-      "label": "Referencias de tensión",
-      "references": [
-        "LM4040",
-        "REF02"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/physics/multidomain_advanced.cpp",
-        "tests/advanced_multidomain_solvers_tests.cpp"
-      ],
-      "remaining": "Referencia shunt programable TL431 (Vref=2.495 V, divisor R1/R2 y corriente de cátodo) verificada en C++23; faltan impedancia dinámica en frecuencia, estabilidad capacitiva y variantes LM4040/REF02."
     },
     {
       "id": "electronics-4-convertidores-adc",
@@ -1726,104 +1609,79 @@
       "remaining": "Sintetizador DDS AD9833 (acumulador 28 bits, DAC 10 bits, resolución en Hz) verificado en C++23/CLI/Qt/MCP; faltan XR2206/ICL8038 analógicos e interfaz SPI en tiempo real con MCU."
     },
     {
-      "id": "electronics-4-controladores-de-pantalla-ref",
+      "id": "electronics-4-controladores-de-pantalla",
       "section": 4,
       "label": "Controladores de pantalla",
       "references": [
-        "LM3914"
+        "LM3914",
+        "LM3915",
+        "LM3916"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "LM3914"
+        "LM3914",
+        "LM3915",
+        "LM3916"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
-        "tests/ne555_lm3914_live_transistor_tests.cpp",
         "evidencias/catalog_reference/batch1_observations.json"
       ],
       "layer_evidence": {
         "visual3d": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "materialDims": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "package": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "symbol": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "footprint": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "pinout": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "electrical": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "physicsModel": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "thermalMech": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "parasitics": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "faults": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "datasheet": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ],
         "automatedTests": [
           "tests/test_catalog_reference_observations.py",
-          "tests/ne555_lm3914_live_transistor_tests.cpp",
           "evidencias/catalog_reference/batch1_observations.json"
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "electronics-4-controladores-de-pantalla",
-      "section": 4,
-      "label": "Controladores de pantalla",
-      "references": [
-        "LM3915",
-        "LM3916"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/electronics/lm3914.cpp",
-        "tests/lm3914_tests.cpp"
-      ],
-      "remaining": "Se ensayó el controlador lineal LM3914; faltan perfiles logarítmico y de nivel de audio y contraste físico de las salidas."
     },
     {
       "id": "electronics-4-interruptores-analogicos",

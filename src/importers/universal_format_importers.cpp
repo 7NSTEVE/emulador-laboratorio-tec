@@ -1440,27 +1440,113 @@ CircuitImportResult importKicadSchText(const std::string& text, const std::strin
 
 CircuitImportResult importKicadSchFile(const std::filesystem::path& path) {
     try {
-        std::set<std::string> visited;
+        auto isGlobalPowerNet = [](const std::string& net) -> bool {
+            if (net.empty() || net == "0") return true;
+            const std::string up = toUpper(net);
+            return up == "GND" || up == "AGND" || up == "DGND" || up == "PGND" ||
+                   up == "VCC" || up == "VDD" || up == "VSS" || up == "VEE" ||
+                   up.rfind("+3", 0) == 0 || up.rfind("+5", 0) == 0 ||
+                   up.rfind("+12", 0) == 0 || up.rfind("-12", 0) == 0 ||
+                   up.rfind("+15", 0) == 0 || up.rfind("-15", 0) == 0;
+        };
+        auto findAtPos = [](const SExp& node, double& ox, double& oy) -> bool {
+            for (const auto& it : node.items) {
+                if (it.isList && it.items.size() >= 3 && it.items[0].atom == "at") {
+                    ox = std::atof(it.items[1].atom.c_str());
+                    oy = std::atof(it.items[2].atom.c_str());
+                    return true;
+                }
+            }
+            return false;
+        };
+        std::set<std::string> activeStack;
         std::function<CircuitImportResult(const std::filesystem::path&, int, const std::string&)> loadSheet =
             [&](const std::filesystem::path& sp, int depth, const std::string& prefix) -> CircuitImportResult {
                 const std::string key = std::filesystem::weakly_canonical(sp).string();
                 auto bytes = detail::readBounded(sp, 16u << 20);
                 const std::string text(bytes.begin(), bytes.end());
                 auto r = importKicadSchText(text, sp.filename().string());
-                if (depth >= 8 || !visited.insert(key).second) return r;
+                if (depth >= 8 || !activeStack.insert(key).second) return r;
+                struct StackGuard {
+                    std::set<std::string>& s;
+                    std::string k;
+                    ~StackGuard() { s.erase(k); }
+                } stackGuard{activeStack, key};
 
-                // Resolve hierarchical child sheets: (sheet ... (property "Sheetfile" "child.kicad_sch" ...))
+                // Resolve hierarchical child sheets: (sheet ... (property "Sheetfile" ...) (pin "Name" ... (at x y)))
                 const SExp root = parseSExp(text);
                 int childSheets = 0;
+                int sheetIndex = 0;
                 if (root.isList && !root.items.empty()) {
+                    // Build parent label/wire coordinate map so sheet pins bind to parent net names
+                    std::map<std::pair<long long, long long>, std::string> parentLabelByPt;
+                    std::vector<std::pair<std::pair<long long, long long>, std::pair<long long, long long>>> parentWires;
+                    auto qPt = [](double x, double y) -> std::pair<long long, long long> {
+                        return {static_cast<long long>(std::llround(x * 100.0)),
+                                static_cast<long long>(std::llround(y * 100.0))};
+                    };
+                    for (const auto& node : root.items) {
+                        if (!node.isList || node.items.size() < 2) continue;
+                        const std::string& tag = node.items[0].atom;
+                        if (tag == "label" || tag == "global_label" || tag == "hierarchical_label") {
+                            double lx = 0, ly = 0;
+                            if (findAtPos(node, lx, ly)) {
+                                std::string nm = node.items[1].atom;
+                                if (toUpper(nm) == "GND") nm = "0";
+                                parentLabelByPt[qPt(lx, ly)] = nm;
+                            }
+                        } else if (tag == "wire") {
+                            for (const auto& sub : node.items) {
+                                if (sub.isList && sub.items.size() >= 3 && sub.items[0].atom == "pts") {
+                                    std::vector<std::pair<long long, long long>> pts;
+                                    for (std::size_t pi = 1; pi < sub.items.size(); ++pi) {
+                                        if (sub.items[pi].isList && sub.items[pi].items.size() >= 3 &&
+                                            sub.items[pi].items[0].atom == "xy") {
+                                            pts.push_back(qPt(std::atof(sub.items[pi].items[1].atom.c_str()),
+                                                              std::atof(sub.items[pi].items[2].atom.c_str())));
+                                        }
+                                    }
+                                    for (std::size_t pi = 1; pi < pts.size(); ++pi) {
+                                        parentWires.emplace_back(pts[pi - 1], pts[pi]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    auto resolveParentNetAt = [&](double px, double py, const std::string& fallbackPinName) -> std::string {
+                        const auto start = qPt(px, py);
+                        if (auto it = parentLabelByPt.find(start); it != parentLabelByPt.end()) return it->second;
+                        // BFS over parent wires from sheet pin point to find a touching label
+                        std::set<std::pair<long long, long long>> seen{start};
+                        std::vector<std::pair<long long, long long>> queue{start};
+                        for (std::size_t qi = 0; qi < queue.size(); ++qi) {
+                            const auto cur = queue[qi];
+                            if (auto it = parentLabelByPt.find(cur); it != parentLabelByPt.end()) return it->second;
+                            for (const auto& [a, b] : parentWires) {
+                                if (a == cur && seen.insert(b).second) queue.push_back(b);
+                                else if (b == cur && seen.insert(a).second) queue.push_back(a);
+                            }
+                        }
+                        return fallbackPinName;
+                    };
+
                     std::set<std::string> netSet(r.nets.begin(), r.nets.end());
                     for (const auto& ch : root.items) {
                         if (!ch.isList || ch.items.empty() || ch.items[0].atom != "sheet") continue;
                         std::string sheetName, sheetFile;
+                        std::map<std::string, std::string> pinBindings; // child hierarchical_label -> parent net
                         for (const auto& prop : ch.items) {
                             if (prop.isList && prop.items.size() >= 3 && prop.items[0].atom == "property") {
                                 if (prop.items[1].atom == "Sheetname") sheetName = prop.items[2].atom;
                                 else if (prop.items[1].atom == "Sheetfile") sheetFile = prop.items[2].atom;
+                            } else if (prop.isList && prop.items.size() >= 2 && prop.items[0].atom == "pin") {
+                                const std::string pinName = prop.items[1].atom;
+                                double px = 0, py = 0;
+                                if (findAtPos(prop, px, py)) {
+                                    pinBindings[pinName] = resolveParentNetAt(px, py, pinName);
+                                } else {
+                                    pinBindings[pinName] = pinName;
+                                }
                             }
                         }
                         if (sheetFile.empty()) continue;
@@ -1470,15 +1556,30 @@ CircuitImportResult importKicadSchFile(const std::filesystem::path& path) {
                             r.warnings.push_back("Hoja jerarquica no encontrada: " + sheetFile);
                             continue;
                         }
-                        const std::string childPrefix = prefix + (sheetName.empty() ? ("S" + std::to_string(++childSheets)) : sheetName) + "_";
+                        ++sheetIndex;
+                        const std::string childPrefix = prefix + (sheetName.empty() ? ("S" + std::to_string(sheetIndex)) : sheetName) + "_";
                         auto sub = loadSheet(childPath, depth + 1, childPrefix);
                         if (sub.ok) {
                             ++childSheets;
+                            auto mapChildNet = [&](const std::string& net) -> std::string {
+                                if (net.empty()) return net;
+                                if (auto pit = pinBindings.find(net); pit != pinBindings.end()) return pit->second;
+                                if (isGlobalPowerNet(net)) return net;
+                                return childPrefix + net;
+                            };
                             for (auto& el : sub.elements) {
                                 el.id = childPrefix + el.id;
+                                el.a = mapChildNet(el.a);
+                                el.b = mapChildNet(el.b);
+                                if (!el.c.empty()) el.c = mapChildNet(el.c);
+                                if (!el.d.empty()) el.d = mapChildNet(el.d);
+                                if (!el.e.empty()) el.e = mapChildNet(el.e);
+                                netSet.insert(el.a);
+                                netSet.insert(el.b);
+                                if (!el.c.empty()) netSet.insert(el.c);
                                 r.elements.push_back(std::move(el));
                             }
-                            for (const auto& n : sub.nets) netSet.insert(n);
+                            for (const auto& n : sub.nets) netSet.insert(mapChildNet(n));
                         }
                     }
                     r.nets.assign(netSet.begin(), netSet.end());

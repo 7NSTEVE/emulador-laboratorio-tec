@@ -725,30 +725,73 @@ TransientResult solveTransientNgspice(const std::vector<Element>& elements,
         return tr;
     }
 
-    VectorInfo* tVec = getVecLocked(rt, "time");
-    if (!tVec || tVec->v_length < 2) {
+    auto readTimeCoverage = [&](VectorInfo*& outVec, bool& outMissingStart, bool& outMissingEnd) -> bool {
+        outVec = getVecLocked(rt, "time");
+        if (!outVec || outVec->v_length < 2) return false;
+        const int len = outVec->v_length;
+        const double* data = outVec->v_realdata;
+        const double tol = tEnd * 1.e-10;
+        outMissingStart = data[0] < -tol || data[0] > tr.dt + tol;
+        outMissingEnd = data[len - 1] < tEnd - tol;
+        return true;
+    };
+
+    VectorInfo* tVec = nullptr;
+    bool missingStart = false, missingEnd = false;
+    if (!readTimeCoverage(tVec, missingStart, missingEnd)) {
         tr.ok = false;
         tr.error = "ngspice no devolvio vector 'time' valido";
         if (errOut) *errOut = tr.error;
         return tr;
     }
+
+    const auto emitted = [&](std::string_view literal) {
+        return std::any_of(rt.logLines.begin(), rt.logLines.end(), [&](const std::string& line) {
+            return line.find(literal) != std::string::npos;
+        });
+    };
+
+    // Stiff switching diode/capacitor circuits (e.g. full-wave bridge + bulk filter) can hit
+    // trapezoidal "Timestep too small" on the default options. Retry the exact unmodified nominal
+    // circuit using Gear-2 stiff integration options (zero topology modifications, zero fallback).
+    if ((missingStart || missingEnd) && (emitted("Timestep too small") || emitted("simulation(s) aborted"))) {
+        static const std::string kDefaultOpts =
+            ".options gmin=1e-12 rshunt=1e12 reltol=1e-4 abstol=1e-12 vntol=1e-6";
+        const std::size_t pos = net.find(kDefaultOpts);
+        if (pos != std::string::npos) {
+            const std::vector<std::string> retryOpts = {
+                ".options method=gear maxord=2 itl4=100 trtol=7 gmin=1e-10 rshunt=1e11 reltol=1e-3 abstol=1e-10 vntol=1e-5",
+                ".options method=gear maxord=2 itl4=200 trtol=7 gmin=1e-9 rshunt=1e10 reltol=2e-3 abstol=1e-9 vntol=1e-4"
+            };
+            for (const auto& ro : retryOpts) {
+                std::string retryNet = net;
+                retryNet.replace(pos, kDefaultOpts.size(), ro);
+                std::string retryErr;
+                if (runNetlistLocked(rt, retryNet, retryErr)) {
+                    VectorInfo* retryVec = nullptr;
+                    bool rMissStart = false, rMissEnd = false;
+                    if (readTimeCoverage(retryVec, rMissStart, rMissEnd) && !rMissStart && !rMissEnd) {
+                        tVec = retryVec;
+                        missingStart = false;
+                        missingEnd = false;
+                        break;
+                    }
+                    if (retryVec) {
+                        tVec = retryVec;
+                        missingStart = rMissStart;
+                        missingEnd = rMissEnd;
+                    }
+                }
+            }
+        }
+    }
+
     const int ngLen = tVec->v_length;
     const double* ts = tVec->v_realdata;
-    // UIC can start just after zero. It must still bracket the first requested
-    // positive sample and reach the end. Do not extrapolate an aborted run by
-    // extending its last value across the remainder of the acquisition.
-    const double timeTolerance = tEnd * 1.e-10;
-    const bool missingStart = ts[0] < -timeTolerance || ts[0] > tr.dt + timeTolerance;
-    const bool missingEnd = ts[ngLen - 1] < tEnd - timeTolerance;
     if (missingStart || missingEnd) {
         // ngSpice_Command("run") can return 0 for a partial plot left by an
         // aborted solver. Classify the callback message without exposing its
         // arbitrary net/node names, and never interpolate over the missing tail.
-        const auto emitted = [&](std::string_view literal) {
-            return std::any_of(rt.logLines.begin(), rt.logLines.end(), [&](const std::string& line) {
-                return line.find(literal) != std::string::npos;
-            });
-        };
         const char* category = emitted("Timestep too small") ? "paso_minimo"
             : emitted("simulation(s) aborted") ? "aborto_transitorio" : "sin_indicio_de_aborto";
         std::ostringstream detail;

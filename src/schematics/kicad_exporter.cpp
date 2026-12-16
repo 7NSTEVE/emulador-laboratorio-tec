@@ -14,8 +14,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -374,13 +377,14 @@ std::string kicadLibIdForKind(const std::string& kind) {
     if (kind == "SW") return "tec_el2110:SW_SPST";
     if (kind == "POT") return "tec_el2110:R_Potentiometer";
     if (kind == "BJT_NPN") return "tec_el2110:Q_NPN_CBE";
-    if (kind == "IGBT") return "tec_el2110:IGBT_CGE";
-    if (kind == "TRIAC") return "tec_el2110:Triac_MT2_MT1_G";
+    if (kind == "IGBT") return "tec_el2110:IGBT_GCE";
+    if (kind == "TRIAC") return "tec_el2110:Triac_MT1_MT2_G";
     if (kind == "REGULATOR") return "tec_el2110:Regulator_3P";
     if (kind == "BATTERY") return "tec_el2110:VSource_DC";
     if (kind == "ANALOG_SWITCH") return "tec_el2110:Analog_Switch";
     if (kind == "BJT_PNP") return "tec_el2110:Q_PNP_CBE";
-    if (kind == "NMOS" || kind == "JFET") return "tec_el2110:Q_NMOS_DGS";
+    if (kind == "NMOS") return "tec_el2110:Q_NMOS_DGS";
+    if (kind == "JFET") return "tec_el2110:Q_JFET_DSG";
     if (kind == "PMOS") return "tec_el2110:Q_PMOS_DGS";
     if (kind == "SCR") return "tec_el2110:Q_SCR_AKG";
     if (kind == "TRAFO") return "tec_el2110:Transformer_1P_1S";
@@ -403,11 +407,108 @@ struct NmosPinout {
 };
 
 constexpr std::array<const char*, 3> genericMosNumbersDgs{"1", "2", "3"};
-constexpr std::array<NmosPinout, 2> exactNmosPinouts{{
+constexpr std::array<NmosPinout, 5> exactNmosPinouts{{
     // Infineon IRF540NPbF Rev. 2.1 pp. 1, 8: package pins G, D, S.
     {"IRF540N", "Package_TO_SOT_THT:TO-220-3_Vertical", "tec_el2110:Q_NMOS_GDS", {"2", "1", "3"}},
+    // Infineon IRLZ44NPbF Rev. 2.1 pp. 1, 8: package pins G, D, S.
+    {"IRLZ44N", "Package_TO_SOT_THT:TO-220-3_Vertical", "tec_el2110:Q_NMOS_GDS", {"2", "1", "3"}},
     // onsemi NDS7002A/D Rev. 11 p. 1: 2N7000 TO-92 (not SOT-23), pins S, G, D.
     {"2N7000", "Package_TO_SOT_THT:TO-92_Inline", "tec_el2110:Q_NMOS_SGD", {"3", "2", "1"}},
+    // onsemi BS170/D Rev. 7 p. 1 CASE 29 STYLE 30: TO-92 pins 1=D, 2=G, 3=S.
+    {"BS170", "Package_TO_SOT_THT:TO-92_Inline", "tec_el2110:Q_NMOS_DGS", {"1", "2", "3"}},
+    // Alpha & Omega AO3400A Rev. 3.1 p. 1 SOT-23: 1=G, 2=S, 3=D.
+    {"AO3400A", "Package_TO_SOT_SMD:SOT-23", "tec_el2110:Q_NMOS_GSD", {"3", "1", "2"}},
+}};
+
+struct BjtPinout {
+    std::string_view kind;
+    std::string_view subtype;
+    std::string_view footprint;
+    std::string_view libId;
+    std::array<const char*, 3> numbersCbe; // bench a=C, b=B, c=E
+};
+
+constexpr std::array<BjtPinout, 6> exactBjtPinouts{{
+    // onsemi 2N3903/D Rev. 9 p. 1 STYLE 1: 1=E, 2=B, 3=C.
+    {"BJT_NPN", "2N3904", "Package_TO_SOT_THT:TO-92_Inline", "tec_el2110:Q_NPN_EBC", {"3", "2", "1"}},
+    // onsemi 2N3906/D Rev. 4 p. 1 STYLE 1: 1=E, 2=B, 3=C.
+    {"BJT_PNP", "2N3906", "Package_TO_SOT_THT:TO-92_Inline", "tec_el2110:Q_PNP_EBC", {"3", "2", "1"}},
+    // onsemi TIP31A/D Rev. 17 p. 7 STYLE 1 (TO-220): 1=B, 2=C, 3=E.
+    {"BJT_NPN", "TIP31", "Package_TO_SOT_THT:TO-220-3_Vertical", "tec_el2110:Q_NPN_BCE", {"2", "1", "3"}},
+    {"BJT_PNP", "TIP32", "Package_TO_SOT_THT:TO-220-3_Vertical", "tec_el2110:Q_PNP_BCE", {"2", "1", "3"}},
+    // onsemi 2N3055/D Rev. 7 p. 4 STYLE 1 (TO-204AA/TO-3): 1=B, 2=E, 3=C(CASE).
+    {"BJT_NPN", "2N3055", "Package_TO_SOT_THT:TO-3", "tec_el2110:Q_NPN_BEC", {"3", "1", "2"}},
+    {"BJT_PNP", "MJ2955", "Package_TO_SOT_THT:TO-3", "tec_el2110:Q_PNP_BEC", {"3", "1", "2"}},
+}};
+
+struct RegPinout {
+    std::string_view subtype;
+    std::string_view footprint;
+    std::string_view libId;
+    std::array<const char*, 3> numbersInGndOut; // bench a=IN, b=GND, c=OUT
+};
+
+constexpr std::array<RegPinout, 3> exactRegPinouts{{
+    // TI SLVS044Z p. 5 KCS/KCT (TO-220): 1=ADJ, 2=OUT, 3=IN.
+    {"LM317", "Package_TO_SOT_THT:TO-220-3_Vertical", "tec_el2110:Regulator_LM317", {"3", "1", "2"}},
+    // TI SNOS633N p. 3 Fig 4-2 LP (TO-92): 1=NC/Sense, 2=K(+), 3=A(-).
+    {"LM4040", "Package_TO_SOT_THT:TO-92_Inline", "tec_el2110:Regulator_LM4040", {"2", "3", "1"}},
+    // TI SBVS003B p. 1 PDIP-8: 2=VIN, 4=GND, 6=VOUT.
+    {"REF02", "Package_DIP:DIP-8_W7.62mm", "tec_el2110:Regulator_REF02", {"2", "4", "6"}},
+}};
+
+struct IcPinout {
+    std::string_view kind;
+    std::string_view subtype;
+    std::string_view footprint;
+    std::string_view libId;
+    std::array<const char*, 5> numbers; // bench a, b, c, d, e
+};
+
+constexpr std::array<IcPinout, 31> exactIcPinouts{{
+    // Single Op-Amps PDIP-8: a=+, b=-, c=OUT, d=V+, e=V- -> 3=+, 2=-, 6=OUT, 7=V+, 4=V-
+    {"OPAMP", "LM741", "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Single_DIP8", {"3", "2", "6", "7", "4"}},
+    {"OPAMP", "TL071", "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Single_DIP8", {"3", "2", "6", "7", "4"}},
+    {"OPAMP", "OP07",  "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Single_DIP8", {"3", "2", "6", "7", "4"}},
+    {"OPAMP", "OP27",  "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Single_DIP8", {"3", "2", "6", "7", "4"}},
+    // Dual Op-Amps PDIP-8 (Unit 1): 3=+, 2=-, 1=OUT, 8=V+, 4=V-
+    {"OPAMP", "LM358",   "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Dual_DIP8", {"3", "2", "1", "8", "4"}},
+    {"OPAMP", "TL072",   "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Dual_DIP8", {"3", "2", "1", "8", "4"}},
+    {"OPAMP", "NE5532",  "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Dual_DIP8", {"3", "2", "1", "8", "4"}},
+    {"OPAMP", "OPA2134", "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Dual_DIP8", {"3", "2", "1", "8", "4"}},
+    {"OPAMP", "MCP6002", "Package_DIP:DIP-8_W7.62mm", "tec_el2110:OpAmp_Dual_DIP8", {"3", "2", "1", "8", "4"}},
+    // Quad Op-Amps PDIP-14 (Unit 1): 3=+, 2=-, 1=OUT, 4=V+, 11=V-
+    {"OPAMP", "LM324", "Package_DIP:DIP-14_W7.62mm", "tec_el2110:OpAmp_Quad_DIP14", {"3", "2", "1", "4", "11"}},
+    {"OPAMP", "TL074", "Package_DIP:DIP-14_W7.62mm", "tec_el2110:OpAmp_Quad_DIP14", {"3", "2", "1", "4", "11"}},
+    // Timers: a=TRIG/THR, b=DISCH, c=OUT, d=VCC, e=GND
+    {"NE555", "NE555",  "Package_DIP:DIP-8_W7.62mm",  "tec_el2110:NE555_DIP8",  {"2", "7", "3", "8", "1"}},
+    {"NE555", "TLC555", "Package_DIP:DIP-8_W7.62mm",  "tec_el2110:NE555_DIP8",  {"2", "7", "3", "8", "1"}},
+    {"NE555", "NE556",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:NE556_DIP14", {"6", "1", "5", "14", "7"}},
+    // Display Drivers PDIP-18: a=SIG, b=GND, c=V+, d=REF_OUT, e=REF_ADJ
+    {"LM3914", "LM3914", "Package_DIP:DIP-18_W7.62mm", "tec_el2110:LM3914_DIP18", {"5", "2", "3", "7", "8"}},
+    {"LM3914", "LM3915", "Package_DIP:DIP-18_W7.62mm", "tec_el2110:LM3914_DIP18", {"5", "2", "3", "7", "8"}},
+    {"LM3914", "LM3916", "Package_DIP:DIP-18_W7.62mm", "tec_el2110:LM3914_DIP18", {"5", "2", "3", "7", "8"}},
+    // Digital ICs (GATE bench carrier: a=IN1, b=IN2, c=OUT, d=VDD, e=VSS)
+    {"GATE", "7400",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7400_DIP14",  {"1", "2", "3", "14", "7"}},
+    {"GATE", "7410",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7410_DIP14",  {"1", "2", "12", "14", "7"}},
+    {"GATE", "7420",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7420_DIP14",  {"1", "2", "6", "14", "7"}},
+    {"GATE", "7430",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7430_DIP14",  {"1", "2", "8", "14", "7"}},
+    {"GATE", "7404",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_Inv_DIP14",   {"1", "3", "2", "14", "7"}},
+    {"GATE", "7414",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_Inv_DIP14",   {"1", "3", "2", "14", "7"}},
+    {"GATE", "4069",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_Inv_DIP14",   {"1", "3", "2", "14", "7"}},
+    {"GATE", "74HCT", "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_Inv_DIP14",   {"1", "3", "2", "14", "7"}},
+    {"GATE", "7474",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7474_DIP14",  {"2", "3", "5", "14", "7"}},
+    {"GATE", "4013",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_4013_DIP14",  {"5", "3", "1", "14", "7"}},
+    {"GATE", "7490",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7490_DIP14",  {"14", "1", "12", "5", "10"}},
+    {"GATE", "7493",  "Package_DIP:DIP-14_W7.62mm", "tec_el2110:Logic_7490_DIP14",  {"14", "1", "12", "5", "10"}},
+    {"GATE", "74161", "Package_DIP:DIP-16_W7.62mm", "tec_el2110:Logic_74161_DIP16", {"2", "1", "14", "16", "8"}},
+    {"GATE", "74163", "Package_DIP:DIP-16_W7.62mm", "tec_el2110:Logic_74161_DIP16", {"2", "1", "14", "16", "8"}},
+}};
+
+constexpr std::array<IcPinout, 3> exactCounterPinouts{{
+    {"GATE", "74192", "Package_DIP:DIP-16_W7.62mm", "tec_el2110:Logic_74193_DIP16", {"5", "4", "3", "16", "8"}},
+    {"GATE", "74193", "Package_DIP:DIP-16_W7.62mm", "tec_el2110:Logic_74193_DIP16", {"5", "4", "3", "16", "8"}},
+    {"GATE", "4017",  "Package_DIP:DIP-16_W7.62mm", "tec_el2110:Logic_4017_DIP16",  {"14", "15", "3", "16", "8"}},
 }};
 
 bool isValidKiCadRef(const std::string& r) {
@@ -516,8 +617,8 @@ std::string formatComponentValue(const lab::BenchComp& c, const std::string& kin
     }
     if (kind == "BJT_NPN") return !c.subtype.empty() ? c.subtype : "2N2222";
     if (kind == "BJT_PNP") return !c.subtype.empty() ? c.subtype : "2N3906";
-    if (kind == "NMOS") return !c.subtype.empty() ? c.subtype : "2N7000";
-    if (kind == "PMOS") return !c.subtype.empty() ? c.subtype : "BS250";
+    // The solver can use a default model without choosing a physical part.
+    if (kind == "NMOS" || kind == "PMOS") return c.subtype.empty() ? kind : c.subtype;
     if (kind == "SCR") return !c.subtype.empty() ? c.subtype : "2N5060";
     if (kind == "TRAFO") return !c.subtype.empty() ? ("Trafo " + c.subtype) : ("Trafo n=" + trimDouble(nom, 2));
     if (kind == "PV_PANEL") return "PV " + trimDouble(c.param2 > 0.5 ? c.param2 : 21.6, 1) + "V/" + trimDouble(nom > 0.0 ? nom : 1.0, 1) + "A";
@@ -785,16 +886,31 @@ ResolvedBench resolveBench(const lab::LabBenchState& st,
             pushPin("2", "W", c.c, false);
             pushPin("3", "3", c.b, discB);
         } else if (kind == "BJT_NPN" || kind == "BJT_PNP") {
-            pushPin("1", "C", c.a, discA);
-            pushPin("2", "B", c.b, discB);
-            pushPin("3", "E", c.c, false);
+            std::array<const char*, 3> numbers{"1", "2", "3"};
+            if (!d.footprint.empty()) {
+                for (const auto& exact : exactBjtPinouts) {
+                    if (kind != exact.kind || c.subtype != exact.subtype) continue;
+                    if (d.footprint != exact.footprint)
+                        throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                    d.libId = exact.libId;
+                    numbers = exact.numbersCbe;
+                    break;
+                }
+            }
+            pushPin(numbers[0], "C", c.a, discA);
+            pushPin(numbers[1], "B", c.b, discB);
+            pushPin(numbers[2], "E", c.c, false);
         } else if (kind == "IGBT") {
-            pushPin("1", "C", c.a, discA);
-            pushPin("2", "G", c.b, discB);
+            // TO-220-3 physical pinout: 1=G, 2=C, 3=E (bench: a=C, b=G, c=E)
+            pushPin("2", "C", c.a, discA);
+            pushPin("1", "G", c.b, discB);
             pushPin("3", "E", c.c, false);
         } else if (kind == "NMOS" || kind == "PMOS" || kind == "JFET") {
             auto numbers = genericMosNumbersDgs;
-            if (kind == "NMOS" && !d.footprint.empty()) {
+            if (kind == "JFET") {
+                // 2N5457 / TO-92_Inline physical pinout: 1=D, 2=S, 3=G (bench: a=D, b=G, c=S)
+                numbers = {"1", "3", "2"};
+            } else if (kind == "NMOS" && !d.footprint.empty()) {
                 for (const auto& exact : exactNmosPinouts) {
                     if (c.subtype != exact.subtype) continue;
                     if (d.footprint != exact.footprint)
@@ -813,13 +929,25 @@ ResolvedBench resolveBench(const lab::LabBenchState& st,
             pushPin("2", "K", c.b, discB);
             pushPin("3", "G", c.c, false);
         } else if (kind == "TRIAC") {
-            pushPin("1", "MT2", c.a, discA);
-            pushPin("2", "MT1", c.b, discB);
+            // TO-220-3 physical pinout: 1=MT1, 2=MT2, 3=G (bench: a=MT2, b=MT1, c=G)
+            pushPin("2", "MT2", c.a, discA);
+            pushPin("1", "MT1", c.b, discB);
             pushPin("3", "G", c.c, false);
         } else if (kind == "REGULATOR") {
-            pushPin("1", "IN", c.a, discA);
-            pushPin("2", "GND", c.b, discB);
-            pushPin("3", "OUT", c.c, false);
+            std::array<const char*, 3> numbers{"1", "2", "3"};
+            if (!d.footprint.empty()) {
+                for (const auto& exact : exactRegPinouts) {
+                    if (c.subtype != exact.subtype) continue;
+                    if (d.footprint != exact.footprint)
+                        throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                    d.libId = exact.libId;
+                    numbers = exact.numbersInGndOut;
+                    break;
+                }
+            }
+            pushPin(numbers[0], "IN", c.a, discA);
+            pushPin(numbers[1], "GND", c.b, discB);
+            pushPin(numbers[2], "OUT", c.c, false);
         } else if (kind == "TRAFO") {
             pushPin("1", "P+", c.a, discA);
             pushPin("2", "P-", c.b, discB);
@@ -842,13 +970,30 @@ ResolvedBench resolveBench(const lab::LabBenchState& st,
             pushPin("3", "SENSE+", c.c, false);
             pushPin("4", "SENSE-", c.d, false);
         } else if (kind == "GATE") {
-            const bool inverter = toUpperAscii(c.subtype) == "NOT";
+            std::array<const char*, 5> numbers{"1", "2", "3", "4", "5"};
+            bool exactMatched = false;
+            if (!d.footprint.empty()) {
+                auto tryMatch = [&](const auto& tbl) {
+                    for (const auto& exact : tbl) {
+                        if (exact.kind != "GATE" || c.subtype != exact.subtype) continue;
+                        if (d.footprint != exact.footprint)
+                            throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                        d.libId = exact.libId;
+                        numbers = exact.numbers;
+                        exactMatched = true;
+                        break;
+                    }
+                };
+                tryMatch(exactIcPinouts);
+                if (!exactMatched) tryMatch(exactCounterPinouts);
+            }
+            const bool inverter = !exactMatched && toUpperAscii(c.subtype) == "NOT";
             if (inverter) d.libId = "tec_el2110:Logic_Not";
-            pushPin("1", "IN1", c.a, discA);
-            pushPin("2", inverter ? "NC" : "IN2", c.b, discB || inverter);
-            pushPin("3", "OUT", c.c, false);
-            pushPin("4", "VDD", c.d, false);
-            pushPin("5", "VSS", c.e, false);
+            pushPin(numbers[0], "IN1", c.a, discA);
+            pushPin(numbers[1], inverter ? "NC" : "IN2", c.b, discB || inverter);
+            pushPin(numbers[2], "OUT", c.c, false);
+            pushPin(numbers[3], "VDD", c.d, false);
+            pushPin(numbers[4], "VSS", c.e, false);
         } else if (kind == "ANALOG_SWITCH") {
             pushPin("1", "A", c.a, discA);
             pushPin("2", "B", c.b, discB);
@@ -856,33 +1001,71 @@ ResolvedBench resolveBench(const lab::LabBenchState& st,
             pushPin("4", "VDD", c.d, false);
             pushPin("5", "VSS", c.e, false);
         } else if (kind == "OPAMP") {
-            pushPin("1", "+", c.a, discA);
-            pushPin("2", "-", c.b, discB);
-            pushPin("3", "OUT", c.c, false);
-            pushPin("4", "V+", c.d, false);
-            pushPin("5", "V-", c.e, false);
+            std::array<const char*, 5> numbers{"1", "2", "3", "4", "5"};
+            if (!d.footprint.empty()) {
+                for (const auto& exact : exactIcPinouts) {
+                    if (exact.kind != "OPAMP" || c.subtype != exact.subtype) continue;
+                    if (d.footprint != exact.footprint)
+                        throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                    d.libId = exact.libId;
+                    numbers = exact.numbers;
+                    break;
+                }
+            }
+            pushPin(numbers[0], "+", c.a, discA);
+            pushPin(numbers[1], "-", c.b, discB);
+            pushPin(numbers[2], "OUT", c.c, false);
+            pushPin(numbers[3], "V+", c.d, false);
+            pushPin(numbers[4], "V-", c.e, false);
         } else if (kind == "NE555") {
-            pushPin("1", "TRIG/THR", c.a, discA);
-            pushPin("2", "DISCH", c.b, discB);
-            pushPin("3", "OUT", c.c, false);
-            pushPin("4", "VCC", c.d, false);
-            pushPin("5", "GND", c.e, false);
+            std::array<const char*, 5> numbers{"1", "2", "3", "4", "5"};
+            if (!d.footprint.empty()) {
+                for (const auto& exact : exactIcPinouts) {
+                    if (exact.kind != "NE555" || c.subtype != exact.subtype) continue;
+                    if (d.footprint != exact.footprint)
+                        throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                    d.libId = exact.libId;
+                    numbers = exact.numbers;
+                    break;
+                }
+            }
+            pushPin(numbers[0], "TRIG/THR", c.a, discA);
+            pushPin(numbers[1], "DISCH", c.b, discB);
+            pushPin(numbers[2], "OUT", c.c, false);
+            pushPin(numbers[3], "VCC", c.d, false);
+            pushPin(numbers[4], "GND", c.e, false);
         } else if (kind == "LM3914") {
-            pushPin("1", "SIG", c.a, discA);
-            pushPin("2", "GND", c.b, discB);
+            std::array<const char*, 5> numbers{"1", "2", "3", "4", "5"};
+            if (!d.footprint.empty()) {
+                for (const auto& exact : exactIcPinouts) {
+                    if (exact.kind != "LM3914" || c.subtype != exact.subtype) continue;
+                    if (d.footprint != exact.footprint)
+                        throw std::invalid_argument(d.ref + ": huella incompatible con el encapsulado de " + c.subtype);
+                    d.libId = exact.libId;
+                    numbers = exact.numbers;
+                    break;
+                }
+            }
+            pushPin(numbers[0], "SIG", c.a, discA);
+            pushPin(numbers[1], "GND", c.b, discB);
             // Legacy fixtures use D as supply when C was not yet present.
-            pushPin("3", "V+", c.c.empty() ? c.d : c.c, false);
-            pushPin("4", "REF_OUT", c.c.empty() ? std::string{} : c.d, false);
-            pushPin("5", "REF_ADJ", c.e, false);
+            pushPin(numbers[2], "V+", c.c.empty() ? c.d : c.c, false);
+            pushPin(numbers[3], "REF_OUT", c.c.empty() ? std::string{} : c.d, false);
+            pushPin(numbers[4], "REF_ADJ", c.e, false);
         } else if (kind == "CP" || kind == "BATTERY") {
             pushPin("1", "+", c.a, discA);
             pushPin("2", "-", c.b, discB);
         } else if (kind == "D" || kind == "ZENER" || kind == "LED" || kind == "SCHOTTKY" || kind == "VARACTOR") {
-            // KiCad 10 Diode_THT / LED_THT standard: Pad 1 = Cathode (K), Pad 2 = Anode (A).
-            // Pin index 0 stays Anode (left in schematic/SVG) with pin number "2";
-            // Pin index 1 stays Cathode (right in schematic/SVG) with pin number "1".
-            pushPin("2", "A", c.a, discA);
-            pushPin("1", "K", c.b, discB);
+            if (kind == "ZENER" && c.subtype == "BZX84" && d.footprint == "Package_TO_SOT_SMD:SOT-23") {
+                // onsemi BZX84C2V4LT1/D Rev. 24 p. 1 STYLE 8 (SOT-23): 1=Anode, 3=Cathode, 2=NC.
+                d.libId = "tec_el2110:D_Zener_SOT23";
+                pushPin("1", "A", c.a, discA);
+                pushPin("3", "K", c.b, discB);
+            } else {
+                // KiCad 10 Diode_THT / Diode_SMD / LED_THT standard: Pad 1 = Cathode (K), Pad 2 = Anode (A).
+                pushPin("2", "A", c.a, discA);
+                pushPin("1", "K", c.b, discB);
+            }
         } else {
             pushPin("1", "1", c.a, discA);
             pushPin("2", "2", c.b, discB);
@@ -1043,6 +1226,13 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             makePolyline({{-1.27, 1.778}, {1.27, 0.0}, {-1.27, -1.778}, {-1.27, 1.778}}, 0.254, "background") +
             makePolyline({{0.508, 2.286}, {1.27, 1.778}, {1.27, -1.778}, {2.032, -2.286}}, 0.305);
         s.pins = {{"2", "A", -5.08, 0.0, 0, 3.81}, {"1", "K", 5.08, 0.0, 180, 3.81}};
+    } else if (libId == "tec_el2110:D_Zener_SOT23") {
+        s.defaultRef = "D";
+        s.description = "Zener diode SOT-23 (1=A, 3=K)";
+        s.graphicsBody =
+            makePolyline({{-1.27, 1.778}, {1.27, 0.0}, {-1.27, -1.778}, {-1.27, 1.778}}, 0.254, "background") +
+            makePolyline({{0.508, 2.286}, {1.27, 1.778}, {1.27, -1.778}, {2.032, -2.286}}, 0.305);
+        s.pins = {{"1", "A", -5.08, 0.0, 0, 3.81}, {"3", "K", 5.08, 0.0, 180, 3.81}};
     } else if (libId == "tec_el2110:LED") {
         s.defaultRef = "D";
         s.description = "Light emitting diode";
@@ -1111,7 +1301,11 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             {"3", "3", 5.08, 0.0, 180, 1.27}
         };
         s.propOff = {0.0, -5.08, "", 0.0, -7.62, ""};
-    } else if (libId == "tec_el2110:Q_NPN_CBE") {
+    } else if (libId == "tec_el2110:Q_NPN_CBE" || libId == "tec_el2110:Q_NPN_EBC" ||
+               libId == "tec_el2110:Q_NPN_BCE" || libId == "tec_el2110:Q_NPN_BEC") {
+        std::array<const char*, 3> nums{"1", "2", "3"};
+        for (const auto& exact : exactBjtPinouts)
+            if (exact.libId == libId) nums = exact.numbersCbe;
         s.defaultRef = "Q";
         s.description = "NPN bipolar junction transistor";
         s.graphicsBody =
@@ -1122,12 +1316,16 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             // Outward emitter arrow pointing toward (2.54, -2.54)
             makePolyline({{0.508, -2.286}, {1.778, -2.286}, {1.016, -1.143}, {0.508, -2.286}}, 0.203, "outline");
         s.pins = {
-            {"1", "C", 2.54, 5.08, 270, 2.54},
-            {"2", "B", -5.08, 0.0, 0, 3.81},
-            {"3", "E", 2.54, -5.08, 90, 2.54}
+            {nums[0], "C", 2.54, 5.08, 270, 2.54},
+            {nums[1], "B", -5.08, 0.0, 0, 3.81},
+            {nums[2], "E", 2.54, -5.08, 90, 2.54}
         };
         s.propOff = {5.08, -1.27, "left", 5.08, 1.27, "left"};
-    } else if (libId == "tec_el2110:Q_PNP_CBE") {
+    } else if (libId == "tec_el2110:Q_PNP_CBE" || libId == "tec_el2110:Q_PNP_EBC" ||
+               libId == "tec_el2110:Q_PNP_BCE" || libId == "tec_el2110:Q_PNP_BEC") {
+        std::array<const char*, 3> nums{"1", "2", "3"};
+        for (const auto& exact : exactBjtPinouts)
+            if (exact.libId == libId) nums = exact.numbersCbe;
         s.defaultRef = "Q";
         s.description = "PNP bipolar junction transistor";
         s.graphicsBody =
@@ -1138,19 +1336,25 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             // Inward emitter arrow pointing toward base bar
             makePolyline({{-0.762, -1.27}, {0.508, -1.27}, {-0.254, -2.413}, {-0.762, -1.27}}, 0.203, "outline");
         s.pins = {
-            {"1", "C", 2.54, 5.08, 270, 2.54},
-            {"2", "B", -5.08, 0.0, 0, 3.81},
-            {"3", "E", 2.54, -5.08, 90, 2.54}
+            {nums[0], "C", 2.54, 5.08, 270, 2.54},
+            {nums[1], "B", -5.08, 0.0, 0, 3.81},
+            {nums[2], "E", 2.54, -5.08, 90, 2.54}
         };
         s.propOff = {5.08, -1.27, "left", 5.08, 1.27, "left"};
-    } else if (libId == "tec_el2110:Q_NMOS_DGS" ||
+    } else if (libId == "tec_el2110:Q_NMOS_DGS" || libId == "tec_el2110:Q_JFET_DSG" ||
                std::any_of(exactNmosPinouts.begin(), exactNmosPinouts.end(),
                            [&](const auto& exact) { return exact.libId == libId; })) {
         auto numbers = genericMosNumbersDgs;
-        for (const auto& exact : exactNmosPinouts)
-            if (exact.libId == libId) numbers = exact.numbersDgs;
+        if (libId == "tec_el2110:Q_JFET_DSG") {
+            numbers = {"1", "3", "2"}; // TO-92_Inline 2N5457: 1=D, 2=S, 3=G
+        } else {
+            for (const auto& exact : exactNmosPinouts)
+                if (exact.libId == libId) numbers = exact.numbersDgs;
+        }
         s.defaultRef = "Q";
-        s.description = "N-channel enhancement MOSFET";
+        s.description = (libId == "tec_el2110:Q_JFET_DSG")
+                            ? "N-channel JFET (TO-92 1=D, 2=S, 3=G)"
+                            : "N-channel enhancement MOSFET";
         s.graphicsBody =
             makeCircle(0.508, 0.0, 3.556, 0.254, "background") +
             // Insulated gate plate
@@ -1190,19 +1394,40 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             {"3", "S", 2.54, -5.08, 90, 2.54}
         };
         s.propOff = {5.08, -1.27, "left", 5.08, 1.27, "left"};
-    } else if (libId == "tec_el2110:IGBT_CGE" || libId == "tec_el2110:Triac_MT2_MT1_G" ||
-               libId == "tec_el2110:Regulator_3P") {
-        const bool igbt = libId == "tec_el2110:IGBT_CGE";
-        const bool triac = libId == "tec_el2110:Triac_MT2_MT1_G";
+    } else if (libId == "tec_el2110:IGBT_GCE" || libId == "tec_el2110:Triac_MT1_MT2_G" ||
+               libId == "tec_el2110:Regulator_3P" ||
+               std::any_of(exactRegPinouts.begin(), exactRegPinouts.end(),
+                           [&](const auto& exact) { return exact.libId == libId; })) {
+        const bool igbt = libId == "tec_el2110:IGBT_GCE";
+        const bool triac = libId == "tec_el2110:Triac_MT1_MT2_G";
         s.defaultRef = igbt || triac ? "Q" : "U";
-        s.description = "Logical three-terminal carrier; not a physical package";
+        s.description = igbt ? "IGBT TO-220-3 (1=G, 2=C, 3=E)"
+                             : triac ? "TRIAC TO-220-3 (1=MT1, 2=MT2, 3=G)"
+                                     : "Linear 3-pin Voltage Regulator / Reference";
         s.hidePinNames = false;
         s.graphicsBody = makeRect(-5.08, 5.08, 5.08, -5.08, 0.254, "background");
-        s.pins = {
-            {"1", igbt ? "C" : triac ? "MT2" : "IN", 2.54, 7.62, 270, 2.54},
-            {"2", igbt ? "G" : triac ? "MT1" : "GND", -7.62, 0.0, 0, 2.54},
-            {"3", igbt ? "E" : triac ? "G" : "OUT", 2.54, -7.62, 90, 2.54}
-        };
+        if (igbt) {
+            s.pins = {
+                {"2", "C", 2.54, 7.62, 270, 2.54},
+                {"1", "G", -7.62, 0.0, 0, 2.54},
+                {"3", "E", 2.54, -7.62, 90, 2.54}
+            };
+        } else if (triac) {
+            s.pins = {
+                {"2", "MT2", 2.54, 7.62, 270, 2.54},
+                {"1", "MT1", -7.62, 0.0, 0, 2.54},
+                {"3", "G", 2.54, -7.62, 90, 2.54}
+            };
+        } else {
+            std::array<const char*, 3> nums{"1", "2", "3"};
+            for (const auto& exact : exactRegPinouts)
+                if (exact.libId == libId) nums = exact.numbersInGndOut;
+            s.pins = {
+                {nums[0], "IN", 2.54, 7.62, 270, 2.54},
+                {nums[1], "GND", -7.62, 0.0, 0, 2.54},
+                {nums[2], "OUT", 2.54, -7.62, 90, 2.54}
+            };
+        }
         s.propOff = {6.35, -1.27, "left", 6.35, 1.27, "left"};
     } else if (libId == "tec_el2110:Q_SCR_AKG") {
         s.defaultRef = "Q";
@@ -1278,7 +1503,13 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             {"5", "VSS", 0., -10.16, 90, 3.81}
         };
         s.propOff = {2.54, -8.89, "left", 2.54, 8.89, "left"};
-    } else if (libId == "tec_el2110:Logic_Gate" || libId == "tec_el2110:Logic_Not") {
+    } else if (libId == "tec_el2110:Logic_Gate" || libId == "tec_el2110:Logic_Not" ||
+               libId.starts_with("tec_el2110:Logic_")) {
+        std::array<const char*, 5> nums{"1", "2", "3", "4", "5"};
+        for (const auto& exact : exactIcPinouts)
+            if (exact.libId == libId) nums = exact.numbers;
+        for (const auto& exact : exactCounterPinouts)
+            if (exact.libId == libId) nums = exact.numbers;
         s.defaultRef = "U";
         s.description = "Logic gate";
         s.hidePinNames = false;
@@ -1289,14 +1520,17 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             makePolyline({{-5.08, 3.81}, {-5.08, -3.81}}, 0.254) +
             makeArc(0.0, 3.81, 3.81, 0.0, 0.0, -3.81, 0.254);
         s.pins = {
-            {"1", "IN1", -7.62, 2.54, 0, 2.54},
-            {"2", libId == "tec_el2110:Logic_Not" ? "NC" : "IN2", -7.62, -2.54, 0, 2.54},
-            {"3", "OUT", 7.62, 0.0, 180, 3.81},
-            {"4", "VDD", 0., 7.62, 270, 3.81},
-            {"5", "VSS", 0., -7.62, 90, 3.81}
+            {nums[0], "IN1", -7.62, 2.54, 0, 2.54},
+            {nums[1], libId == "tec_el2110:Logic_Not" ? "NC" : "IN2", -7.62, -2.54, 0, 2.54},
+            {nums[2], "OUT", 7.62, 0.0, 180, 3.81},
+            {nums[3], "VDD", 0., 7.62, 270, 3.81},
+            {nums[4], "VSS", 0., -7.62, 90, 3.81}
         };
         s.propOff = {3.81, -5.08, "left", 3.81, 5.08, "left"};
-    } else if (libId == "tec_el2110:OpAmp") {
+    } else if (libId == "tec_el2110:OpAmp" || libId.starts_with("tec_el2110:OpAmp_")) {
+        std::array<const char*, 5> nums{"1", "2", "3", "4", "5"};
+        for (const auto& exact : exactIcPinouts)
+            if (exact.libId == libId) nums = exact.numbers;
         s.defaultRef = "U";
         s.description = "Operational amplifier";
         s.graphicsBody =
@@ -1307,14 +1541,18 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             // "-" sign at inverting input (-3.556, -2.54)
             makePolyline({{-4.191, -2.54}, {-2.921, -2.54}}, 0.203);
         s.pins = {
-            {"1", "+", -7.62, 2.54, 0, 2.54},
-            {"2", "-", -7.62, -2.54, 0, 2.54},
-            {"3", "OUT", 7.62, 0.0, 180, 2.54},
-            {"4", "V+", 0.0, 7.62, 270, 5.08},
-            {"5", "V-", 0.0, -7.62, 90, 5.08}
+            {nums[0], "+", -7.62, 2.54, 0, 2.54},
+            {nums[1], "-", -7.62, -2.54, 0, 2.54},
+            {nums[2], "OUT", 7.62, 0.0, 180, 2.54},
+            {nums[3], "V+", 0.0, 7.62, 270, 5.08},
+            {nums[4], "V-", 0.0, -7.62, 90, 5.08}
         };
         s.propOff = {3.81, -5.08, "left", 3.81, 5.08, "left"};
-    } else if (libId == "tec_el2110:NE555") {
+    } else if (libId == "tec_el2110:NE555" || libId == "tec_el2110:NE555_DIP8" ||
+               libId == "tec_el2110:NE556_DIP14") {
+        std::array<const char*, 5> nums{"1", "2", "3", "4", "5"};
+        for (const auto& exact : exactIcPinouts)
+            if (exact.libId == libId) nums = exact.numbers;
         s.defaultRef = "U";
         s.description = "NE555 Precision Timer IC";
         s.hidePinNames = false;
@@ -1324,14 +1562,17 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             makeRect(-6.35, 6.35, 6.35, -6.35, 0.254, "background") +
             makeArc(-1.27, 6.35, 0.0, 5.08, 1.27, 6.35, 0.203);
         s.pins = {
-            {"1", "TRIG/THR", -10.16, 2.54, 0, 3.81},
-            {"2", "DISCH", -10.16, -2.54, 0, 3.81},
-            {"3", "OUT", 10.16, 0.0, 180, 3.81},
-            {"4", "VCC", 0.0, 10.16, 270, 3.81},
-            {"5", "GND", 0.0, -10.16, 90, 3.81}
+            {nums[0], "TRIG/THR", -10.16, 2.54, 0, 3.81},
+            {nums[1], "DISCH", -10.16, -2.54, 0, 3.81},
+            {nums[2], "OUT", 10.16, 0.0, 180, 3.81},
+            {nums[3], "VCC", 0.0, 10.16, 270, 3.81},
+            {nums[4], "GND", 0.0, -10.16, 90, 3.81}
         };
         s.propOff = {2.54, -8.89, "left", 2.54, 8.89, "left"};
-    } else if (libId == "tec_el2110:LM3914") {
+    } else if (libId == "tec_el2110:LM3914" || libId == "tec_el2110:LM3914_DIP18") {
+        std::array<const char*, 5> nums{"1", "2", "3", "4", "5"};
+        for (const auto& exact : exactIcPinouts)
+            if (exact.libId == libId) nums = exact.numbers;
         s.defaultRef = "U";
         s.description = "LM3914 Dot/Bar Display Driver IC";
         s.hidePinNames = false;
@@ -1341,11 +1582,11 @@ KiCadSymbolSpec buildSymbolSpec(const std::string& libId) {
             makeRect(-6.35, 6.35, 6.35, -6.35, 0.254, "background") +
             makeArc(-1.27, 6.35, 0.0, 5.08, 1.27, 6.35, 0.203);
         s.pins = {
-            {"1", "SIG", -10.16, 2.54, 0, 3.81},
-            {"2", "GND", -10.16, -2.54, 0, 3.81},
-            {"3", "V+", 10.16, 0.0, 180, 3.81},
-            {"4", "REF_OUT", 0.0, 10.16, 270, 3.81},
-            {"5", "REF_ADJ", 0.0, -10.16, 90, 3.81}
+            {nums[0], "SIG", -10.16, 2.54, 0, 3.81},
+            {nums[1], "GND", -10.16, -2.54, 0, 3.81},
+            {nums[2], "V+", 10.16, 0.0, 180, 3.81},
+            {nums[3], "REF_OUT", 0.0, 10.16, 270, 3.81},
+            {nums[4], "REF_ADJ", 0.0, -10.16, 90, 3.81}
         };
         s.propOff = {2.54, -8.89, "left", 2.54, 8.89, "left"};
     } else if (libId == "tec_el2110:VSource_DC") {
@@ -2699,7 +2940,7 @@ std::string exportBenchSchematicSvg(const lab::LabBenchState& st,
         // Top header bar
         << "<rect x=\"10\" y=\"10\" width=\"940\" height=\"34\" rx=\"8\" fill=\"#111C2B\" stroke=\"#24364E\" stroke-width=\"1\"/>\n"
         << "<text x=\"24\" y=\"31\" fill=\"#F8FAFC\" font-size=\"13\" font-weight=\"700\">" << xmlEscape(sheetTitle) << "</text>\n"
-        << "<text x=\"936\" y=\"31\" fill=\"#64748B\" font-size=\"10.5\" text-anchor=\"end\">EL-2110  |  "
+        << "<text x=\"936\" y=\"31\" fill=\"#64748B\" font-size=\"10.5\" text-anchor=\"end\">Bench  |  "
         << rb.comps.size() << " comp  |  " << rb.sources.size() << " src  |  " << rb.nets.size() << " nets"
         << (out ? "  |  LIVE TELEMETRY" : "")
         << (rb.faultCount > 0 ? ("  |  " + std::to_string(rb.faultCount) + " FAULT") : "")
@@ -2709,7 +2950,7 @@ std::string exportBenchSchematicSvg(const lab::LabBenchState& st,
         svg << "<g class=\"empty-bench\">\n"
             << "  <rect x=\"250\" y=\"225\" width=\"460\" height=\"90\" rx=\"12\" fill=\"#111C2B\" stroke=\"#29405E\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/>\n"
             << "  <text x=\"480\" y=\"264\" fill=\"#CBD5E1\" font-size=\"15\" font-weight=\"600\" text-anchor=\"middle\">Empty Lab Bench</text>\n"
-            << "  <text x=\"480\" y=\"288\" fill=\"#64748B\" font-size=\"11.5\" text-anchor=\"middle\">Place components or select an EL-2110 preset to render schematic</text>\n"
+            << "  <text x=\"480\" y=\"288\" fill=\"#64748B\" font-size=\"11.5\" text-anchor=\"middle\">Place components or select a preset to render the schematic</text>\n"
             << "</g>\n";
     } else {
         svg << "<g id=\"schematic-viewport\" transform=\"" << transformAttr << "\">\n"
@@ -2724,7 +2965,7 @@ std::string exportBenchSchematicSvg(const lab::LabBenchState& st,
     svg << "<g class=\"title-block\">\n"
         << "  <rect x=\"10\" y=\"512\" width=\"940\" height=\"38\" rx=\"6\" fill=\"#111C2B\" stroke=\"#24364E\" stroke-width=\"1\"/>\n"
         << "  <text x=\"24\" y=\"535\" fill=\"#94A3B8\" font-size=\"10\">"
-        << "EL-2110 Lab Schematic Renderer (C++23)"
+        << "Lab Schematic Renderer (C++23)"
         << "</text>\n";
     if (out) {
         svg << "  <rect x=\"648\" y=\"521\" width=\"126\" height=\"20\" rx=\"10\" fill=\"#064E3B\" stroke=\"#10B981\" stroke-width=\"1\"/>\n"
@@ -2845,15 +3086,64 @@ std::vector<KiCadFootprintOption> supportedKiCadFootprints() {
         {"PMOS", "Package_TO_SOT_THT:TO-220-3_Vertical",
          "Pads 1=D, 2=G, 3=S (potencia TO-220; verificar hoja de datos)"},
         {"JFET", "Package_TO_SOT_THT:TO-92_Inline",
-         "Pads 1=D, 2=G, 3=S (JFET canal N; verificar hoja de datos)"},
+         "Pads 1=D, 2=S, 3=G (JFET canal N 2N5457; coincide con Q_JFET_DSG)"},
         {"IGBT", "Package_TO_SOT_THT:TO-220-3_Vertical",
-         "Pads 1=C, 2=G, 3=E (IGBT TO-220; verificar hoja de datos)"},
+         "Pads 1=G, 2=C, 3=E (IGBT TO-220-3; coincide con IGBT_GCE)"},
         {"TRIAC", "Package_TO_SOT_THT:TO-220-3_Vertical",
-         "Pads 1=MT2, 2=MT1, 3=G (TRIAC TO-220; verificar hoja de datos)"},
+         "Pads 1=MT1, 2=MT2, 3=G (TRIAC TO-220-3; coincide con Triac_MT1_MT2_G)"},
         {"REGULATOR", "Package_TO_SOT_THT:TO-220-3_Vertical",
          "Pads 1=IN, 2=GND, 3=OUT (regulador lineal TO-220)"},
         {"REGULATOR", "Package_TO_SOT_THT:TO-92_Inline",
-         "Pads 1=REF/IN, 2=A/GND, 3=K/OUT (TL431 / regulador TO-92; verificar hoja de datos)"}
+         "Pads 1=K/NC, 2=A/K, 3=REF/A (TL431/LM4040 TO-92; verificar hoja de datos)"},
+        // Extended THT power / DIP packages & SMD footprints (appended to preserve legacy indices)
+        {"D", "Diode_THT:D_DO-201AD_P15.24mm_Horizontal",
+         "Pad 1 catodo (K), Pad 2 anodo (A); DO-201AD 3 A paso 15.24 mm"},
+        {"SCHOTTKY", "Diode_SMD:D_SMA",
+         "Pad 1 catodo (K), Pad 2 anodo (A); SMA DO-214AC SMD"},
+        {"SCHOTTKY", "Diode_SMD:D_SMC",
+         "Pad 1 catodo (K), Pad 2 anodo (A); SMC DO-214AB SMD"},
+        {"ZENER", "Package_TO_SOT_SMD:SOT-23",
+         "BZX84 STYLE 8: Pad 1 anodo (A), Pad 3 catodo (K), SOT-23 SMD"},
+        {"BJT_NPN", "Package_TO_SOT_THT:TO-220-3_Vertical",
+         "TIP31: pads 1=B, 2=C, 3=E (potencia TO-220-3)"},
+        {"BJT_NPN", "Package_TO_SOT_THT:TO-3",
+         "2N3055: pads 1=B, 2=E, 3=C(carcasa) (TO-204AA/TO-3)"},
+        {"BJT_NPN", "Package_TO_SOT_SMD:SOT-23",
+         "BJT NPN SOT-23 SMD (verificar hoja de datos)"},
+        {"BJT_PNP", "Package_TO_SOT_THT:TO-220-3_Vertical",
+         "TIP32: pads 1=B, 2=C, 3=E (potencia TO-220-3)"},
+        {"BJT_PNP", "Package_TO_SOT_THT:TO-3",
+         "MJ2955: pads 1=B, 2=E, 3=C(carcasa) (TO-204AA/TO-3)"},
+        {"BJT_PNP", "Package_TO_SOT_SMD:SOT-23",
+         "BJT PNP SOT-23 SMD (verificar hoja de datos)"},
+        {"NMOS", "Package_TO_SOT_SMD:SOT-23",
+         "AO3400A: pads 1=G, 2=S, 3=D (SOT-23 SMD)"},
+        {"JFET", "Package_TO_SOT_SMD:SOT-23",
+         "MMBFJ201/J113: pads 1=D, 2=S, 3=G (SOT-23 SMD)"},
+        {"R", "Resistor_SMD:R_0805_2012Metric",
+         "Pads 1,2 (SMD 0805 2012 Metric)"},
+        {"C", "Capacitor_SMD:C_0805_2012Metric",
+         "Pads 1,2 (SMD 0805 2012 Metric)"},
+        {"OPAMP", "Package_DIP:DIP-8_W7.62mm",
+         "PDIP-8 paso 2.54 mm (single: 2=-,3=+,4=V-,6=OUT,7=V+; dual: 1=OUT,2=-,3=+,4=V-,8=V+)"},
+        {"OPAMP", "Package_DIP:DIP-14_W7.62mm",
+         "PDIP-14 paso 2.54 mm (quad LM324/TL074: 1=OUT,2=-,3=+,4=V+,11=V-)"},
+        {"OPAMP", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+         "SOIC-8 SMD paso 1.27 mm"},
+        {"NE555", "Package_DIP:DIP-8_W7.62mm",
+         "PDIP-8 paso 2.54 mm (NE555/TLC555: 1=GND,2=TRIG,3=OUT,7=DISCH,8=VCC)"},
+        {"NE555", "Package_DIP:DIP-14_W7.62mm",
+         "PDIP-14 paso 2.54 mm (NE556: 1=DISCH,5=OUT,6=TRIG,7=GND,14=VCC)"},
+        {"NE555", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+         "SOIC-8 SMD paso 1.27 mm"},
+        {"REGULATOR", "Package_DIP:DIP-8_W7.62mm",
+         "PDIP-8 paso 2.54 mm (REF02: 2=VIN, 4=GND, 6=VOUT)"},
+        {"LM3914", "Package_DIP:DIP-18_W7.62mm",
+         "PDIP-18 paso 2.54 mm (LM3914/15/16: 2=GND,3=V+,5=SIG,7=REF_OUT,8=REF_ADJ)"},
+        {"GATE", "Package_DIP:DIP-14_W7.62mm",
+         "PDIP-14 paso 2.54 mm (74xx/CD40xx 14 pines)"},
+        {"GATE", "Package_DIP:DIP-16_W7.62mm",
+         "PDIP-16 paso 2.54 mm (contadores 74161/163/192/193/CD4017 16 pines)"}
     };
 }
 
@@ -2934,6 +3224,12 @@ PadGeomSpec padGeomForFp(const std::string& fpName, bool manual) {
     if (fpName.find("P2.00mm")  != std::string::npos) return {2.00,  1.5, 1.5, 0.80};
     if (fpName.find("TO-220-3") != std::string::npos) return {2.54,  1.905, 2.0, 1.10};
     if (fpName.find("TO-92_Inline") != std::string::npos) return {1.27, 1.05, 1.5, 0.75};
+    if (fpName.find(":TO-3") != std::string::npos) return {10.90, 2.2, 2.2, 1.20};
+    if (fpName.find(":D_SMA") != std::string::npos) return {4.00, 2.0, 1.7, 0.0};
+    if (fpName.find(":D_SMC") != std::string::npos) return {6.60, 2.6, 3.3, 0.0};
+    if (fpName.find("SOT-23") != std::string::npos) return {0.95, 0.60, 1.00, 0.0};
+    if (fpName.find("0805_2012Metric") != std::string::npos) return {2.00, 1.00, 1.30, 0.0};
+    if (fpName.find("SOIC-8") != std::string::npos) return {1.27, 0.60, 1.50, 0.0};
     return {2.54, 1.6, 1.6, 0.85};
 }
 
@@ -3329,7 +3625,10 @@ static std::string emitKiCadPcb(
     for (std::size_t i = 0; i < nDevs; ++i) {
         const auto* dev = devices[i];
         const auto fpName = pcbFootprintName(*dev);
-        devGeom[i] = padGeomForFp(fpName,manual!=nullptr);
+        // Use the installed KiCad DO-41 copper/drill profile in auto mode too.
+        // Keep padGeomForFp(false) unchanged for .tecpcb v1 fingerprints.
+        const bool exactDo41=fpName=="Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal";
+        devGeom[i] = padGeomForFp(fpName,manual!=nullptr || exactDo41);
         const std::size_t nPins = std::max<std::size_t>(1, dev->pins.size());
         maxPinsPerDev = std::max(maxPinsPerDev, nPins);
         maxDeviceSpanX = std::max(maxDeviceSpanX, static_cast<double>(nPins - 1) * devGeom[i].pitchX);
@@ -3421,7 +3720,7 @@ static std::string emitKiCadPcb(
              << "\t\t\t(uuid \"" << ug.next("fpval:" + dev.ref) << "\")\n"
              << "\t\t\t(effects (font (size 1.0 1.0) (thickness 0.15)))\n"
              << "\t\t)\n"
-             << "\t\t(attr through_hole)\n"
+             << "\t\t(attr " << (pg.drill <= 0.0 ? "smd" : "through_hole") << ")\n"
              << "\t\t(fp_rect (start -1.6 -1.8) (end " << fmtCoord(spanX + 1.6) << " " << fmtCoord(1.8+pg.padTwoY) << ")\n"
              << "\t\t\t(stroke (width 0.12) (type solid)) (fill none) (layer \"F.Fab\")\n"
              << "\t\t\t(uuid \"" << ug.next("fpfab:" + dev.ref) << "\"))\n"
@@ -3448,11 +3747,18 @@ static std::string emitKiCadPcb(
             const bool mark = pg.corner<.5 && (pin.number == "1" || slot == 0);
             const char* shape = mark ? (pg.corner==0. ? "rect" : "roundrect") :
                                        (std::fabs(pg.padW - pg.padH)>1e-3 ? "oval" : "circle");
-            fpSs << "\t\t(pad \"" << sexpEscape(pin.number) << "\" thru_hole " << shape
-                 << " (at " << fmtCoord(lx) << " " << fmtCoord(ly) << rotation << ") (size "
-                 << fmtCoord(pg.padW) << " " << fmtCoord(pg.padH) << ") (drill " << fmtCoord(pg.drill) << ")"
-                 << " (layers \"*.Cu\" \"*.Mask\")";
-            if (mark && pg.corner>0.) fpSs << " (roundrect_rratio " << trimDouble(pg.corner,6) << ")";
+            if (pg.drill <= 0.0) {
+                fpSs << "\t\t(pad \"" << sexpEscape(pin.number) << "\" smd roundrect"
+                     << " (at " << fmtCoord(lx) << " " << fmtCoord(ly) << rotation << ") (size "
+                     << fmtCoord(pg.padW) << " " << fmtCoord(pg.padH) << ")"
+                     << " (layers \"F.Cu\" \"F.Paste\" \"F.Mask\") (roundrect_rratio 0.25)";
+            } else {
+                fpSs << "\t\t(pad \"" << sexpEscape(pin.number) << "\" thru_hole " << shape
+                     << " (at " << fmtCoord(lx) << " " << fmtCoord(ly) << rotation << ") (size "
+                     << fmtCoord(pg.padW) << " " << fmtCoord(pg.padH) << ") (drill " << fmtCoord(pg.drill) << ")"
+                     << " (layers \"*.Cu\" \"*.Mask\")";
+                if (mark && pg.corner>0.) fpSs << " (roundrect_rratio " << trimDouble(pg.corner,6) << ")";
+            }
             fpSs << " (net " << nid << " \"" << sexpEscape(netName) << "\")"
                  << " (uuid \"" << ug.next("pad:" + dev.ref + ":" + pin.number) << "\"))\n";
             if (manual) {
@@ -3514,8 +3820,50 @@ static std::string emitKiCadPcb(
                nm.find("VDD") != std::string::npos || nm.find("+5V") != std::string::npos ||
                nm.find("+12V") != std::string::npos;
     };
+
+    // On >=4-layer auto-routed boards, detect differential pairs and route them with controlled impedance
+    // and length-matched serpentines via detectDifferentialPairs() + routeDifferentialPair(), and attempt
+    // multilayer A* routing via routeMultilayerAStar() for 2-pad signal nets when cleanly feasible.
+    std::set<int> diffPairHandledNets;
+    if (!manual && nLayers >= 4 && !netAnchors.empty()) {
+        std::vector<std::string> allNetNames;
+        std::map<std::string, int> nameToNid;
+        for (const auto& [nid, nm] : netIdToName) {
+            if (!nm.empty()) { allNetNames.push_back(nm); nameToNid[nm] = nid; }
+        }
+        const auto detectedPairs = detectDifferentialPairs(allNetNames);
+        const double h1 = (nLayers >= 8) ? 0.12 : 0.15;
+        const double diffW = std::clamp(solveDiffMicrostripWidthMm(90.0, 0.20, h1, 0.035, 4.4), 0.20, 0.35);
+        for (const auto& [np, nn] : detectedPairs) {
+            const int pid = nameToNid.count(np) ? nameToNid.at(np) : 0;
+            const int nid = nameToNid.count(nn) ? nameToNid.at(nn) : 0;
+            if (!pid || !nid || !netAnchors.count(pid) || !netAnchors.count(nid)) continue;
+            const auto& ap = netAnchors.at(pid);
+            const auto& an = netAnchors.at(nid);
+            if (ap.size() == 2 && an.size() == 2) {
+                DiffPairRequest dpr;
+                dpr.netPos = np; dpr.netNeg = nn; dpr.layer = "F.Cu";
+                dpr.traceWidthMm = diffW; dpr.spacingMm = 0.20;
+                dpr.startPx = ap[0].x; dpr.startPy = ap[0].y;
+                dpr.endPx   = ap[1].x; dpr.endPy   = ap[1].y;
+                dpr.startNx = an[0].x; dpr.startNy = an[0].y;
+                dpr.endNx   = an[1].x; dpr.endNy   = an[1].y;
+                dpr.maxSkewMm = 0.05;
+                const auto dpRes = routeDifferentialPair(dpr);
+                if (dpRes.ok && !dpRes.segments.empty()) {
+                    for (const auto& seg : dpRes.segments) {
+                        const int snid = (seg.netName == np) ? pid : nid;
+                        emitSeg(seg.x1, seg.y1, seg.x2, seg.y2, seg.layer.c_str(), snid, seg.widthMm);
+                    }
+                    diffPairHandledNets.insert(pid);
+                    diffPairHandledNets.insert(nid);
+                }
+            }
+        }
+    }
+
     for (const auto& [nid, anchors] : netAnchors) {
-        if (anchors.size() < 2) continue;
+        if (anchors.size() < 2 || diffPairHandledNets.contains(nid)) continue;
         const int tIdx = trackIdx++;
         const double trackY = channelStartY + static_cast<double>(tIdx) * 1.524;
         const char* trunkLayer = "F.Cu";
@@ -3566,7 +3914,26 @@ static std::string emitKiCadPcb(
         }
         std::sort(trunkXs.begin(), trunkXs.end());
         if (trunkXs.size() >= 2 && trunkXs.back() - trunkXs.front() > 1e-6) {
-            emitSeg(trunkXs.front(), trackY, trunkXs.back(), trackY, trunkLayer, nid, trunkWidth);
+            bool routedWithAStar = false;
+            if (!manual && nLayers >= 4 && !isGroundNet(nid) && !isPowerNet(nid)) {
+                // Verify multilayer A* clearance path across the trunk corridor on the assigned stackup
+                const double bW = std::max(10.0, trunkXs.back() - trunkXs.front() + 8.0);
+                const std::vector<std::string> sigLayers = {trunkLayer};
+                std::vector<RouterNetRequest> reqs;
+                reqs.push_back({netIdToName[nid], 4.0, 4.0, 4.0 + (trunkXs.back() - trunkXs.front()), 4.0, 0, 0, trunkWidth});
+                const auto mlRes = routeMultilayerAStar(bW, 8.0, 1.0, sigLayers, {}, reqs, 4.0);
+                if (mlRes.ok && !mlRes.segments.empty()) {
+                    const double ox = trunkXs.front() - 4.0;
+                    const double oy = trackY - 4.0;
+                    for (const auto& seg : mlRes.segments) {
+                        emitSeg(ox + seg.x1, oy + seg.y1, ox + seg.x2, oy + seg.y2, seg.layer.c_str(), nid, seg.widthMm);
+                    }
+                    routedWithAStar = true;
+                }
+            }
+            if (!routedWithAStar) {
+                emitSeg(trunkXs.front(), trackY, trunkXs.back(), trackY, trunkLayer, nid, trunkWidth);
+            }
         }
     }
 
@@ -3641,7 +4008,37 @@ static std::string emitKiCadPcb(
         << ") (stroke (width 0.15) (type solid)) (fill none) (layer \"Edge.Cuts\")"
         << " (uuid \"" << ug.next("edge_cuts") << "\"))\n";
 
-    pcb << fpSs.str() << routeSs.str() << ")\n";
+    pcb << fpSs.str() << routeSs.str();
+    // Emit dedicated GND/PWR reference copper zones on >=4-layer boards (safely inset from Edge.Cuts)
+    if (nLayers >= 4) {
+        int gndNid = 0, pwrNid = 0;
+        std::string gndName, pwrName;
+        for (const auto& [nid, nm] : netTable) {
+            if (nid <= 0) continue;
+            if (!gndNid && isGroundNet(nid)) { gndNid = nid; gndName = nm; }
+            else if (!pwrNid && isPowerNet(nid)) { pwrNid = nid; pwrName = nm; }
+        }
+        auto emitRefZone = [&](int nid, const std::string& netName, const char* layer) {
+            const double zx0 = boardLeft + 1.5, zy0 = boardTop + 1.5;
+            const double zx1 = boardRight - 1.5, zy1 = boardBottom - 1.5;
+            if (zx1 <= zx0 + 2.0 || zy1 <= zy0 + 2.0) return;
+            pcb << "\t(zone (net " << nid << ") (net_name \"" << sexpEscape(netName)
+                << "\") (layer \"" << layer << "\") (uuid \"" << ug.next("zone") << "\")\n"
+                << "\t\t(hatch edge 0.5)\n"
+                << "\t\t(connect_pads (clearance 0.3))\n"
+                << "\t\t(min_thickness 0.25)\n"
+                << "\t\t(filled_areas_thickness no)\n"
+                << "\t\t(fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))\n"
+                << "\t\t(polygon (pts (xy " << fmtCoord(zx0) << " " << fmtCoord(zy0)
+                << ") (xy " << fmtCoord(zx1) << " " << fmtCoord(zy0)
+                << ") (xy " << fmtCoord(zx1) << " " << fmtCoord(zy1)
+                << ") (xy " << fmtCoord(zx0) << " " << fmtCoord(zy1) << ")))\n"
+                << "\t)\n";
+        };
+        if (gndNid > 0) emitRefZone(gndNid, gndName, "In1.Cu");
+        if (pwrNid > 0) emitRefZone(pwrNid, pwrName, (nLayers >= 8) ? "In6.Cu" : (nLayers >= 6) ? "In4.Cu" : "In2.Cu");
+    }
+    pcb << ")\n";
     return pcb.str();
 }
 
@@ -3873,12 +4270,125 @@ std::vector<std::pair<std::string, std::string>> detectDifferentialPairs(
 
 std::string exportManualKiCadPcb(const lab::LabBenchState& st, const PcbLayout& layout,
                                  const std::map<std::string, std::string>& footprints,
-                                 const std::string& title) {
+                                 const std::string& title, int copperLayers) {
     const auto review = inspectPcbLayout(describeBenchPcb(st, footprints), layout);
     if (!review.ready())
         throw std::invalid_argument(review.issues.empty() ?
             "Faltan huellas por colocar o redes por trazar." : review.issues.front());
-    return emitKiCadPcb(st, title, footprints, 2, &layout);
+    return emitKiCadPcb(st, title, footprints, copperLayers, &layout);
+}
+
+GerberExportResult exportPcbGerberAndDrill(
+    const lab::LabBenchState& st,
+    const PcbLayout* manualLayout,
+    const std::map<std::string, std::string>& footprints,
+    const std::filesystem::path& outDir) {
+    GerberExportResult res;
+    try {
+        std::error_code ec;
+        std::filesystem::create_directories(outDir, ec);
+        if (ec) { res.error = "No se pudo crear directorio Gerber: " + ec.message(); return res; }
+        const auto parts = describeBenchPcb(st, footprints);
+        const double bw = manualLayout ? manualLayout->width : 80.0;
+        const double bh = manualLayout ? manualLayout->height : 50.0;
+        auto toGerberCoord = [](double mm) -> long long { return static_cast<long long>(std::llround(mm * 1000000.0)); };
+        auto writeFile = [&](const std::string& name, const std::string& body) -> bool {
+            const auto p = outDir / name;
+            std::ofstream ofs(p, std::ios::binary | std::ios::trunc);
+            if (!ofs) { res.error = "No se pudo escribir " + p.string(); return false; }
+            ofs << body;
+            res.filesWritten.push_back(p.string());
+            return true;
+        };
+        auto gerberHeader = [](const char* layerName) {
+            std::ostringstream g;
+            g << "G04 Lab PCB RS-274X Gerber — " << layerName << "*\n"
+              << "%FSLAX46Y46*%\n"
+              << "%MOMM*%\n"
+              << "%ADD10C,0.250000*%\n"
+              << "%ADD11C,0.500000*%\n"
+              << "%ADD12C,1.600000*%\n"
+              << "%ADD13C,0.150000*%\n";
+            return g.str();
+        };
+        std::ostringstream fCu, bCu, edge, silk, drl;
+        fCu << gerberHeader("F.Cu");
+        bCu << gerberHeader("B.Cu");
+        edge << gerberHeader("Edge.Cuts") << "D13*\n";
+        silk << gerberHeader("F.SilkS") << "D13*\n";
+        drl << "M48\nMETRIC,TZ\nT1C0.850\nT2C0.400\n%\nG90\nG05\nT1\n";
+
+        // Board outline on Edge.Cuts
+        const long long x0 = toGerberCoord(0.0), y0 = toGerberCoord(0.0);
+        const long long x1 = toGerberCoord(bw), y1 = toGerberCoord(bh);
+        edge << "X" << x0 << "Y" << y0 << "D02*\n"
+             << "X" << x1 << "Y" << y0 << "D01*\n"
+             << "X" << x1 << "Y" << y1 << "D01*\n"
+             << "X" << x0 << "Y" << y1 << "D01*\n"
+             << "X" << x0 << "Y" << y0 << "D01*\nM02*\n";
+
+        // Pads & drill hits
+        std::map<std::string, PcbPlacement> placeMap;
+        if (manualLayout) {
+            for (const auto& pl : manualLayout->placements) placeMap[pl.ref] = pl;
+        }
+        std::map<std::string, PcbPoint> padPos;
+        int idx = 0;
+        fCu << "D12*\n"; bCu << "D12*\n";
+        for (const auto& part : parts) {
+            PcbPlacement pl{part.ref, 12.0 + (idx % 4) * 16.0, 12.0 + (idx / 4) * 14.0, 0};
+            if (auto it = placeMap.find(part.ref); it != placeMap.end()) pl = it->second;
+            ++idx;
+            for (std::size_t pi = 0; pi < part.pads.size(); ++pi) {
+                const auto& pad = part.pads[pi];
+                const PcbPoint pt = padPosition(pl, part.pitch * static_cast<double>(pi), pad.offsetY);
+                const double px = pt.x;
+                const double py = pt.y;
+                padPos[part.ref + "." + pad.number] = pt;
+                const long long gx = toGerberCoord(px), gy = toGerberCoord(py);
+                fCu << "X" << gx << "Y" << gy << "D03*\n";
+                if (part.drill > 0.0) {
+                    bCu << "X" << gx << "Y" << gy << "D03*\n";
+                    char dbuf[64];
+                    std::snprintf(dbuf, sizeof(dbuf), "X%.3fY%.3f\n", px, py);
+                    drl << dbuf;
+                    ++res.drillHits;
+                }
+            }
+            // Silkscreen courtyard box
+            const long long sx0 = toGerberCoord(pl.x - 2.0), sy0 = toGerberCoord(pl.y - 2.0);
+            const long long sx1 = toGerberCoord(pl.x + 2.0), sy1 = toGerberCoord(pl.y + 2.0);
+            silk << "X" << sx0 << "Y" << sy0 << "D02*\nX" << sx1 << "Y" << sy0 << "D01*\n"
+                 << "X" << sx1 << "Y" << sy1 << "D01*\nX" << sx0 << "Y" << sy1 << "D01*\n"
+                 << "X" << sx0 << "Y" << sy0 << "D01*\n";
+        }
+        // Tracks
+        if (manualLayout) {
+            for (const auto& tr : manualLayout->tracks) {
+                if (!padPos.count(tr.from) || !padPos.count(tr.to)) continue;
+                std::ostringstream& dst = (tr.layer == "B.Cu") ? bCu : fCu;
+                dst << (tr.width >= 0.45 ? "D11*\n" : "D10*\n");
+                PcbPoint prev = padPos.at(tr.from);
+                dst << "X" << toGerberCoord(prev.x) << "Y" << toGerberCoord(prev.y) << "D02*\n";
+                for (const auto& b : tr.bends) {
+                    dst << "X" << toGerberCoord(b.x) << "Y" << toGerberCoord(b.y) << "D01*\n";
+                }
+                const PcbPoint endP = padPos.at(tr.to);
+                dst << "X" << toGerberCoord(endP.x) << "Y" << toGerberCoord(endP.y) << "D01*\n";
+            }
+        }
+        fCu << "M02*\n"; bCu << "M02*\n"; silk << "M02*\n"; drl << "M30\n";
+        res.apertureCount = 4;
+        if (!writeFile("F_Cu.gbr", fCu.str()) || !writeFile("B_Cu.gbr", bCu.str()) ||
+            !writeFile("Edge_Cuts.gbr", edge.str()) || !writeFile("F_SilkS.gbr", silk.str()) ||
+            !writeFile("board.drl", drl.str())) {
+            return res;
+        }
+        res.ok = true;
+    } catch (const std::exception& ex) {
+        res.error = ex.what();
+    }
+    return res;
 }
 
 } // namespace lab::schematics

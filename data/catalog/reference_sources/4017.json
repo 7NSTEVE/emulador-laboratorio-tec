@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "4017",
-  "expansionItemId": "digital-contadores-ref",
+  "expansionItemId": "digital-contadores",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "CD4017B, CD4022B CMOS Counter/Dividers",
@@ -25,16 +25,17 @@
     "materialDimKey": "widthMm",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "IN1",
-      "2": "IN2",
+      "14": "IN1",
+      "15": "IN2",
       "3": "OUT",
-      "4": "VDD",
-      "5": "VSS"
+      "16": "VDD",
+      "8": "VSS"
     },
     "catalogEntryId": "dig_ff_counters_msi_alu",
     "parasiticKey": "cInF",
     "v4FaultId": "fault_esd_damage",
-    "ctestName": "digital_verilog_riscv_tests"
+    "ctestName": "digital_verilog_riscv_tests",
+    "kicadFootprint": "Package_DIP:DIP-16_W7.62mm"
   },
   "parameters": [
     {
@@ -131,7 +132,7 @@
       "layer": "parasitics",
       "metric": "CMOS input capacitance Cin",
       "unit": "F",
-      "expected": 5.0e-12,
+      "expected": 5e-12,
       "tolerance": 2.5e-12,
       "page": 1,
       "condition": "CD4000B typical input capacitance 5 pF (max 7.5 pF)",

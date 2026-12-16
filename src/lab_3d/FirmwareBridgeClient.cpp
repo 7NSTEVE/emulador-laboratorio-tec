@@ -356,7 +356,14 @@ bool FirmwareBridgeClient::sendKnob(const QString& controlName, int deltaSteps) 
     clean.replace('\n', ' ');
     PendingCmd cmd;
     cmd.kind = CmdKind::Knob;
-    cmd.wireLine = QByteArray("KNOB ") + clean.toUtf8() + " " + QByteArray::number(deltaSteps) + "\n";
+    if (isJsonProtocol()) {
+        QJsonObject req{{QStringLiteral("cmd"), QStringLiteral("press")},
+                        {QStringLiteral("control"), clean},
+                        {QStringLiteral("steps"), deltaSteps}};
+        cmd.wireLine = QJsonDocument(req).toJson(QJsonDocument::Compact) + "\n";
+    } else {
+        cmd.wireLine = QByteArray("KNOB ") + clean.toUtf8() + " " + QByteArray::number(deltaSteps) + "\n";
+    }
     enqueueCommand(cmd, true);
     return true;
 }
@@ -368,7 +375,14 @@ bool FirmwareBridgeClient::sendKnobPush(const QString& controlName) {
     clean.replace('\n', ' ');
     PendingCmd cmd;
     cmd.kind = CmdKind::Button;
-    cmd.wireLine = QByteArray("KNOBPUSH ") + clean.toUtf8() + "\n";
+    if (isJsonProtocol()) {
+        QJsonObject req{{QStringLiteral("cmd"), QStringLiteral("press")},
+                        {QStringLiteral("control"), clean},
+                        {QStringLiteral("push"), true}};
+        cmd.wireLine = QJsonDocument(req).toJson(QJsonDocument::Compact) + "\n";
+    } else {
+        cmd.wireLine = QByteArray("KNOBPUSH ") + clean.toUtf8() + "\n";
+    }
     enqueueCommand(cmd, true);
     return true;
 }
@@ -784,7 +798,10 @@ void FirmwareBridgeClient::onVmStderrReady() {
     if (!m_vmProcess) return;
     const QString errTxt = QString::fromUtf8(m_vmProcess->readAllStandardError()).trimmed();
     if (errTxt.contains(QStringLiteral("GDS_BRIDGE_ERROR")) ||
-        errTxt.contains(QStringLiteral("NANOVNA_BRIDGE_ERROR"))) {
+        errTxt.contains(QStringLiteral("NANOVNA_BRIDGE_ERROR")) ||
+        errTxt.contains(QStringLiteral("TINYSA_BRIDGE_ERROR")) ||
+        errTxt.contains(QStringLiteral("FIRMWARE_HOST_ERROR")) ||
+        errTxt.contains(QStringLiteral("FIRMWARE_HOST_BLOCKED"))) {
         setState("error", errTxt);
     }
 }

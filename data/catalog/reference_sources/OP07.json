@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "OP07",
+  "expansionItemId": "electronics-4-amplificadores-operacionales",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "OP07x Precision Operational Amplifiers",
+    "documentId": "SLOS099I",
+    "revision": "OP07 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/op07.pdf",
+    "localFilename": "op07.pdf",
+    "sha256": "be69fdde25d7cae1fffef20a6c2a0c7224189df47b0f61f96d39067b3cd0fd46"
+  },
+  "probe": {
+    "circuitMode": "opamp_follower",
+    "kind": "OPAMP",
+    "subtype": "OP07",
+    "psuV": 4.0,
+    "secondaryPsuV": 6.0,
+    "inR": 10000.0,
+    "fbR": 10000.0,
+    "catalogEntryId": "ic_opamp_lm741_tl072_lm358",
+    "parasiticKey": "vosV",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "PDIP-8",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-8_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "3": "IN+",
+      "2": "IN-",
+      "6": "OUT",
+      "7": "V+",
+      "4": "V-"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-8 body length",
+      "unit": "mm",
+      "expected": 9.65,
+      "tolerance": 0.55,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 length 9.27-10.16 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-8 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 width 6.10-6.60 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-8 pin count",
+      "unit": "pins",
+      "expected": 8.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "8-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-8 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "OP07 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "OP07 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SLOS099I p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Non-inverting Av=2 output for Vin=2.0 V -> Vout=4.0 V",
+      "unit": "V",
+      "expected": 4.0,
+      "tolerance": 0.12,
+      "page": 4,
+      "condition": "Closed-loop Av=2.0",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Non-inverting Av=2 linearity at Vin=3.0 V -> Vout=6.0 V",
+      "unit": "V",
+      "expected": 6.0,
+      "tolerance": 0.15,
+      "page": 4,
+      "condition": "Closed-loop linearity",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-8 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 20.0,
+      "page": 4,
+      "condition": "PDIP-8 RthJA ~85-115 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input offset voltage Vos",
+      "unit": "V",
+      "expected": 0.001,
+      "tolerance": 0.004,
+      "page": 4,
+      "condition": "Op-amp Vos family model",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Op-amp fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SLOS099I OP07 Datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

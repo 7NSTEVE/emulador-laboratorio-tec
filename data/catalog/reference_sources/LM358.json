@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "LM358",
-  "expansionItemId": "electronics-4-amplificadores-operacionales-ref",
+  "expansionItemId": "electronics-4-amplificadores-operacionales",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "LM358 Industry-Standard Dual Operational Amplifiers",
@@ -24,14 +24,17 @@
     "materialDimKey": "widthMm",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "IN+",
+      "3": "IN+",
       "2": "IN-",
-      "3": "OUT"
+      "1": "OUT",
+      "8": "V+",
+      "4": "V-"
     },
     "catalogEntryId": "ic_opamp_lm741_tl072_lm358",
     "parasiticKey": "vosV",
     "v4FaultId": "fault_reverse_polarity",
-    "ctestName": "catalog_reference_observations_tests"
+    "ctestName": "catalog_reference_observations_tests",
+    "kicadFootprint": "Package_DIP:DIP-8_W7.62mm"
   },
   "parameters": [
     {

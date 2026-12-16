@@ -399,7 +399,7 @@ lab::LabBenchOutput makeExpectedOutputFor(const std::string& labId) {
         out.ch2Acq.stats.vpp = 0.06;
         out.dmmConnected = true;
         out.dmmMain.value = out.ch2Acq.stats.mean;
-    } else if (labId == "proyecto1_lm3914") {
+    } else if (labId == "proyecto1_lm3914" || labId == "proyecto1_portatil_5v") {
         const auto state = makeTecLabBench(labId);
         return state ? lab::solveBench(*state) : lab::LabBenchOutput{};
     }
@@ -448,10 +448,13 @@ lab::LabBenchOutput makeOutOfToleranceOutputFor(const std::string& labId) {
     } else if (labId == "lab10_bridge_rectifier" || labId == "lab10_bridge_rectifier_5k") {
         out.ch2Acq.stats.mean = 4.0; // half-wave/collapsed DC
         out.ch2Acq.stats.vpp = 2.5;  // excessive ripple > 0.30 Vpp
-    } else if (labId == "proyecto1_lm3914") {
+    } else if (labId == "proyecto1_lm3914" || labId == "proyecto1_portatil_5v") {
         auto state = makeTecLabBench(labId);
         if (!state) return {};
         state->psu.voltage = 8.;
+        for (auto& c : state->comps) {
+            if (c.kind == "BATTERY") { c.nominal = c.actual = 8.; }
+        }
         state->psu.ch2Voltage = 2.5;
         return lab::solveBench(*state);
     }
@@ -796,6 +799,63 @@ int main(int argc, char** argv) {
         }
         check("Lab 9: F1(1A), S1(cerrado), P1(3-term potPos=0.7), LED_BLUE(#2979FF, 10mW)",
               hasF1 && hasS1 && hasP1 && hasLed);
+
+        if (l9) {
+            auto stage = *l9;
+            const auto led = std::find_if(stage.comps.begin(), stage.comps.end(),
+                [](const auto& p) { return p.id=="LED_BLUE"; });
+            const auto pot = std::find_if(stage.comps.begin(), stage.comps.end(),
+                [](const auto& p) { return p.id=="P1"; });
+            const auto count = std::erase_if(stage.wires, [](const auto& w) { return w.id=="W6"; });
+            check("P9 dual instruments start with a real branch gap",
+                  led!=stage.comps.end() && pot!=stage.comps.end() && count==1u);
+            if (led!=stage.comps.end() && pot!=stage.comps.end() && count==1u) {
+                led->ratedPowerW=.100; led->ledOnCurrentA=.004; pot->potPos=.50;
+                stage.dmm2={true,false,"H:4:17","H:8:23"}; // independent free seats on the same two nets as W6
+                const auto optical = lab::solveBench(stage);
+                const auto live = evaluateTecLab(stage.tecLabId, stage, optical);
+                check("P9 snapshot: GDM 1 voltage, GDM 2 current and dark conducting LED, not the workbook",
+                      live.passed && live.totalCount==6 && live.title.find("parcial")!=std::string::npos &&
+                      std::abs(optical.dmmMain.value-2.95968)<.003 &&
+                      std::abs(optical.dmm2RawA-.00395450)<3.e-5 &&
+                      live.summary.find("Lecturas simultáneas simuladas: GDM 1 2.95")!=std::string::npos &&
+                      live.summary.find("GDM 2 3.95")!=std::string::npos &&
+                      live.summary.find("LED apagado, rama no abierta")!=std::string::npos &&
+                      live.summary.find("no la secuencia completa ni las tablas")!=std::string::npos);
+                const auto noSnapshot = [&](const lab::LabBenchState& candidate, bool requireFailedGrade) {
+                    const auto evaluated = evaluateTecLab(stage.tecLabId, candidate, optical);
+                    return (!requireFailedGrade || !evaluated.passed) &&
+                           evaluated.summary.find("Lecturas simultáneas simuladas:") == std::string::npos;
+                };
+                auto bypass=stage;
+                const auto w6=std::find_if(l9->wires.begin(),l9->wires.end(),[](const auto& w){return w.id=="W6";});
+                if (w6!=l9->wires.end()) bypass.wires.push_back(*w6);
+                check("P9 snapshot rejects W6 bypass despite stale valid readings", w6!=l9->wires.end() && noSnapshot(bypass,true));
+                auto wrong=stage;
+                wrong.dmm2.probeR="H:4:11";
+                check("P9 snapshot needs both correct copper strips, not arbitrary occupied nodes", noSnapshot(wrong,true));
+                std::swap(wrong.dmm2.probeR,wrong.dmm2.probeB);
+                wrong.dmm2.probeB=stage.dmm2.probeR;
+                check("P9 snapshot rejects exchanged current leads", noSnapshot(wrong,true));
+                wrong=stage; wrong.dmm2.probeB.clear();
+                check("P9 snapshot rejects one disconnected probe", noSnapshot(wrong,true));
+                wrong=stage; wrong.dmm.hold=true;
+                check("P9 snapshot rejects a held display from an earlier point", noSnapshot(wrong,true));
+                auto inaccurate=optical; inaccurate.dmm2RawA=0.;
+                check("P9 snapshot verifies the shunt current instead of printing fake zero",
+                      evaluateTecLab(stage.tecLabId,stage,inaccurate).summary.find("Lecturas simultáneas simuladas:")
+                      ==std::string::npos);
+                led->ratedPowerW=.010;
+                const auto burnt = lab::advanceBench(stage);
+                const auto final = evaluateTecLab(stage.tecLabId,stage,burnt);
+                check("P9 10mW damage snapshot reveals voltmeter leakage, without granting healthy credit",
+                      !final.passed && final.summary.find("LED abierto por el fallo simulado observado")!=std::string::npos &&
+                      final.summary.find("GDM 2 0.000 mA")!=std::string::npos &&
+                      final.summary.find("µA (antes de redondear)")!=std::string::npos &&
+                      burnt.dmm2RawA>3.e-7 && burnt.dmm2RawA<6.e-7 &&
+                      std::abs(burnt.dmmMain.value-4.42047)<.003);
+            }
+        }
 
         // Lab 10 Graetz bridge 4x 1N4004 + 1500 uF
         auto l10 = makeTecLabBench("lab10_bridge_rectifier");

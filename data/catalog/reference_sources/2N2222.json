@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "2N2222",
-  "expansionItemId": "electronics-3-bjt-npn-ref",
+  "expansionItemId": "electronics-3-bjt-npn",
   "manufacturer": "onsemi",
   "document": {
     "title": "Amplifier Transistors NPN Silicon P2N2222A",

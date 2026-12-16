@@ -76,5 +76,12 @@ lab::electronics::TecLabEvaluation evaluateCurriculumExperiment(
 
 std::string tecAreasToJson();
 std::string tecCurriculumToJson(const std::string& areaCodeFilter = {});
+// Compatibility envelope for the CLI's --tec-course view.
+std::string tecCurriculumCourseToJson(const std::string& courseQuery, const std::string& areaCodeFilter = {});
+// Stick diagram in pedagogical grid units. Checks logical D/G/S net
+// equivalence with the given NAND3 bench, not fabrication geometry or LVS.
+std::string nand3StickDiagramToJson(const lab::LabBenchState& state);
+std::string or3StickDiagramToJson(const lab::LabBenchState& state);
+std::string aoi21StickDiagramToJson(const lab::LabBenchState& state);
 
 } // namespace lab::curriculum

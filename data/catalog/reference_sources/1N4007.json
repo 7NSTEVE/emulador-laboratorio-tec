@@ -30,7 +30,7 @@
     },
     "catalogEntryId": "diode_1n4004_rectifier",
     "parasiticKey": "cjoF",
-    "v4FaultId": "fault_reverse_polarity",
+    "faultMode": "fault_broken_trace",
     "ctestName": "catalog_reference_observations_tests"
   },
   "parameters": [
@@ -136,12 +136,12 @@
     },
     {
       "layer": "faults",
-      "metric": "Open-circuit fault injection & repair verification",
+      "metric": "D1 electrical open branch and restoration",
       "unit": "bool",
       "expected": 1.0,
       "tolerance": 0.0,
-      "page": 2,
-      "condition": "Open junction fault detection",
+      "page": 3,
+      "condition": "Fig. 1 provides the ~0.1 A forward-conduction reference; the 1.8 V / 10 ohm reversible D1 opening is a simulated bench check, not a hardware repair claim",
       "kind": "exact"
     },
     {

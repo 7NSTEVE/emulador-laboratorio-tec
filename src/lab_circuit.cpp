@@ -251,6 +251,16 @@ std::string endpointLabel(const std::string& key) {
     return key;
 }
 
+bool validDmm2Endpoint(std::string_view endpoint) {
+    bool rail = false;
+    int column = 0, row = 0;
+    return endpoint.empty() || breadboard::verify_detail::decode(endpoint, rail, column, row);
+}
+
+bool dmm2ElementIdReserved(std::string_view id) {
+    return spiceSanitizeId(std::string(id)) == "dmm_aux_burden";
+}
+
 LabBenchState makePresetBench(int presetId) {
     LabBenchState st;
     st.presetId = presetId;
@@ -940,10 +950,47 @@ static MeterExcitation ohmsDrive(double fs) {
     return {560.e-9,5.5,1.e7};
 }
 
+static constexpr char kDmm2BurdenId[] = "DMM_AUX_BURDEN";
+static constexpr double kDmm2FullScaleA = .05;
+static constexpr double kDmm2ShuntOhms = 1.;
+
+template<class Canonical>
+static bool stampDmm2(std::vector<Element>& els, const Dmm2State& d, Canonical& CN,
+                      LabBenchOutput& out) {
+    if (!d.installed) return false;
+    if (d.fuseOpen) {
+        out.warnings.push_back("GDM 2: fusible virtual de mA abierto");
+        return false;
+    }
+    if (d.probeR.empty() && d.probeB.empty()) return false;
+    if (d.probeR.empty() || d.probeB.empty() ||
+        !validDmm2Endpoint(d.probeR) || !validDmm2Endpoint(d.probeB)) {
+        out.warnings.push_back("GDM 2: hacen falta dos contactos válidos de protoboard");
+        return false;
+    }
+    const auto hi = CN(d.probeR), com = CN(d.probeB);
+    if (hi == com) {
+        out.warnings.push_back("GDM 2: puntas en el mismo nodo; no está en serie");
+        return false;
+    }
+    if (std::any_of(els.begin(), els.end(), [](const Element& e) {
+        return dmm2ElementIdReserved(e.id);
+    })) {
+        out.warnings.push_back("GDM 2: una pieza o cable usa la identificación reservada DMM_AUX_BURDEN");
+        return false;
+    }
+    Element burden;
+    burden.id=kDmm2BurdenId; burden.kind=Element::Kind::Resistor;
+    burden.a=hi; burden.b=com; burden.R=kDmm2ShuntOhms;
+    els.push_back(std::move(burden));
+    return true;
+}
+
 struct MeterLoads {
     DmmMode mode;
     MeterExcitation probeDrive;
     double shunt;
+    bool dmm2Stamped;
 };
 
 // Same physical clips, probe RC, test source and jack burden in the bench,
@@ -1066,7 +1113,8 @@ static MeterLoads stampBenchMeters(std::vector<Element>& els, const LabBenchStat
                                                     : "Puntas sin par de medida válido");
         }
     }
-    return {dm, probeDrive, shunt};
+    const bool dmm2Stamped = stampDmm2(els, st.dmm2, CN, out);
+    return {dm, probeDrive, shunt, dmm2Stamped};
 }
 
 // AUTO may change the DCV input impedance or the resistance test current.
@@ -1390,8 +1438,12 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
             Element e; e.id = c.id; e.kind = Element::Kind::JfetN;
             e.a = na; e.b = nb; e.c = c.c.empty() ? "0" : CN(c.c);
             e.subtype = c.subtype.empty() ? "2N5457" : c.subtype;
-            e.vth = c.param2 > 0.1 ? c.param2 : 2.5;
-            const double defKp = (e.subtype == "2N5457") ? 4.8e-4 : 1.5e-3;
+            const double defVth = (e.subtype == "J201") ? 0.8 : (e.subtype == "J113") ? 1.8 : 2.5;
+            e.vth = c.param2 > 0.1 ? c.param2 : defVth;
+            const double defKp = (e.subtype == "2N5457") ? 4.8e-4
+                               : (e.subtype == "J201")   ? 9.375e-4
+                               : (e.subtype == "J113")   ? 1.54e-3
+                                                         : 1.5e-3;
             e.kp = (c.nominal > 1e-7 && c.nominal < 1.0) ? c.nominal : defKp;
             els.push_back(e);
         } else if (c.kind == "IGBT") {
@@ -1656,18 +1708,18 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
                     pushNpn(p + "Q_BG1", nRefOut, p + "bg_b", nRefAdj);
                     pushR(p + "R_BG_TOP", nRefOut, p + "bg_b", 9800.0);
                     pushR(p + "R_BG_BOT", p + "bg_b", nRefAdj, 10000.0);
-                    // 10-stage 1 kOhm resistor ladder + 10 differential BJT comparator pairs (20 BJTs)
+                    // 10-stage 1 kOhm resistor ladder + 10 PNP-input differential BJT comparator pairs (GND-sensing, TI LM3914 architecture)
                     std::string prev = nRefOut;
                     for (int k = 10; k >= 1; --k) {
                         const std::string next = (k == 1) ? nb : (p + "tap_" + std::to_string(k - 1));
                         const std::string ks = std::to_string(k);
                         pushR(p + "R_LAD_" + ks, prev, next, 1000.0);
                         const std::string outNode = p + "led_drv_" + ks;
-                        pushNpn(p + "Q_CMP_A" + ks, p + "cmp_ca_" + ks, na, p + "cmp_tail_" + ks);
-                        pushNpn(p + "Q_CMP_B" + ks, outNode, prev, p + "cmp_tail_" + ks);
-                        pushR(p + "R_CMP_CA" + ks, nVplus, p + "cmp_ca_" + ks, 10000.0);
-                        pushR(p + "R_CMP_CB" + ks, nVplus, outNode, 10000.0);
-                        pushR(p + "R_CMP_TAIL" + ks, p + "cmp_tail_" + ks, nb, 20000.0);
+                        // PNP differential pair: V(SIG) > V(tap_k) -> Q_CMP_B conducts -> drives NPN open-collector LED sink Q_LED_k ON
+                        pushPnp(p + "Q_CMP_A" + ks, nb, na, p + "cmp_tail_" + ks);
+                        pushPnp(p + "Q_CMP_B" + ks, outNode, prev, p + "cmp_tail_" + ks);
+                        pushR(p + "R_CMP_TAIL" + ks, nVplus, p + "cmp_tail_" + ks, 10000.0);
+                        pushR(p + "R_CMP_CB" + ks, outNode, nb, 2200.0);
                         // Open-collector LED sink stage exposing real collector current on c.id_LED_k
                         const std::string ledPin = c.id + "_LED_" + ks;
                         pushNpn(p + "Q_LED_" + ks, ledPin, outNode, nb);
@@ -1701,7 +1753,7 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         els.push_back(e);
     }
 
-    const auto [dm, probeDrive, shunt] = stampBenchMeters(els, st, CN, genGndWired, autoFloor, out);
+    const auto [dm, probeDrive, shunt, dmm2Stamped] = stampBenchMeters(els, st, CN, genGndWired, autoFloor, out);
 
     const SeriesPolicy series = regulateSeries(els, st, gpeCount);
     if (series == SeriesPolicy::Invalid) {
@@ -1729,6 +1781,10 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
     for (const auto& [pinKey, _] : st.externalPinVoltages) watch.insert(CN(pinKey));
     for (const auto* ep : {&st.scope.tip1, &st.scope.gnd1, &st.scope.tip2, &st.scope.gnd2, &st.dmm.probeR, &st.dmm.probeB})
         if (!ep->empty()) watch.insert(CN(*ep));
+    if (dmm2Stamped) {
+        watch.insert(CN(st.dmm2.probeR));
+        watch.insert(CN(st.dmm2.probeB));
+    }
 
     const double tSpan = std::max(60e-6, std::min(10.0, 10.0 * st.scope.sdiv));
     double tSim = tSpan;
@@ -1747,12 +1803,16 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
     // A single sine through a linear RC network: reserve three cycles for the
     // startup transient and refine backward Euler. Never key this on MATH or
     // channel visibility: reading or hiding a trace must not change the load.
+    // When SINGLE is armed, capture from t=0 so the uncharged capacitor startup
+    // transient is observable on the first centered rising crossing.
     const auto& gen=st.gen;
     if (!fsk && !anyDiode && st.genPower && gen.on && !st.gen2.on && gen.wave=="sine" &&
         gen.freq>0. && tSpan*gen.freq>=1.5 && tSpan*gen.freq<=8. &&
         std::any_of(st.comps.begin(),st.comps.end(),[](const auto& c){return c.kind=="C";})) {
-        settling=3./gen.freq;
-        tSim=std::min(15.,tSim+settling);
+        if (!st.scope.singleArmed) {
+            settling=3./gen.freq;
+            tSim=std::min(15.,tSim+settling);
+        }
         steps=std::clamp(static_cast<int>(std::ceil(1000.*tSim*gen.freq-1.e-8)),1200,6500);
     } else if (anyDiode && st.genPower && gen.on && gen.freq > 0.0) {
         // Rectificadores con capacitor de filtro grande (p.ej. Lab 10: 1500 uF @ 60 Hz):
@@ -1830,6 +1890,8 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
                             cmpA = CN(st.scope.tip2); cmpB = CN(st.scope.gnd2);
                         } else if (out.dmmConnected) {
                             cmpA = CN(st.dmm.probeR); cmpB = CN(st.dmm.probeB);
+                        } else if (dmm2Stamped) {
+                            cmpA = CN(st.dmm2.probeR); cmpB = CN(st.dmm2.probeB);
                         } else if (!st.comps.empty()) {
                             cmpA = CN(st.comps.front().a); cmpB = CN(st.comps.front().b);
                         }
@@ -1913,6 +1975,10 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         out.ok = false;
         out.dmmConnected = false;
         out.dmmMain.formatted = "----";
+        out.dmm2Connected = false;
+        out.dmm2Main.formatted = "----";
+        out.dmm2Main.value = out.dmm2RawA = out.dmm2ShuntRms = 0.;
+        out.dmm2Main.overload = false;
         out.solverCheck.crosscheckRan = out.solverCheck.within1Pct = false;
         if (!out.solverCheck.solverError.empty()) out.solverCheck.solverError += "; ";
         out.solverCheck.solverError += reason;
@@ -1923,7 +1989,7 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         if (st.transistorLevelIcs && std::any_of(st.comps.begin(), st.comps.end(), [](const BenchComp& c) {
                 return c.kind == "OPAMP" && c.subtype == "LM741_20BJT";
             }))
-            reason = "LM741_20BJT (piloto DC; medicion viva no validada): " + reason;
+            reason = "LM741_20BJT: " + reason;
         rejectMeasurement(reason);
         return out;
     }
@@ -1936,7 +2002,8 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
     };
     if ((st.scope.probe1 != "off" && !usablePair(st.scope.tip1, st.scope.gnd1)) ||
         (st.scope.probe2 != "off" && !usablePair(st.scope.tip2, st.scope.gnd2)) ||
-        (out.dmmConnected && dm != DmmMode::CAP && !usablePair(st.dmm.probeR, st.dmm.probeB))) {
+        (out.dmmConnected && dm != DmmMode::CAP && !usablePair(st.dmm.probeR, st.dmm.probeB)) ||
+        (dmm2Stamped && !usablePair(st.dmm2.probeR, st.dmm2.probeB))) {
         rejectMeasurement("Medicion no disponible: falta un terminal resuelto o una traza completa");
         return out;
     }
@@ -1966,6 +2033,27 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
             }
             if (n) out.shuntRms=std::max(out.shuntRms,std::sqrt(ss/n));
         }
+    }
+
+    if (dmm2Stamped) {
+        const auto hi = CN(st.dmm2.probeR), com = CN(st.dmm2.probeB);
+        // Use the actual shunt drop, identically for MNA and ngspice. No LED
+        // diagnostic, primary jack or display rounding replaces branch current.
+        const double raw = (out.dc.V(hi) - out.dc.V(com)) / kDmm2ShuntOhms;
+        const auto& x = out.tr.traces.at(hi);
+        const auto& y = out.tr.traces.at(com);
+        double norm = 0.;
+        for (size_t i=0; i<x.size(); ++i)
+            norm = std::hypot(norm, (x[i] - y[i]) / kDmm2ShuntOhms);
+        const double rms = norm / std::sqrt(double(x.size()));
+        if (!std::isfinite(raw) || !std::isfinite(rms)) {
+            rejectMeasurement("GDM 2: corriente de la rama no verificable");
+            return out;
+        }
+        out.dmm2Main = measureDmm(raw, DmmMode::DCI, kDmm2FullScaleA);
+        out.dmm2RawA = raw;
+        out.dmm2ShuntRms = std::max(std::fabs(raw), rms);
+        out.dmm2Connected = true;
     }
 
     // GPE-2323 readouts (CH1, CH2 y serie)
@@ -2150,19 +2238,67 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         double vdc = out.dc.V(nr) - out.dc.V(nb);
         out.dmmRawV = vdc;
         std::vector<double> diff;
-        auto itA = out.tr.traces.find(nr), itB = out.tr.traces.find(nb);
-        if (itA != out.tr.traces.end()) {
-            size_t settleSkip = (settling > 0.0 && out.dt > 0.0)
-                ? static_cast<size_t>(std::llround(settling / out.dt))
-                : 0;
-            size_t skip = std::min(itA->second.size() > 8 ? itA->second.size() - 8 : 0,
-                                   std::max(itA->second.size() / 100, settleSkip));
-            for (size_t i = skip; i < itA->second.size(); ++i) {
-                double vb = (nb == "0" || itB == out.tr.traces.end()) ? 0.0 : itB->second[i];
-                diff.push_back(itA->second[i] - vb);
+        double dmmDt = out.dt;
+        // GDM-8341 tiene su propia base de tiempo de integración AC/FREQ, independiente
+        // del selector s/div del osciloscopio. Cuando hay una fuente periódica única
+        // activa en modo lineal (sin diodos ni FSK/sweep/modulación), integramos sobre
+        // exactamente 4 ciclos completos tras pre-estabilización.
+        const GenState* singleGen = (st.genPower && (st.gen.on != st.gen2.on))
+            ? (st.gen.on ? &st.gen : &st.gen2)
+            : nullptr;
+        const bool dmmNeedsAcWindow =
+            (dm == DmmMode::ACV || dm == DmmMode::ACI || dm == DmmMode::FREQ ||
+             dm == DmmMode::DCV || dm == DmmMode::DCI || dm == DmmMode::DBM || dm == DmmMode::DCACV);
+        if (singleGen && !fsk && !anyDiode && dmmNeedsAcWindow &&
+            singleGen->freq >= 10.0 && singleGen->freq <= 1e6 &&
+            !singleGen->sweepOn && (singleGen->modMode.empty() || singleGen->modMode == "none") &&
+            (singleGen->wave == "sine" || singleGen->wave == "square" ||
+             singleGen->wave == "triangle" || singleGen->wave == "ramp" || singleGen->wave == "pulse")) {
+            const int settleCycles = std::any_of(st.comps.begin(), st.comps.end(),
+                [](const auto& c) { return c.kind == "C" || c.kind == "CP" || c.kind == "L"; }) ? 3 : 1;
+            constexpr int measCycles = 4;
+            constexpr int ptsPerCycle = 100;
+            const int dmmSteps = (settleCycles + measCycles) * ptsPerCycle;
+            const double tDmm = static_cast<double>(settleCycles + measCycles) / singleGen->freq;
+            if (tDmm > 0.0 && tDmm <= 2.0) {
+                std::vector<std::string> dmmWatch = {nr};
+                if (nb != "0" && nb != nr) dmmWatch.push_back(nb);
+                TransientResult dmmTr;
+                if (out.solverCheck.active != "mna") {
+                    dmmTr = solveTransientNgspice(els, tDmm, dmmSteps, dmmWatch);
+                }
+                if (!dmmTr.ok) {
+                    dmmTr = solveTransient(els, tDmm, dmmSteps, dmmWatch);
+                }
+                auto itDA = dmmTr.traces.find(nr), itDB = dmmTr.traces.find(nb);
+                if (dmmTr.ok && itDA != dmmTr.traces.end() &&
+                    static_cast<int>(itDA->second.size()) >= dmmSteps + 1) {
+                    const size_t kStart = static_cast<size_t>(settleCycles * ptsPerCycle);
+                    const size_t kEnd = static_cast<size_t>((settleCycles + measCycles) * ptsPerCycle);
+                    diff.reserve(kEnd - kStart);
+                    for (size_t i = kStart; i < kEnd; ++i) {
+                        const double vb = (nb == "0" || itDB == dmmTr.traces.end()) ? 0.0 : itDB->second[i];
+                        diff.push_back(itDA->second[i] - vb);
+                    }
+                    dmmDt = tDmm / static_cast<double>(dmmSteps);
+                }
             }
         }
-        TraceStats ts = diff.size() >= 4 ? analyzeTrace(diff, out.dt) : TraceStats{};
+        if (diff.empty()) {
+            auto itA = out.tr.traces.find(nr), itB = out.tr.traces.find(nb);
+            if (itA != out.tr.traces.end()) {
+                size_t settleSkip = (settling > 0.0 && out.dt > 0.0)
+                    ? static_cast<size_t>(std::llround(settling / out.dt))
+                    : 0;
+                size_t skip = std::min(itA->second.size() > 8 ? itA->second.size() - 8 : 0,
+                                       std::max(itA->second.size() / 100, settleSkip));
+                for (size_t i = skip; i < itA->second.size(); ++i) {
+                    double vb = (nb == "0" || itB == out.tr.traces.end()) ? 0.0 : itB->second[i];
+                    diff.push_back(itA->second[i] - vb);
+                }
+            }
+        }
+        TraceStats ts = diff.size() >= 4 ? analyzeTrace(diff, dmmDt) : TraceStats{};
         // GDM-834X manual pp.50-52,57,154. Use the measured trace, never the source dial.
         // The RMS sine sensitivity table is a conservative educational validity gate;
         // no calibrated counter, current input or extrapolation beyond supported cells.
@@ -2176,7 +2312,7 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
             reading.fullScale = fs;   // nominal input range in V, not frequency or period
             reading.rangeLabel = volts.rangeLabel;
             if (volts.overload || !(fs > 0.) || minRms < 0. || ts.rmsAc < minRms ||
-                reading.formatted == "----" || ts.freq * out.dt >= .5) {
+                reading.formatted == "----" || ts.freq * dmmDt >= .5) {
                 reading.value = 0.; reading.formatted = "----"; reading.unit = period ? "ms" : "Hz";
                 out.warnings.push_back("GDM: contador fuera de banda, sin ciclos válidos o sensibilidad insuficiente en ese rango V");
             } else if (period) {
@@ -2519,8 +2655,8 @@ LabBenchOutput advanceBench(LabBenchState& live) {
         trial().psu.ch2Ilimit = il2;
     }
     // Educational latch; no claim about a real fuse curve, venting or timing.
-    // At most one new fuse and N open branches can be latched in a step.
-    for (size_t pass=0;pass<=live.comps.size()+1;++pass) {
+    // The two independent meter fuses and N component faults may open a branch.
+    for (size_t pass=0;pass<=live.comps.size()+(live.dmm2.installed ? 2u : 1u);++pass) {
         const auto& st = candidate ? *candidate : live;
         LabBenchOutput out=solveBench(st);
         const bool noCheck = out.solverCheck.requested == "crosscheck" &&
@@ -2536,13 +2672,20 @@ LabBenchOutput advanceBench(LabBenchState& live) {
                 out = std::move(rejected);
             }
             out.solverCheck.crosscheckRan = out.solverCheck.within1Pct = false;
+            out.dmm2Connected = false;
+            out.dmm2Main.formatted = "----";
+            out.dmm2Main.value = out.dmm2RawA = out.dmm2ShuntRms = 0.;
+            out.dmm2Main.overload = false;
             out.warnings.push_back("Calculo incompleto: no se aplican nuevos fallos");
             return out;
         }
-        if (st.dmm.lowJack && !st.dmm.fuseOpen && out.shuntRms>.5) {
-            trial().dmm.fuseOpen=true;
-            trial().dmm.hold=false;
-            continue; // restamp without shunt; do not expose stale measurements
+        const bool trip1 = st.dmm.lowJack && !st.dmm.fuseOpen && out.shuntRms>.5;
+        const bool trip2 = st.dmm2.installed && !st.dmm2.fuseOpen &&
+                           out.dmm2Connected && out.dmm2ShuntRms>.5;
+        if (trip1 || trip2) {
+            if (trip1) { trial().dmm.fuseOpen=true; trial().dmm.hold=false; }
+            if (trip2) trial().dmm2.fuseOpen=true;
+            continue; // restamp without the opened shunt(s); do not publish provisional values
         }
         bool opened=false;
         for (size_t i=0;i<st.comps.size();++i) {
@@ -2580,6 +2723,7 @@ LabBenchOutput advanceBench(LabBenchState& live) {
                 live.psu.ilimit = il1;
                 live.psu.ch2Ilimit = il2;
                 live.dmm = std::move(candidate->dmm);
+                live.dmm2 = std::move(candidate->dmm2);
                 for (size_t i=0; i<live.comps.size(); ++i)
                     live.comps[i].failure.swap(candidate->comps[i].failure);
             }
@@ -2607,6 +2751,17 @@ bool replaceVirtualFuse(LabBenchState& st) {
     return true;
 }
 
+bool canReplaceDmm2Fuse(const LabBenchState& st) {
+    const auto& d = st.dmm2;
+    return d.installed && d.fuseOpen && d.probeR.empty() && d.probeB.empty();
+}
+
+bool replaceDmm2Fuse(LabBenchState& st) {
+    if (!canReplaceDmm2Fuse(st)) return false;
+    st.dmm2.fuseOpen=false;
+    return true;
+}
+
 bool replaceVirtualCap(LabBenchState& st, const std::string& id) {
     if (st.psu.on || (st.genPower && (st.gen.on || st.gen2.on))) return false;
     for (auto& c : st.comps) if (c.id==id && c.kind=="CP" && !c.failure.empty()) {
@@ -2616,10 +2771,19 @@ bool replaceVirtualCap(LabBenchState& st, const std::string& id) {
     return false;
 }
 
+bool canRepairBoardFaults(const LabBenchState& st) {
+    return st.opMode != 0 || !(st.psu.on || (st.genPower && (st.gen.on || st.gen2.on)));
+}
+
+static bool genericRepairEligible(const BenchComp& c) {
+    // A cold joint belongs to the explicit resoldering workflow.
+    return !c.failure.empty() && c.failure != "fault_cold_solder";
+}
+
 bool repairComponent(LabBenchState& st, const std::string& id) {
-    if (st.opMode == 0 && (st.psu.on || (st.genPower && (st.gen.on || st.gen2.on)))) return false;
+    if (!canRepairBoardFaults(st)) return false;
     for (auto& c : st.comps) {
-        if (c.id == id && !c.failure.empty()) {
+        if (c.id == id && genericRepairEligible(c)) {
             c.failure.clear();
             return true;
         }
@@ -2628,10 +2792,12 @@ bool repairComponent(LabBenchState& st, const std::string& id) {
 }
 
 int repairAllFaults(LabBenchState& st) {
-    // The meter's internal fuse is independent of board FUSE components.
+    // Each disconnected meter may be serviced independently of the board.
     int count = replaceVirtualFuse(st) ? 1 : 0;
+    if (replaceDmm2Fuse(st)) ++count;
+    if (!canRepairBoardFaults(st)) return count;
     for (auto& c : st.comps) {
-        if (!c.failure.empty()) { c.failure.clear(); ++count; }
+        if (genericRepairEligible(c)) { c.failure.clear(); ++count; }
     }
     return count;
 }
@@ -2816,6 +2982,18 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
     os << "    \"sub_formatted\": " << jsonEscape(out.dmmSub.formatted) << ",\n";
     os << "    \"sub_unit\": " << jsonEscape(out.dmmSub.unit) << "\n";
     os << "  },\n";
+    if (st.dmm2.installed || st.dmm2.fuseOpen) {
+        const bool valid = out.ok && out.dmm2Connected;
+        os << "  \"dmm2\": {\"installed\": " << (st.dmm2.installed ? "true" : "false")
+           << ", \"mode\": \"DCI\", \"connected\": " << (valid ? "true" : "false")
+           << ", \"fuse_open\": " << (st.dmm2.fuseOpen ? "true" : "false")
+           << ", \"probe_r\": " << jsonEscape(st.dmm2.probeR) << ", \"probe_b\": " << jsonEscape(st.dmm2.probeB)
+           << ", \"formatted\": " << jsonEscape(valid ? out.dmm2Main.formatted : "----")
+           << ", \"unit\": \"mA\", \"range\": \"50 mA\", \"shunt_ohms\": 1.0"
+           << ", \"overload\": " << (valid && out.dmm2Main.overload ? "true" : "false")
+           << ", \"value\": " << (valid && !out.dmm2Main.overload ? reading(out.dmm2Main.value, 6) : "null")
+           << ", \"raw_a\": " << (valid ? reading(out.dmm2RawA, 10) : "null") << "},\n";
+    }
     const char* psuModeStr = st.psu.mode == 1 ? "SERIES" : (st.psu.mode == 2 ? "PARALLEL" : "INDEP");
     os << "  \"psu\": {\n";
     os << "    \"model\": \"GW Instek GPE-2323\",\n";
@@ -2951,9 +3129,11 @@ std::string benchStateToJson(const LabBenchState& st) {
                << ", \"sweep_stop_hz\": " << g.sweepStopHz
                << ", \"sweep_time_s\": " << g.sweepTimeS;
         }
-        if (g.burstOn) {
-            os << ", \"burst_on\": true, \"burst_cycles\": " << g.burstCycles
-               << ", \"burst_period_s\": " << g.burstPeriodS;
+        if (g.burstOn || (!g.burstMode.empty() && g.burstMode != "TRIG")) {
+            os << ", \"burst_on\": " << (g.burstOn ? "true" : "false")
+               << ", \"burst_cycles\": " << g.burstCycles
+               << ", \"burst_period_s\": " << g.burstPeriodS
+               << ", \"burst_mode\": " << jsonEscape(g.burstMode.empty() ? "TRIG" : g.burstMode);
         }
         if (g.trigSource != "INT" && !g.trigSource.empty()) {
             os << ", \"trig_source\": " << jsonEscape(g.trigSource);
@@ -3001,7 +3181,14 @@ std::string benchStateToJson(const LabBenchState& st) {
        << ", \"cx1_div\": " << st.scope.cx1Div << ", \"cx2_div\": " << st.scope.cx2Div
        << ", \"cy1_div\": " << st.scope.cy1Div << ", \"cy2_div\": " << st.scope.cy2Div
        << ", \"tip1\": " << jsonEscape(st.scope.tip1) << ", \"gnd1\": " << jsonEscape(st.scope.gnd1)
-       << ", \"tip2\": " << jsonEscape(st.scope.tip2) << ", \"gnd2\": " << jsonEscape(st.scope.gnd2) << "},\n";
+       << ", \"tip2\": " << jsonEscape(st.scope.tip2) << ", \"gnd2\": " << jsonEscape(st.scope.gnd2);
+    if (!st.scope.ch1ColorHex.empty() && st.scope.ch1ColorHex != "#ffe050")
+        os << ", \"ch1_color\": " << jsonEscape(st.scope.ch1ColorHex);
+    if (!st.scope.ch2ColorHex.empty() && st.scope.ch2ColorHex != "#62d3ff")
+        os << ", \"ch2_color\": " << jsonEscape(st.scope.ch2ColorHex);
+    if (!st.scope.mathColorHex.empty() && st.scope.mathColorHex != "#ff91cf")
+        os << ", \"math_color\": " << jsonEscape(st.scope.mathColorHex);
+    os << "},\n";
     os << "  \"dmm\": {\"mode\": " << jsonEscape(st.dmm.mode) << ", \"manual_fs\": " << st.dmm.manualFullScale
        << ", \"low_jack\": " << (st.dmm.lowJack?"true":"false") << ", \"fuse_open\": " << (st.dmm.fuseOpen?"true":"false")
        << ", \"rel_ref\": " << st.dmm.relRef << ", \"secondary\": " << jsonEscape(st.dmm.secondary) << ", \"hold_pct\": " << st.dmm.holdPct
@@ -3010,7 +3197,12 @@ std::string benchStateToJson(const LabBenchState& st) {
     if (std::isfinite(st.dmm.minVal) && st.dmm.minVal < 1e20) os << ", \"min_val\": " << st.dmm.minVal;
     if (std::isfinite(st.dmm.maxVal) && st.dmm.maxVal > -1e20) os << ", \"max_val\": " << st.dmm.maxVal;
     os << ", \"dbm_ref_ohms\": " << st.dmm.dbmRefOhms
+       << ", \"det_rate\": " << jsonEscape(std::string(1, st.dmm.detRate))
        << ", \"probe_r\": " << jsonEscape(st.dmm.probeR) << ", \"probe_b\": " << jsonEscape(st.dmm.probeB) << "},\n";
+    if (st.dmm2.installed || st.dmm2.fuseOpen)
+        os << "  \"dmm2\": {\"installed\": " << (st.dmm2.installed ? "true" : "false")
+           << ", \"fuse_open\": " << (st.dmm2.fuseOpen ? "true" : "false")
+           << ", \"probe_r\": " << jsonEscape(st.dmm2.probeR) << ", \"probe_b\": " << jsonEscape(st.dmm2.probeB) << "},\n";
     os << "  \"comps\": [\n";
     for (size_t i = 0; i < st.comps.size(); ++i) {
         const auto& c = st.comps[i];
@@ -3164,6 +3356,10 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
         dst.burstOn = gen->getBool("burst_on", dst.burstOn);
         dst.burstCycles = static_cast<int>(gen->getNum("burst_cycles", dst.burstCycles));
         dst.burstPeriodS = gen->getNum("burst_period_s", dst.burstPeriodS);
+        {
+            const std::string bm = gen->getStr("burst_mode", dst.burstMode);
+            dst.burstMode = (bm == "GAT" || bm == "GATED") ? "GAT" : "TRIG";
+        }
         dst.trigSource = gen->getStr("trig_source", dst.trigSource);
     };
     if (auto* gen = root.get("gen")) parseGenAdv(gen, outState.gen);
@@ -3249,6 +3445,15 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
         outState.scope.gnd1 = sc->getStr("gnd1", outState.scope.gnd1);
         outState.scope.tip2 = sc->getStr("tip2", outState.scope.tip2);
         outState.scope.gnd2 = sc->getStr("gnd2", outState.scope.gnd2);
+        auto validHex = [](const std::string& h) {
+            if (h.size() != 7 || h[0] != '#') return false;
+            for (size_t i = 1; i < 7; ++i)
+                if (!std::isxdigit(static_cast<unsigned char>(h[i]))) return false;
+            return true;
+        };
+        if (auto c1 = sc->getStr("ch1_color", ""); validHex(c1)) outState.scope.ch1ColorHex = c1;
+        if (auto c2 = sc->getStr("ch2_color", ""); validHex(c2)) outState.scope.ch2ColorHex = c2;
+        if (auto cm = sc->getStr("math_color", ""); validHex(cm)) outState.scope.mathColorHex = cm;
     }
     if (auto* dm = root.get("dmm")) {
         outState.dmm.mode = dm->getStr("mode", outState.dmm.mode);
@@ -3269,8 +3474,27 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
         if (const auto* mv = dm->get("min_val"); mv && mv->type == JVal::Num && std::isfinite(mv->num)) d.minVal = mv->num;
         if (const auto* xv = dm->get("max_val"); xv && xv->type == JVal::Num && std::isfinite(xv->num)) d.maxVal = xv->num;
         d.dbmRefOhms = std::clamp(dm->getNum("dbm_ref_ohms", 600.0), 50.0, 10000.0);
+        {
+            const std::string dr = dm->getStr("det_rate", std::string(1, d.detRate));
+            d.detRate = (!dr.empty() && (dr[0] == 'S' || dr[0] == 'M' || dr[0] == 'F')) ? dr[0] : 'M';
+        }
         outState.dmm.probeR = dm->getStr("probe_r", outState.dmm.probeR);
         outState.dmm.probeB = dm->getStr("probe_b", outState.dmm.probeB);
+    }
+    if (const auto* dm2 = root.get("dmm2")) {
+        if (dm2->type != JVal::Obj || dm2->obj.size() != 4)
+            return std::unexpected("dmm2: se esperaba installed, fuse_open, probe_r y probe_b");
+        const auto* installed = dm2->get("installed");
+        const auto* fuse = dm2->get("fuse_open");
+        const auto* r = dm2->get("probe_r");
+        const auto* b = dm2->get("probe_b");
+        if (!installed || installed->type != JVal::Bool || !fuse || fuse->type != JVal::Bool ||
+            !r || r->type != JVal::Str || !b || b->type != JVal::Str ||
+            !validDmm2Endpoint(r->str) || !validDmm2Endpoint(b->str))
+            return std::unexpected("dmm2: indicador, fusible o contacto de protoboard inválido");
+        if (!installed->b && (!r->str.empty() || !b->str.empty()))
+            return std::unexpected("dmm2: retire las dos puntas si el amperímetro no está instalado");
+        outState.dmm2 = {installed->b, fuse->b, r->str, b->str};
     }
     if (auto* cs = root.get("comps"); cs && cs->type == JVal::Arr) {
         outState.comps.clear();
@@ -3342,6 +3566,13 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
             }
         }
     }
+    if (outState.dmm2.installed &&
+        (std::any_of(outState.comps.begin(), outState.comps.end(), [](const BenchComp& c) {
+            return dmm2ElementIdReserved(c.id);
+        }) || std::any_of(outState.wires.begin(), outState.wires.end(), [](const BenchWire& w) {
+            return dmm2ElementIdReserved(w.id);
+        })))
+        return std::unexpected("dmm2: identificación reservada DMM_AUX_BURDEN usada en el montaje");
     return outState;
 }
 
@@ -3992,6 +4223,8 @@ BenchVnaSweep solveBenchVnaPassive50(const LabBenchState& st,
     if (st.scope.probe1 != "off" || st.scope.probe2 != "off" ||
         !st.dmm.probeR.empty() || !st.dmm.probeB.empty())
         return fail("Desconecte GDS y GDM para medir DUT pasivo de 50 ohm");
+    if (st.dmm2.installed && (!st.dmm2.probeR.empty() || !st.dmm2.probeB.empty()))
+        return fail("Desconecte GDM 2 para medir DUT pasivo de 50 ohm");
     for (const auto& c : st.comps) {
         const double val = c.actual > 0.0 ? c.actual : c.nominal;
         if ((c.kind != "R" && c.kind != "C" && c.kind != "L") ||

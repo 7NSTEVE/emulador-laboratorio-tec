@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "4013",
+  "expansionItemId": "digital-ff-d",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "CD4013B CMOS Dual D-Type Flip-Flop",
+    "documentId": "SCHS023E",
+    "revision": "Rev. E (September 2016)",
+    "url": "https://www.ti.com/lit/ds/symlink/cd4013b.pdf",
+    "localFilename": "cd4013b.pdf",
+    "sha256": "426ea8a5c9f8f4d01e34d55d389a8b9d4c6d35ff0bb6f663f3c01b3e009d44ff"
+  },
+  "probe": {
+    "circuitMode": "digital_seq",
+    "kind": "GATE",
+    "subtype": "AND",
+    "psuV": 5.0,
+    "timingSpec": "CD4000:60:15:1:1",
+    "timingField": "tpLH_ns",
+    "verilogSource": "module cd4013(input wire clk, input wire d, input wire r, output reg q); initial q=0; always @(posedge clk or posedge r) if (r) q<=0; else q<=d; endmodule\nmodule tb; reg clk=0, d=0, r=1; wire q; cd4013 u(.clk(clk),.d(d),.r(r),.q(q)); initial begin #5 r=0; d=1; #5 clk=1; #5 clk=0; if (q===1) begin #5 d=0; #5 clk=1; #5 clk=0; if (q===0) $display(\"PASS=1\"); end $finish; end endmodule\n",
+    "verilogExpectedToken": "PASS=1",
+    "catalogEntryId": "dig_ff_counters_msi_alu",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "digital_verilog_riscv_tests",
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "5": "IN1",
+      "3": "IN2",
+      "1": "OUT",
+      "14": "VDD",
+      "7": "VSS"
+    }
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "4013 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "4013 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet SCHS023E p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "CD4013B CMOS propagation delay tpLH",
+      "unit": "ns",
+      "expected": 75.0,
+      "tolerance": 45.0,
+      "page": 5,
+      "condition": "CD4000 family tpLH @ VDD=10-15V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Verilog CD4013 D-FF edge capture & reset verification",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Native Verilog functional truth table",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 8.0,
+      "page": 4,
+      "condition": "PDIP-14 JEDEC thermal RthJA ~57.5-67 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Cin",
+      "unit": "F",
+      "expected": 5e-12,
+      "tolerance": 3e-12,
+      "page": 5,
+      "condition": "CD4013B Cin = 5 pF typ",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "ESD clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SCHS023E Rev. E (September 2016)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "TIP32",
+  "expansionItemId": "electronics-3-bjt-pnp",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "Complementary Silicon Plastic Power Transistors TIP31/TIP32",
+    "documentId": "TIP31A/D",
+    "revision": "Rev. 17 (June 2024)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/tip31a-d.pdf",
+    "localFilename": "TIP31A-D.pdf",
+    "sha256": "78ef6df6f09ad77af5ed5dc7b3447ec4e4cf1c9511768f8245e6c63b85cb88b7"
+  },
+  "probe": {
+    "circuitMode": "bjt_pnp_ce",
+    "kind": "BJT_PNP",
+    "subtype": "TIP32",
+    "psuV": 10.0,
+    "baseR": 220000.0,
+    "secondaryBaseR": 470000.0,
+    "collectorR": 1000.0,
+    "extract": "bjt_beta",
+    "secondaryExtract": "bjt_beta",
+    "catalogEntryId": "bjt_pnp_2n3906_darlington",
+    "parasiticKey": "cjcF",
+    "v4FaultId": "fault_transistor_failed",
+    "thermalKey": "rThetaJA_TIP32_KW",
+    "package3dClass": "TO-220-3",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "B",
+      "2": "C",
+      "3": "E"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-220 body width",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.35,
+      "page": 7,
+      "condition": "TO-220AB width 9.9-10.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-220 plastic body height",
+      "unit": "mm",
+      "expected": 9.0,
+      "tolerance": 0.5,
+      "page": 7,
+      "condition": "TO-220AB body height 8.5-9.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-220-3 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "TO-220 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-220-3 vertical pad pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 7,
+      "condition": "TO-220 2.54 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "TIP32 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "TIP32 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "Datasheet TIP31A/D p.7 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Active-region DC current gain hFE (TIP32)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Forward-active PNP hFE band",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Active-region hFE linearity at lower IB (TIP32)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Ebers-Moll PNP beta stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-220-3 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.5,
+      "tolerance": 8.0,
+      "page": 1,
+      "condition": "TIP31A/D thermal RthJA=62.5 K/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Collector-base capacitance Cjc",
+      "unit": "F",
+      "expected": 4.5e-12,
+      "tolerance": 2.5e-12,
+      "page": 2,
+      "condition": "PNP Cjc parasitic capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "PNP BJT fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Transistor fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi TIP31A/D Rev. 17 (June 2024)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

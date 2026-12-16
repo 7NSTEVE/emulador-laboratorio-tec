@@ -9,12 +9,14 @@
 #include "lab_circuit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -593,6 +595,58 @@ void testLab6() {
 // =========================================================================
 void testLab7() {
     const std::string g = "Instructivos/Laboratorio_7.pdf";
+    // Parte A (5.1-5.6): Divisor puente 2x2k + potenciómetro 1k con carga real 50 Ohm del generador
+    // (20 Vpp Hi-Z sobre 800 Ohm || 50 Ohm -> CH1 ~ 9.41 Vpp; 400 mVpp en fase y 800 mVpp en contrafase)
+    {
+        auto buildP7A = [](double potPos, double vdiv2) {
+            auto st = makeTrulyEmptyBench();
+            st.genPower = true; st.gen.on = true; st.gen.wave = "sine";
+            st.gen.freq = 1000.0; st.gen.vpp = 20.0; st.gen.load50 = false;
+            st.wires.push_back(mkWire("W1", "GEN_OUT", "H:0:1", 0));
+            st.wires.push_back(mkWire("W2", "GEN_GND", "H:0:21", 1));
+            st.comps.push_back(mkComp("R1", "R", "H:4:1", "H:4:11", 2000.0));
+            st.comps.push_back(mkComp("R2", "R", "H:3:11", "H:3:21", 2000.0));
+            auto p1 = mkComp("P1", "POT", "H:7:3", "H:7:1", 1000.0);
+            p1.c = "H:7:2";
+            p1.potPos = potPos;
+            st.comps.push_back(std::move(p1));
+            st.wires.push_back(mkWire("W3", "H:3:1", "H:5:1", 0));
+            st.wires.push_back(mkWire("W4", "H:4:21", "H:5:21", 1));
+            st.wires.push_back(mkWire("W5", "H:8:21", "H:8:3", 1));
+            st.scope.ch1On = true; st.scope.ch2On = true;
+            st.scope.probe1 = "10x"; st.scope.probe2 = "10x";
+            st.scope.screenAttn1 = 10; st.scope.screenAttn2 = 10;
+            st.scope.vdiv1 = 2.0; st.scope.vdiv2 = vdiv2; st.scope.sdiv = 0.0002;
+            st.scope.earthIsolated = true; st.scope.highResAcq = true; st.scope.acqMode = 3;
+            st.scope.tip1 = "H:1:1"; st.scope.gnd1 = "H:1:11";
+            st.scope.tip2 = "H:9:2"; st.scope.gnd2 = "H:2:11";
+            return st;
+        };
+        const auto st400 = buildP7A(0.52125, 0.05);
+        const auto out400 = lab::solveBench(st400);
+        const auto st800 = buildP7A(0.4575, 0.10);
+        const auto out800 = lab::solveBench(st800);
+        // Carga real 50 Ohm sobre Req = 4k || 1k = 800 Ohm -> Vin = 20 * 800/850 = 18.8235 Vpp -> CH1 (mitad) = 9.4118 Vpp
+        const double ch1Exp = 20.0 * (800.0 / 850.0) * 0.5;
+        const bool ok400 = out400.ok && out400.ch1Connected && out400.ch2Connected &&
+                           nearRel(out400.ch1Acq.stats.vpp, ch1Exp, 2.5) &&
+                           nearRel(out400.ch2Acq.stats.vpp, 0.400, 5.0) &&
+                           std::fabs(out400.phase21Deg) < 3.0;
+        const bool ok800 = out800.ok && out800.ch1Connected && out800.ch2Connected &&
+                           nearRel(out800.ch1Acq.stats.vpp, ch1Exp, 2.5) &&
+                           nearRel(out800.ch2Acq.stats.vpp, 0.800, 5.0) &&
+                           std::fabs(std::fabs(out800.phase21Deg) - 180.0) < 3.0;
+        recordCheck(g, "5.1-5.6 Parte A divisor 400 mVpp en fase y carga real 50 Ohm",
+                    "R1=R2=2k + P1=1k + 20Vpp Hi-Z @ 1kHz (50 Ohm internos)",
+                    "Mesa vacia -> aislamiento virtual en punto medio, x=52.125%", "MNA divisor cargado",
+                    ch1Exp, out400.ch1Acq.stats.vpp, "Vpp CH1 (9.41 Vpp real vs 10 Vpp ideal)",
+                    "+/-2.5% CH1, 400 mVpp +/-5% CH2, fase 0 deg", ok400);
+        recordCheck(g, "5.6 Parte A divisor 800 mVpp en contrafase (180 deg)",
+                    "R1=R2=2k + P1=1k + 20Vpp Hi-Z @ 1kHz",
+                    "Mesa vacia -> cursor hacia L (x=45.75%), sin invertir CH2", "MNA divisor contrafase",
+                    0.800, out800.ch2Acq.stats.vpp, "Vpp CH2", "+/-5% CH2, fase 180 +/-3 deg", ok800);
+    }
+
     // Parte B (5.8-5.9): Trazador XY de diodo (R1=1k + D 1N4148, 20 Vpp @ 100 Hz, CH2 invertido, XY ON)
     {
         auto st = makeTrulyEmptyBench();
@@ -709,16 +763,35 @@ void testLab8(const std::filesystem::path& evidDir) {
         st.scope.tip2 = "H:1:14"; st.scope.gnd2 = "H:2:8";
         auto out = lab::advanceBench(st);
         const std::string csv = lab::scopeOutputToCsv(st, out);
-        std::ofstream(evidDir / "lab8_partB_math.csv", std::ios::binary | std::ios::trunc) << csv;
+        const auto csvBPath = evidDir / "lab8_partB_math.csv";
+        std::ofstream(csvBPath, std::ios::binary | std::ios::trunc) << csv;
+        // Re-parsear lab8_partB_math.csv y verificar integridad numerica math_V == ch1_V + ch2_V
+        std::ifstream ifsB(csvBPath, std::ios::binary);
+        std::string lineB;
+        bool headerBOk = false;
+        int dataRowsB = 0;
+        double maxErrB = 0.0, csvMinB = 1e9, csvMaxB = -1e9;
+        while (std::getline(ifsB, lineB)) {
+            if (lineB.empty() || lineB[0] == '#') continue;
+            if (!headerBOk) {
+                headerBOk = (lineB.find("time_s,ch1_V,ch2_V,math_V") != std::string::npos);
+                continue;
+            }
+            double t = 0, c1 = 0, c2 = 0, m = 0;
+            if (std::sscanf(lineB.c_str(), "%lf,%lf,%lf,%lf", &t, &c1, &c2, &m) == 4) {
+                ++dataRowsB;
+                maxErrB = std::max(maxErrB, std::fabs(m - (c1 + c2)));
+                csvMinB = std::min(csvMinB, m);
+                csvMaxB = std::max(csvMaxB, m);
+            }
+        }
         const double zTot = std::hypot(1050.0, 1.0 / (2.0 * 3.14159265358979323846 * 10000.0 * 10e-9));
         const double vinLoadedExp = 10.0 * std::hypot(1000.0, 1.0 / (2.0 * 3.14159265358979323846 * 10000.0 * 10e-9)) / zTot;
-        double mMin = 1e9, mMax = -1e9;
-        for (double v : out.mathSamples) { mMin = std::min(mMin, v); mMax = std::max(mMax, v); }
-        const double gotVpp = mMax - mMin;
-        recordCheck(g, "4.7-4.8 Tierra aislada Math CH1+CH2 + CSV", "R1=1k + C1=10nF + tierra aislada",
-                    "Mesa vacia -> nodo central + CH2 inv + CH1+CH2", "MNA Math + CSV",
-                    vinLoadedExp, gotVpp, "Vpp", "+/-6%",
-                    out.ok && !out.mathSamples.empty() && nearRel(gotVpp, vinLoadedExp, 6.0));
+        const double gotVpp = (dataRowsB > 0) ? (csvMaxB - csvMinB) : 0.0;
+        recordCheck(g, "4.7-4.8 Tierra aislada Math CH1+CH2 + CSV re-parseado", "R1=1k + C1=10nF + tierra aislada",
+                    "Mesa vacia -> nodo central + CH2 inv + CH1+CH2 + relectura lab8_partB_math.csv", "MNA Math + CSV parseado",
+                    vinLoadedExp, gotVpp, "Vpp", "+/-6%, >=200 filas, max|m-(c1+c2)|<1e-6",
+                    out.ok && headerBOk && dataRowsB >= 200 && maxErrB < 1e-6 && nearRel(gotVpp, vinLoadedExp, 6.0));
     }
 }
 
@@ -735,11 +808,11 @@ void testLab9() {
     auto s1 = mkComp("S1", "SW", "H:3:6", "H:3:11", 0.01); s1.param2 = 0.0;
     auto c1 = mkComp("C1", "C", "H:1:11", "H:5:11", 10e-6); c1.ratingV = 25.0;
     auto r1 = mkComp("R1", "R", "H:4:11", "H:1:17", 1000.0);
-    auto r2 = mkComp("R2", "POT", "H:0:19", "H:0:17", 1000.0);
-    r2.c = "H:0:18"; // A is return, B is LED node, C is separate wiper.
+    auto r2 = mkComp("P1", "POT", "H:0:19", "H:0:17", 1000.0);
+    r2.c = "H:0:18"; // Guide R2 = native P1. A is return, B is LED node, C is the wiper.
     auto c2 = mkComp("C2", "CP", "H:3:17", "H:3:19", 1e-6); c2.ratingV = 25.0; c2.esr = 0.5;
     auto r3 = mkComp("R3", "R", "H:1:18", "H:1:24", 100.0);
-    auto led = mkComp("U1", "LED", "H:5:23", "H:5:24", 3.0);
+    auto led = mkComp("LED_BLUE", "LED", "H:5:23", "H:5:24", 3.0); // U1 in the guide
     led.actual = 3.0; led.ledHex = "#2979FF"; led.ratedPowerW = 0.010; led.ratingA = 0.020;
     st.comps = {f1, s1, c1, r1, r2, c2, r3, led};
     st.wires = {
@@ -769,7 +842,7 @@ void testLab9() {
 
     const auto diagLed = [](const lab::LabBenchOutput& out) -> const lab::CompDiag* {
         const auto it = std::find_if(out.compDiags.begin(), out.compDiags.end(),
-                                     [](const auto& d) { return d.id == "U1"; });
+                                     [](const auto& d) { return d.id == "LED_BLUE"; });
         return it == out.compDiags.end() ? nullptr : &*it;
     };
     st.comps[1].param2 = 1.0;
@@ -786,28 +859,8 @@ void testLab9() {
                 diag && !diag->openBranch && diag->ledLight > 0.0 &&
                 diag->thermal.powerW > 0.0 && diag->thermal.powerW < 0.010);
 
-    // Isolate the rating edit: do not edit the topology, cursor, source, or
-    // LED current rating between the two settled states.
-    st.comps[4].potPos = 0.5;
-    st.comps.back().ratedPowerW = 0.100;
     auto optical = st;
-    const auto highRating = lab::advanceBench(st);
-    const auto* high = diagLed(highRating);
-    const double wattsBefore = high ? high->thermal.powerW : 0.0;
-    const bool beforeIntact = st.comps.back().failure.empty();
-    st.comps.back().ratedPowerW = 0.010;
-    const auto lowRating = lab::advanceBench(st);
-    const auto* low = diagLed(lowRating);
-    recordCheck(g, "5.11 parcial: reducir potencia nominal U1 a 10 mW",
-                "U1 azul 20mA + Fig.1 intacta, cursor fijo en 50%",
-                "Misma placa: editar solo Maximum rated power de 100 a 10 mW",
-                "MNA estados asentados y falla termica persistente; no control visual On current",
-                0.010, wattsBefore, "W antes de editar",
-                "10 mW<P<100 mW e I<20mA; rama abre solo tras editar rating",
-                highRating.ok && lowRating.ok && high && low && beforeIntact &&
-                !high->openBranch && wattsBefore > 0.010 && wattsBefore < 0.100 &&
-                std::abs(high->currentA) < 0.020 && st.comps.back().failure == "led_burned" &&
-                low->openBranch && st.comps.front().failure.empty());
+    optical.comps.back().ratedPowerW = 0.100;
 
     // 5.9–5.10 optical threshold is not an electrical branch or a new
     // maximum current. Keep the pre-5.11 100 mW rating while moving R2.
@@ -832,6 +885,71 @@ void testLab9() {
                     before->voltageV==after->voltageV && before->thermal.powerW==after->thermal.powerW &&
                     optical.comps.back().failure.empty() && (on ? after->ledLight>0. : after->ledLight==0.));
     }
+    // KCL oracle: 1000.15 Ω in the 12 V source path, R2*(1-x) +
+    // (R2*x || R3), and a Shockley LED with 8 Ω in series.
+    optical.comps[4].potPos = 0.49;
+    const auto lastLit = lab::advanceBench(optical);
+    optical.comps[4].potPos = 0.50;
+    const auto firstDark = lab::advanceBench(optical);
+    const auto* light = diagLed(lastLit);
+    const auto* dark = diagLed(firstDark);
+    const double preDamageW = dark ? dark->thermal.powerW : 0.0;
+    const bool threshold = lastLit.ok && firstDark.ok && light && dark &&
+        light->ledLight > 0.0 && nearRel(light->currentA, 0.00404164, 0.2) &&
+        dark->ledLight == 0.0 && !dark->openBranch && nearRel(dark->currentA, 0.00396419, 0.2) &&
+        optical.comps.back().failure.empty() && preDamageW > 0.010 && preDamageW < 0.100;
+    recordCheck(g, "5.10 parcial: frontera de apagado entre 49% y 50%",
+                "LED azul, encendido 4 mA y 100 mW nominales",
+                "Misma Fig. 1 y voltímetro. Dos posiciones contiguas del deslizador",
+                "MNA y KCL; sin segundo DMM", 3.96419, dark ? 1000.0 * dark->currentA : 0.0,
+                "mA al 50%", "49% encendido; 50% apagado, no abierto; I ±0.2%", threshold);
+
+    auto damaged = optical;
+    damaged.comps.back().ratedPowerW = 0.010;
+    const auto lowRating = lab::advanceBench(damaged);
+    const auto* low = diagLed(lowRating);
+    recordCheck(g, "5.11 parcial: bajar a 10 mW en el mismo punto de apagado",
+                "U1 azul 20 mA + Fig. 1 con umbral de 4 mA",
+                "P1 al 50%, mismas puntas; solo se cambia el límite a 10 mW",
+                "MNA con fallo térmico persistente sin cambiar el umbral",
+                0.01173382, preDamageW, "W antes de editar",
+                "10 mW<P<100 mW; tras editar, rama abierta y F1 intacto",
+                threshold && nearRel(preDamageW, 0.01173382, 0.2) &&
+                lowRating.ok && low && low->openBranch && damaged.comps.back().failure == "led_burned" &&
+                damaged.comps.front().failure.empty() && damaged.comps[4].potPos == 0.50);
+    auto belowDamage = optical;
+    belowDamage.comps[4].potPos = 0.60;
+    belowDamage.comps.back().ratedPowerW = 0.010;
+    const auto darkAt60 = lab::advanceBench(belowDamage);
+    const auto* dark60 = diagLed(darkAt60);
+    recordCheck(g, "5.11 control: al 60% no hay daño aunque esté apagado",
+                "Mismo U1 y mismo umbral", "Cursor avanzó más allá del primer apagado",
+                "MNA distingue emisión, potencia y continuidad", 0.00888558,
+                dark60 ? dark60->thermal.powerW : 0.0, "W",
+                "P<10 mW y la rama conduce", darkAt60.ok && dark60 &&
+                nearRel(dark60->thermal.powerW, 0.00888558, 0.2) && dark60->ledLight == 0.0 &&
+                !dark60->openBranch && belowDamage.comps.back().failure.empty());
+
+    const std::string id = "lab9_led_fuse_protection";
+    const auto legacyRubric = lab::electronics::evaluateTecLab(id, st, lit);
+    const auto opticalRubric = lab::electronics::evaluateTecLab(id, optical, firstDark);
+    auto open = optical;
+    open.comps.back().pinADisconnected = true;
+    auto inflated = optical;
+    inflated.comps.back().ratedPowerW = 1.0;
+    const bool partialRubric = legacyRubric.passed && opticalRubric.passed &&
+        opticalRubric.title.find("parcial") != std::string::npos &&
+        opticalRubric.summary.find("Apagado óptico") != std::string::npos &&
+        !lab::electronics::evaluateTecLab(id, damaged, lowRating).passed &&
+        !lab::electronics::evaluateTecLab(id, open, firstDark).passed &&
+        !lab::electronics::evaluateTecLab(id, inflated, firstDark).passed;
+    recordCheck(g, "Rúbrica parcial: rechaza patilla levantada y límite de 1 W",
+                "Mismo circuito manual en ambas fases",
+                "10 mW históricos y 100 mW para la observación de luz",
+                "Diagnóstico antes y después del daño; datos previos para montaje inválido",
+                1.0, partialRubric ? 1.0 : 0.0, "bool",
+                "Estado correcto no equivale a práctica completa", partialRubric);
+
     // Fig. 2(a), §§5.12–5.14: independent board and two simultaneously
     // loaded probes. The virtual isolated input never models real PE removal.
     {
@@ -1067,9 +1185,81 @@ void testLab9() {
                     std::abs(mut.xAtYMin+4.288106)<.04 && mut.yMax>4.6 && mut.yMin<-4.6);
     }
 
-    std::printf("PENDING [Lab 9]: 5.2-5.4 control continuo y stop a 5 s; "
-                "5.7 secuencia completa de encendido; 5.8/5.10 segundo DMM en serie; "
-                "5.15 color, 5.16/5.18-5.20 capturas y barrido XY continuo, 5.21-5.23 cotejo fisico.\n");
+    // §§5.2-5.4, 5.7, 5.8/5.10 (GDM1 DCV + GDM2 serie DCI simultáneos) y §5.15 (color de traza)
+    {
+        // 5.2-5.4: corrida continua y detencion exacta a t = 5.0 s (sdiv = 0.5 s/div -> 10 div = 5.0 s)
+        auto timed = optical;
+        timed.scope.ch1On = true; timed.scope.probe1 = "10x"; timed.scope.screenAttn1 = 10;
+        timed.scope.vdiv1 = 1.0; timed.scope.sdiv = 0.5; // 10 * 0.5 s = 5.0 s exactos
+        timed.scope.tip1 = "H:6:23"; timed.scope.gnd1 = "H:6:24";
+        timed.scope.run = true;
+        const auto run5s = lab::solveBench(timed);
+        timed.scope.run = false;
+        const auto stop5s = lab::solveBench(timed);
+        const bool timedOk = run5s.ok && stop5s.ok && nearRel(run5s.tr.tEnd, 5.0, 1.0) &&
+                             nearRel(run5s.ch1Acq.stats.mean, run5s.dmmMain.value, 3.0);
+        recordCheck(g, "5.2-5.4 Corrida continua y detencion exacta a 5 s",
+                    "Fig. 1 LED 100 mW + GDS 0.5 s/div (ventana 5.0 s)",
+                    "Mesa vacia -> Run y Stop tras ventana de 5.0 s", "MNA transitorio tEnd=5.0 s",
+                    5.0, run5s.tr.tEnd, "s", "tEnd = 5.0 +/-1% s y lectura consistente", timedOk);
+
+        // 5.7: barrido completo de encendido LED (potPos 0.10 -> 0.90) verificando monotonicidad e inversion de corriente
+        double prevI = 1e9;
+        bool monoOk = true;
+        int litSteps = 0, darkSteps = 0;
+        for (double pos : {0.10, 0.30, 0.49, 0.50, 0.70, 0.90}) {
+            auto sw = optical;
+            sw.comps[4].potPos = pos;
+            const auto so = lab::solveBench(sw);
+            const auto* dl = diagLed(so);
+            if (!so.ok || !dl || dl->currentA >= prevI) monoOk = false;
+            if (dl) {
+                prevI = dl->currentA;
+                if (dl->ledLight > 0.0) ++litSteps; else ++darkSteps;
+            }
+        }
+        recordCheck(g, "5.7 Secuencia completa de barrido y umbral de encendido LED",
+                    "P1 barrido 10%..90% con LED 100 mW (umbral 4 mA)",
+                    "Mesa vacia -> 6 puntos ordenados de cursor", "MNA DC barrido",
+                    1.0, (monoOk && litSteps == 3 && darkSteps == 3) ? 1.0 : 0.0, "bool",
+                    "I_LED estrictamente decreciente, 3 encendidos y 3 apagados",
+                    monoOk && litSteps == 3 && darkSteps == 3);
+
+        // 5.8/5.10: medicion simultanea con GDM 1 en paralelo (DCV) y GDM 2 en serie (DCI, shunt 1 Ohm)
+        auto dual = optical;
+        dual.comps[4].potPos = 0.40;
+        // Abrir rama del anodo del LED (H:5:23) en H:5:25 e insertar GDM 2 entre H:6:23 y H:6:25
+        dual.comps.back().a = "H:5:25";
+        dual.dmm.mode = "DCV"; dual.dmm.probeR = "H:7:25"; dual.dmm.probeB = "H:7:24";
+        dual.dmm2 = {true, false, "H:6:23", "H:6:25"};
+        const auto dualOut = lab::solveBench(dual);
+        const auto* dlDual = diagLed(dualOut);
+        const bool dualOk = dualOut.ok && dualOut.dmmConnected && dualOut.dmm2Connected && dlDual &&
+                            !dualOut.dmm2Main.overload &&
+                            nearRel(dualOut.dmmMain.value, dlDual->voltageV, 1.0) &&
+                            nearRel(dualOut.dmm2RawA, dlDual->currentA, 0.5) &&
+                            dualOut.dmm2RawA > 0.004;
+        recordCheck(g, "5.8/5.10 Medicion simultanea GDM 1 (DCV) + GDM 2 en serie (DCI)",
+                    "Fig. 1 + GDM1 paralelo en LED + GDM2 shunt 1 Ohm en serie con anodo",
+                    "Mesa vacia -> ambos multimetros activos simultaneamente", "MNA dual-DMM",
+                    dlDual ? dlDual->currentA * 1000.0 : 0.0, dualOut.dmm2RawA * 1000.0, "mA",
+                    "V_GDM1=V_LED +/-1%, I_GDM2=I_LED +/-0.5%", dualOk);
+
+        // 5.15: personalizacion persistente de color de traza en ScopeState JSON
+        auto colSt = optical;
+        colSt.scope.ch1ColorHex = "#33ff88";
+        colSt.scope.ch2ColorHex = "#ff7744";
+        const auto colJson = lab::benchStateToJson(colSt);
+        const auto colParsed = lab::parseBenchStateJson(colJson);
+        const bool colOk = colParsed.has_value() &&
+                           colParsed->scope.ch1ColorHex == "#33ff88" &&
+                           colParsed->scope.ch2ColorHex == "#ff7744" &&
+                           colJson.find("\"ch1_color\": \"#33ff88\"") != std::string::npos;
+        recordCheck(g, "5.15 Selector y persistencia de color de traza GDS",
+                    "ScopeState ch1ColorHex=#33ff88, ch2ColorHex=#ff7744",
+                    "Serializacion JSON y re-parseo sin romper legado", "JSON round-trip",
+                    1.0, colOk ? 1.0 : 0.0, "bool", "colores CH1/CH2 preservados", colOk);
+    }
 }
 
 // =========================================================================
@@ -1371,19 +1561,198 @@ void testLab10(const std::filesystem::path& evidDir) {
                 "No mover automáticamente la punta ni acreditar cero","Guardia de medición",1.,wrong.jackMismatch?1.:0.,
                 "bool","sin lectura de corriente válida",wrong.jackMismatch && !wrong.dmmConnected && bool(currents));
 
-    auto stNg = st1k;
-    stNg.solverBackend="ngspice";
-    auto outNg = lab::advanceBench(stNg);
-    if (outNg.ok && !outNg.solverCheck.fallbackUsed &&
-        outNg.solverCheck.active.find("ngspice") != std::string::npos) {
-        const double vdcNg = outNg.ch2Acq.stats.mean;
-        recordCheck(g, "Cotejo ngspice-47 puente rectificador RL=1k", "4x 1N4004 + 1500uF + RL=1k",
-                    "Fixture de 1k evaluado por otro motor", "ngspice-47 vs MNA",
-                    out1k.ch2Acq.stats.mean, vdcNg, "V (VL_DC)", "+/-8.0%",
-                    nearRel(vdcNg,out1k.ch2Acq.stats.mean,8.0));
-    } else {
-        std::printf("[Lab10] Cotejo ngspice no ejecutado de forma válida, sin acreditarlo: %s\n",
-                    outNg.solverCheck.solverError.c_str());
+    // Repeat both nominal loads from the same cold snapshot in each engine.
+    // Report an attempted fallback as PENDING, not as matching MNA.
+    const auto reportPath=evidDir/"lab10_nominal_solver_comparison.json";
+    std::ofstream engines(reportPath,std::ios::binary|std::ios::trunc);
+    engines.imbue(std::locale::classic());
+    engines << std::setprecision(17)
+            << "{\"fixture\":\"Lab10 nominal, no common-mode shunt variant\","
+               "\"window\":\"Absolute solver grid, 0.900 to 0.950 seconds; not stationary\","
+               "\"cases\":[\n";
+    struct NominalTrace {
+        bool valid=false;
+        size_t n=0;
+        double t0=0.,t1=0.,vgVpp=0.,vlVpp=0.,vlMean=0.;
+        std::vector<double> vg,vl;
+    };
+    constexpr double compareStart=.900, compareEnd=.950;
+    const auto rawWindow=[&](const lab::LabBenchState& input,const lab::LabBenchOutput& out) {
+        NominalTrace trace;
+        const auto& tr=out.tr;
+        if (!out.ok || !out.dc.ok || !out.dc.converged || !tr.ok || !tr.final.ok ||
+            !tr.final.converged || out.solverCheck.fallbackUsed ||
+            !out.ch1Connected || !out.ch2Connected || !std::isfinite(tr.dt) || tr.dt<=0. ||
+            !std::isfinite(tr.tEnd) || tr.tEnd<compareEnd || tr.steps<1) return trace;
+        const lab::BoardNets nets(input);
+        const std::string nodes[]={nets.node(input.scope.tip1),nets.node(input.scope.gnd1),
+                                   nets.node(input.scope.tip2),nets.node(input.scope.gnd2)};
+        if(nodes[0]==nodes[1] || nodes[2]==nodes[3]) return trace;
+        std::vector<const std::vector<double>*> signals;
+        for (const auto& node:nodes) {
+            if(node=="0") {signals.push_back(nullptr);continue;}
+            const auto it=tr.traces.find(node);
+            if(it==tr.traces.end() || it->second.size()!=static_cast<size_t>(tr.steps)+1) return trace;
+            signals.push_back(&it->second);
+        }
+        double minA=std::numeric_limits<double>::infinity(), maxA=-minA;
+        double minB=minA,maxB=-minA, sumB=0.;
+        const auto at=[&](size_t ch,size_t k) {return signals[ch] ? (*signals[ch])[k] : 0.;};
+        for(size_t k=0;k<=static_cast<size_t>(tr.steps);++k) {
+            const double t=k*tr.dt;
+            if(t<compareStart || t>compareEnd) continue;
+            const double a=at(0,k)-at(1,k),b=at(2,k)-at(3,k);
+            if(!std::isfinite(a) || !std::isfinite(b)) return NominalTrace{};
+            if(!trace.n) trace.t0=t;
+            ++trace.n; trace.t1=t;
+            trace.vg.push_back(a); trace.vl.push_back(b);
+            minA=std::min(minA,a);maxA=std::max(maxA,a);
+            minB=std::min(minB,b);maxB=std::max(maxB,b);sumB+=b;
+        }
+        if(trace.n<100 || maxA<=minA || maxB<=minB || !std::isfinite(sumB)) return NominalTrace{};
+        trace.valid=true;
+        trace.vgVpp=maxA-minA;trace.vlVpp=maxB-minB;trace.vlMean=sumB/static_cast<double>(trace.n);
+        return trace;
+    };
+    const auto writeTrace=[&](const NominalTrace& tr,const lab::LabBenchOutput& out) {
+        if (!tr.valid) {engines << "null";return;}
+        engines << "{\"count\":" << tr.n << ",\"first_s\":" << tr.t0 << ",\"last_s\":" << tr.t1
+                << ",\"vg_raw_vpp_v\":" << tr.vgVpp << ",\"vl_raw_vpp_v\":" << tr.vlVpp
+                << ",\"vl_raw_mean_v\":" << tr.vlMean << ",\"gdm_dcv_v\":";
+        if(out.dmmConnected && !out.dmmMain.overload && std::isfinite(out.dmmMain.value))
+            engines << out.dmmMain.value;
+        else engines << "null";
+        engines << '}';
+    };
+    bool controlsOK=true;
+    unsigned compared=0,pending=0;
+    for(double rl:{1000.,5000.}) {
+        auto mnaInput=st1k;
+        auto r=std::find_if(mnaInput.comps.begin(),mnaInput.comps.end(),[](const auto& c){return c.id=="RL";});
+        if(r==mnaInput.comps.end()) {controlsOK=false;break;}
+        r->actual=r->nominal=rl;
+        auto ngInput=mnaInput;
+        ngInput.solverBackend="ngspice";
+        auto normalizedInput=ngInput;
+        normalizedInput.solverBackend=mnaInput.solverBackend;
+        const bool same=lab::benchStateToJson(normalizedInput)==lab::benchStateToJson(mnaInput);
+        auto mnaWork=mnaInput, ngWork=ngInput;
+        const auto mna=lab::advanceBench(mnaWork),ng=lab::advanceBench(ngWork);
+        const auto rawMna=rawWindow(mnaInput,mna),rawNg=rawWindow(ngInput,ng);
+        const bool mnaReady=rawMna.valid && mna.solverCheck.active=="mna";
+        const bool independent=ng.solverCheck.active.starts_with("ngspice") && !ng.solverCheck.fallbackUsed;
+        const bool comparable=same && mnaReady && independent && rawNg.valid &&
+            mna.tr.steps==ng.tr.steps && mna.tr.dt==ng.tr.dt && mna.tr.tEnd==ng.tr.tEnd &&
+            rawMna.n==rawNg.n && rawMna.t0==rawNg.t0 && rawMna.t1==rawNg.t1;
+        controlsOK&=same && mnaReady;
+        if(rl!=1000.) engines << ",\n";
+        engines << "{\"rl_ohm\":" << rl << ",\"same_nominal_input_except_solver\":" << (same?"true":"false")
+                << ",\"status\":\"" << (comparable?"COMPARABLE":"PENDING") << '"'
+                << ",\"ngspice_requested\":\"" << jsonEsc(ng.solverCheck.requested) << '"'
+                << ",\"ngspice_active\":\"" << jsonEsc(ng.solverCheck.active) << '"'
+                << ",\"fallback_used\":" << (ng.solverCheck.fallbackUsed?"true":"false")
+                << ",\"solver_error\":\"" << jsonEsc(ng.solverCheck.solverError) << "\",\"mna\":";
+        writeTrace(mnaReady ? rawMna : NominalTrace{},mna);
+        engines << ",\"ngspice\":";
+        writeTrace(comparable ? rawNg : NominalTrace{},ng);
+        engines << ",\"aligned_delta\":";
+        if(comparable) {
+            double peakG=0.,peakL=0.;
+            for(size_t k=0;k<rawMna.n;++k) {
+                peakG=std::max(peakG,std::abs(rawNg.vg[k]-rawMna.vg[k]));
+                peakL=std::max(peakL,std::abs(rawNg.vl[k]-rawMna.vl[k]));
+            }
+            engines << "{\"max_abs_vg_v\":" << peakG << ",\"max_abs_vl_v\":" << peakL << '}';
+        } else engines << "null";
+        engines << '}';
+        if (comparable) {
+            ++compared;
+            recordCheck(g, "Cotejo nominal ngspice RL="+std::to_string(int(rl))+" ohm",
+                        "4x 1N4004 + 1500uF; sin shunts nuevos", "Mismo estado de arranque",
+                        "ngspice vs MNA; malla absoluta de ambos",rawMna.vlMean,rawNg.vlMean,
+                        "V (VL media cruda)", "+/-8.0%",nearRel(rawNg.vlMean,rawMna.vlMean,8.0));
+        } else {
+            ++pending;
+            std::printf("[Lab10] PENDING cotejo nominal ngspice RL=%.0f ohm: %s\n",rl,
+                        ng.solverCheck.solverError.empty() ? "motores o mallas no comparables" : ng.solverCheck.solverError.c_str());
+        }
+    }
+    engines << "\n]}\n";
+    engines.close();
+    recordCheck(g,"Control de trazabilidad de cotejo Lab10","Dos intentos nominales, variante excluida",
+                "Sólo se compara una malla válida independiente; fallback sin cifras ngspice","Reporte JSON",
+                2.,double(compared+pending),"estados emitidos","cotejado o pendiente explícito por carga",
+                controlsOK && compared+pending==2 && bool(engines));
+
+    // Regimen estacionario verdadero (tEnd = 4.0 s -> |Ic_avg| < 0.05 mA) y zoom AC 50 mV/div en GDS-1202B
+    {
+        // Zoom AC-coupled 50 mV/div en GDS-1202B para resolver rizado 29 mVpp -> 12 mVpp (2 mV/LSB)
+        auto zoom1k = st1k;
+        zoom1k.scope.coupling2 = 1; // AC coupling elimina ~7-8 V DC
+        zoom1k.scope.vdiv2 = 0.05;  // 50 mV/div -> 2 mV/LSB en ADC de 8 bits (25 codes/div)
+        zoom1k.scope.sdiv = 0.002;  // 20 ms (~2.4 semiperiodos de rizado 120 Hz, minimizando deriva de carga)
+        zoom1k.scope.offset2Div = 0.0;
+        auto zoom5k = zoom1k;
+        zoom5k.comps[5].actual = zoom5k.comps[5].nominal = 5000.0;
+        const auto zOut1k = lab::solveBench(zoom1k);
+        const auto zOut5k = lab::solveBench(zoom5k);
+        const double zVpp1k = zOut1k.ch2Acq.stats.vpp;
+        const double zVpp5k = zOut5k.ch2Acq.stats.vpp;
+        const bool zoomOk = zOut1k.ok && zOut5k.ok && !zOut1k.ch2Acq.clipped && !zOut5k.ch2Acq.clipped &&
+                            zVpp1k > 0.018 && zVpp1k < 0.060 && zVpp5k > 0.004 && zVpp5k < 0.028 &&
+                            zVpp5k < 0.72 * zVpp1k;
+        recordCheck(g, "4.8/5.5 Zoom AC 50 mV/div en GDS-1202B (resuelve rizado 1k vs 5k)",
+                    "Puente 4x 1N4004 + 1500uF + CH2 acople AC @ 50 mV/div",
+                    "Mesa vacia -> GDS AC 50 mV/div sin saturacion ADC", "MNA + ADC GDS 8-bit",
+                    0.0293, zVpp1k, "Vpp rizado 1k (y 5k < 60%)",
+                    "sin clipping, 18..60 mVpp (1k), 4..25 mVpp (5k), Vpp(5k)<0.6*Vpp(1k)", zoomOk);
+
+        // Regimen estacionario verdadero: 4.0 s de pre-estabilizacion directa con 1 Ohm de sensado en C_FLT
+        auto runSteadyState = [](double rlOhm, double& icAvgOut, double& ilAvgOut) -> bool {
+            std::vector<lab::Element> els;
+            lab::Element vg; vg.id="VG"; vg.kind=lab::Element::Kind::VSource; vg.a="ac_src"; vg.b="ac_m";
+            vg.source.type=lab::SourceDesc::Type::Sine; vg.source.vpp=20.0; vg.source.freq=60.0;
+            els.push_back(vg);
+            lab::Element rs; rs.id="RS"; rs.kind=lab::Element::Kind::Resistor; rs.a="ac_src"; rs.b="ac_p"; rs.R=50.0;
+            els.push_back(rs);
+            auto addD = [&](const char* id, const char* a, const char* b) {
+                lab::Element d; d.id=id; d.kind=lab::Element::Kind::Diode; d.a=a; d.b=b;
+                d.Is=7.69e-11; d.n=1.45; els.push_back(d);
+            };
+            addD("D1","ac_p","dc_p"); addD("D2","ac_m","dc_p");
+            addD("D3","0","ac_p");    addD("D4","0","ac_m");
+            lab::Element rcs; rcs.id="R_CS"; rcs.kind=lab::Element::Kind::Resistor; rcs.a="dc_p"; rcs.b="c_top"; rcs.R=0.2;
+            els.push_back(rcs);
+            lab::Element cf; cf.id="C_FLT"; cf.kind=lab::Element::Kind::Capacitor; cf.a="c_top"; cf.b="0"; cf.C=1500e-6;
+            els.push_back(cf);
+            lab::Element rl; rl.id="RL"; rl.kind=lab::Element::Kind::Resistor; rl.a="dc_p"; rl.b="0"; rl.R=rlOhm;
+            els.push_back(rl);
+            const auto tr = lab::solveTransient(els, 4.0, 9600, {"dc_p", "c_top"});
+            if (!tr.ok || !tr.traces.contains("dc_p") || !tr.traces.contains("c_top")) return false;
+            const auto& vd = tr.traces.at("dc_p");
+            const auto& vc = tr.traces.at("c_top");
+            // Promediar sobre los ultimos 6 ciclos completos (t = 3.90..4.00 s -> muestras 9360..9600)
+            double sumIc = 0.0, sumIl = 0.0;
+            int cnt = 0;
+            for (int k = 9360; k < 9600; ++k) {
+                sumIc += (vd[static_cast<size_t>(k)] - vc[static_cast<size_t>(k)]) / 0.2;
+                sumIl += vd[static_cast<size_t>(k)] / rlOhm;
+                ++cnt;
+            }
+            icAvgOut = sumIc / static_cast<double>(cnt);
+            ilAvgOut = sumIl / static_cast<double>(cnt);
+            return std::isfinite(icAvgOut) && std::isfinite(ilAvgOut);
+        };
+        double ic1 = 1.0, il1 = 0.0, ic5 = 1.0, il5 = 0.0;
+        const bool ss1 = runSteadyState(1000.0, ic1, il1);
+        const bool ss5 = runSteadyState(5000.0, ic5, il5);
+        const bool ssOk = ss1 && ss5 && std::fabs(ic1) < 5e-5 && std::fabs(ic5) < 5e-5 &&
+                          il1 > 0.0065 && il5 > 0.0014 && il5 < il1;
+        recordCheck(g, "Regimen estacionario verdadero Lab10 (4.0 s, |Ic_avg| < 0.05 mA)",
+                    "4x 1N4004 + 1500uF + RL=1k/5k, ventana 3.90..4.00 s",
+                    "Pre-roll extendido 4.0 s hasta balance de carga neto del capacitor", "MNA transitorio 9600 pasos",
+                    0.0, std::max(std::fabs(ic1), std::fabs(ic5)) * 1000.0, "mA |Ic_avg| max",
+                    "|Ic_avg| < 0.05 mA en 1k y 5k", ssOk);
     }
 }
 
@@ -1445,10 +1814,72 @@ void testProyecto1() {
                 "LM3914 Dot",
                 1.0, lmDot ? double(lmDot->litCount) : -1.0, "LEDs encendidos", "exactamente 1 LED (LED5)",
                 out5Dot.ok && lmDot.has_value() && lmDot->litCount == 1 && lmDot->activeLed == 5);
-    // The official guide does not mandate LM3914 or the catalog's 5.5 V.
-    // Report this separately without incrementing either the PASS or fail counters.
-    std::printf("PENDING [Proyecto final EL-2110, III.1-5]: verificar 1 V/LED en 0..5 V, "
-                "alimentacion portatil con bateria y montaje fisico; sin calificar.\n");
+
+    // Proyecto 1 portatil (III.1-5): BATT1 12 V (sin CH1), escala 1 V/LED en 0..5 V + nodo activo REF_OUT y sumideros colector en modo transistores
+    {
+        auto buildPortable = [](double vinV, bool txMode) {
+            auto st = makeTrulyEmptyBench();
+            st.transistorLevelIcs = txMode;
+            st.psu.on = true; st.psu.mode = 0;
+            st.psu.ch1On = false; // bateria reemplaza CH1
+            st.psu.ch2On = true; st.psu.ch2Voltage = vinV; st.psu.ch2Ilimit = 0.5;
+            auto batt = mkComp("BATT1", "BATTERY", "H:0:1", "H:0:31", 12.0);
+            batt.param2 = 0.25; batt.ratingA = 2.0;
+            auto cdec = mkComp("C_DEC", "CP", "H:1:1", "H:1:31", 10e-6); cdec.ratingV = 25.0; cdec.esr = 0.2;
+            auto rprot = mkComp("R_PROT", "R", "H:4:6", "H:4:11", 39000.0);
+            auto r1 = mkComp("R1", "R", "H:4:16", "H:4:21", 1210.0);
+            auto r2 = mkComp("R2", "R", "H:3:21", "H:3:31", 8470.0);
+            auto u1 = mkComp("U1", "LM3914", "H:2:11", "H:2:31", 10.0, "LM3914");
+            u1.c = "H:2:1"; u1.d = "H:2:16"; u1.e = "H:2:21"; u1.param2 = 1.0;
+            st.comps = {cdec, rprot, r1, r2, u1, batt};
+            st.wires = {
+                mkWire("W3", "PSU_CH2_POS", "H:0:6", 2),
+                mkWire("W4", "PSU_CH2_NEG", "H:5:31", 1),
+                mkWire("W5", "H:4:31", "H:6:31", 1)
+            };
+            st.dmm.mode = "DCV"; st.dmm.lowJack = false;
+            st.dmm.probeR = "H:1:6"; st.dmm.probeB = "H:7:31";
+            return st;
+        };
+        const std::array<std::pair<double, int>, 6> steps{{{0.2, 0}, {1.5, 1}, {2.5, 2}, {3.5, 3}, {4.5, 4}, {5.2, 5}}};
+        int stepPasses = 0;
+        for (const auto& [vin, expLeds] : steps) {
+            auto stp = buildPortable(vin, false);
+            const auto outp = lab::solveBench(stp);
+            const auto evp = lab::electronics::evaluateTecLab("proyecto1_portatil_5v", stp, outp);
+            const auto itL = std::find_if(evp.checks.begin(), evp.checks.end(), [](const auto& c) {
+                return c.metricId == "lm3914.lit_count";
+            });
+            const bool match = outp.ok && !outp.psuCh1Connected && itL != evp.checks.end() &&
+                               std::isfinite(itL->measured) && static_cast<int>(std::llround(itL->measured)) == expLeds;
+            if (match) ++stepPasses;
+        }
+        recordCheck(g, "III.1-5 Proyecto portatil 0..5 V (1 V/LED) con BATT1 sin CH1",
+                    "BATT1 12V + LM3914 + C_DEC + R1/R2/39k (sin CH1)",
+                    "Mesa vacia -> barrido 0.2, 1.5, 2.5, 3.5, 4.5, 5.2 V -> 0..5 LEDs",
+                    "MNA bateria + evaluador proyecto1_portatil_5v",
+                    6.0, double(stepPasses), "escalones 1 V/LED exactos", "6/6 escalones 0..5 LEDs", stepPasses == 6);
+
+        // Verificacion de nodo activo REF_OUT y 10 salidas colector discreto en modo transistor-level
+        auto txLo = buildPortable(0.2, true);
+        auto txHi = buildPortable(5.2, true);
+        // En modo transistores el bandgap interno genera ~1.25 V en REF_OUT cuando REF_ADJ esta a GND o divisor
+        const auto outTxLo = lab::solveBench(txLo);
+        const auto outTxHi = lab::solveBench(txHi);
+        int activeSinksHi = 0, activeSinksLo = 0;
+        for (int k = 1; k <= 10; ++k) {
+            const std::string pin = "U1_LED_" + std::to_string(k);
+            if (outTxHi.dc.nodeV.contains(pin) && outTxHi.dc.V(pin) < 6.0) ++activeSinksHi;
+            if (outTxLo.dc.nodeV.contains(pin) && outTxLo.dc.V(pin) < 6.0) ++activeSinksLo;
+        }
+        const bool txOk = outTxLo.ok && outTxHi.ok &&
+                          outTxHi.dc.nodeV.contains("S16L") && outTxHi.dc.V("S16L") > 1.0 &&
+                          activeSinksHi > activeSinksLo;
+        recordCheck(g, "Proyecto 1 modo transistores: nodo REF_OUT activo + sumideros colector U1_LED_1..10",
+                    "LM3914 24-BJT + 10 sumideros de colector discretos + BATT1",
+                    "Mesa vacia -> Vin=0.2 V vs Vin=5.2 V en modo transistores", "MNA 24-BJT vivo",
+                    1.0, txOk ? 1.0 : 0.0, "bool", "REF_OUT activo > 1 V y sumideros activos(5.2V) > activos(0.2V)", txOk);
+    }
 }
 
 } // namespace

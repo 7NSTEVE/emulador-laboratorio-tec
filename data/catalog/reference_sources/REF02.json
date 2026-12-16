@@ -1,0 +1,170 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "REF02",
+  "expansionItemId": "electronics-4-referencias-de-tension",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "REF02 +5V Precision Voltage Reference",
+    "documentId": "SBVS003B",
+    "revision": "Rev. B (January 2005)",
+    "url": "https://www.ti.com/lit/ds/symlink/ref02.pdf",
+    "localFilename": "ref02.pdf",
+    "sha256": "38c5d699f22a6003a842cf813c592137e212ea0dc76f7954fabae701151ec495"
+  },
+  "probe": {
+    "circuitMode": "regulator_dc",
+    "kind": "REGULATOR",
+    "subtype": "REF02",
+    "nominal": 5.0,
+    "psuV": 12.0,
+    "secondaryPsuV": 18.0,
+    "loadR": 100.0,
+    "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
+    "thermalKey": "rThetaJA_REF02_P_KW",
+    "parasiticKey": "psrrDb",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "PDIP-8",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-8_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "2": "IN",
+      "4": "GND",
+      "6": "OUT"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-8 body length",
+      "unit": "mm",
+      "expected": 9.65,
+      "tolerance": 0.55,
+      "page": 1,
+      "condition": "JEDEC PDIP-8 length 9.27-10.16 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-8 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 1,
+      "condition": "JEDEC PDIP-8 width 6.10-6.60 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-8 pin count",
+      "unit": "pins",
+      "expected": 8.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "8-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-8 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 1,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "REF02 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "REF02 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet SBVS003B p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Precision +5.000 V reference output at VIN=12 V",
+      "unit": "V",
+      "expected": 5.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "REF02 VOUT = 5.000 V +/- 0.2%",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Line regulation VOUT at VIN=18 V",
+      "unit": "V",
+      "expected": 5.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Line reg <= 0.01%/V",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-8 (P) junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 120.0,
+      "tolerance": 15.0,
+      "page": 3,
+      "condition": "TI SBVS003B p.3: RthJA (P) = 120 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Ripple rejection PSRR",
+      "unit": "dB",
+      "expected": 78.0,
+      "tolerance": 10.0,
+      "page": 2,
+      "condition": "Reference ripple rejection",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Reference fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SBVS003B Rev. B (January 2005)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

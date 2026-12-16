@@ -66,6 +66,9 @@ void AiAgentManager::loadConfig() {
         auto pit = m_providers.find(pid);
         if (pit == m_providers.end() || !it.value().isObject()) continue;
         QJsonObject po = it.value().toObject();
+        if (po.contains("protocol")) {
+            pit->second.protocol = lab::ai::protocolFromString(po.value("protocol").toString().toStdString());
+        }
         if (po.contains("base_url")) pit->second.baseUrl = po.value("base_url").toString().toStdString();
         if (po.contains("model")) pit->second.model = po.value("model").toString().toStdString();
         if (po.contains("strategy")) {
@@ -99,6 +102,7 @@ void AiAgentManager::saveConfig() const {
     for (const auto& pid : m_providerOrder) {
         const auto& cfg = m_providers.at(pid);
         QJsonObject po;
+        po["protocol"] = QString::fromStdString(lab::ai::protocolToString(cfg.protocol));
         po["base_url"] = QString::fromStdString(cfg.baseUrl);
         po["model"] = QString::fromStdString(cfg.model);
         po["strategy"] = QString::fromStdString(lab::ai::keyStrategyToString(cfg.strategy));

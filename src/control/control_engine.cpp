@@ -320,16 +320,6 @@ std::vector<std::complex<double>> francisQrEigenvalues(Matrix H) {
     return eigs;
 }
 
-// Combinatorio n choose k
-double binom(int n, int k) {
-    if (k < 0 || k > n) return 0.0;
-    if (k == 0 || k == n) return 1.0;
-    k = std::min(k, n - k);
-    double r = 1.0;
-    for (int i = 1; i <= k; ++i) r = r * static_cast<double>(n - k + i) / static_cast<double>(i);
-    return r;
-}
-
 } // namespace
 
 // ============================================================================

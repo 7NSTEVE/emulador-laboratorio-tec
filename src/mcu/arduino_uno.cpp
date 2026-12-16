@@ -273,6 +273,8 @@ void AvrCore::reset(bool clearFlash) {
     interruptCount_ = 0;
     unknownOpcodeCount_ = 0;
     lastUnknownOpcode_ = 0;
+    hitBreakpoint_ = false;
+    lastBreakpointPc_ = 0;
 
     spsrClearOnData_ = 0;
     spiPendingCycles_ = 0;
@@ -2344,7 +2346,19 @@ int AvrCore::stepInstruction() {
 
 std::uint64_t AvrCore::stepCycles(std::uint64_t targetCycles) {
     std::uint64_t ran = 0;
+    bool skipFirstBp = hitBreakpoint_;
+    hitBreakpoint_ = false;
     while (ran < targetCycles && !halted) {
+        if (!breakpoints_.empty() && breakpoints_.contains(pc)) {
+            if (skipFirstBp) {
+                skipFirstBp = false;
+            } else {
+                hitBreakpoint_ = true;
+                lastBreakpointPc_ = pc;
+                break;
+            }
+        }
+        skipFirstBp = false;
         ran += static_cast<std::uint64_t>(stepInstruction());
     }
     return ran;
@@ -4662,6 +4676,52 @@ void ArduinoUno::setMaxCyclesPerStep(std::uint64_t maxCycles) {
 }
 void ArduinoUno::setBlinkPeriodSec(double periodSec) {
     blinkPeriodSec_ = std::max(0.02, periodSec);
+}
+
+int ArduinoUno::stepSingleInstruction() {
+    if (activeSketchId_ == "custom_hex") {
+        syncAvrExternalInputs();
+        avr_.clearBreakpointHit();
+        const int cyc = avr_.halted ? 0 : avr_.stepInstruction();
+        simTimeSec_ = static_cast<double>(avr_.totalCycles) / kClockHz;
+        const std::string tx = avr_.takeUartTx();
+        if (!tx.empty()) appendSerial(tx);
+        syncPinsFromAvr();
+        return cyc;
+    }
+    step(0.01);
+    return 1;
+}
+
+std::string ArduinoUno::debugSnapshotJson() const {
+    std::ostringstream oss;
+    oss << "{\"sketchId\":\"" << jsonEscape(activeSketchId_) << "\""
+        << ",\"pc\":" << avr_.pc
+        << ",\"sp\":" << avr_.sp
+        << ",\"sreg\":" << static_cast<unsigned>(avr_.sreg)
+        << ",\"cycles\":" << avr_.totalCycles
+        << ",\"halted\":" << (avr_.halted ? "true" : "false")
+        << ",\"hitBreakpoint\":" << (avr_.hitBreakpoint() ? "true" : "false")
+        << ",\"lastBreakpointPc\":" << avr_.lastBreakpointPc()
+        << ",\"regs\":[";
+    for (std::size_t i = 0; i < avr_.regs.size(); ++i) {
+        if (i) oss << ',';
+        oss << static_cast<unsigned>(avr_.regs[i]);
+    }
+    oss << "],\"sramPreview\":[";
+    for (std::size_t i = 0; i < 32 && i < avr_.sram.size(); ++i) {
+        if (i) oss << ',';
+        oss << static_cast<unsigned>(avr_.sram[i]);
+    }
+    oss << "],\"breakpoints\":[";
+    bool firstBp = true;
+    for (const auto bp : avr_.breakpoints()) {
+        if (!firstBp) oss << ',';
+        firstBp = false;
+        oss << bp;
+    }
+    oss << "]}";
+    return oss.str();
 }
 
 void ArduinoUno::step(double dtSec) {

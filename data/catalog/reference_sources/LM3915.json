@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "LM3915",
+  "expansionItemId": "electronics-4-controladores-de-pantalla",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "LM3915 Dot/Bar Display Driver (3 dB/step Log)",
+    "documentId": "SNVS740C",
+    "revision": "LM3915 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/lm3915.pdf",
+    "localFilename": "lm3915-ti.pdf",
+    "sha256": "76d307aa5f4e450772bfd946db8ab8f2c51da5b588fc6ad4a1386ebe5dd036ac"
+  },
+  "probe": {
+    "circuitMode": "lm3914_ref",
+    "kind": "LM3914",
+    "subtype": "LM3915",
+    "psuV": 9.0,
+    "secondaryPsuV": 12.0,
+    "catalogEntryId": "ic_comp_inamp_audio",
+    "parasiticKey": "vosV",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "PDIP-18",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-18_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "5": "SIG",
+      "2": "GND",
+      "3": "V+",
+      "7": "REF_OUT",
+      "8": "REF_ADJ"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-18 body length",
+      "unit": "mm",
+      "expected": 22.86,
+      "tolerance": 0.7,
+      "page": 2,
+      "condition": "JEDEC PDIP-18 length 22.86 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-18 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 2,
+      "condition": "JEDEC PDIP-18 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-18 pin count",
+      "unit": "pins",
+      "expected": 18.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "18-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-18 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 2,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "LM3915 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "LM3915 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Datasheet SNVS740C p.2 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Internal reference VREF at V+=9 V",
+      "unit": "V",
+      "expected": 1.25,
+      "tolerance": 0.08,
+      "page": 4,
+      "condition": "VREF = 1.25 V typ (1.20-1.34 V)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Reference line regulation at V+=12 V",
+      "unit": "V",
+      "expected": 1.25,
+      "tolerance": 0.08,
+      "page": 4,
+      "condition": "VREF line regulation stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-18 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 55.0,
+      "tolerance": 10.0,
+      "page": 3,
+      "condition": "PDIP-18 RthJA ~55 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Comparator input offset voltage Vos",
+      "unit": "V",
+      "expected": 5e-05,
+      "tolerance": 0.005,
+      "page": 4,
+      "condition": "Internal comparator Vos <= 5-10 mV",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Display driver fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SNVS740C LM3915 Datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

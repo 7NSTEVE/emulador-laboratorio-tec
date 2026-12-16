@@ -235,6 +235,9 @@ static int labCliMain(int argc, char** argv) {
     std::string v4FpgaSynthSpec, v4FpgaFamily = "ice40", v4ScadaSpec, v4FemAdaptiveMode, v4QuantumTcadSpec;
     std::string pdsprjExportOut, kicadDrcPath, hdgScpiCmd, gdmScpiCmd;
     std::string v3Hdf5Path, v3EagleCircuitPath, v3QucsCircuitPath;
+    std::string v3F3dMeshIn, v3F3dMeshOut;
+    std::string v3F3dStepIn, v3F3dStepOut;
+    std::string v3KicadSchPath;
     int v4McTrials = 2000;
     bool cmdTransistorLevel = false;
     bool cmdPlcModbusLoopback = false;
@@ -305,6 +308,9 @@ static int labCliMain(int argc, char** argv) {
         if (!std::strcmp(argv[i], "--v4-quantum-tcad") && i + 1 < argc) { v4QuantumTcadSpec = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--export-pdsprj") && i + 1 < argc) { pdsprjExportOut = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--v3-stl-repair") && i + 2 < argc) { stlRepairIn = argv[++i]; stlRepairOut = argv[++i]; continue; }
+        if (!std::strcmp(argv[i], "--v3-f3d-export-mesh") && i + 2 < argc) { v3F3dMeshIn = argv[++i]; v3F3dMeshOut = argv[++i]; continue; }
+        if (!std::strcmp(argv[i], "--v3-f3d-export-step") && i + 2 < argc) { v3F3dStepIn = argv[++i]; v3F3dStepOut = argv[++i]; continue; }
+        if (!std::strcmp(argv[i], "--v3-kicad-sch") && i + 1 < argc) { v3KicadSchPath = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--kicad-drc") && i + 1 < argc) { kicadDrcPath = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--hdg-scpi") && i + 1 < argc) { hdgScpiCmd = argv[++i]; continue; }
         if (!std::strcmp(argv[i], "--gdm-scpi") && i + 1 < argc) { gdmScpiCmd = argv[++i]; continue; }
@@ -705,7 +711,11 @@ static int labCliMain(int argc, char** argv) {
     const std::string suiteOut = explicitOut ? outJson : std::string("-");
     if (areaFilter == "ALL") areaFilter.clear(); // Same selector as the live TEC browser.
     if (cmdTecAreas) return emitJsonOut(lab::curriculum::tecAreasToJson(), suiteOut, true);
-    if (cmdTecPractices) return emitJsonOut(lab::curriculum::tecCurriculumToJson(areaFilter), suiteOut, true);
+    if (cmdTecPractices) {
+        if (!resourceCourse.empty())
+            return emitJsonOut(lab::curriculum::tecCurriculumCourseToJson(resourceCourse, areaFilter), suiteOut, true);
+        return emitJsonOut(lab::curriculum::tecCurriculumToJson(areaFilter), suiteOut, true);
+    }
     if (cmdTecSoftware) return emitJsonOut(lab::curriculum::softwareCompatToJson(), suiteOut, true);
     if (cmdV3Matrix) return emitJsonOut(lab::project::masterInteroperabilityMatrixToJson(), suiteOut, true);
     if (cmdV3AuditDrive) {
@@ -1554,6 +1564,20 @@ static int labCliMain(int argc, char** argv) {
             const auto r = lab::dsp::computeFriisLinkBudget(20.0, 2.15, 2.15, 2.4e9, 1000.0, 5.0, 1e6);
             return emitJsonOut(lab::dsp::linkBudgetToJson(r), suiteOut, r.ok);
         }
+        if (dspMode == "rect" || dspMode == "tri" || dspMode == "sinc" ||
+            dspMode == "triple_sinc" || dspMode == "step" || dspMode == "pulse" || dspMode == "chirp") {
+            const double fs = 1024.0;
+            const auto t = lab::dsp::timeAxis(fs, 512, dspMode == "rect" || dspMode == "tri" || dspMode == "sinc" || dspMode == "triple_sinc");
+            std::vector<double> x;
+            if (dspMode == "rect") x = lab::dsp::genRect(t, 0.1, 0.0);
+            else if (dspMode == "tri") x = lab::dsp::genTri(t, 0.1, 0.0);
+            else if (dspMode == "sinc") x = lab::dsp::genSinc(t, 20.0);
+            else if (dspMode == "triple_sinc") x = lab::dsp::genTripleSinc(t, 0.02);
+            else if (dspMode == "step") x = lab::dsp::genStep(t, 0.1);
+            else if (dspMode == "pulse") x = lab::dsp::genPulse(t, 50.0, 0.35);
+            else x = lab::dsp::genChirp(t, 20.0, 220.0);
+            return emitJsonOut(lab::dsp::spectrumToJson(lab::dsp::computeSpectrum(x, fs)), suiteOut, !x.empty());
+        }
         if (dspMode != "fft") return invalidSpec("--dsp-mode");
         auto t = lab::dsp::timeAxis(1024.0, 512, false);
         auto x = lab::dsp::genMultitone(t, {50.0, 200.0}, {1.5, 0.7});
@@ -1699,6 +1723,44 @@ static int labCliMain(int argc, char** argv) {
         auto r = lab::electronics::simulateAndAnalyzePpg(sp);
         return emitJsonOut(lab::electronics::ppgAnalysisToJson(r), suiteOut, r.ok);
     }
+    if (!v3F3dMeshIn.empty() && !v3F3dMeshOut.empty()) {
+        std::string err;
+        const auto outP = cliUtf8Path(v3F3dMeshOut);
+        const bool asObj = hasAsciiExtension(outP, u8".obj");
+        const bool ok = lab::importers::exportF3dOgsMesh(cliUtf8Path(v3F3dMeshIn), outP, asObj, &err);
+        std::ostringstream os;
+        os << "{\"ok\":" << (ok ? "true" : "false")
+           << ",\"format\":\"" << (asObj ? "obj" : "stl") << "\""
+           << ",\"error\":\"" << err << "\"}";
+        return emitJsonOut(os.str(), suiteOut, ok);
+    }
+    if (!v3F3dStepIn.empty() && !v3F3dStepOut.empty()) {
+        const auto doc = lab::importers::inspectF3dFile(cliUtf8Path(v3F3dStepIn));
+        const auto outP = cliUtf8Path(v3F3dStepOut);
+        std::string stepText;
+        bool ok = doc.ok;
+        if (ok) {
+            stepText = lab::importers::exportF3dSmbToStepAp214(doc, outP.stem().string());
+            std::ofstream ofs(outP, std::ios::binary | std::ios::trunc);
+            ok = static_cast<bool>(ofs) && !stepText.empty();
+            if (ok) ofs << stepText;
+        }
+        std::ostringstream os;
+        os << "{\"ok\":" << (ok ? "true" : "false")
+           << ",\"format\":\"step_ap214\",\"bytes\":" << stepText.size()
+           << ",\"brepCount\":" << doc.brepDetails.size() << "}";
+        return emitJsonOut(os.str(), suiteOut, ok);
+    }
+    if (!v3KicadSchPath.empty()) {
+        const auto r = lab::importers::importKicadSchFile(cliUtf8Path(v3KicadSchPath));
+        std::ostringstream os;
+        os << "{\"ok\":" << (r.ok ? "true" : "false")
+           << ",\"format\":\"kicad_sch\",\"elements\":" << r.elements.size()
+           << ",\"nets\":" << r.nets.size()
+           << ",\"hierarchical_sheets\":" << (r.metadata.count("hierarchical_sheets") ? r.metadata.at("hierarchical_sheets") : "0")
+           << ",\"warnings\":" << r.warnings.size() << "}";
+        return emitJsonOut(os.str(), suiteOut, r.ok);
+    }
     if (!stlRepairIn.empty() && !stlRepairOut.empty()) {
         auto rep = lab::importers::repairStlFile(cliUtf8Path(stlRepairIn), cliUtf8Path(stlRepairOut));
         return emitJsonOut(lab::importers::stlRepairReportToJson(rep), suiteOut, rep.ok);
@@ -1721,6 +1783,20 @@ static int labCliMain(int argc, char** argv) {
         if (ext == ".stl") { auto m = lab::importers::inspectStlFile(p); return emitJsonOut(lab::importers::stlMetricsToJson(m), suiteOut, m.ok); }
         if (ext == ".slx") { auto m = lab::importers::parseSlxFile(p); return emitJsonOut(lab::importers::slxModelToJson(m), suiteOut, m.ok); }
         if (ext == ".f3d") { auto d = lab::importers::inspectF3dFile(p); return emitJsonOut(lab::importers::f3dDocumentToJson(d), suiteOut, d.ok); }
+        if (ext == ".cir" || ext == ".sp" || ext == ".spi" || ext == ".net") {
+            auto r = lab::importers::importSpiceNetlistFile(p);
+            std::ostringstream os;
+            os << "{\"ok\":" << (r.ok ? "true" : "false") << ",\"format\":\"spice\",\"elements\":" << r.elements.size()
+               << ",\"nets\":" << r.nets.size() << ",\"warnings\":" << r.warnings.size() << "}";
+            return emitJsonOut(os.str(), suiteOut, r.ok);
+        }
+        if (ext == ".asc") {
+            auto r = lab::importers::importLtspiceAscFile(p);
+            std::ostringstream os;
+            os << "{\"ok\":" << (r.ok ? "true" : "false") << ",\"format\":\"ltspice_asc\",\"elements\":" << r.elements.size()
+               << ",\"nets\":" << r.nets.size() << ",\"warnings\":" << r.warnings.size() << "}";
+            return emitJsonOut(os.str(), suiteOut, r.ok);
+        }
         auto up = lab::project::inspectPathToUniversalProject(p);
         return emitJsonOut(lab::project::universalProjectToJson(up), suiteOut, up.ok);
     }

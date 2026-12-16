@@ -17,7 +17,7 @@
       "remaining": "El perfil didáctico de temporización no valida umbrales, corriente, fan-out ni dispersión por componente."
     },
     {
-      "id": "digital-familias-74hct-ref",
+      "id": "digital-familias-74hct",
       "section": 5,
       "label": "Familias lógicas completas",
       "references": [
@@ -111,9 +111,14 @@
         "tests/master_catalog_multidomain_v4_tests.cpp",
         "tests/multiarch_bom_v4_tests.cpp"
       ],
-      "remaining": "Perfiles 74LS/74HC/CD4000/74AC/74LVC (74HCT separado en digital-familias-74hct-ref); faltan 74ALS/74S/74F/74ACT/74AHC/74AUC y caracterización completa por pieza, carga y temperatura.",
+      "remaining": "Perfiles 74LS/74HC/CD4000/74AC/74LVC (74HCT verificado en digital-familias-74hct); faltan 74ALS/74S/74F/74ACT/74AHC/74AUC y caracterización completa por pieza, carga y temperatura.",
       "sampleScope": "SN74HCT00: límites TTL, márgenes de esquina, NAND 0/1/X y retardo típico a 25 °C y 50 pF. Entre 4,5 y 5,5 V se interpola; no es una medición.",
-      "sampleSource": {"manufacturer": "Texas Instruments", "document": "SCLS062F (2022-10)", "locator": "pp. 1, 4–5, §§ 5.2–5.5", "url": "https://www.ti.com/lit/ds/symlink/sn74hct00.pdf"},
+      "sampleSource": {
+        "manufacturer": "Texas Instruments",
+        "document": "SCLS062F (2022-10)",
+        "locator": "pp. 1, 4–5, §§ 5.2–5.5",
+        "url": "https://www.ti.com/lit/ds/symlink/sn74hct00.pdf"
+      },
       "generic_tested_references": [
         "74HC",
         "74AC",
@@ -122,15 +127,21 @@
       ]
     },
     {
-      "id": "digital-nand-ref",
+      "id": "digital-nand",
       "section": 5,
       "label": "NAND",
       "references": [
-        "7400"
+        "7400",
+        "7410",
+        "7420",
+        "7430"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "7400"
+        "7400",
+        "7410",
+        "7420",
+        "7430"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -191,22 +202,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "digital-nand",
-      "section": 5,
-      "label": "NAND",
-      "references": [
-        "7410",
-        "7420",
-        "7430"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/digital/digital_engine.cpp",
-        "tests/digital_verilog_riscv_tests.cpp"
-      ],
-      "remaining": "Tabla NAND genérica a cuatro estados (7400 verificado por referencia en digital-nand-ref). Faltan 3/4/8 entradas y límites eléctricos por referencia."
     },
     {
       "id": "digital-nor",
@@ -225,15 +220,19 @@
       "remaining": "Tabla NOR genérica de dos entradas. Probar tres entradas, cargas y niveles de salida por familia."
     },
     {
-      "id": "digital-not-ref",
+      "id": "digital-not",
       "section": 5,
       "label": "NOT",
       "references": [
-        "7404"
+        "7404",
+        "7414",
+        "4069"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "7404"
+        "7404",
+        "7414",
+        "4069"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -294,21 +293,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "digital-not",
-      "section": 5,
-      "label": "NOT",
-      "references": [
-        "7414",
-        "4069"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/digital/digital_engine.cpp",
-        "tests/digital_verilog_riscv_tests.cpp"
-      ],
-      "remaining": "Se ha probado inversión lógica (7404 verificado por referencia en digital-not-ref), no histéresis de 7414 ni perfiles de 4069."
     },
     {
       "id": "digital-and",
@@ -388,15 +372,17 @@
       "remaining": "Histéresis y oscilador RC Schmitt Trigger en C++23; faltan tiempos de propagación 7414/4093 por fabricante."
     },
     {
-      "id": "digital-ff-d-ref",
+      "id": "digital-ff-d",
       "section": 5,
       "label": "Flip-flop D",
       "references": [
-        "7474"
+        "7474",
+        "4013"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "7474"
+        "7474",
+        "4013"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -457,20 +443,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "digital-ff-d",
-      "section": 5,
-      "label": "Flip-flop D",
-      "references": [
-        "4013"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/digital/digital_engine.cpp",
-        "tests/digital_verilog_riscv_tests.cpp"
-      ],
-      "remaining": "Hay captura D, retención y borrado asíncrono (7474 verificado por referencia en digital-ff-d-ref). Verificar CD4013B por integrado."
     },
     {
       "id": "digital-ff-jk",
@@ -522,15 +494,27 @@
       "remaining": "El bloque acepta carga paralela y datos serie. Faltan perfiles de sentido, reloj de almacenamiento y habilitación por referencia."
     },
     {
-      "id": "digital-contadores-ref",
+      "id": "digital-contadores",
       "section": 5,
       "label": "Contadores",
       "references": [
-        "4017"
+        "4017",
+        "7490",
+        "7493",
+        "74161",
+        "74163",
+        "74192",
+        "74193"
       ],
       "status": "reference_verified",
       "verified_references": [
-        "4017"
+        "4017",
+        "7490",
+        "7493",
+        "74161",
+        "74163",
+        "74192",
+        "74193"
       ],
       "evidence": [
         "tests/test_catalog_reference_observations.py",
@@ -591,25 +575,6 @@
         ]
       },
       "remaining": ""
-    },
-    {
-      "id": "digital-contadores",
-      "section": 5,
-      "label": "Contadores",
-      "references": [
-        "7490",
-        "7493",
-        "74161",
-        "74163",
-        "74192",
-        "74193"
-      ],
-      "status": "generic_verified",
-      "evidence": [
-        "src/digital/digital_engine.cpp",
-        "tests/digital_verilog_riscv_tests.cpp"
-      ],
-      "remaining": "Contador binario genérico (4017 verificado por referencia en digital-contadores-ref); faltan perfiles de módulo, precarga y descenso por referencia."
     },
     {
       "id": "digital-mux",
@@ -1705,4 +1670,4 @@
       ]
     }
   ]
-}
+}

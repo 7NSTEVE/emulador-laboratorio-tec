@@ -668,6 +668,16 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         p.drawPolyline(poly);
     };
 
+    auto resolveTraceColor = [](const std::string& hex, const char* fallback) {
+        QColor c(QString::fromStdString(hex));
+        return c.isValid() ? c : QColor(fallback);
+    };
+    const QColor ch1Color = resolveTraceColor(st.scope.ch1ColorHex, "#ffe050");
+    const QColor ch2Color = resolveTraceColor(st.scope.ch2ColorHex, "#62d3ff");
+    const QColor mathColor = resolveTraceColor(st.scope.mathColorHex, "#ff91cf");
+    auto midCol = [](const QColor& c) { return c.darker(155); };
+    auto haloCol = [](const QColor& c) { QColor h = c.darker(320); h.setAlpha(160); return h; };
+
     if (st.scope.xyMode && st.scope.ch1On && st.scope.ch2On && out.xyPoints.size() >= 2) {
         // Modo XY real GDS-1202B (X = CH1 en 10 div, Y = CH2 en 8 div — Lab 7B / Lab 9 curva I-V de diodo)
         const double vdX = std::max(1e-6, st.scope.vdiv1);
@@ -682,11 +692,11 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
             else xyPath.lineTo(px, py);
         }
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(30, 170, 210, 140), 9.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setPen(QPen(haloCol(ch1Color), 9.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.drawPath(xyPath);
-        p.setPen(QPen(QColor(110, 245, 220), 4.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setPen(QPen(midCol(ch1Color), 4.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.drawPath(xyPath);
-        p.setPen(QPen(QColor(255, 252, 210), 1.8));
+        p.setPen(QPen(ch1Color.lighter(115), 1.8));
         p.drawPath(xyPath);
         p.setBrush(QColor(12, 30, 56, 220));
         p.setPen(QPen(QColor(98, 220, 255), 2));
@@ -697,7 +707,7 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     } else {
         if (st.scope.ch2On && !out.ch2Acq.samples.empty()) {
             drawVpo(out.ch2Acq.samples, st.scope.vdiv2, st.scope.offset2Div,
-                    QColor(74, 208, 255), QColor(28, 125, 188), QColor(10, 56, 98, 160));
+                    ch2Color, midCol(ch2Color), haloCol(ch2Color));
         }
         if (st.scope.ch1On && panel && panel->gdsProbeCompConnected()) {
             std::vector<double> cal(500);
@@ -708,14 +718,14 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
                 cal[i] = (std::fmod(t * freq, 1.0) < 0.5) ? 2.0 : 0.0;
             }
             drawVpo(cal, st.scope.vdiv1, st.scope.offset1Div,
-                    QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
+                    ch1Color, midCol(ch1Color), haloCol(ch1Color));
         } else if (st.scope.ch1On && !out.ch1Acq.samples.empty()) {
             drawVpo(out.ch1Acq.samples, st.scope.vdiv1, st.scope.offset1Div,
-                    QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
+                    ch1Color, midCol(ch1Color), haloCol(ch1Color));
         }
         if (!out.mathSamples.empty()) {
             drawVpo(out.mathSamples,st.scope.mathVdiv,st.scope.mathY,
-                    QColor(255,127,209),QColor(185,75,145),QColor(100,25,83,160));
+                    mathColor, midCol(mathColor), haloCol(mathColor));
         }
         if (panel) {
             const auto drawRefTrace = [&](int slot, const QColor& core, const QColor& mid, const QColor& halo) {
@@ -732,7 +742,6 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     // GDS-1000B manual pp. 24-25, 38; TEC display detail 05.
     // Only the trace displacement sets zero, never the measured mean.
     // Adjacent references get separate lanes, not a fake vertical offset.
-    const QColor ch1Color("#ffe050"), ch2Color("#62d3ff"), mathColor("#ff91cf");
     struct Ref { bool visible; double div; QColor color; QString name; };
     const Ref refs[] = {
         {st.scope.ch1On, st.scope.offset1Div, ch1Color, "1"},

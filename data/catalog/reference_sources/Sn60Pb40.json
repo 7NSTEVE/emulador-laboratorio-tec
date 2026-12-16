@@ -1,0 +1,95 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "Sn60Pb40",
+  "expansionItemId": "material-soldaduras",
+  "manufacturer": "MG Chemicals",
+  "document": {
+    "title": "489x-series Sn60/Pb40 Leaded Solder Technical Data Sheet",
+    "documentId": "MG-489x-TDS",
+    "revision": "Ver. 1.03 (09 May 2017)",
+    "url": "https://mgchemicals.com/downloads/tds/tds-4890-w.pdf",
+    "localFilename": "mg-4890-sn60pb40-tds.pdf",
+    "sha256": "82305ae142131977d0fa1fdded8ba706b43dc5088e9dcb333214cb10c017e854"
+  },
+  "notApplicableLayers": {
+    "visual3d": "Aleación de soldadura comercial (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
+    "package": "Material de aporte en carrete o pasta; no posee encapsulado JEDEC ni conteo de patillas.",
+    "symbol": "Aleación metálica consumible; no tiene símbolo esquemático eléctrico propio en KiCad.",
+    "footprint": "Material de unión para soldadura; no define una huella PCB independiente.",
+    "pinout": "Material conductor homogéneo sin terminales numerados.",
+    "parasitics": "Aleación a granel caracterizada por resistividad volumétrica en electrical; no tiene parásitos de encapsulado.",
+    "faults": "Los modos de avería de uniones soldadas se modelan en fault_taxonomy_v4.json, no sobre el consumible."
+  },
+  "probe": {
+    "circuitMode": "solder_alloy",
+    "materialId": "mat_solder_sn60pb40",
+    "materialPropKey": "densityKgM3",
+    "electricalPropKey": "resistivityOhmM",
+    "phaseCheckTempC": 183.0,
+    "phaseKey": "solidusC",
+    "thermalPropKey": "thermalConductivityWmK",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "materialDims",
+      "metric": "Sn60Pb40 bulk density",
+      "unit": "kg/m3",
+      "expected": 8500.0,
+      "tolerance": 100.0,
+      "page": 2,
+      "condition": "MG-489x-TDS p.2 bulk density",
+      "kind": "typical"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Sn60Pb40 volume resistivity",
+      "unit": "Ohm*m",
+      "expected": 1.5e-07,
+      "tolerance": 1e-08,
+      "page": 2,
+      "condition": "MG-489x-TDS p.2 volume resistivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Sn60Pb40 solidus / melting temperature",
+      "unit": "C",
+      "expected": 183.0,
+      "tolerance": 1.0,
+      "page": 2,
+      "condition": "MG-489x-TDS / J-STD-006 solidus=183.0 C",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Sn60Pb40 thermal conductivity",
+      "unit": "W/(m*K)",
+      "expected": 50.0,
+      "tolerance": 2.0,
+      "page": 2,
+      "condition": "MG-489x-TDS thermal conductivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer TDS PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "MG Chemicals MG-489x-TDS Ver. 1.03 (09 May 2017)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered",
+      "kind": "exact"
+    }
+  ]
+}

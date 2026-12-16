@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "2N7000",
-  "expansionItemId": "electronics-3-mosfet-canal-n-ref",
+  "expansionItemId": "electronics-3-mosfet-canal-n",
   "manufacturer": "onsemi",
   "document": {
     "title": "N-Channel Enhancement Mode Field Effect Transistor 2N7000, 2N7002, NDS7002A",
@@ -27,14 +27,15 @@
     "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "D",
+      "1": "S",
       "2": "G",
-      "3": "S"
+      "3": "D"
     },
     "catalogEntryId": "mosfet_n_2n7000_irf540n",
-    "parasiticKey": "cissF",
+    "parasiticKey": "ciss2N7000F",
     "v4FaultId": "fault_reverse_polarity",
-    "ctestName": "catalog_reference_observations_tests"
+    "ctestName": "catalog_reference_observations_tests",
+    "thermalKey": "rThetaJA_2N7000_KW"
   },
   "parameters": [
     {
@@ -119,22 +120,22 @@
     },
     {
       "layer": "thermalMech",
-      "metric": "MOSFET family RthJA",
+      "metric": "TO-92 2N7000 RthJA",
       "unit": "K/W",
-      "expected": 62.0,
-      "tolerance": 6.2,
+      "expected": 312.5,
+      "tolerance": 25.0,
       "page": 2,
-      "condition": "Catalog family thermal model RthJA",
+      "condition": "onsemi NDS7002A/D p.2: TO-92 RthJA = 312.5 C/W max (PD=400mW)",
       "kind": "typical"
     },
     {
       "layer": "parasitics",
-      "metric": "Input capacitance Ciss (family)",
+      "metric": "2N7000 Input capacitance Ciss",
       "unit": "F",
-      "expected": 1.96e-09,
-      "tolerance": 2e-10,
+      "expected": 2e-11,
+      "tolerance": 3e-11,
       "page": 3,
-      "condition": "Gate input capacitance parameter",
+      "condition": "onsemi NDS7002A/D p.3: 2N7000 Ciss = 20 pF typ, 50 pF max",
       "kind": "typical"
     },
     {

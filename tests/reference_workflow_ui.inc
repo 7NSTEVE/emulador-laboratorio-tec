@@ -902,6 +902,85 @@ const auto runReferenceWorkflow = [&]() {
         bytes.count("(pad ")>=6 && bytes.count("(segment ")>=3 &&
         bytes.contains("\"R1\"") && bytes.contains("\"R2\"") && bytes.contains("\"V1\"");
     check("ref_backend_export",exported && content,"Bridge: KiCad file, 3 footprints, pads and copper: "+output);
+    // Independent v1 fixture: both legacy MOSFET labels, one wired source and
+    // actual copper. Reopening the same layout must not revalidate changed pins.
+    {
+        QTemporaryDir legacyPcb;
+        auto mosBench=lab::makePresetBench(12);
+        mosBench.psu.on=false;
+        mosBench.psu.voltage=5.;
+        mosBench.psu.ilimit=.2;
+        lab::BenchComp n,p;
+        n.id="Q8"; n.kind="NMOS"; n.a="H:4:6"; n.b="H:4:7"; n.c="H:4:8";
+        p.id="Q2"; p.kind="PMOS"; p.a="H:4:10"; p.b="H:4:11"; p.c="H:4:12";
+        mosBench.comps={n,p};
+        mosBench.wires={{"W1","PSU_CH1_POS","H:3:6",0},{"W2","PSU_CH1_NEG","H:3:8",1}};
+        const QString fp=QStringLiteral("Package_TO_SOT_THT:TO-220-3_Vertical");
+        const std::map<std::string,std::string> fps{{"Q8",fp.toStdString()},{"Q2",fp.toStdString()}};
+        lab3d::LabBridge pcbFixture;
+        const auto write=[&](const QString& path,const QByteArray& data) {
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(data)==data.size() && file.flush();
+        };
+        const auto openBench=[&](const QString& name) {
+            const auto path=legacyPcb.filePath(name);
+            return legacyPcb.isValid() &&
+                write(path,QByteArray::fromStdString(lab::benchStateToJson(mosBench))) &&
+                pcbFixture.loadJson(path) &&
+                pcbFixture.setInstanceFootprint("Q8",fp) && pcbFixture.setInstanceFootprint("Q2",fp);
+        };
+        const bool loadedBench=openBench("legacy-source.json");
+        QJsonArray v1Parts;
+        const auto parts=lab::schematics::describeBenchPcb(mosBench,fps);
+        const auto oldValue=[](const auto& part) {
+            if (part.id=="Q8") return QStringLiteral("2N7000");
+            if (part.id=="Q2") return QStringLiteral("BS250");
+            return QString::fromStdString(part.value);
+        };
+        for (const auto& part : parts) {
+            QJsonArray pins;
+            for (const auto& pin : part.pads) {
+                pins.append(QJsonObject{{"number",QString::fromStdString(pin.number)},{"role",QString::fromStdString(pin.role)},
+                    {"key",QString::fromStdString(part.ref+"."+pin.number)},{"net",QString::fromStdString(pin.net)},
+                    {"endpoint",QString::fromStdString(pin.endpoint)}});
+            }
+            v1Parts.append(QJsonObject{{"ref",QString::fromStdString(part.ref)},{"id",QString::fromStdString(part.id)},
+                {"kind",QString::fromStdString(part.kind)},{"value",oldValue(part)},{"footprint",QString::fromStdString(part.footprint)},
+                {"source",part.source},{"pitch",2.54},{"padWidth",part.source ? 1.6 : 1.905},{"padHeight",part.source ? 1.6 : 2.},
+                {"pads",pins}});
+        }
+        const QJsonArray v1Exact{QJsonArray{n.nominal,n.param2,n.ratingA,n.ratingV,QString{}},
+            QJsonArray{p.nominal,p.param2,p.ratingA,p.ratingV,QString{}},
+            QJsonArray{mosBench.psu.voltage,mosBench.psu.ilimit}};
+        const auto bytes=QJsonDocument(QJsonArray{"bench",v1Parts,v1Exact}).toJson(QJsonDocument::Compact);
+        const auto revision=QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
+        const QJsonArray poses{QJsonObject{{"ref","Q8"},{"x",17},{"y",15},{"turn",0}},
+            QJsonObject{{"ref","V1"},{"x",17},{"y",30},{"turn",0}}};
+        const QJsonArray copper{QJsonObject{{"from","Q8.1"},{"to","V1.1"},{"layer","F.Cu"},{"width",.3},
+            {"bends",QJsonArray{}}}};
+        const QJsonObject legacyDesign{{"source","bench"},{"revision",revision},{"width",80},{"height",50},
+            {"placements",poses},{"tracks",copper}};
+        const auto oldFile=legacyPcb.filePath("legacy-mos.tecpcb");
+        const auto oldBytes=QJsonDocument(QJsonObject{{"format","EL2110-PCB"},{"version",1},{"design",legacyDesign}}).toJson();
+        const bool written=loadedBench && write(oldFile,oldBytes);
+        const auto oldLoaded=written ? pcbFixture.loadPcbDesign(oldFile) : QVariantMap{};
+        const auto shown=oldLoaded.value("parts").toList();
+        const bool legacy=parts.size()==3 && oldLoaded.value("ok").toBool() &&
+            QJsonObject::fromVariantMap(oldLoaded.value("design").toMap())==legacyDesign && shown.size()==3 &&
+            shown.at(0).toMap().value("kind").toString()=="PSU_CH1" &&
+            shown.at(1).toMap().value("value").toString()=="NMOS" && shown.at(2).toMap().value("value").toString()=="PMOS";
+        check("ref_pcb_mos_v1",legacy,"Legacy 2N7000/BS250 fingerprint reopens with generic labels and unchanged copper");
+        mosBench.comps[0].subtype="IRF540N";
+        const bool named=written && openBench("named-source.json");
+        const auto current=named ? pcbFixture.pcbDesignSource() : QVariantMap{};
+        const auto stale=named ? pcbFixture.loadPcbDesign(oldFile) : QVariantMap{};
+        QFile unchanged(oldFile);
+        check("ref_pcb_mos_v1_pinout",legacy && current.value("ok").toBool() &&
+            current.value("revision").toString()!=revision && !stale.value("ok").toBool() &&
+            !stale.value("error").toString().isEmpty() &&
+            unchanged.open(QIODevice::ReadOnly) && unchanged.readAll()==oldBytes,
+            "Choosing an explicit compatible-package IRF540N changes the pinout: old copper is rejected and the draft file is unchanged");
+    }
     // The independent manual bench has R1 and R2, not the source drawn in
     // the draft. Review a real destructive copper diff before applying it.
     const auto ecoOldParts=pcbProp("parts");

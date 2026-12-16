@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "TL431",
-  "expansionItemId": "electronics-4-referencias-de-tension-ref",
+  "expansionItemId": "electronics-4-referencias-de-tension",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "TL431, TL432 Precision Programmable Reference",
@@ -22,8 +22,8 @@
     "package3dClass": "TO-92",
     "visual3dDimKey": "widthMm",
     "materialDimKey": "heightMm",
-    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
-    "footprintMetric": "padCount",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
     "pinoutChecks": {
       "1": "IN",
       "2": "GND",
@@ -32,7 +32,8 @@
     "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
     "parasiticKey": "psrrDb",
     "v4FaultId": "fault_reverse_polarity",
-    "ctestName": "catalog_reference_observations_tests"
+    "ctestName": "catalog_reference_observations_tests",
+    "thermalKey": "rThetaJA_TL431_LP_KW"
   },
   "parameters": [
     {
@@ -77,13 +78,13 @@
     },
     {
       "layer": "footprint",
-      "metric": "3-pad PCB footprint count",
-      "unit": "pads",
-      "expected": 3.0,
-      "tolerance": 0.0,
-      "page": 34,
-      "condition": "3-pad THT footprint",
-      "kind": "exact"
+      "metric": "TO-92 LP inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 72,
+      "condition": "TI SLVS543S p.72 LP0003A TO-92 pitch 1.27 mm",
+      "kind": "nominal"
     },
     {
       "layer": "pinout",
@@ -91,8 +92,8 @@
       "unit": "bool",
       "expected": 1.0,
       "tolerance": 0.0,
-      "page": 34,
-      "condition": "3-pin net mapping",
+      "page": 4,
+      "condition": "TI SLVS543S p.4 Table 5-1 LP (TO-92): 1=CATHODE(IN), 2=ANODE(GND), 3=REF(OUT)",
       "kind": "exact"
     },
     {
@@ -117,12 +118,12 @@
     },
     {
       "layer": "thermalMech",
-      "metric": "Regulator/reference family RthJA",
+      "metric": "TO-92 LP junction-to-ambient RthJA",
       "unit": "K/W",
-      "expected": 50.0,
-      "tolerance": 8.0,
+      "expected": 140.0,
+      "tolerance": 15.0,
       "page": 5,
-      "condition": "Catalog regulator thermal model",
+      "condition": "TI SLVS543S p.5 Section 6.3 LP (3-pin TO-92) RthJA = 140 C/W",
       "kind": "typical"
     },
     {

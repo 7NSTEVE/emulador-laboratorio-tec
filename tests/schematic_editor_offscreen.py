@@ -369,8 +369,8 @@ y1=round(y0+pad.height()*dpr)
 colors=[frame.pixelColor(x,y).getRgb()[:3] for y in range(y0,y1)]
 def has(rgb):
     return any(max(abs(u-v) for u,v in zip(px,rgb))<=10 for px in colors)
-print("aligned traces: V+",has((247,137,104)),"0",has((101,133,253)))
-assert has((247,137,104)) and has((101,133,253)), "superposición de las dos redes"
+print("aligned traces: V+",has((178,66,36)),"0",has((52,90,186)))
+assert has((178,66,36)) and has((52,90,186)), "superposición de las dos redes"
 
 
 # Con CH1 y R girados 180°, los tres trazos atraviesan la misma
@@ -385,7 +385,7 @@ pix('three_lanes')
 x=round(dpr*center('edBody_R1').x())
 frame=w.grabWindow()
 colors=[frame.pixelColor(x,y).getRgb()[:3] for y in range(y0,y1)]
-assert all(has(c) for c in ((247,137,104),(101,133,253),(55,164,145))), "tercer carril oculto"
+assert all(has(c) for c in ((178,66,36),(52,90,186),(8,119,98))), "tercer carril oculto"
 
 for w0,h0 in [(640,480),(1024,600),(1280,720)]:
     w.resize(w0,h0)
@@ -455,7 +455,7 @@ pin=center('edPin_R1_a')
 scale=frame.devicePixelRatio()
 def blue_at(x,y):
     pixel=frame.pixelColor(round(scale*x),round(scale*y)).getRgb()[:3]
-    return max(abs(u-v) for u,v in zip(pixel,(101,133,253)))<=12
+    return max(abs(u-v) for u,v in zip(pixel,(52,90,186)))<=12
 assert not any(blue_at(pin.x()+x,pin.y()+y) for x in range(-10,11)
                for y in range(-10,11) if x*x+y*y<121),'El retorno pisa la patilla de otra red'
 assert any(sum(blue_at(pin.x()+x,pin.y()+y) for x in range(-48,-19))>=28
@@ -488,7 +488,7 @@ click('edPreview'); flush(80)
 assert prop('ready') and bank.writes==w0
 check_doc('C'); pix('near_source')
 frame=w.grabWindow()
-green=(55,164,145)
+green=(8,119,98)
 assert_signal(frame,174,39,191,45,green,0)
 mid_count=assert_signal(frame,270,71,277,107,green,32)
 # El retorno queda 12 px por encima del pin a de R1. Las redes deben
@@ -502,8 +502,8 @@ click('edPreview'); flush(80)
 assert prop('ready') and bank.writes==w0
 check_doc('C'); pix('near_lanes')
 frame=w.grabWindow()
-blue_count=assert_signal(frame,165,240,234,245,(101,133,253),62)
-red_count=assert_signal(frame,165,247,234,252,(247,137,104),62)
+blue_count=assert_signal(frame,165,240,234,245,(52,90,186),62)
+red_count=assert_signal(frame,165,247,234,252,(178,66,36),62)
 print('Señales visibles: pin junto a CH1, retorno, positivo:',mid_count,blue_count,red_count)
 
 report('complete')

@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -906,6 +907,188 @@ int main() {
                   std::to_string(thOut.compDiags.empty() ? 0.0 : thOut.compDiags[0].thermal.powerW) +
                   " W (expected ~0.125 W) and T=" +
                   std::to_string(thOut.compDiags.empty() ? 0.0 : thOut.compDiags[0].thermal.tempC) + " C for 0V-DC pure AC");
+    }
+
+    // =========================================================================
+    // 6. Rescued Historical QA (test_gdm_timebase.py): GDM separate timebase
+    //    invariance across scope.sdiv + DCI/ACI shunt burden/autorange/OL/fuse
+    // =========================================================================
+    {
+        const double sourceRms = 2.327;
+        const double hz = 873.0;
+        constexpr double kWirePairOhms = 2.0 * (0.2 * 0.053 + 0.005); // 2 bench wires
+        const double vrmsAcvExpected = sourceRms / (1.0 + (50.0 + kWirePairOhms) / 1e6);
+        const double vrmsDcvExpected = sourceRms / (1.0 + (50.0 + kWirePairOhms) / 1e7);
+
+        auto buildGdmBench = [&](const std::string& mode, double sdiv, double fs,
+                                 double rVal, bool hasR, bool reverse) {
+            LabBenchState st = makePresetBench(5);
+            st.comps.clear();
+            st.wires.clear();
+            const bool dc = (mode == "DCI");
+            const bool isI = (mode == "DCI" || mode == "ACI");
+            st.psu.on = dc; st.psu.ch1On = true; st.psu.ch2On = false;
+            st.psu.voltage = 5.0; st.psu.ilimit = 2.0;
+            st.gen.on = !dc; st.gen2.on = false;
+            st.gen.freq = hz; st.gen.vpp = sourceRms * 2.0 * std::sqrt(2.0);
+            st.gen.offset = hasR ? 0.0 : 0.7; st.gen.phaseDeg = 37.0; st.gen.wave = "sine"; st.gen.load50 = false;
+            st.scope.sdiv = sdiv; st.scope.probe1 = "off"; st.scope.probe2 = "off"; st.scope.ch2On = false;
+            st.wires.push_back({"W1", dc ? "PSU_CH1_POS" : "GEN_OUT", "H:0:1", 0});
+            st.wires.push_back({"W2", dc ? "PSU_CH1_NEG" : "GEN_GND", "H:0:11", 1});
+            if (hasR) {
+                BenchComp r1;
+                r1.id = "R1"; r1.kind = "R"; r1.a = "H:2:1"; r1.b = "H:0:6";
+                r1.nominal = r1.actual = rVal; r1.tolPct = 0.0; r1.ratedPowerW = 50.0;
+                st.comps.push_back(r1);
+            }
+            const std::string a = hasR ? "H:1:6" : "H:1:1";
+            const std::string b = "H:1:11";
+            st.dmm.mode = mode;
+            st.dmm.lowJack = isI;
+            st.dmm.fuseOpen = false;
+            st.dmm.manualFullScale = fs;
+            st.dmm.probeR = reverse ? b : a;
+            st.dmm.probeB = reverse ? a : b;
+            return st;
+        };
+
+        // 6a. Separate timebase invariance across scope.sdiv = 10us, 1ms, 10ms
+        struct TbSpec { const char* mode; double expected; double tol; bool sub; };
+        for (const auto& sp : std::vector<TbSpec>{
+                {"ACV", vrmsAcvExpected, 5e-3, false},
+                {"FREQ", hz, 1.0, false},
+                {"DCV", vrmsDcvExpected, 5e-3, true}}) {
+            double firstVal = 0.0;
+            bool allMatch = true;
+            std::string diag;
+            for (const double sdiv : {10e-6, 1e-3, 10e-3}) {
+                auto st = buildGdmBench(sp.mode, sdiv, 0.0, 0.0, false, false);
+                const auto out = advanceBench(st);
+                const auto& rd = sp.sub ? out.dmmSub : out.dmmMain;
+                const double val = rd.value;
+                diag += " " + std::to_string(val);
+                if (!out.ok || !out.dmmConnected || rd.overload || std::fabs(val - sp.expected) > sp.tol) {
+                    allMatch = false;
+                }
+                if (firstVal == 0.0) firstVal = val;
+                else if (std::fabs(val - firstVal) > sp.tol) allMatch = false;
+            }
+            check(allMatch, std::string("GDM separate timebase invariant across scope sdiv 10us/1ms/10ms for ") +
+                  sp.mode + " (exp=" + std::to_string(sp.expected) + ", got:" + diag + ")");
+        }
+
+        // 6b. DCI/ACI shunt burden + autorange + overload + jack mismatch + 500 mA fuse
+        struct ShuntCase { const char* mode; double r; double fs; double stampedShunt; bool rev; bool ol; };
+        const std::vector<ShuntCase> shuntCases = {
+            {"DCI", 10000.0, 0.0,   1.0,   false, false},
+            {"DCI", 1000.0,  0.0,   1.0,   true,  false},
+            {"DCI", 500.0,   0.0,   1.0,   false, false},
+            {"DCI", 1000.0,  0.05,  1.0,   false, false},
+            {"DCI", 500.0,   0.005, 100.0, false, true},
+            {"ACI", 1000.0,  0.0,   1.0,   false, false},
+            {"ACI", 100.0,   0.0,   1.0,   false, false},
+            {"ACI", 1000.0,  0.05,  1.0,   true,  false},
+            {"ACI", 1000.0,  5.0,   1.0,   false, false},
+            {"ACI", 100.0,   0.005, 100.0, false, true}
+        };
+        for (const auto& sc : shuntCases) {
+            auto st = buildGdmBench(sc.mode, 1e-3, sc.fs, sc.r, true, sc.rev);
+            const auto out = advanceBench(st);
+            const std::string deck = exportBenchSpiceNetlist(st);
+            const bool hasBurdenCard = deck.find("r_dmm_burden") != std::string::npos ||
+                                       deck.find("R_DMM_BURDEN") != std::string::npos;
+            const auto rt = parseBenchStateJson(benchStateToJson(st));
+            bool okCase = out.ok && out.dmmConnected && (out.dmmMain.overload == sc.ol) &&
+                          hasBurdenCard && rt.has_value() && near(rt->dmm.manualFullScale, sc.fs, 1e-12);
+            if (!sc.ol) {
+                double ref = (std::string(sc.mode) == "DCI")
+                    ? (5.0 / (0.05 + kWirePairOhms + sc.r + sc.stampedShunt))
+                    : (sourceRms / (50.0 + kWirePairOhms + sc.r + sc.stampedShunt));
+                if (std::string(sc.mode) == "DCI" && sc.rev) ref = -ref;
+                okCase = okCase && near(out.dmmMain.value, ref, std::max(5e-5, std::fabs(ref) * 0.015));
+            }
+            check(okCase, std::string("GDM burden/autorange ") + sc.mode + " R=" + std::to_string(int(sc.r)) +
+                  " fs=" + std::to_string(sc.fs) + " stampedShunt=" + std::to_string(sc.stampedShunt) +
+                  " (got=" + std::to_string(out.dmmMain.value) + " ol=" + std::to_string(out.dmmMain.overload) + ")");
+        }
+        // Jack mismatch (DCI with V jack) and 500 mA fuse trip (5 V / 5 Ohm > 0.5 A)
+        {
+            auto badJack = buildGdmBench("DCI", 1e-3, 0.0, 1000.0, true, false);
+            badJack.dmm.lowJack = false;
+            const auto bjOut = advanceBench(badJack);
+            check(bjOut.ok && bjOut.jackMismatch && !bjOut.dmmConnected,
+                  "GDM DCI on V/Ohm jack raises jackMismatch and blocks current reading");
+
+            auto overI = buildGdmBench("DCI", 1e-3, 0.0, 5.0, true, false);
+            const auto oiOut = advanceBench(overI);
+            check(oiOut.ok && overI.dmm.fuseOpen,
+                  "GDM 500 mA lowJack fuse trips cleanly on 5 V / 5 Ohm (> 0.5 A) overcurrent");
+        }
+    }
+
+    // =========================================================================
+    // 7. Rescued Historical QA (test_scope_refresh.py): Lab 8 SINGLE startup
+    //    transient vs continuous RUN steady-state complex-impedance verification
+    // =========================================================================
+    {
+        using C = std::complex<double>;
+        constexpr double kPi = 3.14159265358979323846;
+        constexpr double kWirePairOhms = 2.0 * (0.2 * 0.053 + 0.005);
+        const C jw(0.0, 2.0 * kPi * 10000.0);
+        const C yp = 1e-7 + jw * 1e-11; // 10x probe: 10 MOhm || 10 pF
+        const C zc = C(1.0) / (yp + 1e-7 + C(1.0) / (0.05 + C(1.0) / (jw * 1e-8)));
+        const C vin = (10.0 / std::sqrt(8.0)) / (1.0 + (50.0 + kWirePairOhms) * (yp + C(1.0) / (1000.0 + zc)));
+        const C vr = vin * 1000.0 / (1000.0 + zc);
+        const double targetCh1 = std::abs(vin);
+        const double targetCh2 = std::abs(vin - vr);
+        const double targetMath = std::abs(vr);
+
+        auto makeLab8 = []() {
+            auto st = makePresetBench(10); // Lab 8 RC 10 kHz (Rm=1k, C1=10nF)
+            st.gen.vpp = 10.0;
+            st.scope.probe1 = st.scope.probe2 = "10x";
+            st.scope.screenAttn1 = st.scope.screenAttn2 = 10;
+            st.scope.vdiv1 = st.scope.vdiv2 = st.scope.mathVdiv = 2.0;
+            st.scope.sdiv = 20e-6;
+            st.scope.mathMode = 1;
+            st.dmm.mode = "DCV";
+            st.dmm.probeR = "H:0:26";
+            st.dmm.probeB = "H:4:34";
+            return st;
+        };
+
+        auto stCont = makeLab8();
+        stCont.scope.run = true;
+        stCont.scope.singleArmed = false;
+        stCont.scope.trigLevel = 0.0;
+        const auto contOut = advanceBench(stCont);
+
+        auto stSingle = makeLab8();
+        stSingle.scope.run = true;
+        stSingle.scope.singleArmed = true;
+        stSingle.scope.trigLevel = 0.0;
+        const auto singleOut = advanceBench(stSingle);
+
+        auto stMiss = makeLab8();
+        stMiss.scope.run = true;
+        stMiss.scope.singleArmed = false;
+        stMiss.scope.trigLevel = 15.0;
+        const auto missOut = advanceBench(stMiss);
+
+        check(contOut.ok && contOut.ch1Acq.triggered && singleOut.ok && singleOut.ch1Acq.triggered,
+              "Lab 8 RUN and SINGLE both trigger cleanly on physical crossing");
+        check(near(contOut.ch1Acq.stats.rms, targetCh1, targetCh1 * 0.015) &&
+              near(contOut.ch2Acq.stats.rms, targetCh2, targetCh2 * 0.015) &&
+              near(contOut.mathAcq.stats.rms, targetMath, targetMath * 0.015),
+              "Lab 8 continuous RUN RMS matches loaded analog complex impedance within 1.5% (ch1=" +
+                  std::to_string(contOut.ch1Acq.stats.rms) + "/" + std::to_string(targetCh1) +
+                  " ch2=" + std::to_string(contOut.ch2Acq.stats.rms) + "/" + std::to_string(targetCh2) +
+                  " math=" + std::to_string(contOut.mathAcq.stats.rms) + "/" + std::to_string(targetMath) + ")");
+        check(singleOut.mathAcq.stats.rms < contOut.mathAcq.stats.rms * 0.97,
+              "Lab 8 SINGLE captures uncharged capacitor startup transient (math_rms=" +
+                  std::to_string(singleOut.mathAcq.stats.rms) + " < 0.97 * " +
+                  std::to_string(contOut.mathAcq.stats.rms) + ")");
+        check(!missOut.ch1Acq.triggered, "Lab 8 trigger level 15 V outside input range reports triggered=false");
     }
 
     std::cout << "[SUMMARY] qa_panel_instruments_tests: " << gPassed << " passed, " << gFailed << " failed\n";

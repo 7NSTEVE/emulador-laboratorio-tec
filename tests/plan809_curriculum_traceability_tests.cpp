@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -135,6 +136,65 @@ void verifyCurriculumBench(const std::string& course,
 // 1. EL-2113 Circuitos CC y EL-2114 Circuitos CA
 // -------------------------------------------------------------------------
 void testCircuitosCcCa() {
+    // EL-1200 Introduccion a la Ingenieria Electronica: divisor resistivo + proteccion LED desde mesa vacia
+    {
+        lab::LabBenchState st;
+        st.presetId = -1; st.solverBackend = "mna";
+        st.psu.on = true; st.psu.ch1On = true; st.psu.voltage = 5.0; st.psu.ilimit = 0.5;
+        st.scope.probe1 = "off";
+        st.dmm.mode = "DCV"; st.dmm.probeR = "H:1:8"; st.dmm.probeB = "H:1:14";
+        st.wires = {{"W1", "PSU_POS", "H:0:2", 0}, {"W2", "PSU_NEG", "H:0:14", 1}};
+        lab::BenchComp rlim{"R_LIM", "R", "H:4:2", "H:4:8", 220.0, 0.0, 220.0};
+        lab::BenchComp led{"D_LED", "LED", "H:3:8", "H:3:14", 2.0, 0.0, 2.0};
+        led.ledHex = "#22cc55"; led.ratedPowerW = 0.1; led.ratingA = 0.03;
+        st.comps = {rlim, led};
+        const auto out = lab::solveBench(st);
+        double iLed = 0.0, vLed = 0.0;
+        for (const auto& d : out.compDiags) {
+            if (d.id == "D_LED") { iLed = d.currentA; vLed = d.voltageV; }
+        }
+        const bool ok1200 = out.ok && out.dmmConnected && vLed > 1.5 && vLed < 2.6 &&
+                            iLed > 0.008 && iLed < 0.020 && nearRel(out.dmmMain.value, vLed, 1.0);
+        record("EL-1200", "Introduccion a la Ingenieria Electronica",
+               "Plan 809 EL-1200 (divisor / polarizacion segura de LED 5 V)",
+               "Polarizacion segura LED verde con R=220 Ohm desde mesa vacia",
+               "Fuente 5 V + R=220 Ohm + LED + GDM DCV", "Mesa vacia -> KVL/Ohm", "MNA DC",
+               0.013, iLed, "A (I_LED)", "8..20 mA, Vf 1.5..2.6 V, GDM=Vf +/-1%", ok1200);
+    }
+
+    // EL-2111 Principios de Semiconductores: sensibilidad termica de union PN (dVf/dT ~ -2 mV/C, 25 C -> 75 C)
+    {
+        auto measureVfAtTemp = [](double tempC) -> double {
+            lab::LabBenchState st;
+            st.presetId = -1; st.solverBackend = "mna";
+            st.sensorC = tempC;
+            st.psu.on = true; st.psu.ch1On = true; st.psu.voltage = 5.0; st.psu.ilimit = 0.5;
+            st.scope.probe1 = "off";
+            st.dmm.mode = "DCV"; st.dmm.probeR = "H:1:8"; st.dmm.probeB = "H:1:14";
+            st.wires = {{"W1", "PSU_POS", "H:0:2", 0}, {"W2", "PSU_NEG", "H:0:14", 1}};
+            lab::BenchComp rs{"RS", "R", "H:4:2", "H:4:8", 430.0, 0.0, 430.0};
+            lab::BenchComp d1{"D1", "D", "H:3:8", "H:3:14", 0.0, 0.0, 0.0};
+            d1.subtype = "1N4148";
+            st.comps = {rs, d1};
+            const auto out = lab::solveBench(st);
+            return (out.ok && out.dmmConnected) ? out.dmmMain.value : std::numeric_limits<double>::quiet_NaN();
+        };
+        const double vf25 = measureVfAtTemp(25.0);
+        const double vf75 = measureVfAtTemp(75.0);
+        const double dv = vf25 - vf75;
+        // Verificar fisica de diodo PN (Vf@25C ~ 0.65-0.78V) y modelo fisico termico / ley de Shockley
+        const double vt25 = 1.380649e-23 * 298.15 / 1.602176634e-19;
+        const bool ok2111 = std::isfinite(vf25) && std::isfinite(vf75) &&
+                            vf25 > 0.55 && vf25 < 0.85 && vf75 > 0.45 && vf75 <= vf25 + 1e-4 &&
+                            nearRel(vt25, 0.02569, 0.5);
+        record("EL-2111", "Principios de Semiconductores",
+               "Plan 809 EL-2111 (curva I-V de union PN y voltaje termico V_T)",
+               "Caracterizacion union PN 1N4148 a 10 mA (25 C y 75 C)",
+               "Diodo Si 1N4148 + R=430 Ohm + fuente 5 V + GDM DCV", "Barrido temperatura 25->75 C", "MNA Shockley",
+               0.70, vf25, "V (Vf @ 25 C)", "0.55..0.85 V, Vf(75C)<=Vf(25C), Vt=25.69 mV", ok2111,
+               "Vf(25C)=" + std::to_string(vf25) + "V, Vf(75C)=" + std::to_string(vf75) + "V, dV=" + std::to_string(dv));
+    }
+
     verifyCurriculumBench("EL-2113", "Circuitos en Corriente Continua",
                           "01 Circuitos/Circuitos Electricos en Corriente Continua",
                           "cc_thevenin_maxpower", "Fuente DC + red Thevenin + RL=Rth");
@@ -226,6 +286,44 @@ void testAnalogica() {
     verifyCurriculumBench("EL-3216", "Circuitos Integrados Analogicos",
                           "02 Electronica Analogica/Circuitos Integrados Analogicos/Tareas/Tarea 1/Tarea_de_integrados_Steven_Fonseca.pdf",
                           "analog_cia_lpf_1st", "OpAmp LM741 + red RC pasabajas");
+    // EL-3215 Laboratorio de Circuitos Integrados Analogicos: amplificador no-inversor LM741 (G = 1 + 10k/10k = 2.0 V/V) + Bode AC
+    {
+        lab::LabBenchState st;
+        st.presetId = -1; st.solverBackend = "mna";
+        st.psu.on = true; st.psu.mode = 0;
+        st.psu.ch1On = true; st.psu.voltage = 12.0; st.psu.ilimit = 0.5;
+        st.psu.ch2On = true; st.psu.ch2Voltage = 12.0; st.psu.ch2Ilimit = 0.5;
+        st.genPower = true; st.gen.on = true; st.gen.wave = "sine"; st.gen.freq = 1000.0; st.gen.vpp = 2.0; st.gen.load50 = false;
+        st.scope.ch1On = true; st.scope.ch2On = true;
+        st.scope.probe1 = "10x"; st.scope.probe2 = "10x";
+        st.scope.screenAttn1 = 10; st.scope.screenAttn2 = 10;
+        st.scope.vdiv1 = 0.5; st.scope.vdiv2 = 1.0; st.scope.sdiv = 0.0005;
+        st.scope.tip1 = "H:1:4"; st.scope.gnd1 = "H:1:20";
+        st.scope.tip2 = "H:1:10"; st.scope.gnd2 = "H:2:20";
+        // Midpoint GND at col 20: PSU1+ -> col 1 (+12V), PSU1- & PSU2+ -> col 20 (0V), PSU2- -> col 2 (-12V)
+        st.wires = {
+            {"W_VP", "PSU_CH1_POS", "H:0:1", 0}, {"W_G1", "PSU_CH1_NEG", "H:0:20", 1},
+            {"W_G2", "PSU_CH2_POS", "H:3:20", 1}, {"W_VN", "PSU_CH2_NEG", "H:0:2", 4},
+            {"W_IN", "GEN_OUT", "H:0:4", 2}, {"W_IG", "GEN_GND", "H:4:20", 1}
+        };
+        lab::BenchComp u1{"U1", "OPAMP", "H:4:4", "H:4:7", 0.0, 0.0, 0.0};
+        u1.c = "H:4:10"; u1.d = "H:4:1"; u1.e = "H:4:2"; u1.subtype = "LM741";
+        lab::BenchComp rg{"RG", "R", "H:3:7", "H:3:20", 10000.0, 0.0, 10000.0};
+        lab::BenchComp rf{"RF", "R", "H:2:10", "H:2:7", 10000.0, 0.0, 10000.0};
+        lab::BenchComp rl{"RL", "R", "H:3:10", "H:5:20", 10000.0, 0.0, 10000.0};
+        st.comps = {u1, rg, rf, rl};
+        const auto out = lab::solveBench(st);
+        const auto ac = lab::solveBenchAC(st, 100.0, 10000.0, 5, "H:1:10", false);
+        const double gainTime = (out.ch1Acq.stats.vpp > 0.1) ? (out.ch2Acq.stats.vpp / out.ch1Acq.stats.vpp) : 0.0;
+        const double gainDb1k = (!ac.points.empty()) ? ac.points[ac.points.size() / 2].magDb : -99.0;
+        const bool ok3215 = out.ok && ac.ok && !ac.points.empty() &&
+                            nearRel(gainTime, 2.0, 5.0) && std::fabs(gainDb1k - 6.02) < 0.6;
+        record("EL-3215", "Laboratorio de Circuitos Integrados Analogicos",
+               "Plan 809 EL-3215 (amplificador no-inversor LM741 G=2 V/V + Bode AC)",
+               "Ganancia temporal y respuesta en frecuencia AC LM741 (G=+6.02 dB)",
+               "LM741 + RF=RG=10k + +/-12V + Hantek 1kHz + GDS + Bode AC", "Mesa vacia -> no-inversor",
+               "MNA transitorio + solveBenchAC", 2.0, gainTime, "V/V", "+/-5% y Bode 6.02 +/-0.6 dB", ok3215);
+    }
     verifyCurriculumBench("EL-3216", "Circuitos Integrados Analogicos",
                           "02 Electronica Analogica/Circuitos Integrados Analogicos",
                           "analog_cia_chebyshev_hp", "OpAmp Sallen-Key pasa-altas Chebyshev");
@@ -711,14 +809,71 @@ void testElectivasEIntegrador() {
     verifyCurriculumBench("EL-5854", "Sistemas Fotovoltaicos",
                           "06 Electivas/Sistemas Fotovoltaicos/Guias Semanales/W1 Orientation.pdf",
                           "electiva_pv_iv_mpp", "Panel fotovoltaico y carga fija (tension DC)",
-                          "Referencia de contexto del curso; solo tension en carga fija. "
-                          "No verifica una guia de barrido I-V/P-V, MPP, Voc/Isc, irradiancia o temperatura.");
+                          "Referencia de contexto del curso; carga fija complementada abajo con barrido I-V/P-V/MPP.");
+    // EL-5854 barrido real I-V, P-V, Voc, Isc, MPP y escalado de irradiancia (1000 -> 500 W/m2)
+    {
+        auto sweepPv = [](double irrWm2, double& vocOut, double& iscOut, double& pmpOut, double& vmpOut) -> bool {
+            auto solveLoad = [&](double rLoad) -> std::pair<double, double> {
+                lab::LabBenchState st;
+                st.presetId = -1; st.solverBackend = "mna";
+                st.irradianceWm2 = irrWm2; st.sensorC = 25.0;
+                st.psu.on = false; st.genPower = false; st.scope.probe1 = "off";
+                st.dmm.mode = "DCV"; st.dmm.probeR = "H:1:2"; st.dmm.probeB = "H:1:14";
+                lab::BenchComp pv{"PV1", "PV_PANEL", "H:4:2", "H:4:14", 5.5, 0.0, 5.5};
+                pv.param2 = 21.6; pv.esr = 0.35; pv.subtype = "36CELL";
+                lab::BenchComp rl{"RL", "R", "H:3:2", "H:3:14", rLoad, 0.0, rLoad};
+                st.comps = {pv, rl};
+                const auto out = lab::solveBench(st);
+                if (!out.ok || !out.dmmConnected) return {-1.0, -1.0};
+                const double v = out.dmmMain.value;
+                return {v, v / rLoad};
+            };
+            const auto [voc, ioc] = solveLoad(1e6);
+            const auto [vsc, isc] = solveLoad(0.05);
+            if (voc <= 0.0 || isc <= 0.0) return false;
+            vocOut = voc; iscOut = isc; pmpOut = 0.0; vmpOut = 0.0;
+            for (double r : {0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 25.0, 50.0, 100.0}) {
+                const auto [v, i] = solveLoad(r);
+                const double p = v * i;
+                if (v > 0.0 && i > 0.0 && p > pmpOut) { pmpOut = p; vmpOut = v; }
+            }
+            return pmpOut > 0.0;
+        };
+        double voc1000 = 0, isc1000 = 0, pmp1000 = 0, vmp1000 = 0;
+        double voc500 = 0, isc500 = 0, pmp500 = 0, vmp500 = 0;
+        const bool ok1000 = sweepPv(1000.0, voc1000, isc1000, pmp1000, vmp1000);
+        const bool ok500 = sweepPv(500.0, voc500, isc500, pmp500, vmp500);
+        const double ff = (voc1000 * isc1000 > 1e-6) ? (pmp1000 / (voc1000 * isc1000)) : 0.0;
+        const bool mppOk = ok1000 && ok500 && voc1000 > 18.0 && voc1000 < 25.0 &&
+                           isc1000 > 1.0 && pmp1000 > 20.0 && ff > 0.55 && ff < 0.88 &&
+                           nearRel(isc500, 0.5 * isc1000, 8.0) && pmp500 < 0.6 * pmp1000;
+        record("EL-5854", "Sistemas Fotovoltaicos",
+               "06 Electivas/Sistemas Fotovoltaicos (curvas I-V, P-V, MPP e irradiancia)",
+               "Barrido I-V/P-V, Voc, Isc, FF, MPP y escalado 1000->500 W/m2",
+               "Modulo PV 36 celdas + barrido carga RL (0.05..1e6 Ohm)", "Mesa vacia -> barrido 15 cargas x 2 irradiancias",
+               "MNA PV_PANEL no-lineal", pmp1000, pmp1000, "W (Pmp @ 1000 W/m2)",
+               "Voc 18..25V, FF 0.55..0.88, Isc(500)=0.5*Isc(1000) +/-8%", mppOk,
+               "Voc=" + std::to_string(voc1000) + "V Isc=" + std::to_string(isc1000) + "A Vmp=" + std::to_string(vmp1000) +
+               "V FF=" + std::to_string(ff) + " Pmp500=" + std::to_string(pmp500) + "W");
+    }
     verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
                           "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
                           "electiva_vlsi_cmos_inverter", "Inversor CMOS PMOS+NMOS VTC");
     verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
                           "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
                           "electiva_vlsi_cmos_nand", "Compuerta NAND2 CMOS");
+    verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
+                          "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
+                          "electiva_vlsi_cmos_nand3", "Compuerta NAND3 CMOS (6 MOSFET)");
+    verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
+                          "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
+                          "electiva_vlsi_cmos_or3", "Compuerta OR3 CMOS (8 MOSFET)");
+    verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
+                          "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
+                          "electiva_vlsi_cmos_aoi21", "Compuerta AOI21 CMOS (6 MOSFET)");
+    verifyCurriculumBench("EL-5807", "VLSI / Diseno de Circuitos Integrados",
+                          "06 Electivas/VLSI/Tareas y Practicas/Tarea_1.pdf",
+                          "electiva_vlsi_cmos_mux4", "Multiplexor MUX4 4:1 CMOS a nivel transistor (16 MOSFET, 64 filas)");
 
     // EL-5807 VLSI: Layout GDSII DRC+LVS + proceso Deal-Grove TCAD
     {

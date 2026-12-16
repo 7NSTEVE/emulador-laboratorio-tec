@@ -120,16 +120,92 @@ Popup {
         const needle=query.trim().toLowerCase()
         return rows.filter(r=>!needle || (r.title+" "+r.net+" "+r.members.join(" ")).toLowerCase().includes(needle))
     }
+    readonly property bool canSearchPins: pieceCount>0 && !tool &&
+        !field.dirty && !limitField.dirty && !netNameField.dirty
+    function terminalRole(kind,side) {
+        const idx=side===".a" ? 0 : side===".b" ? 1 : 2
+        return pinout(kind)[idx] || (polarized(kind) ? (idx===0 ? "Positivo" : "Negativo") :
+               diode(kind) ? (idx===0 ? "Ánodo" : "Cátodo") : "")
+    }
+    function liveContact(part,side) {
+        if (!linkedCurrent || !part || side===".c") return ""
+        const raw=side===".a" ? part.rawA : part.rawB
+        return raw ? mountingContact(raw) : ""
+    }
+    // Cross-probing takes a physical address from one verified import.
+    // A draft's labels, even identical R1.b/N1, are never a board identity.
+    function linkedHole(key) {
+        if (!linkedCurrent || projectDetached || !key || !revision) return ""
+        const side=key.slice(-2)
+        if (side!==".a" && side!==".b") return ""
+        const part=parts.find(p=>p.id===key.slice(0,-2))
+        if (!part || !["R","C","CP"].includes(part.kind)) return ""
+        const raw=side===".a" ? part.rawA : part.rawB
+        return raw && (raw.startsWith("H:") || raw.startsWith("RAIL:")) ? raw : ""
+    }
+    function canTracePin(key) {
+        return liveIdle && !ready && !!linkedHole(key) &&
+               typeof bench.traceSchematicContact==="function"
+    }
+    function tracePin(key, expectedRevision) {
+        if (expectedRevision!==linkedRevision || !canTracePin(key)) {
+            note("No hay un contacto vigente para esta patilla. Revise el enlace con la mesa.",true)
+            return
+        }
+        const id=key.slice(0,-2), previous=bench.selectedCompId, priorSelection=selected
+        if (previous!==id) bench.setSelectedCompId(id)
+        const error=bench.traceSchematicContact(id,expectedRevision,key.endsWith(".b"))
+        if (error) {
+            if (bench.selectedCompId!==previous) bench.setSelectedCompId(previous)
+            selected=priorSelection
+            note(error,true)
+            return
+        }
+        close()
+        revealBoard()
+    }
+    function followTracedPin() {
+        if (!liveIdle || !linkedCurrent || bench.activeTool!=="trace_net" ||
+            !bench.tracedHole || typeof bench.schematicPinAtTracedContact!=="function") return false
+        const target=bench.schematicPinAtTracedContact()
+        if (!target || !target.id || target.id!==bench.selectedCompId ||
+            target.revision!==linkedRevision || target.origin!==bench.tracedHole ||
+            (target.pin!=="A" && target.pin!=="B")) return false
+        const key=target.id+"."+target.pin.toLowerCase()
+        if (linkedHole(key)!==target.origin || !revealTerminal(key)) return false
+        selected=""
+        selectedWire=-1
+        searchMark=key
+        note(key+" · "+mountingContact(target.origin)+" · Red "+netTitle(key)+". F8 vuelve a la placa.")
+        return true
+    }
+    function pinSearchRows(query) {
+        const needle=query.trim().toLowerCase(), rows=[]
+        const free=new Set(openPins)
+        for (const p of parts) {
+            for (const side of terminals(p.kind)) {
+                const key=p.id+side, role=terminalRole(p.kind,side), contact=liveContact(p,side)
+                const label=key+(role ? " · "+role : "")+" · "+
+                    (free.has(key) ? "sin cable" : netTitle(key))+(contact ? " · "+contact : "")
+                if (!needle || label.toLowerCase().includes(needle))
+                    rows.push({members:[key],title:label})
+            }
+        }
+        return rows
+    }
+    function keepPinInView(terminal) {
+        const at=terminal.mapToItem(grid,terminal.width/2,terminal.height/2), margin=18*viewZoom
+        if (at.x<margin || at.y<margin || at.x>grid.width-margin || at.y>grid.height-margin) {
+            panX+=grid.width/2-at.x
+            panY+=grid.height/2-at.y
+        }
+    }
     function revealTerminal(key) {
         const part=parts.findIndex(p=>key.startsWith(p.id+"."))
         if (part<0) return null
         const symbol=symbols.itemAt(part), terminal=symbol && symbol.terminalFor(key.slice(-2))
         if (!terminal || terminal.keyName!==key) return null
-        const at=terminal.mapToItem(grid,terminal.width/2,terminal.height/2), margin=17*viewZoom
-        if (at.x<margin || at.y<margin || at.x>grid.width-margin || at.y>grid.height-margin) {
-            panX+=grid.width/2-at.x
-            panY+=grid.height/2-at.y
-        }
+        keepPinInView(terminal)
         terminal.forceActiveFocus(Qt.TabFocusReason)
         return terminal
     }
@@ -154,12 +230,17 @@ Popup {
     // la mesa. Agregar o quitar piezas o cables separa el dibujo; eso se arma
     // con Vista previa y Aplicar, como antes.
     property bool liveLinked: false
+    // The revision that supplied the actual drawing, not the latest value
+    // from the bridge. A delayed timer must never authorize a stale edit.
+    property string linkedRevision: ""
+    readonly property bool linkedCurrent: liveLinked && linkedRevision === revision
     property bool liveSilent: false
     readonly property bool liveIdle: opened && !tool && !pendingPin &&
                                      !field.dirty && !limitField.dirty && !netNameField.dirty
     function unlink(reason) {
         if (!liveLinked) return
         liveLinked = false
+        linkedRevision = ""
         liveTimer.stop()
         if (reason) note(reason)
     }
@@ -209,10 +290,11 @@ Popup {
         const key=openPins[index<0 ? 0 : next ? (index+1)%openPins.length : index]
         const terminal=revealTerminal(key)
         if (!terminal) return
+        selected=""
+        selectedWire=-1
+        searchMark=""
         inspectedOpenPin=key
-        const kind=parts.find(p=>key.startsWith(p.id+".")).kind, side=key.slice(-2)
-        const role=terminal.roleLabel || (polarized(kind) ? (side===".a" ? "Positivo" : "Negativo") :
-                   diode(kind) ? (side===".a" ? "Ánodo" : "Cátodo") : "")
+        const role=terminal.roleLabel
         note(key+(role ? " · "+role : "")+" · Sin cable. Intro para conectar; F6 para ver otro.")
     }
     onOpenPinsChanged: if (!openPins.includes(inspectedOpenPin)) inspectedOpenPin=""
@@ -374,14 +456,14 @@ Popup {
         if (builtRevision !== "" && builtRevision !== revision)
             builtRevision = ""
     }
-    onClosed: { library.close(); networkSearch.close(); review.close(); searchMark=""; invalidate(); resetViewport(); expanded=false; selectedWire=-1; tool = ""; pendingPin = ""; invalidEntry = ""; note("") }
+    onClosed: { liveTimer.stop(); library.close(); networkSearch.close(); review.close(); searchMark=""; invalidate(); resetViewport(); expanded=false; selectedWire=-1; tool = ""; pendingPin = ""; invalidEntry = ""; note("") }
     onChosenChanged: syncValue()
     onSelectedChanged: if (liveLinked && selected && selected !== "CH1" && bench &&
                            bench.selectedCompId !== selected) bench.setSelectedCompId(selected)
     onOpened: {
         grid.forceActiveFocus(Qt.OtherFocusReason)
         if (projectDetached) note(detachedHint,true)
-        if (liveLinked) liveTimer.restart()
+        if (liveLinked && !followTracedPin()) liveTimer.restart()
     }
     readonly property string detachedHint: "Este archivo no contiene dibujo. Se conservó el anterior por separado. Edítelo o use Desde 3D para vincularlo."
     Connections {
@@ -390,12 +472,23 @@ Popup {
             // Never report a successful save while the user's typed number
             // has not yet been accepted by its input field.
             if (field.dirty || limitField.dirty || netNameField.dirty) return
+            // A user can save immediately after Return, before the 120 ms
+            // live refresh. Do not package the former value beside a new board.
+            if (ed.liveLinked && !ed.linkedCurrent) {
+                if (ed.tool || ed.pendingPin) return
+                ed.importFromBench(true)
+                if (!ed.linkedCurrent) return
+            }
             const state = {parts:ed.parts, wires:ed.wires}
             if (Object.keys(ed.netLabels).length) state.netLabels = ed.netLabels
             const data = ed.parts.length ? JSON.stringify(state) : ""
             ed.bench.supplyProjectDrawing(data,ed.projectDetached)
         }
         function onProjectDrawingRestored(data, detached, replace) {
+            // A legacy project can retain the previous drawing for recovery,
+            // never its live binding. Cancel the refresh queued by recompute()
+            // before a new board with the same R1 can replace that drawing.
+            ed.unlink("")
             ed.invalidate()
             ed.builtRevision = ed.selected = ed.pendingPin = ed.tool = ed.invalidEntry = ""
             ed.selectedWire = -1
@@ -405,7 +498,6 @@ Popup {
                 ed.parts = doc.parts; ed.wires = doc.wires; ed.netLabels = doc.netLabels || ({})
             }
             ed.projectDetached = detached
-            if (replace) ed.unlink("")
             ed.note(detached ? ed.detachedHint : (data ? "Dibujo del proyecto recuperado. Revise el montaje antes de aplicar." : ""),detached)
         }
     }
@@ -480,6 +572,11 @@ Popup {
     // el dibujo se separa y queda como estaba.
     function importFromBench(live) {
         if (!bench) return
+        if (!live) {
+            finishEntry()
+            if (invalidEntry) { note(invalidEntry,true); return }
+        }
+        const observedRevision = revision
         const reply = bench.schematicDraftFromBench()
         if (!reply || !reply.ok) {
             const err = reply && reply.errors && reply.errors.length ? reply.errors[0] : null
@@ -523,10 +620,6 @@ Popup {
             join(q.netB,q.id+".b")
         }
         // Only now is the complete import an undoable change of the draft.
-        if (!live) {
-            finishEntry()
-            if (invalidEntry) { note(invalidEntry,true); return }
-        }
         // A named net describes its entire set of physical endpoints. Keep
         // it across a value edit or reroute, not across a split or merge.
         const names = Object.keys(netLabels), retained = {}
@@ -548,6 +641,7 @@ Popup {
         selected = pendingPin = tool = ""
         selected = keep
         liveSilent = false
+        linkedRevision = observedRevision
         liveLinked = true
         if (live) return
         note("Desde 3D: CH1, " + (count-1) + " piezas y " + links.length + " enlaces. La mesa no cambió." +
@@ -783,6 +877,13 @@ Popup {
         // Enlazado con la mesa: el valor va a la misma pieza 3D y el dibujo se
         // refresca desde la mesa, así nunca muestran valores distintos.
         if (liveLinked && bench) {
+            if (!linkedCurrent) {
+                syncValue()
+                invalidEntry = "La mesa cambió durante la edición. Revise el valor actualizado y vuelva a intentarlo."
+                note(invalidEntry,true)
+                liveTimer.restart()
+                return
+            }
             if (next === (isLimit ? chosen.limitAmps : chosen.value)) { syncValue(); note(""); return }
             if (isSource) {
                 const volts = isLimit ? bench.psuVoltage : next, amps = isLimit ? next : bench.psuIlimit
@@ -795,7 +896,7 @@ Popup {
                 return
             }
             if (bench.selectedCompId !== chosen.id) bench.setSelectedCompId(chosen.id)
-            const error = bench.editSchematicNominal(chosen.id, bench.schematicBenchRevision, String(next))
+            const error = bench.editSchematicNominal(chosen.id, linkedRevision, String(next))
             if (error) { syncValue(); note(error,true); return }
             field.dirty = false
             note("Aplicado en la mesa 3D: " + chosen.id + " = " + formatted(chosen.kind, next) + ".")
@@ -949,13 +1050,13 @@ Popup {
         note("Montaje deshecho. El dibujo se conserva.")
     }
 
-    // Names carry connectivity, even in monochrome. Keep the first signal
-    // colour and give subsequent internal nets distinct, repeatable inks.
-    readonly property var netInks: ["#37a491","#8750b5","#b26318","#1b729d","#ad456d",
-                                    "#577d27","#605eab","#15797b","#a44939","#4c6786"]
+    // The paper is deliberately identical in both themes. Keep each ink
+    // legible against it, and retain net labels for monochrome or ambiguity.
+    readonly property var netInks: ["#087762","#8750b5","#975318","#1b729d","#ad456d",
+                                    "#4a7118","#605eab","#15797b","#a44939","#4c6786"]
     function netColor(node) {
-        if (hasSource && nets["CH1.a"] === nets["CH1.b"] && node === nets["CH1.a"]) return "#ff535d"
-        if (node === "V+" || node === "0") return node === "V+" ? "#f78968" : "#6585fd"
+        if (hasSource && nets["CH1.a"] === nets["CH1.b"] && node === nets["CH1.a"]) return "#ae2721"
+        if (node === "V+" || node === "0") return node === "V+" ? "#b24224" : "#345aba"
         const index = Number(String(node).slice(1)) || 1
         return netInks[(index-1)%netInks.length]
     }
@@ -1427,6 +1528,9 @@ Popup {
             destination=null
             // A restored project could have replaced the sheet mid-review.
             if (row && ed.opened && ed.canReview && ed.pinFindings.includes(row) && ed.revealTerminal(row.key)) {
+                // Focusing an ERC terminal is navigation, not a component
+                // selection. Arrow keys and Delete must not edit the old symbol.
+                ed.selected=""
                 ed.selectedWire=-1
                 ed.searchMark=row.open ? "" : row.key
                 if (row.open) ed.inspectedOpenPin=row.key
@@ -1519,16 +1623,28 @@ Popup {
         background:Rectangle { color:ed.bgPanel; border.color:ed.borderOuter; radius:12 }
         property string destination:""
         property Item opener:null
-        function start() {
-            if (!ed.canSearchNetworks || visible) return
+        property bool pins:false
+        property bool sendToBoard:false
+        property string openedRevision:""
+        readonly property bool expired:pins && !!openedRevision && openedRevision!==ed.revision
+        readonly property string currentPin: {
+            const i=netResults.currentIndex, rows=netResults.model
+            return pins && rows && i>=0 && i<rows.length ? rows[i].members[0] : ""
+        }
+        function start(pinMode) {
+            if (visible || !(pinMode ? ed.canSearchPins : ed.canSearchNetworks)) return
+            pins=!!pinMode
+            sendToBoard=false
+            openedRevision=ed.liveLinked ? ed.linkedRevision : ""
             destination=""
             opener=grid.Window.window ? grid.Window.window.activeFocusItem : null
             open()
         }
-        function choose(index) {
-            const rows=ed.netSearchRows(netQuery.text)
+        function choose(index, trace) {
+            const rows=netResults.model
             if (index<0 || index>=rows.length) return
             const row=rows[index]
+            sendToBoard=trace===true
             destination=row.members.find(pin=>pin.toLowerCase()===netQuery.text.trim().toLowerCase()) || row.members[0]
             close()
         }
@@ -1548,37 +1664,78 @@ Popup {
         onClosed:{
             const key=destination
             destination=""
-            if (key && ed.wires.some(w=>w.includes(key))) {
+            if (key && ed.opened && sendToBoard) {
+                opener=null
+                sendToBoard=false
+                ed.tracePin(key,openedRevision)
+                return
+            }
+            if (key && ed.opened && (pins ? ed.canSearchPins : ed.canSearchNetworks) &&
+                ed.revealTerminal(key)) {
+                // Navigation never edits the prior symbol or commits a cable.
+                ed.selected=""
                 ed.selectedWire=-1
-                ed.searchMark=key
-                ed.revealTerminal(key)
-                ed.note("Red "+ed.netTitle(key)+" · "+key+". No se cambiaron cables.")
+                const connected=ed.wires.some(w=>w.includes(key))
+                ed.searchMark=connected ? key : ""
+                const contact=ed.liveContact(ed.parts.find(p=>p.id===key.slice(0,-2)),key.slice(-2))
+                ed.note(key+" · "+(connected ? "Red "+ed.netTitle(key) : "Sin cable")+
+                        (contact ? " · "+contact : "")+
+                        (ed.pendingPin ? " · Desde "+ed.pendingPin+". Intro para confirmar; Esc cancela." :
+                         ". Intro para cablear. E para editar la pieza."+(ed.canTracePin(key) ? " F8 para ver en placa." : "")))
             } else if (opener && opener.visible) opener.forceActiveFocus(Qt.TabFocusReason)
             else grid.forceActiveFocus()
             opener=null
         }
         contentItem:ColumnLayout {
             spacing:6
-            Caption {text:"Buscar red"; color:ed.ink; font.bold:true}
+            Keys.onPressed: event => {
+                if (event.key!==Qt.Key_F8 || event.modifiers!==Qt.NoModifier || !traceButton.visible) return
+                event.accepted=true
+                if (traceButton.enabled && !event.isAutoRepeat) networkSearch.choose(netResults.currentIndex,true)
+            }
+            RowLayout {
+                Layout.fillWidth:true
+                Caption {text:networkSearch.pins ? "Localizar pin" : "Buscar red"; color:ed.ink; font.bold:true; Layout.fillWidth:true}
+                Act {
+                    id:traceButton
+                    objectName:"edTracePin"
+                    visible:networkSearch.pins && !!networkSearch.openedRevision && !ed.pendingPin
+                    enabled:visible && !networkSearch.expired && ed.canTracePin(networkSearch.currentPin)
+                    text:"Ver en placa · F8"
+                    Accessible.name:"Rastrear "+networkSearch.currentPin+" en la protoboard (F8)"
+                    ToolTip.visible:hovered
+                    ToolTip.text:enabled ? Accessible.name : "Elija una patilla física del montaje actual"
+                    onClicked:networkSearch.choose(netResults.currentIndex,true)
+                }
+            }
             TextField {
                 id:netQuery
                 objectName:"edNetQuery"
                 Layout.fillWidth:true; implicitHeight:34
                 color:ed.ink; placeholderTextColor:ed.quiet
-                placeholderText:"Nombre o patilla · R2.a"
-                Accessible.name:"Buscar red por nombre o patilla"
-                background:Rectangle {color:ed.bgInput; border.color:ed.borderOuter; radius:5}
+                placeholderText:networkSearch.pins ? "Pin, función, red o contacto · R2.a" : "Nombre o patilla · R2.a"
+                Accessible.name:networkSearch.pins ? "Localizar pin por nombre, función, red o contacto" :
+                                                   "Buscar red por nombre o patilla"
+                Accessible.description:"Flechas para recorrer. Intro enfoca; no cambia el cableado."
+                background:Rectangle {color:ed.bgInput; border.color:netQuery.activeFocus ? ed.accent : ed.borderOuter; border.width:netQuery.activeFocus ? 2 : 1; radius:5}
                 onTextChanged:netResults.currentIndex=0
                 Keys.onDownPressed:netResults.incrementCurrentIndex()
                 Keys.onUpPressed:netResults.decrementCurrentIndex()
                 onAccepted:networkSearch.choose(netResults.currentIndex)
             }
-            Caption { text:netResults.count ? netResults.count+" redes" : "No hay redes que coincidan"; Layout.fillWidth:true }
+            Caption { text:networkSearch.expired ? "La mesa cambió. Abra el localizador otra vez para rastrear." :
+                           netResults.count ? netResults.count+(networkSearch.pins ? " pines" : " redes")+" · Intro para localizar" :
+                                           "No hay coincidencias"; Layout.fillWidth:true }
             ListView {
                 id:netResults
                 objectName:"edNetResults"
                 Layout.fillWidth:true; Layout.fillHeight:true
-                model:ed.netSearchRows(netQuery.text)
+                model:!networkSearch.visible ? [] : networkSearch.pins ? ed.pinSearchRows(netQuery.text) : ed.netSearchRows(netQuery.text)
+                activeFocusOnTab: count>0
+                Accessible.name:networkSearch.pins ? "Pines y contactos" : "Redes y extremos"
+                Keys.onReturnPressed:networkSearch.choose(currentIndex)
+                Keys.onEnterPressed:networkSearch.choose(currentIndex)
+                Keys.onSpacePressed:networkSearch.choose(currentIndex)
                 clip:true; spacing:4
                 ScrollBar.vertical:ScrollBar {}
                 delegate:Button {
@@ -1587,10 +1744,16 @@ Popup {
                     required property int index
                     width:ListView.view.width; height:42
                     objectName:"edNetResult_"+index
-                    text:modelData.title+" · "+modelData.members.join(", ")
+                    text:networkSearch.pins ? modelData.title : modelData.title+" · "+modelData.members.join(", ")
+                    focusPolicy:Qt.NoFocus
                     Accessible.name:text
+                    Accessible.selected:index===netResults.currentIndex
                     contentItem:Caption {text:netResultRow.text; color:ed.ink; verticalAlignment:Text.AlignVCenter}
-                    background:Rectangle {radius:6; color:ed.bgInput; border.color:netResultRow.index===netResults.currentIndex ? ed.accent : ed.borderOuter}
+                    background:Rectangle {
+                        radius:6; color:netResultRow.index===netResults.currentIndex ? ed.btnActive : ed.bgInput
+                        border.width:netResultRow.index===netResults.currentIndex ? 2 : 1
+                        border.color:netResultRow.index===netResults.currentIndex ? ed.accent : ed.borderOuter
+                    }
                     onClicked:networkSearch.choose(index)
                 }
             }
@@ -1742,15 +1905,36 @@ Popup {
         activeFocusOnTab:true
         Accessible.role: Accessible.Button
         Accessible.name: keyName+(roleLabel ? " · "+roleLabel : "")+" · "+(linked ? ed.netTitle(keyName) : "sin conectar")
-        Accessible.description: ed.pendingPin ? "Conectar con "+ed.pendingPin : "Iniciar un cable"
+        Accessible.description: ed.pendingPin ?
+            (tip.pick ? "Cancelar cable" : "Conectar con "+ed.pendingPin) :
+            "Intro inicia un cable. E edita la pieza. Ctrl+K localiza otra patilla."+
+            (ed.canTracePin(keyName) ? " F8 muestra el contacto en la placa." : "")
         Accessible.onPressAction: ed.pin(keyName)
+        onActiveFocusChanged: if (activeFocus && ed.opened) ed.keepPinInView(tip)
+        Keys.onPressed: event => {
+            if (event.key===Qt.Key_F8 && event.modifiers===Qt.NoModifier) {
+                event.accepted=true
+                if (!event.isAutoRepeat && ed.canTracePin(keyName)) ed.tracePin(keyName,ed.linkedRevision)
+                return
+            }
+            if (event.key!==Qt.Key_E || event.modifiers!==Qt.NoModifier ||
+                ed.pendingPin || ed.tool || ed.ready) return
+            ed.selectedWire=-1
+            ed.selected=keyName.slice(0,-2)
+            field.forceActiveFocus(Qt.ShortcutFocusReason)
+            field.selectAll()
+            event.accepted=true
+        }
         Keys.onSpacePressed: ed.pin(keyName)
         Keys.onReturnPressed: ed.pin(keyName)
         Keys.onEnterPressed: ed.pin(keyName)
         Rectangle {
             anchors.fill:parent
             visible:tip.activeFocus || (tip.linked && tip.netName===ed.markedNet)
-            color:"transparent"; border.width:2; border.color:tip.reviewFocus ? "#ae2721" : "#075f91"; radius:7
+            anchors.margins:tip.activeFocus ? -3 : 0
+            objectName:"edPinFocus_"+tip.keyName.replace(".","_")
+            color:"transparent"; border.width:tip.activeFocus ? 3 : 1
+            border.color:tip.reviewFocus ? "#ae2721" : tip.activeFocus ? "#132d3c" : "#075f91"; radius:7
         }
         readonly property bool linked: ed.wires.some(w => w[0]===keyName || w[1]===keyName)
         readonly property string netName: linked ? (ed.nets[keyName] || "") : ""
@@ -1834,6 +2018,11 @@ Popup {
                 key.accepted=true
                 return
             }
+            if (key.key===Qt.Key_K && key.modifiers===Qt.ControlModifier && ed.canSearchPins) {
+                networkSearch.start(true)
+                key.accepted=true
+                return
+            }
             if (key.key===Qt.Key_L && key.modifiers===Qt.ControlModifier && ed.canSearchNetworks) {
                 networkSearch.start()
                 key.accepted=true
@@ -1897,10 +2086,10 @@ Popup {
             Act { text: ed.tight ? "↓ 3D" : "Desde 3D"; objectName: "edFrom3D"; enabled: !!ed.bench
                   Accessible.name:"Importar desde la mesa 3D"; ToolTip.visible:hovered; ToolTip.text:Accessible.name
                   onClicked: ed.importFromBench() }
-            Caption { objectName: "edLive"; visible: ed.liveLinked; text: "● En vivo"
-                      color: ed.accent; font.pixelSize: 12; font.bold: true
+            Caption { objectName: "edLive"; visible: ed.liveLinked; text: ed.linkedCurrent ? "● En vivo" : "Pendiente"
+                      color: ed.linkedCurrent ? ed.accent : ed.hot; font.pixelSize: 12; font.bold: true
                       Layout.alignment: Qt.AlignVCenter
-                      Accessible.name: "El dibujo sigue la mesa 3D en vivo" }
+                      Accessible.name: ed.linkedCurrent ? "El dibujo sigue la mesa 3D en vivo" : "La mesa cambió. Actualización pendiente." }
             Act { text: "Atrás"; objectName: "edBack"; enabled: ed.canBack; onClicked: ed.back() }
             Act { text: "Rehacer"; objectName: "edRedo"; enabled: ed.canRedo; onClicked: ed.redo() }
             Act { text: "Nuevo"; objectName: "edNew"; enabled: ed.parts.length > 0; onClicked: ed.clearDrawing() }
@@ -1969,7 +2158,7 @@ Popup {
                 color: ed.paperColor; radius: 7; clip: true
                 activeFocusOnTab:true
                 Accessible.role:Accessible.Pane
-                Accessible.name:"Hoja del esquema. A para buscar, flechas para posicionar, Intro para colocar. Tab para visitar pines."
+                Accessible.name:"Hoja del esquema. A para buscar, flechas para posicionar, Intro para colocar. Ctrl+K localiza pines."
                 property bool keyboardPlacement:false
                 property real cursorX:0
                 property real cursorY:0
@@ -2271,13 +2460,13 @@ Popup {
                                 id:leadA
                                 readonly property var lead:ed.localLead(sym.part.kind,".a")
                                 x:lead.x-14; y:lead.y-14
-                                symbolTurn:sym.part.turn; keyName:sym.part.id+".a"; roleLabel:sym.roles[0] || ""
+                                symbolTurn:sym.part.turn; keyName:sym.part.id+".a"; roleLabel:ed.terminalRole(sym.part.kind,".a")
                             }
                             Terminal {
                                 id:leadB
                                 readonly property var lead:ed.localLead(sym.part.kind,".b")
                                 x:lead.x-14; y:lead.y-14
-                                symbolTurn:sym.part.turn; keyName:sym.part.id+".b"; roleLabel:sym.roles[1] || ""
+                                symbolTurn:sym.part.turn; keyName:sym.part.id+".b"; roleLabel:ed.terminalRole(sym.part.kind,".b")
                             }
                             Loader {
                                 id:leadC
@@ -2550,15 +2739,33 @@ Popup {
                         text:ed.hasSource ? "CH1   "+ed.supply.value+" V  /  "+Number((ed.supply.limitAmps*1000).toPrecision(10))+" mA" : "CH1 sin colocar"
                         color:ed.hasSource ? ed.ink : ed.quiet
                     }
+                    Caption {
+                        objectName:"edAssemblyHint"
+                        Layout.fillWidth:true
+                        text:ed.drawingOnly.length ? "Sin armar: "+ed.drawingOnly.map(p => p.id).join(", ") :
+                             ed.wideGlyphs ? "Al armar: OFF" : "Salida apagada al armar"
+                        fontSizeMode:Text.HorizontalFit; minimumPixelSize:11
+                        color:ed.drawingOnly.length ? ed.quiet : ed.accent
+                        Accessible.name:ed.drawingOnly.length ? text : "Salida apagada al armar"
+                        ToolTip.visible:(truncated || ed.wideGlyphs) && hintHover.hovered
+                        ToolTip.text:Accessible.name
+                        HoverHandler {id:hintHover}
+                    }
                     RowLayout {
                         Layout.fillWidth:true
-                        Caption {
+                        Act {
+                            objectName:"edFindPin"
                             Layout.fillWidth:true
-                            text:ed.drawingOnly.length ? "Sin armar: "+ed.drawingOnly.map(p => p.id).join(", ") : "Salida apagada al armar"
-                            color:ed.drawingOnly.length ? ed.quiet : ed.accent
+                            visible:ed.pieceCount>0 && !ed.tool
+                            enabled:ed.canSearchPins
+                            text:ed.compact ? "Pines" : "Ver pines"
+                            Accessible.name:"Localizar un pin por nombre o contacto (Ctrl+K)"
+                            ToolTip.visible:hovered; ToolTip.text:Accessible.name
+                            onClicked:networkSearch.start(true)
                         }
                         Act {
                             objectName:"edNextWire"
+                            Layout.fillWidth:true
                             visible:ed.wireCount>0 && !ed.ready
                             text:ed.compact ? "Cable" : "Ver cable"
                             Accessible.name:"Seleccionar el siguiente cable para nombrar la red o quitarlo"
@@ -2573,10 +2780,10 @@ Popup {
             Layout.fillWidth:true
             Layout.minimumHeight:ed.compact ? 28 : 34
             objectName:"edMessage"
-            text:ed.message || (ed.branchFromWire ? "Ramal desde "+ed.netTitle(ed.pendingPin)+" · Elija un pin libre. Esc cancela." : ed.pendingPin ? "Desde "+ed.pendingPin+" · Elija otro pin o un cable de destino. Esc cancela." :
+            text:ed.message || (ed.branchFromWire ? "Ramal desde "+ed.netTitle(ed.pendingPin)+" · Elija un pin libre. Esc cancela." : ed.pendingPin ? "Desde "+ed.pendingPin+" · Elija destino con Ctrl+K o pulse otro pin. Esc cancela." :
                  ed.tool ? ed.placement+"   ·   Haga clic para colocar o pulse Esc para cancelar." :
                  !ed.pieceCount ? "¿Ya tiene un montaje en la mesa? Use «Desde 3D» para traer sus conexiones." :
-                 !ed.wires.length ? "Haga clic en dos pines para conectarlos. Repita el mismo par para quitar el cable." :
+                 !ed.wires.length ? "Conecte dos pines con clic o Ctrl+K e Intro. Repita el par para quitar el cable." :
                  "Seleccione un cable para nombrar su red. El dibujo se guarda junto con el proyecto.")
             color:ed.warning ? ed.hot : ed.quiet
             font.family:ed.font.family

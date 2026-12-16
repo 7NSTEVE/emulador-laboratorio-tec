@@ -1,0 +1,175 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "TLC555",
+  "expansionItemId": "electronics-4-temporizadores",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "TLC555 LinCMOS Timer",
+    "documentId": "SLFS043J",
+    "revision": "TLC555 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/tlc555.pdf",
+    "localFilename": "tlc555.pdf",
+    "sha256": "18595d6adcc30d45c14fcf6eee24f23c971025e469560ed2cd21617c180a4eef"
+  },
+  "probe": {
+    "circuitMode": "ne555_astable",
+    "kind": "NE555",
+    "subtype": "TLC555",
+    "psuV": 9.0,
+    "ra": 10000.0,
+    "rb": 10000.0,
+    "secondaryRb": 22000.0,
+    "capF": 1e-07,
+    "sdiv": 0.002,
+    "extract": "scope_freq_hz",
+    "secondaryExtract": "scope_freq_hz",
+    "catalogEntryId": "ic_timer_ne555_family",
+    "parasiticKey": "rDivInternalOhms",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "PDIP-8",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-8_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "2": "THR",
+      "7": "DISCH",
+      "3": "OUT",
+      "8": "VCC",
+      "1": "GND"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-8 body length",
+      "unit": "mm",
+      "expected": 9.65,
+      "tolerance": 0.55,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 length 9.27-10.16 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-8 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 width 6.10-6.60 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-8 pin count",
+      "unit": "pins",
+      "expected": 8.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "8-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-8 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "TLC555 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "TLC555 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SLFS043J p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Astable frequency f = 1.44 / ((RA + 2*RB)*C)",
+      "unit": "Hz",
+      "expected": 480.0,
+      "tolerance": 50.0,
+      "page": 4,
+      "condition": "RA=10k, RB=10k, C=100nF -> 480 Hz",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Astable frequency scaling at RB=22 kOhm",
+      "unit": "Hz",
+      "expected": 266.7,
+      "tolerance": 30.0,
+      "page": 4,
+      "condition": "RA=10k, RB=22k, C=100nF -> 266.7 Hz",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-8 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 20.0,
+      "page": 4,
+      "condition": "PDIP-8 RthJA ~90-115 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Internal comparator divider resistance",
+      "unit": "Ohm",
+      "expected": 5000.0,
+      "tolerance": 500.0,
+      "page": 4,
+      "condition": "555 internal resistor ladder",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Timer fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SLFS043J TLC555 Datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

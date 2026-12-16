@@ -11,6 +11,8 @@
 #include "ManifestLoader.h"
 #include "ScreenRenderer.h"
 #include "instruments/gds1202b/GdsMenuModel.h"
+#include "instruments/hdg3000b/HdgScpi.h"
+#include "instruments/gdm8341/GdmScpi.h"
 #include "electronics/lm3914.h"
 #include "electronics/tec_labs_catalog.h"
 #include "curriculum/tec_curriculum_catalog.h"
@@ -110,6 +112,9 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool scopeRef1Active READ scopeRef1Active NOTIFY stateChanged)
     Q_PROPERTY(bool scopeRef2Active READ scopeRef2Active NOTIFY stateChanged)
     Q_PROPERTY(QString scopeRefCompareSummary READ scopeRefCompareSummary NOTIFY stateChanged)
+    Q_PROPERTY(QString scopeCh1Color READ scopeCh1Color NOTIFY stateChanged)
+    Q_PROPERTY(QString scopeCh2Color READ scopeCh2Color NOTIFY stateChanged)
+    Q_PROPERTY(QString scopeMathColor READ scopeMathColor NOTIFY stateChanged)
     Q_PROPERTY(double nodeMidVoltage READ nodeMidVoltage NOTIFY stateChanged)
     Q_PROPERTY(QString nodeMidLabel READ nodeMidLabel NOTIFY stateChanged)
     // DMM GDM-8341
@@ -117,6 +122,14 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool lowJack READ lowJack NOTIFY stateChanged)
     Q_PROPERTY(bool fuseOpen READ fuseOpen NOTIFY stateChanged)
     Q_PROPERTY(bool canReplaceFuse READ canReplaceFuse NOTIFY stateChanged)
+    // A separate meter on the board, not the primary GDM's second display.
+    Q_PROPERTY(bool dmm2Installed READ dmm2Installed NOTIFY stateChanged)
+    Q_PROPERTY(bool dmm2Connected READ dmm2Connected NOTIFY stateChanged)
+    Q_PROPERTY(bool dmm2FuseOpen READ dmm2FuseOpen NOTIFY stateChanged)
+    Q_PROPERTY(bool canReplaceDmm2Fuse READ canReplaceDmm2Fuse NOTIFY stateChanged)
+    Q_PROPERTY(QString dmm2Text READ dmm2Text NOTIFY stateChanged)
+    Q_PROPERTY(QString dmm2ProbeR READ dmm2ProbeR NOTIFY stateChanged)
+    Q_PROPERTY(QString dmm2ProbeB READ dmm2ProbeB NOTIFY stateChanged)
     Q_PROPERTY(bool dmmProbesDetached READ dmmProbesDetached NOTIFY stateChanged)
     Q_PROPERTY(bool capOpen READ capOpen NOTIFY stateChanged)
     Q_PROPERTY(bool jackMismatch READ jackMismatch NOTIFY stateChanged)
@@ -213,6 +226,10 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool saFirmwareConnected READ saFirmwareConnected NOTIFY saFirmwareChanged)
     Q_PROPERTY(bool saFirmwareLive READ saFirmwareLive NOTIFY saFirmwareChanged)
     Q_PROPERTY(QString saFirmwareState READ saFirmwareState NOTIFY saFirmwareChanged)
+    Q_PROPERTY(QString saFirmwareBadge READ saFirmwareBadge NOTIFY saFirmwareChanged)
+    Q_PROPERTY(QString saFirmwareError READ saFirmwareError NOTIFY saFirmwareChanged)
+    Q_PROPERTY(int saFirmwareFrames READ saFirmwareFrames NOTIFY saFirmwareChanged)
+    Q_PROPERTY(double saFirmwareFps READ saFirmwareFps NOTIFY saFirmwareChanged)
     Q_PROPERTY(int saFirmwareTick READ saFirmwareTick NOTIFY saFirmwareChanged)
     // Núcleo nativo GDS-1202B (atlas 15 raíces + SCPI 142 campos + 36 mediciones + hardware frontal)
     Q_PROPERTY(bool gdsPower READ gdsPower NOTIFY stateChanged)
@@ -307,6 +324,13 @@ public:
     bool lowJack() const { return m_state.dmm.lowJack; }
     bool fuseOpen() const { return m_state.dmm.fuseOpen; }
     bool canReplaceFuse() const { return lab::canReplaceVirtualFuse(m_state); }
+    bool dmm2Installed() const { return m_state.dmm2.installed; }
+    bool dmm2Connected() const { return m_output.dmm2Connected; }
+    bool dmm2FuseOpen() const { return m_state.dmm2.fuseOpen; }
+    bool canReplaceDmm2Fuse() const { return dmm2Installed() && lab::canReplaceDmm2Fuse(m_state); }
+    QString dmm2Text() const;
+    QString dmm2ProbeR() const { return QString::fromStdString(m_state.dmm2.probeR); }
+    QString dmm2ProbeB() const { return QString::fromStdString(m_state.dmm2.probeB); }
     bool dmmProbesDetached() const { return lab::dmmProbesDetached(m_state); }
     bool jackMismatch() const { return m_output.jackMismatch; }
     bool capOpen() const;
@@ -539,6 +563,11 @@ public:
     bool benchReworkEsdConnected() const;
     Q_INVOKABLE void setBenchReworkEsdConnected(bool attached);
     Q_INVOKABLE void arduinoStep(double dtSec = 0.1);
+    Q_INVOKABLE QVariantMap arduinoStepInstruction();
+    Q_INVOKABLE QVariantMap arduinoDebugState() const;
+    Q_INVOKABLE QVariantMap arduinoToggleBreakpoint(int pcWord);
+    Q_INVOKABLE QVariantMap arduinoClearBreakpoints();
+    Q_INVOKABLE void arduinoClearSerial();
     Q_INVOKABLE void arduinoCancelStep();
     Q_INVOKABLE void arduinoReset();
     Q_INVOKABLE void arduinoSetSensors(double distanceCm, double ambientTempC, double lightLux, double potA0Volts = -1.0);
@@ -579,9 +608,17 @@ public:
     Q_INVOKABLE void clearScopeReference(int slot = 0);
     Q_INVOKABLE QVariantMap compareScopeReference(int slot = 1, int liveChannel = 2) const;
     Q_INVOKABLE void toggleScopeFlag(const QString& flag);
+    Q_INVOKABLE void scopeSetTraceColor(int channel, const QString& hexColor);
+    QString scopeCh1Color() const { return QString::fromStdString(m_state.scope.ch1ColorHex); }
+    QString scopeCh2Color() const { return QString::fromStdString(m_state.scope.ch2ColorHex); }
+    QString scopeMathColor() const { return QString::fromStdString(m_state.scope.mathColorHex); }
     Q_INVOKABLE void setScopeCursorY(const QString& source, double y1, double y2);
     Q_INVOKABLE void setDmmMode(const QString& mode);
     Q_INVOKABLE void setDmmProbes(bool on);
+    Q_INVOKABLE bool setDmm2Installed(bool on);
+    Q_INVOKABLE bool detachDmm2Probes();
+    Q_INVOKABLE bool replaceDmm2FuseNow();
+    Q_INVOKABLE QString aimDmm2(const QVector3D& surface, bool place);
     Q_INVOKABLE void toggleDmmFlag(const QString& flag);
     Q_INVOKABLE void selectHanChannel(int channel);
     Q_INVOKABLE void setGeneratorLoad(bool load50);
@@ -612,6 +649,9 @@ public:
     Q_INVOKABLE QVariantList liftedBreadboardContacts() const;
     Q_INVOKABLE QVariantMap compareBreadboardDrawing(const QVariantMap& doc) const;
     Q_INVOKABLE QVariantMap endpointWorldPos(const QString& ep) const;
+    Q_INVOKABLE QVariantMap componentWorldPos(const QString& compId) const;
+    Q_INVOKABLE QString benchStateJson() const;
+    Q_INVOKABLE bool restoreBenchStateJson(const QString& json, const QString& notice = {});
     Q_INVOKABLE void clearBoardHover() {
         if (!m_hoveredHole.isEmpty()) { m_hoveredHole.clear(); emit stateChanged(); }
     }
@@ -693,11 +733,16 @@ public:
     bool saFirmwareConnected() const;
     bool saFirmwareLive() const;
     QString saFirmwareState() const;
+    QString saFirmwareBadge() const;
+    QString saFirmwareError() const;
+    int saFirmwareFrames() const;
+    double saFirmwareFps() const;
     int saFirmwareTick() const { return m_saTick; }
     QImage currentSaImage() const;
     Q_INVOKABLE bool startSaFirmwareVm(int preferredPort = 18435);
     Q_INVOKABLE void stopSaFirmwareVm(bool stopRemoteDaemon = true);
     Q_INVOKABLE QVariantMap sendSaSpectrumFromBench();
+    Q_INVOKABLE QVariantMap executeSaShell(const QString& command, int timeoutMs = 8000);
 
     Q_INVOKABLE QVariantList firmwareProfilesList() const;
     Q_INVOKABLE QVariantMap firmwareVmStart(const QString& profileId, int port = 0);
@@ -879,6 +924,18 @@ public:
     Q_INVOKABLE QVariantMap v3RepairStl(const QString& inPathOrUrl, const QString& outPathOrUrl) const;
     Q_INVOKABLE QVariantMap runKiCadPcbDrc(const QString& pcbPathOrUrl) const;
     Q_INVOKABLE QVariantMap v3InspectHdf5Datasets(const QString& filePathOrUrl) const;
+    Q_INVOKABLE QVariantMap exportPcbGerberDrill(const QString& dirUrl, const QVariantMap& design);
+    Q_INVOKABLE QVariantMap importKicadSchProject(const QString& filePathOrUrl) const;
+    Q_INVOKABLE QVariantMap verifyExportedKicadSch(const QString& filePathOrUrl) const;
+    Q_INVOKABLE QVariantMap exportF3dToStep(const QString& f3dPathOrUrl, const QString& outStepPathOrUrl) const;
+    Q_INVOKABLE QVariantMap exportF3dToMesh(const QString& f3dPathOrUrl, const QString& outMeshPathOrUrl) const;
+    // Herramientas interactivas Flujo 147 (N01/N03, L12, L13/N08, R02/R08, R09)
+    Q_INVOKABLE QVariantMap runRawNgspiceDeck(const QString& netlistText) const;
+    Q_INVOKABLE QVariantMap runParametricSweep(const QString& compId, double startVal, double stopVal, int steps = 7) const;
+    Q_INVOKABLE QVariantMap evalWaveformExpr(const QString& expr) const;
+    Q_INVOKABLE QVariantMap inspectTwoPortTouchstone(const QString& filePathOrUrl) const;
+    Q_INVOKABLE QVariantMap calcMicrostripInteractive(double widthMm, double heightMm, double er = 4.4,
+                                                      double thicknessMm = 0.035, double freqGhz = 1.0) const;
     Q_INVOKABLE bool setTransistorLevelIcs(bool enabled);
     Q_INVOKABLE bool transistorLevelIcs() const { return m_state.transistorLevelIcs; }
     // Pending 3D Lab Setups & UX utilities (Panel Pot, LM3914 Bar/Dot, Proyecto 1 Battery, Gray Counter, Profiling, Lab Report)
@@ -1048,6 +1105,8 @@ private:
     QVariantList m_schematicTargets;
     void refreshSchematicDiagram();
     bool occupiedBreadboardSocket(const std::string& endpoint) const;
+    bool dmm2ToolSelected() const;
+    bool dmm2SeatBlocked(const std::string& ep) const;
     lab::BenchComp* editableSchematicPart(const QString& id, const QString& revision);
     quint64 m_schematicRevision = 0;
     QString m_reworkEsdRevision; // session-only; invalidated by any new bench revision
@@ -1076,6 +1135,8 @@ private:
     int m_saTick = 0;
     QString m_vnaDut = QStringLiteral("load50");
     gds1202b::GdsMenuModel m_gdsModel;
+    std::unique_ptr<lab::hdg3000b::HdgScpi> m_hdgScpi;
+    std::unique_ptr<lab::gdm8341::GdmScpi> m_gdmScpi;
     bool m_gdsPower = true;
     bool m_gdsAtlasOverlay = false;
     bool m_gdsProbeCompConnected = false;

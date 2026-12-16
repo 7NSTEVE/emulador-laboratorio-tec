@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "BZX84",
+  "expansionItemId": "electronics-3-zener",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "BZX84C2V4LT1G Series 250 mW SOT-23 Zener Voltage Regulators (BZX84C5V1)",
+    "documentId": "BZX84C2V4LT1/D",
+    "revision": "Rev. 24 (November 2026)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/bzx84c2v4lt1-d.pdf",
+    "localFilename": "bzx84-nexperia.pdf",
+    "sha256": "fec11f287a3eba816a1977fd32f8ec797ab45c4556b5c0a18b43c6623dcc7298"
+  },
+  "probe": {
+    "circuitMode": "zener_reverse",
+    "kind": "ZENER",
+    "subtype": "BZX84",
+    "nominal": 5.1,
+    "psuV": 12.0,
+    "secondaryPsuV": 15.0,
+    "seriesR": 220.0,
+    "catalogEntryId": "diode_zener_1n4733a_tvs",
+    "thermalKey": "rThetaJA_BZX84_KW",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "SOT-23",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_TO_SOT_SMD:SOT-23",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "A",
+      "3": "K"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "SOT-23 body length",
+      "unit": "mm",
+      "expected": 2.9,
+      "tolerance": 0.2,
+      "page": 10,
+      "condition": "SOT-23 body length 2.80-3.04 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "SOT-23 body width",
+      "unit": "mm",
+      "expected": 1.3,
+      "tolerance": 0.15,
+      "page": 10,
+      "condition": "SOT-23 body width 1.20-1.40 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "SOT-23 terminal count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 10,
+      "condition": "3-terminal SOT-23",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "SOT-23 SMD pad pitch",
+      "unit": "mm",
+      "expected": 0.95,
+      "tolerance": 0.1,
+      "page": 10,
+      "condition": "SOT-23 0.95 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "BZX84 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "BZX84 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet BZX84C2V4LT1/D p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Zener clamp voltage VZ (5.1 V) at VIN=12 V",
+      "unit": "V",
+      "expected": 5.1,
+      "tolerance": 0.3,
+      "page": 3,
+      "condition": "BZX84C5V1 VZ=4.8-5.4 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Zener regulation VZ at VIN=15 V",
+      "unit": "V",
+      "expected": 5.1,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "Dynamic zener impedance check",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SOT-23 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 556.0,
+      "tolerance": 50.0,
+      "page": 1,
+      "condition": "onsemi BZX84C2V4LT1/D p.1: RthJA = 556 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Zener junction capacitance Cj",
+      "unit": "F",
+      "expected": 1.8e-10,
+      "tolerance": 4e-11,
+      "page": 3,
+      "condition": "Zener capacitance family",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Zener fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi BZX84C2V4LT1/D Rev. 24 (November 2026)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

@@ -137,6 +137,21 @@ int main() {
         check(scpi.execute("SYST:ERR?").reply == "+0,\"No error\"", "GDM error queue drains cleanly");
     }
 
+    // 5. Persistence of SENSe:DETector:RATE in DmmState and bench JSON round-trip
+    {
+        auto st = makeDividerBench();
+        GdmScpi scpi(st);
+        check(scpi.execute("SENS:DET:RATE F").ok && st.dmm.detRate == 'F' && scpi.execute("SENS:DET:RATE?").reply == "F",
+              "SENSe:DETector:RATE persists F in DmmState");
+        const auto json = benchStateToJson(st);
+        auto parsed = parseBenchStateJson(json);
+        check(parsed.has_value() && parsed->dmm.detRate == 'F', "DmmState::detRate survives bench JSON round-trip");
+        if (parsed) {
+            GdmScpi scpi2(*parsed);
+            check(scpi2.execute("SENS:DET:RATE?").reply == "F", "New GdmScpi reads persisted detRate=F from DmmState");
+        }
+    }
+
     std::cout << "GDM-8341 SCPI Tests: " << g_pass << " passed, " << g_fail << " failed.\n";
     return g_fail == 0 ? 0 : 1;
 }

@@ -18,6 +18,9 @@ namespace lab::electronics {
 namespace {
 
 constexpr double kQuietNaN = std::numeric_limits<double>::quiet_NaN();
+constexpr double kP9LedLearningRatingW = 0.100;
+constexpr double kP9LedDamageRatingW = 0.010;
+constexpr double kP9LedOnCurrentA = 0.004;
 
 std::string jsonEscape(std::string_view text) {
     std::string out;
@@ -338,9 +341,30 @@ bool dividerP7(std::string_view id) {
 // Compare the electrical partition, not the printed breadboard coordinates.
 // Equivalent jumpers and reversals of non-polar parts must not change a grade.
 // A bridge, a lifted pin or a probe on another net must not pass by coincidence.
-bool matchesGuide(const std::string& labId, const lab::LabBenchState& st) {
+bool matchesGuide(const std::string& labId, const lab::LabBenchState& st,
+                  bool observeP9Burn = false) {
     auto ref = makeTecLabBench(labId);
     if (!ref) return false;
+    const auto& d2 = st.dmm2;
+    const bool p9Series = labId == "lab9_led_fuse_protection" && d2.installed &&
+                          (!d2.probeR.empty() || !d2.probeB.empty());
+    if (p9Series) {
+        const auto liveProbe = [](const std::string& mode, const std::string& tip, const std::string& gnd) {
+            return mode != "off" && (!tip.empty() || !gnd.empty());
+        };
+        if (d2.fuseOpen || d2.probeR.empty() || d2.probeB.empty() ||
+            !lab::validDmm2Endpoint(d2.probeR) || !lab::validDmm2Endpoint(d2.probeB) ||
+            st.comps.size() != ref->comps.size() || st.psu.mode != 0 || st.psu.ch2On ||
+            st.psu.rippleVrms != 0. || (st.genPower && (st.gen.on || st.gen2.on)) ||
+            !st.externalPinVoltages.empty() || !st.externalPinResistances.empty() ||
+            st.dmm.mode != "DCV" || st.dmm.lowJack || st.dmm.rel || st.dmm.hold ||
+            liveProbe(st.scope.probe1, st.scope.tip1, st.scope.gnd1) ||
+            liveProbe(st.scope.probe2, st.scope.tip2, st.scope.gnd2)) return false;
+        // GDM 2 replaces W6 with a resistive branch. Do not short its two nodes
+        // in the reference as if the instrument were an ideal board jumper.
+        if (std::erase_if(ref->wires, [](const BenchWire& w) { return w.id == "W6"; }) != 1u)
+            return false;
+    }
     // Fig. 3 has a single load and one independent source. Checking just the
     // expected R1 would miss a parallel bypass, even with stale "good" readings.
     if (labId == "lab1_ohm_dci" &&
@@ -404,6 +428,8 @@ bool matchesGuide(const std::string& labId, const lab::LabBenchState& st) {
         !tie(anchors, expected.tip2, measured.tip2) || !tie(anchors, expected.gnd2, measured.gnd2) ||
         !tie(anchors, ref->dmm.probeR, st.dmm.probeR) || !tie(anchors, ref->dmm.probeB, st.dmm.probeB))
         return false;
+    if (p9Series && (!tie(anchors, "H:2:17", d2.probeR) || !tie(anchors, "H:7:23", d2.probeB)))
+        return false;
     if (expected.ch1On && (expected.earthIsolated != measured.earthIsolated ||
         measured.coupling1 != expected.coupling1 || measured.coupling2 != expected.coupling2 ||
         measured.invert1 != expected.invert1 || measured.invert2 != expected.invert2 ||
@@ -419,13 +445,22 @@ bool matchesGuide(const std::string& labId, const lab::LabBenchState& st) {
         if (i == ref->comps.size()) return true;
         const auto& c = ref->comps[i];
         const auto* a = findCompById(st, c.id);
-        if (!a || c.kind != a->kind || !a->failure.empty() || a->pinADisconnected ||
+        if (!a) return false;
+        const bool observedBurn = observeP9Burn && p9Series && c.id == "LED_BLUE" &&
+            a->ratedPowerW == kP9LedDamageRatingW && a->failure == "led_burned";
+        if (c.kind != a->kind || (!a->failure.empty() && !observedBurn) || a->pinADisconnected ||
             a->pinBDisconnected || !a->lifted.empty() || c.nominal != a->nominal ||
             (!c.subtype.empty() && c.subtype != a->subtype)) return false;
         if (c.kind == "SW" && (c.param2 >= 0.5) != (a->param2 >= 0.5)) return false;
         if (c.kind == "FUSE" && c.ratingA != a->ratingA) return false;
         if (c.kind == "CP" && a->ratingV != c.ratingV) return false;
-        if (c.kind == "LED" && (a->ratedPowerW != c.ratedPowerW || a->ledHex != c.ledHex)) return false;
+        if (c.kind == "LED") {
+            if (a->ledHex != c.ledHex) return false;
+            const bool p9OpticalStage = labId == "lab9_led_fuse_protection" &&
+                a->ratedPowerW == kP9LedLearningRatingW &&
+                (a->ledOnCurrentA == 0.0 || a->ledOnCurrentA == kP9LedOnCurrentA);
+            if (a->ratedPowerW != c.ratedPowerW && !p9OpticalStage) return false;
+        }
         if (c.kind == "R" && c.id == "RL" && c.ratedPowerW != a->ratedPowerW) return false;
         const bool reversible = c.kind == "R" || c.kind == "C" || c.kind == "SW" || c.kind == "FUSE";
         for (int flip = 0; flip <= int(reversible); ++flip) {
@@ -436,6 +471,56 @@ bool matchesGuide(const std::string& labId, const lab::LabBenchState& st) {
         return false;
     };
     return match(match, 0, anchors);
+}
+
+// One live observation of Fig. 1. It does not certify a captured worksheet or chronology.
+struct TecP9LedObservation {
+    double cursorPct = 0.;
+    double onCurrentA = 0.;
+    double ratedPowerW = 0.;
+    double gdm1Volts = 0.;      // between the two board contacts, not a failed LED's internal junction
+    double gdm2Amps = 0.;       // actual panel, rounded by the auxiliary instrument
+    double gdm2RawAmps = 0.;    // shunt reading used for the KCL validation
+    double ledAmps = 0.;
+    double ledPowerW = 0.;
+    bool emitting = false;
+    bool ledOpen = false;
+};
+
+static std::optional<TecP9LedObservation> observeP9Led(const std::string& id,
+                                                      const LabBenchState& st,
+                                                      const LabBenchOutput& out) {
+    if (!out.ok || !out.dc.ok || !out.dc.converged || !out.dmmConnected || !out.dmm2Connected ||
+        out.jackMismatch || out.dmmMain.overload || out.dmm2Main.overload ||
+        !st.dmm2.installed || st.dmm2.probeR.empty() || st.dmm2.probeB.empty() ||
+        !matchesGuide(id, st, true)) return std::nullopt;
+    const auto* led = findCompById(st, "LED_BLUE");
+    const auto* pin = findDiagById(out, "LED_BLUE");
+    const auto* pot = findCompById(st, "P1");
+    if (!led || !pin || !pot || !std::isfinite(pot->potPos) || pot->potPos < 0. || pot->potPos > 1. ||
+        !BenchComp::validLedOnCurrent(led->ledOnCurrentA) ||
+        !std::isfinite(pin->ledLight) || !std::isfinite(pin->thermal.powerW) ||
+        !std::isfinite(out.dmmMain.value) || !std::isfinite(out.dmm2Main.value) ||
+        !std::isfinite(out.dmm2RawA) ||
+        pin->openBranch != (led->failure == "led_burned"))
+        return std::nullopt;
+
+    const auto vProbe = out.dc.currents.find("DMM_RIN");
+    const auto inSeries = out.dc.currents.find("DMM_AUX_BURDEN");
+    if (vProbe == out.dc.currents.end() || inSeries == out.dc.currents.end() ||
+        !std::isfinite(vProbe->second) || !std::isfinite(inSeries->second)) return std::nullopt;
+    const double ledA = pin->openBranch ? 0. : pin->currentA;
+    // The voltmeter bypasses a tiny current even when the LED branch is open.
+    // Verify the raw currents, not the three-decimal milliamp display.
+    const double branchA = ledA + vProbe->second;
+    const double allowed = 1.e-8 + 1.e-4 * std::abs(inSeries->second);
+    if (!std::isfinite(branchA) || out.dmm2RawA < 0. ||
+        std::abs(out.dmm2RawA - branchA) > allowed ||
+        std::abs(out.dmm2RawA - inSeries->second) > allowed) return std::nullopt;
+    return TecP9LedObservation{.cursorPct=pot->potPos*100., .onCurrentA=led->ledOnCurrentA,
+        .ratedPowerW=led->ratedPowerW, .gdm1Volts=out.dmmMain.value, .gdm2Amps=out.dmm2Main.value,
+        .gdm2RawAmps=out.dmm2RawA, .ledAmps=ledA, .ledPowerW=pin->thermal.powerW,
+        .emitting=pin->ledLight>0., .ledOpen=pin->openBranch};
 }
 
 // P3: express each passive current from the upper bus to the return.
@@ -611,8 +696,9 @@ std::optional<double> extractMetric(std::string_view labId, const std::string& m
             const double pw = diag->thermal.powerW > 0.0
                                   ? diag->thermal.powerW
                                   : std::fabs(diag->voltageV * diag->currentA);
-            const double limit = compId == "LED_BLUE" ? std::min(comp->ratedPowerW, 0.010)
-                                                       : comp->ratedPowerW;
+            // The learner first checks LED emission at 100 mW nominal.
+            // The legacy 10 mW snapshot keeps its original, stricter limit.
+            const double limit = comp->ratedPowerW;
             const bool safe = comp->failure.empty() && !diag->openBranch &&
                               !diag->thermal.damaged && pw > 1e-5 && pw < limit &&
                               std::fabs(diag->voltageV * diag->currentA) < limit;
@@ -752,7 +838,10 @@ std::optional<double> extractMetric(std::string_view labId, const std::string& m
         if (!r.supplyValid) return std::nullopt; // Fuera del dominio de regulación del modelo.
         if (metricId == "lm3914.vref_v") return r.referenceVoltage;
         if (metricId == "lm3914.led_current_ma") return r.ledCurrentAmps * 1000.0;
-        if (metricId == "lm3914.lit_count" && std::abs(out.psuCh2Vout - 5.5) <= .05)
+        const bool litValid = (labId == "proyecto1_portatil_5v")
+            ? (out.psuCh2Vout >= 0.0 && out.psuCh2Vout <= 5.55)
+            : (std::abs(out.psuCh2Vout - 5.5) <= .05);
+        if (metricId == "lm3914.lit_count" && litValid)
             return static_cast<double>(r.litCount);
         if (metricId == "lm3914.thermal_safe") return r.power.thermalSafe ? 1.0 : 0.0;
         return std::nullopt;
@@ -1190,25 +1279,30 @@ std::vector<TecLabInfo> buildCatalog() {
         TecLabInfo{
             .id = "lab9_led_fuse_protection",
             .labNumber = 9,
-            .title = "Lab 9 (Fig. 1): Fusible 1A, Interruptor, Potenciómetro 3-Terminales y LED Azul (10 mW)",
+            .title = "Lab 9 (Fig. 1): LED azul y fusible (evaluación parcial)",
             .pdfSource = "Instructivos/Laboratorio_9.pdf",
-            .objectives = "Interpretar y simular un circuito con protección por fusible de 1 A, "
-                          "interruptor S1, filtro capacitivo y divisor con potenciómetro de "
-                          "3 terminales para polarizar un LED azul respetando su límite térmico de 10 mW.",
+            .objectives = "Distinguir que un LED deje de emitir luz porque su corriente bajó del umbral "
+                          "y que su rama quede abierta por daño al superar el límite de potencia.",
             .procedureSteps = {
-                "Guía 9, pp. 2, 5–6. Use 12 V, F1 de 1 A y S1 cerrado. C1 = 10 µF entre el bus y el retorno.",
+                "Guía 9, pp. 2, 5–6. Use 12 V, F1 de 1 A y S1 cerrado para medir tensión. C1 = 10 µF entre el bus y el retorno.",
                 "Después de R1 (1 kΩ), conecte en paralelo R2 (P1 de 1 kΩ), C2 de 1 µF y LED azul. "
                 "R3 de 100 Ω va del cursor a tierra, no en serie con el LED.",
-                "Punto de partida del modelo: cursor al 70 %. Mida V_LED en paralelo en DCV. Para I_LED, abra la rama e inserte "
-                "el amperímetro en serie. No use Ω con S1 cerrado.",
-                "Compare V_LED × I_LED con 10 mW. Al reducir la posición del cursor puede superarse el límite. "
-                "El umbral visual editable de 4 mA de Multisim no se reproduce con esta rúbrica."
+                "La plantilla histórica abre con el cursor al 70 % y potencia nominal de 10 mW. "
+                "Para ensayar primero los incisos 5.7–5.10, use el LED sano con potencia nominal de 100 mW antes de mover el cursor.",
+                "5.8: deje el voltímetro en paralelo y mida la corriente con un segundo instrumento en serie con la rama del LED. "
+                "Si el GDM 2 está bien instalado, la evaluación adjunta una lectura simultánea de ambos equipos. "
+                "Todavía debe anotar las mediciones de las tablas 3 y 4.",
+                "5.9–5.10: ajuste el encendido a 4 mA. Con 100 mW nominales, baje el porcentaje de P1 hasta que "
+                "el LED encienda. Luego suba un punto porcentual por vez y deténgase en el primer apagado. "
+                "Que no emita luz no implica corriente cero. Registre las lecturas de la guía.",
+                "5.11: conserve el punto registrado y cambie solo la potencia nominal a 10 mW; observe si se abre la rama. "
+                "Si ya movió el cursor más allá del primer apagado, la potencia del LED puede haber bajado de 10 mW."
             },
             .targets = {
                 {"guide.wiring", "Fig. 1: S1 cerrado, R3 al cursor, LED y C2 en paralelo", 1.0, 0.0, 0.0, "bool"},
                 {"dmm.dcv_v", "Lectura DCV en paralelo con el LED del modelo", 2.9, 10.0, 0.0, "V"},
                 {"comp.LED_BLUE.v", "Tensión directa en LED azul (operación segura)", 2.9, 10.0, 0.0, "V"},
-                {"comp.LED_BLUE.power_safe", "Potencia del LED azul segura (0 < P < 10 mW)", 1.0, 0.0, 0.01, "bool"},
+                {"comp.LED_BLUE.power_safe", "LED azul sin daño y por debajo de su potencia nominal", 1.0, 0.0, 0.01, "bool"},
                 {"comp.F1.intact", "Fusible F1 (1 A) intacto", 1.0, 0.0, 0.01, "bool"},
                 {"psu.ch1_v", "Tensión de bus PSU CH1", 12.0, 2.0, 0.1, "V"}
             }
@@ -1326,6 +1420,27 @@ std::vector<TecLabInfo> buildCatalog() {
                 {"lm3914.led_current_ma", "Corriente regulada por LED (12.5 / R1)", 10.3306, 3.0, 0.3, "mA"},
                 {"lm3914.lit_count", "Cantidad de LEDs encendidos (Vin = 5.5 V, Barra)", 5.0, 0.0, 0.01, "LEDs"},
                 {"lm3914.supply_valid", "Alimentación V+ suficiente (V+ >= Vref + 1.5 V)", 1.0, 0.0, 0.01, "bool"},
+                {"lm3914.thermal_safe", "Disipación térmica PDIP-18 segura (Tj < 100 °C)", 1.0, 0.0, 0.01, "bool"}
+            }
+        },
+        TecLabInfo{
+            .id = "proyecto1_portatil_5v",
+            .labNumber = 11,
+            .title = "Proyecto 1 Portátil (III.1–5): Voltímetro 0–5 V (1 V/LED) con Batería",
+            .pdfSource = "Proyectos_Proyecto_1    I PRIMER SEMESTRE 2026.pdf",
+            .objectives = "Verificar el montaje portátil del voltímetro lumínico (1 V/LED en el rango "
+                          "0–5 V) alimentado con batería independiente (sin CH1 conectado) y barra LED LM3914.",
+            .procedureSteps = {
+                "Desconectar CH1 y sustituirlo por una batería portátil BATT1 de 12 V (Rint = 0.25 Ω, 2 A) en V+ y GND.",
+                "Conectar C_DEC = 10 µF/25 V, R_PROT = 39 kΩ, R1 = 1.21 kΩ y R2 = 8.47 kΩ (1.0 V/LED exacto).",
+                "Aplicar la señal portátil Vin en el rango 0–5 V (p. ej. 3.5 V → 3 LEDs encendidos) y medir con GDM en DCV.",
+                "Comprobar alimentación válida por batería, 1 V/LED en 0–5 V y disipación térmica segura PDIP-18."
+            },
+            .targets = {
+                {"lm3914.vref_v", "Tensión de referencia Vref (RHI, 1 V/LED)", 10.0, 2.0, 0.1, "V"},
+                {"lm3914.led_current_ma", "Corriente regulada por LED (12.5 / R1)", 10.3306, 3.0, 0.3, "mA"},
+                {"lm3914.lit_count", "LEDs encendidos a Vin = 3.5 V (1 V/LED portátil)", 3.0, 0.0, 0.01, "LEDs"},
+                {"lm3914.supply_valid", "Batería portátil suficiente (V+ >= Vref + 1.5 V)", 1.0, 0.0, 0.01, "bool"},
                 {"lm3914.thermal_safe", "Disipación térmica PDIP-18 segura (Tj < 100 °C)", 1.0, 0.0, 0.01, "bool"}
             }
         }
@@ -1832,7 +1947,7 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         // Leave room for the LED flange and keep the angled V needle out of W3.
         auto led = makeComp("LED_BLUE", "LED", "H:5:23", "H:5:24", 3.0, 0.0, "LED_BLUE");
         led.ledHex = "#2979FF";
-        led.ratedPowerW = 0.010;
+        led.ratedPowerW = kP9LedDamageRatingW; // preserves legacy Fig. 1 templates
         led.ratingA = 0.020;
         st.comps.push_back(std::move(led));
 
@@ -1952,16 +2067,17 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         return st;
     }
 
-    // 14. Proyecto 1: Voltímetro Óptico 0-10 V con LM3914
-    if (labId == "proyecto1_lm3914") {
+    // 14. Proyecto 1: Voltímetro Óptico 0-10 V (banco dual) y Portátil 0-5 V (1 V/LED con batería)
+    if (labId == "proyecto1_lm3914" || labId == "proyecto1_portatil_5v") {
+        const bool portable = (labId == "proyecto1_portatil_5v");
         auto st = makeCleanBaseBench(labId);
         st.psu.on = true;
         st.psu.mode = 0; // Independent
-        st.psu.ch1On = true;
+        st.psu.ch1On = !portable;
         st.psu.voltage = 12.0; // V+
         st.psu.ilimit = 0.5;
         st.psu.ch2On = true;
-        st.psu.ch2Voltage = 5.5; // Vin
+        st.psu.ch2Voltage = portable ? 3.5 : 5.5; // Vin (3.5 V -> 3 LEDs @ 1 V/LED en modo portátil 0-5 V)
         st.psu.ch2Ilimit = 0.5;
 
         auto cDec = makeComp("C_DEC", "CP", "H:1:1", "H:1:31", 10e-6, 0.0, "C_DEC");
@@ -1981,11 +2097,18 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         u1.e = "H:2:21"; // REF_ADJ
         st.comps.push_back(std::move(u1));
 
-        st.wires.push_back(makeWire("W1", "PSU_CH1_POS", "H:0:1", 0));
-        st.wires.push_back(makeWire("W2", "PSU_CH1_NEG", "H:0:31", 1));
+        if (portable) {
+            auto batt = makeComp("BATT1", "BATTERY", "H:0:1", "H:0:31", 12.0, 0.0, "BATT1");
+            batt.param2 = 0.25;
+            batt.ratingA = 2.0;
+            st.comps.push_back(std::move(batt));
+        } else {
+            st.wires.push_back(makeWire("W1", "PSU_CH1_POS", "H:0:1", 0));
+            st.wires.push_back(makeWire("W2", "PSU_CH1_NEG", "H:0:31", 1));
+        }
         st.wires.push_back(makeWire("W3", "PSU_CH2_POS", "H:0:6", 2));
         st.wires.push_back(makeWire("W4", "PSU_CH2_NEG", "H:5:31", 1));
-        st.wires.push_back(makeWire("W5", "H:4:31", "H:6:31", 1)); // tierra común CH1/CH2
+        st.wires.push_back(makeWire("W5", "H:4:31", "H:6:31", 1)); // tierra común
 
         st.dmm.mode = "DCV";
         st.dmm.lowJack = false;
@@ -2014,7 +2137,7 @@ TecLabEvaluation evaluateTecLab(const std::string& labId,
     ev.totalCount = static_cast<int>(info.targets.size());
 
     std::optional<std::expected<Lm3914Result, std::string>> lmRes;
-    if (labId == "proyecto1_lm3914") {
+    if (labId == "proyecto1_lm3914" || labId == "proyecto1_portatil_5v") {
         lmRes = solveProyecto1Lm3914(st, out);
     }
 
@@ -2077,7 +2200,33 @@ TecLabEvaluation evaluateTecLab(const std::string& labId,
     }
     if (labId == "lab1_ohm_dci")
         sum << " Se evalúa solo el punto 6 V / 220 Ω, no el barrido ni la guía completa.";
-    if (labId == "proyecto1_lm3914" && lmRes) {
+    if (labId == "lab9_led_fuse_protection") {
+        sum << " Se evalúa el estado actual del montaje, no la secuencia completa ni las tablas.";
+        const auto observation = observeP9Led(labId, st, out);
+        if (observation) {
+            const auto& p = *observation;
+            sum << " Lecturas simultáneas simuladas: GDM 1 " << formatFixed(p.gdm1Volts, 4)
+                << " V entre contactos; GDM 2 " << formatFixed(p.gdm2Amps*1000., 3)
+                << " mA en la rama; cursor " << formatFixed(p.cursorPct, 1) << " %, umbral de encendido "
+                << formatFixed(p.onCurrentA*1000., 1) << " mA, potencia nominal "
+                << formatFixed(p.ratedPowerW*1000., 1) << " mW.";
+            if (p.ledOpen)
+                sum << " LED abierto por el fallo simulado observado. La rama del voltímetro aún conduce "
+                    << formatFixed(p.gdm2RawAmps*1.e6, 3) << " µA (antes de redondear).";
+            else
+                sum << (p.emitting ? " LED encendido." : " LED apagado, rama no abierta.")
+                    << " Corriente del LED: " << formatFixed(p.ledAmps*1000., 3)
+                    << " mA; potencia estimada " << formatFixed(p.ledPowerW*1000., 3) << " mW.";
+        }
+        const auto* led = findCompById(st, "LED_BLUE");
+        const auto* diag = findDiagById(out, "LED_BLUE");
+        if (out.ok && led && diag && led->ratedPowerW == kP9LedLearningRatingW &&
+            led->ledOnCurrentA == kP9LedOnCurrentA && !diag->openBranch &&
+            std::isfinite(diag->currentA) && diag->currentA > 0.0 && diag->ledLight == 0.0)
+            sum << " Apagado óptico: todavía circulan " << formatFixed(diag->currentA * 1000.0, 3)
+                << " mA por el LED; el indicador de luz no mide continuidad.";
+    }
+    if ((labId == "proyecto1_lm3914" || labId == "proyecto1_portatil_5v") && lmRes) {
         if (lmRes->has_value()) {
             const auto& r = lmRes->value();
             if (!r.supplyValid) sum << " [LM3914: alimentación insuficiente para regular.]";

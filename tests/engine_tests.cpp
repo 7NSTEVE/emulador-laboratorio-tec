@@ -92,6 +92,123 @@ static void checkGdmFuseRepair(const LabBenchState& tripped) {
           repairAllFaults(mixed) == 0);
 }
 
+// Independent second ammeter: two physical contacts, one real branch load.
+static void checkIndependentDmm2() {
+    auto s = makePresetBench(12);
+    s.psu.on=s.psu.ch1On=true; s.psu.voltage=4.5; s.psu.ilimit=2.;
+    BenchComp load; load.id="R1"; load.kind="R"; load.a="H:0:2"; load.b="H:0:3";
+    load.nominal=load.actual=1000.;
+    s.comps={load};
+    s.wires={{"PWR","PSU_POS","H:0:1",0},{"RET","PSU_NEG","H:1:3",1}};
+    s.dmm.probeR="H:2:2"; s.dmm.probeB="H:2:3";
+    const auto legacy=benchStateToJson(s);
+    const auto fromLegacy=parseBenchStateJson(legacy);
+    check("Legacy project gains no auxiliary load or new JSON field",
+          fromLegacy && !fromLegacy->dmm2.installed && legacy.find("\"dmm2\"")==std::string::npos);
+    s.dmm2={true,false,"H:1:1","H:1:2"};
+    const double loaded=1. / (.001 + .0000001); // 1 kΩ in parallel with the primary 10 MΩ input
+    const double expected=4.5 / (loaded + 1.05);
+    const auto full=solveBench(s);
+    check("GDM 2 series burden and GDM 1 input load solved simultaneously",
+          full.ok && full.dmmConnected && full.dmm2Connected &&
+          full.dc.currents.contains("DMM_AUX_BURDEN") && full.dc.currents.contains("DMM_RIN") &&
+          !full.dmm2Main.overload && full.dmm2Main.shuntOhms==1. &&
+          approx(full.dmmMain.value,expected*loaded,.0006) &&
+          approx(full.dmm2RawA,expected,1.e-8) && approx(full.dmm2Main.value,expected,1.e-6),
+          "V1=" + num(full.dmmMain.value,6) + " V; I2=" + num(full.dmm2RawA,10) +
+          " A; expected I2=" + num(expected,10) + " A");
+    const auto ac=solveBenchAC(s,100.,1000.,3,"H:0:2",false);
+    check("GDM 2 shared AC stamp contributes 1 Ω to the input impedance",
+          ac.ok && !ac.points.empty() && std::all_of(ac.points.begin(),ac.points.end(),
+              [&](const auto& pt){ return std::abs(pt.inputImpedance - (loaded+1.05)) < 1.e-4; }),
+          ac.points.empty() ? ac.error : "Zin=" + num(ac.points.front().inputImpedance.real(),8) +
+          " ohm; expected=" + num(loaded+1.05,8) + " ohm");
+    const auto saved=benchStateToJson(s);
+    const auto parsed=parseBenchStateJson(saved);
+    check("GDM 2 contact/state persistence and fixed instrument mode",
+          parsed && benchStateToJson(*parsed)==saved &&
+          !parseBenchStateJson(R"({"dmm2":{"installed":1,"fuse_open":false,"probe_r":"","probe_b":""}})") &&
+          !parseBenchStateJson(R"({"dmm2":{"installed":false,"fuse_open":false,"probe_r":"H:1:1","probe_b":""}})") &&
+          !parseBenchStateJson(R"({"dmm2":{"installed":true,"fuse_open":false,"probe_r":"H:01:2","probe_b":""}})") &&
+          !parseBenchStateJson(R"({"dmm2":{"installed":true,"fuse_open":false,"probe_r":"DMM_HI","probe_b":""}})"));
+    check("GDM 2 valid connections in deck are a resistor of one ohm in series",
+          [&] {
+              std::istringstream deck(exportBenchSpiceNetlist(s));
+              std::string line, auxHi, auxCom, supplyOut, loadIn, loadOut;
+              int shunts=0;
+              while (std::getline(deck,line)) {
+                  std::istringstream row(line);
+                  std::string id, a, b;
+                  double ohms=0.;
+                  if (!(row>>id)) continue;
+                  if (id=="r_dmm_aux_burden") {
+                      if (!(row>>auxHi>>auxCom>>ohms) || ohms!=1.) return false;
+                      ++shunts;
+                  } else if (id=="r_psu_ch1_rs") row>>a>>supplyOut;
+                  else if (id=="r_r1") row>>loadIn>>loadOut;
+              }
+              return shunts==1 && auxHi==supplyOut && auxCom==loadIn &&
+                     auxHi!=auxCom && loadIn!=loadOut;
+          }());
+    auto reverse=s;
+    std::swap(reverse.dmm2.probeR,reverse.dmm2.probeB);
+    const auto backward=solveBench(reverse);
+    check("GDM 2 reversed leads flip only its sign", backward.ok && backward.dmm2Connected &&
+          approx(backward.dmm2RawA,-expected,1.e-8) && backward.dmmMain.formatted==full.dmmMain.formatted,
+          "reversed I2=" + num(backward.dmm2RawA,10) + " A");
+    for (const std::string com: {"","H:2:1","H:01:2"}) {
+        auto broken=s;
+        broken.dmm2.probeB=com;
+        const auto unloaded=solveBench(broken);
+        check("GDM 2 absent, same node, or noncanonical is invalid, not 0 measured",
+              unloaded.ok && !unloaded.dmm2Connected && unloaded.dmm2Main.formatted=="----" &&
+              !unloaded.dc.currents.contains("DMM_AUX_BURDEN") &&
+              exportBenchSpiceNetlist(broken).find("r_dmm_aux_burden ")==std::string::npos &&
+              benchOutputToJson(broken,unloaded).find("\"raw_a\": null")!=std::string::npos, com);
+    }
+    auto clash=s;
+    clash.comps.back().id="dmm-aux-burden";
+    check("GDM 2 rejects a component that would alias the SPICE shunt ID",
+          dmm2ElementIdReserved(clash.comps.back().id) &&
+          !solveBench(clash).dmm2Connected && !parseBenchStateJson(benchStateToJson(clash)));
+
+    if (probeNgspice().available) {
+        auto ng=s;
+        ng.solverBackend="ngspice";
+        const auto observed=solveBench(ng);
+        check("GDM 2 ngspice, without fallback, measures the same physical shunt",
+              observed.ok && observed.dmm2Connected && !observed.solverCheck.fallbackUsed &&
+              approx(observed.dmm2RawA,expected,1.e-7) &&
+              approx(observed.dmm2RawA,full.dmm2RawA,1.e-7),
+              "backend=" + observed.solverCheck.active + "; I2=" + num(observed.dmm2RawA,10) +
+              " A; " + observed.solverCheck.solverError);
+    }
+
+    auto trip=s;
+    trip.psu.voltage=1.;
+    trip.dmm2.probeB="H:4:3"; // across the 1 V supply: ~0.952 A through the 1 Ω shunt
+    const auto provisional=solveBench(trip);
+    check("GDM 2 overrange is not full-scale clipping and pure solve cannot trip its fuse",
+          provisional.ok && provisional.dmm2Connected && provisional.dmm2Main.overload &&
+          approx(provisional.dmm2RawA,1./1.05,1.e-7) && !trip.dmm2.fuseOpen);
+    const auto tripped=advanceBench(trip);
+    check("GDM 2 fuse latches and restamps without touching GDM 1",
+          tripped.ok && trip.dmm2.fuseOpen && !trip.dmm.fuseOpen && !tripped.dmm2Connected &&
+          tripped.dmm2Main.formatted=="----" && !tripped.dc.currents.contains("DMM_AUX_BURDEN") &&
+          !canReplaceDmm2Fuse(trip) && !replaceDmm2Fuse(trip));
+    const auto restored=parseBenchStateJson(benchStateToJson(trip));
+    check("GDM 2 fuse latch persists in a project when both contacts are installed",
+          restored && restored->dmm2.fuseOpen && !restored->dmm.fuseOpen);
+    trip.dmm2.probeR.clear();
+    check("GDM 2 safety: one connected lead still blocks virtual fuse replacement",
+          !canReplaceDmm2Fuse(trip) && !replaceDmm2Fuse(trip));
+    trip.dmm2.probeB.clear();
+    check("GDM 2 repair requires both leads out and leaves GDM 1 unchanged",
+          canReplaceDmm2Fuse(trip) && replaceDmm2Fuse(trip) &&
+          !trip.dmm2.fuseOpen && !trip.dmm.fuseOpen &&
+          trip.dmm2.probeR.empty() && trip.dmm2.probeB.empty());
+}
+
 int main(int argc, char** argv) {
     if (argc != 1 && (argc != 3 || std::string_view(argv[1]) != "--rc-step-csv" || !*argv[2])) {
         std::fprintf(stderr, "usage: engine_tests [--rc-step-csv path.csv]\n");
@@ -102,6 +219,7 @@ int main(int argc, char** argv) {
     std::printf(" _MSVC_LANG=%ld _MSC_VER=%d", long(_MSVC_LANG), int(_MSC_VER));
 #endif
     std::printf("\n");
+    checkIndependentDmm2();
     {
         const auto malformed = parseBenchStateJson("{");
         LabBenchState running = makePresetBench(10);

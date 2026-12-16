@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "1N4733A",
-  "expansionItemId": "electronics-3-zener-ref",
+  "expansionItemId": "electronics-3-zener",
   "manufacturer": "Vishay Semiconductors",
   "document": {
     "title": "Zener Diodes 1N4728A to 1N4761A",

@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "7400",
-  "expansionItemId": "digital-nand-ref",
+  "expansionItemId": "digital-nand",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "SNx4HC00 Quadruple 2-Input NAND Gates",
@@ -24,13 +24,14 @@
       "1": "IN1",
       "2": "IN2",
       "3": "OUT",
-      "4": "VDD",
-      "5": "VSS"
+      "14": "VDD",
+      "7": "VSS"
     },
     "catalogEntryId": "dig_ttl_cmos_gates",
     "parasiticKey": "cInF",
     "v4FaultId": "fault_esd_damage",
-    "ctestName": "catalog_reference_observations_tests"
+    "ctestName": "catalog_reference_observations_tests",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm"
   },
   "parameters": [
     {

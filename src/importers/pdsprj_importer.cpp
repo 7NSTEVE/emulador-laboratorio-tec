@@ -557,9 +557,9 @@ void compileDecodedProteusToDigital(PdsprjReport& r, const ProteusSimPolicy& pol
             if (netR.empty()) r.openAsyncControls.push_back(inst.ref + ":R");
             if (netS.empty()) r.openAsyncControls.push_back(inst.ref + ":S");
             if (!netD.empty() && !netClk.empty() && (!netQ.empty() || !netQn.empty())) {
-                if (netR.empty()) {
+                if (netR.empty() && policy.tieOpenAsyncControlsLow) {
                     netR = "__CONST_ZERO";
-                    if (policy.tieOpenAsyncControlsLow) r.assumedByPolicy = true;
+                    r.assumedByPolicy = true;
                 }
                 if (netS.empty() && policy.tieOpenAsyncControlsLow) {
                     netS = "__CONST_ZERO";

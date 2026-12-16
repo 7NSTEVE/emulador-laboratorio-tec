@@ -76,8 +76,9 @@ std::vector<std::string> scanJsCallbacks(const std::string& js) {
 // Evaluador matemático seguro (descenso recursivo, sin eval de sistema)
 class GgbMathExpr {
 public:
-    GgbMathExpr(std::string_view src, const std::map<std::string, double>& vars)
-        : s_(src), vars_(vars) {}
+    GgbMathExpr(std::string_view src, const std::map<std::string, double>& vars,
+                const std::map<std::string, std::string>* fns = nullptr, int depth = 0)
+        : s_(src), vars_(vars), fns_(fns), depth_(depth) {}
 
     bool eval(double& out) {
         pos_ = 0;
@@ -91,6 +92,8 @@ public:
 private:
     std::string_view s_;
     const std::map<std::string, double>& vars_;
+    const std::map<std::string, std::string>* fns_ = nullptr;
+    int depth_ = 0;
     std::size_t pos_ = 0;
     bool ok_ = true;
 
@@ -202,7 +205,16 @@ private:
                 if (id == "asin") return std::asin(arg);
                 if (id == "acos") return std::acos(arg);
                 if (id == "atan") return std::atan(arg);
-                // Invocación f(x) o g(x) sobre variables evaluadas no es nativa aquí
+                if (fns_ && depth_ < 8) {
+                    if (auto fit = fns_->find(id); fit != fns_->end()) {
+                        std::map<std::string, double> callVars = vars_;
+                        callVars["x"] = arg;
+                        double fval = 0.0;
+                        if (GgbMathExpr(fit->second, callVars, fns_, depth_ + 1).eval(fval)) {
+                            return fval;
+                        }
+                    }
+                }
                 ok_ = false;
                 return 0.0;
             }
@@ -488,7 +500,7 @@ GgbEvalResult evaluateGgbDocument(const GgbDocument& doc,
                 auto vars = ev.scalars;
                 vars["x"] = x;
                 double y = 0.0;
-                if (GgbMathExpr(rhs, vars).eval(y)) {
+                if (GgbMathExpr(rhs, vars, &fnBodies).eval(y)) {
                     curve.xs.push_back(x);
                     curve.ys.push_back(y);
                 }
@@ -502,9 +514,9 @@ GgbEvalResult evaluateGgbDocument(const GgbDocument& doc,
             auto parts = splitTopLevelCommas(std::string_view(raw).substr(1, raw.size() - 2));
             if (parts.size() == 2 || parts.size() == 3) {
                 double cx = 0.0, cy = 0.0, cz = 0.0;
-                bool ok2 = GgbMathExpr(parts[0], ev.scalars).eval(cx) &&
-                           GgbMathExpr(parts[1], ev.scalars).eval(cy);
-                bool ok3 = (parts.size() == 2) || GgbMathExpr(parts[2], ev.scalars).eval(cz);
+                bool ok2 = GgbMathExpr(parts[0], ev.scalars, &fnBodies).eval(cx) &&
+                           GgbMathExpr(parts[1], ev.scalars, &fnBodies).eval(cy);
+                bool ok3 = (parts.size() == 2) || GgbMathExpr(parts[2], ev.scalars, &fnBodies).eval(cz);
                 if (ok2 && ok3) {
                     ev.points.push_back({ex.label.empty() ? raw : ex.label, parts.size() == 3, cx, cy, cz});
                     continue;
@@ -514,8 +526,9 @@ GgbEvalResult evaluateGgbDocument(const GgbDocument& doc,
 
         // Expresión escalar dependiente (no sobrescribir deslizadores explícitamente sobreescritos)
         double sv = 0.0;
+        const std::string scalarExpr = (!isFn && !rhs.empty()) ? rhs : raw;
         if (!ex.label.empty() && !sliderOverrides.contains(ex.label) &&
-            GgbMathExpr(raw, ev.scalars).eval(sv)) {
+            GgbMathExpr(scalarExpr, ev.scalars, &fnBodies).eval(sv)) {
             ev.scalars[ex.label] = sv;
         }
     }
@@ -535,7 +548,7 @@ GgbEvalResult evaluateGgbDocument(const GgbDocument& doc,
                     auto vP = ev.scalars; vP["x"] = x + h;
                     auto vM = ev.scalars; vM["x"] = x - h;
                     double yp = 0.0, ym = 0.0;
-                    if (GgbMathExpr(it->second, vP).eval(yp) && GgbMathExpr(it->second, vM).eval(ym)) {
+                    if (GgbMathExpr(it->second, vP, &fnBodies).eval(yp) && GgbMathExpr(it->second, vM, &fnBodies).eval(ym)) {
                         deriv.xs.push_back(x);
                         deriv.ys.push_back((yp - ym) / (2.0 * h));
                     }

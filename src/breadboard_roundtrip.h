@@ -39,6 +39,7 @@ inline bool valueMatches(double v, double target, ValueCheck mode) {
 inline bool externalLoads(const LabBenchState& st) {
     return !st.externalPinVoltages.empty() || !st.externalPinResistances.empty() ||
            !st.dmm.probeR.empty() || !st.dmm.probeB.empty() ||
+           (st.dmm2.installed && (!st.dmm2.probeR.empty() || !st.dmm2.probeB.empty())) ||
            !st.scope.tip1.empty() || !st.scope.gnd1.empty() ||
            !st.scope.tip2.empty() || !st.scope.gnd2.empty();
 }

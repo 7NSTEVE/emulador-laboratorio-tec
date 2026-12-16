@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "7474",
-  "expansionItemId": "digital-ff-d-ref",
+  "expansionItemId": "digital-ff-d",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "SNx4HC74 Dual D-Type Positive-Edge-Triggered Flip-Flops With Clear and Preset",
@@ -25,16 +25,17 @@
     "materialDimKey": "widthMm",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "IN1",
-      "2": "IN2",
-      "3": "OUT",
-      "4": "VDD",
-      "5": "VSS"
+      "2": "IN1",
+      "3": "IN2",
+      "5": "OUT",
+      "14": "VDD",
+      "7": "VSS"
     },
     "catalogEntryId": "dig_ff_counters_msi_alu",
     "parasiticKey": "cInF",
     "v4FaultId": "fault_esd_damage",
-    "ctestName": "digital_verilog_riscv_tests"
+    "ctestName": "digital_verilog_riscv_tests",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm"
   },
   "parameters": [
     {

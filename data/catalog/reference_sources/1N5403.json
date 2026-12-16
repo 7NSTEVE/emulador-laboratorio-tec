@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "1N5403",
+  "expansionItemId": "electronics-3-diodos-rectificadores",
+  "manufacturer": "Vishay General Semiconductor",
+  "document": {
+    "title": "1N5400 through 1N5408 General Purpose Plastic Rectifier",
+    "documentId": "Doc 88516",
+    "revision": "Rev. 1.7 (10-Aug-2020)",
+    "url": "https://www.vishay.com/docs/88516/1n5400.pdf",
+    "localFilename": "1N5400-vishay.pdf",
+    "sha256": "98702135fe01fa7a238afc5752bdb1c749f4e85ac88891baea245d79b6d1f1b2"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "D",
+    "subtype": "1N5403",
+    "psuV": 10.0,
+    "seriesR": 10.0,
+    "secondaryPsuV": 2.0,
+    "secondarySeriesR": 100.0,
+    "catalogEntryId": "diode_1n4004_rectifier",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_transistor_failed",
+    "package3dClass": "DO-201AD",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-201AD_P15.24mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-201AD body diameter",
+      "unit": "mm",
+      "expected": 5.1,
+      "tolerance": 0.35,
+      "page": 5,
+      "condition": "DO-201AD diameter 4.8-5.3 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-201AD body length",
+      "unit": "mm",
+      "expected": 9.0,
+      "tolerance": 0.6,
+      "page": 5,
+      "condition": "DO-201AD body length 8.5-9.5 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-201AD lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 5,
+      "condition": "2-lead axial DO-201AD",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-201AD axial pad pitch",
+      "unit": "mm",
+      "expected": 15.24,
+      "tolerance": 0.25,
+      "page": 5,
+      "condition": "DO-201AD 15.24 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "1N5403 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "1N5403 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet Doc 88516 p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Forward voltage VF at IF~0.9 A (VRRM=300 V)",
+      "unit": "V",
+      "expected": 0.9,
+      "tolerance": 0.2,
+      "page": 1,
+      "condition": "VF <= 1.2 V at IF=3 A (~0.8-1.0 V at 1 A)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Forward voltage VF at low current IF~13 mA",
+      "unit": "V",
+      "expected": 0.68,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "Shockley exponential curve at ~13 mA",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 30.0,
+      "page": 2,
+      "condition": "DO-201AD axial mounting RthJA 20-50 K/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Junction capacitance Cj0",
+      "unit": "F",
+      "expected": 2.6e-11,
+      "tolerance": 1.4e-11,
+      "page": 2,
+      "condition": "Typ junction capacitance 20-30 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Diode fault injection & repair restoration",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Open/short diode fault check",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Vishay General Semiconductor Doc 88516 Rev. 1.7 (10-Aug-2020)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

@@ -573,7 +573,48 @@
       "ctePpmK": 24.7,
       "meltingPointC": 183.0,
       "densityKgM3": 8400.0,
-      "provenance": "MG Chemicals 486x/488x Sn63/Pb37 TDS Ver. 1.03 / J-STD-006 (sha256=ba2f92f865f5)"
+      "provenance": "MG Chemicals 486x/488x Sn63/Pb37 TDS Ver. 1.03 / J-STD-006 (sha256=ba2f92f865f5)",
+      "manufacturerTds": {
+        "supplier": "MG Chemicals",
+        "documentId": "MG-488x-TDS",
+        "url": "https://mgchemicals.com/downloads/tds/tds-4880-w.pdf",
+        "localFilename": "mg-4880-sn60pb40-tds.pdf",
+        "sha256": "ba2f92f865f5c78c9a80b779dcf38d7a91de2f613438c46b5e972e2a747a7d53",
+        "page": 2,
+        "expectedScalarRanges": {
+          "densityKgM3": [8350.0, 8450.0],
+          "meltingPointC": [182.0, 184.0]
+        }
+      }
+    },
+    {
+      "id": "mat_solder_sn60pb40",
+      "name": "Soldadura con plomo Sn60Pb40",
+      "family": "solders",
+      "resistivityOhmM": 1.5e-07,
+      "tempCoeffPerK": 0.004,
+      "thermalConductivityWmK": 50.0,
+      "relativePermittivity": 1.0,
+      "relativePermeability": 1.0,
+      "dielectricStrengthVmm": 0.0,
+      "specificHeatJkgK": 176.0,
+      "ctePpmK": 24.0,
+      "meltingPointC": 183.0,
+      "densityKgM3": 8500.0,
+      "provenance": "MG Chemicals 489x Sn60/Pb40 TDS Ver. 1.03 / J-STD-006 (sha256=82305ae14213)",
+      "manufacturerTds": {
+        "supplier": "MG Chemicals",
+        "documentId": "MG-489x-TDS",
+        "url": "https://mgchemicals.com/downloads/tds/tds-4890-w.pdf",
+        "localFilename": "mg-4890-sn60pb40-tds.pdf",
+        "sha256": "82305ae142131977d0fa1fdded8ba706b43dc5088e9dcb333214cb10c017e854",
+        "page": 2,
+        "expectedScalarRanges": {
+          "densityKgM3": [8450.0, 8550.0],
+          "meltingPointC": [182.0, 184.0],
+          "thermalConductivityWmK": [48.0, 52.0]
+        }
+      }
     },
     {
       "id": "mat_solder_sac305",
@@ -589,7 +630,19 @@
       "ctePpmK": 21.6,
       "meltingPointC": 217.0,
       "densityKgM3": 7380.0,
-      "provenance": "NIST SAC305 Alloy Data"
+      "provenance": "MG Chemicals 4900P SAC305 TDS Ver. 4.0 (J-STD-006C/ASTM B32, sha256=969cd00f4e4e) & NIST SAC305 Alloy Data",
+      "manufacturerTds": {
+        "supplier": "MG Chemicals",
+        "documentId": "MG-4900P-TDS",
+        "url": "https://mgchemicals.com/downloads/tds/tds-4900p.pdf",
+        "localFilename": "mg-4900-sac305-tds.pdf",
+        "sha256": "969cd00f4e4e01552881292c78558ca16c197bac4e263f0ecdf7c74a6642f75a",
+        "page": 1,
+        "expectedScalarRanges": {
+          "densityKgM3": [7300.0, 7500.0],
+          "meltingPointC": [216.0, 221.0]
+        }
+      }
     },
     {
       "id": "mat_solder_snbi",
@@ -605,7 +658,19 @@
       "ctePpmK": 15.0,
       "meltingPointC": 138.0,
       "densityKgM3": 8560.0,
-      "provenance": "J-STD-006"
+      "provenance": "MG Chemicals 4902P Sn42/Bi57/Ag1 Low-Temp Solder TDS Ver. 3.1 (J-STD-006C/ASTM B32, sha256=56e6a85e695a)",
+      "manufacturerTds": {
+        "supplier": "MG Chemicals",
+        "documentId": "MG-4902P-TDS",
+        "url": "https://mgchemicals.com/downloads/tds/tds-4902p.pdf",
+        "localFilename": "snbi-tds.pdf",
+        "sha256": "56e6a85e695ab47514f555959089b4f4a9e6cc9f6801bd3e713484d0636d0d8b",
+        "page": 1,
+        "expectedScalarRanges": {
+          "densityKgM3": [8450.0, 8650.0],
+          "meltingPointC": [137.0, 140.0]
+        }
+      }
     },
     {
       "id": "mat_flux_rosin",
@@ -620,15 +685,18 @@
       "specificHeatJkgK": 1800.0,
       "ctePpmK": 120.0,
       "meltingPointC": 80.0,
-      "densityKgM3": 1070.0,
-      "provenance": "MG Chemicals 835 Rosin Flux TDS Ver. 4.0 (IPC J-STD-004B ROM1, sha256=a1e46301ca47)",
+      "densityKgM3": 900.0,
+      "provenance": "MG Chemicals 835 Rosin Flux TDS Ver. 4.0 (IPC J-STD-004B ROM1, 0.9 g/mL, sha256=a1e46301ca47)",
       "manufacturerTds": {
         "supplier": "MG Chemicals",
         "documentId": "MG-835-TDS",
         "url": "https://mgchemicals.com/downloads/tds/tds-835-l.pdf",
         "localFilename": "mg-835-flux-tds.pdf",
         "sha256": "a1e46301ca47f0d42e8ffb2d2a3af6df964eafd1d601e270a9e31cee6f202ba8",
-        "page": 1
+        "page": 1,
+        "expectedScalarRanges": {
+          "densityKgM3": [880.0, 920.0]
+        }
       }
     },
     {

@@ -72,8 +72,8 @@ class CatalogExpansionTest(unittest.TestCase):
         by_text = {i for r in narrative for i in r["items"]}
         self.assertFalse(by_row & by_text)
         self.assertEqual(by_row | by_text, set(entries))
-        # 485 table-row items + 36 narrative items = 521 annotations (incl. Batch 1 reference_verified splits)
-        self.assertEqual((len(by_row), len(by_text)), (485, 36))
+        # 468 table-row items + 36 narrative items = 504 annotations (17 Batch 1 splits unified in Batch 2)
+        self.assertEqual((len(by_row), len(by_text)), (468, 36))
         for r in rows + narrative:
             for item in r["items"]:
                 self.assertIn(r["line"], entries[item]["sourceLines"])
@@ -137,10 +137,10 @@ class CatalogExpansionTest(unittest.TestCase):
             self.assertFalse(summary["completeReferenceParity"])
             with patch.object(validator.reference_registry, "default_datasheets_dir", return_value=self.root):
                 checks = validator.audit_materials(mats)
-            self.assertEqual(checks["checks"]["lookup"], 47)
+            self.assertEqual(checks["checks"]["lookup"], 48)
             self.assertEqual(checks["checks"]["thermal_stack"], 11)
-            self.assertEqual(checks["checks"]["sensible_heat"], 7)
-            self.assertEqual(checks["evidenceCounts"], {"bounded_test": 47})
+            self.assertEqual(checks["checks"]["sensible_heat"], 8)
+            self.assertEqual(checks["evidenceCounts"], {"bounded_test": 48})
             for ident, model in {
                 "mat_flux_rosin": "chemical_fluid", "mat_ipa": "chemical_fluid",
                 "mat_adhesive_epoxy_ca": "cured_dielectric",
@@ -153,8 +153,8 @@ class CatalogExpansionTest(unittest.TestCase):
             materials = report(load(), section=18, details=True)["annotations"]
             self.assertEqual({r["id"] for entry in materials for r in entry.get("materialRecords", [])},
                              set(checks["modelsByMaterial"]))
-            self.assertEqual(report(load(), section=18, query="Sn60Pb40")["coverage"], {"generic_verified": 1})
-            self.assertEqual(report(load(), section=18, query="SAC305")["coverage"], {"generic_verified": 1})
+            self.assertEqual(report(load(), section=18, query="Sn60Pb40")["coverage"], {"reference_verified": 1})
+            self.assertEqual(report(load(), section=18, query="SAC305")["coverage"], {"reference_verified": 1})
             self.assertEqual(checks["checks"]["parallel_plate"], 13)
             self.assertEqual(checks["checks"]["closed_core"], 4)
             self.assertEqual(checks["checks"]["resistance"], 10)
@@ -171,7 +171,10 @@ class CatalogExpansionTest(unittest.TestCase):
             mats = validator.load_json("materials_v4.json")[0]
             structured = {r["id"]: r["manufacturerTds"] for r in mats["materials"]
                           if "manufacturerTds" in r}
-            self.assertEqual(set(structured), {"mat_flux_rosin", "mat_ipa", "mat_adhesive_epoxy_ca"})
+            self.assertEqual(set(structured), {
+                "mat_flux_rosin", "mat_ipa", "mat_adhesive_epoxy_ca",
+                "mat_solder_sn63pb37", "mat_solder_sn60pb40", "mat_solder_sac305", "mat_solder_snbi",
+            })
             # No real manufacturer's values are implied by these synthetic bytes.
             for ident, tds in structured.items():
                 raw = f"%PDF-1.4\n% synthetic digest witness: {ident}\n%%EOF\n".encode("ascii")
@@ -181,10 +184,13 @@ class CatalogExpansionTest(unittest.TestCase):
             bad.write_bytes(b"%PDF-1.4\n% unrelated bytes\n%%EOF\n")
             with patch.object(validator.reference_registry, "default_datasheets_dir", return_value=self.root):
                 actual = validator.audit_materials(mats)
-            self.assertEqual(actual["evidenceCounts"], {"bounded_test": 47})
-            self.assertEqual(actual["manufacturerTdsVerifiedCount"], 2)
+            self.assertEqual(actual["evidenceCounts"], {"bounded_test": 48})
+            self.assertEqual(actual["manufacturerTdsVerifiedCount"], 6)
             self.assertEqual({ident for ident, row in actual["evidenceByMaterial"].items()
-                              if row["manufacturerVerified"]}, {"mat_ipa", "mat_adhesive_epoxy_ca"})
+                              if row["manufacturerVerified"]}, {
+                "mat_ipa", "mat_adhesive_epoxy_ca",
+                "mat_solder_sn63pb37", "mat_solder_sn60pb40", "mat_solder_sac305", "mat_solder_snbi",
+            })
 
     def test_ipa_tds_parser_is_condition_specific(self):
         import sys

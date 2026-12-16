@@ -212,49 +212,281 @@ class CatalogReferenceInfrastructureTests(unittest.TestCase):
         self.assertEqual(dip16["leadCount"], 16.0)
 
     def test_pinout_uses_exact_source_roles_and_rejects_permuted_nets(self):
-        for part, correct in (("IRF540N", ("G", "D", "S")), ("2N7000", ("S", "G", "D"))):
+        cases = (
+            ("IRF540N", "Q1", ("D", "G", "S"), ("G", "D", "S")),
+            ("2N7000", "Q1", ("D", "G", "S"), ("S", "G", "D")),
+            ("2N5457", "Q1", ("D", "G", "S"), ("D", "S", "G")),
+            ("1N4007", "D1", ("A", "K"), ("K", "A")),
+            ("LM7805", "U1", ("IN", "GND", "OUT"), ("IN", "GND", "OUT")),
+        )
+        for part, ref, bench, physical in cases:
             with self.subTest(part=part):
                 raw = json.loads((rr.SOURCES_DIR / f"{part}.json").read_text(encoding="utf-8-sig"))
                 record = rr.validate_source_record(raw, verify_pdf=False)
-                record["probe"]["pinoutChecks"] = {"1": "D", "2": "G", "3": "S"}
-                self.assertEqual(ro._pinout_role_witness(record), (None, "manifest_disagrees_with_reviewed_source"))
-                # Only the fixture supplies the independently read physical sequence.
-                record["probe"]["pinoutChecks"] = {str(n): role for n, role in enumerate(correct, 1)}
                 witness, reason = ro._pinout_role_witness(record)
                 self.assertEqual(reason, "reviewed_reference")
                 self.assertIsNotNone(witness)
                 component, = witness["state"]["comps"]
-                self.assertEqual([component[k] for k in ("a", "b", "c")], ["PINROLE_D", "PINROLE_G", "PINROLE_S"])
+                self.assertEqual(component["id"], ref)
+                self.assertEqual([component[k] for k in "abc"[:len(bench)]], ["PINROLE_" + r for r in bench])
                 self.assertEqual(witness["state"]["wires"], [])
                 fp = witness["footprint"]
+                local = fp.split(":", 1)[1]
 
-                def pcb(roles=correct, pad_numbers=None, ref="Q1", lib=fp, local=None):
-                    local = fp.split(":", 1)[1] if local is None else local
-                    rows = [f'(kicad_pcb\n\t(footprint "{local}"',
-                            f'\t\t(descr "{lib}")', f'\t\t(property "Reference" "{ref}")']
-                    for i, role in enumerate(roles, 1):
-                        n = i if pad_numbers is None else pad_numbers[i - 1]
-                        rows.append(f'\t\t(pad "{n}" thru_hole circle (at {i} 0) (drill 1) '
-                                    f'(net {i} "PINROLE_{role}"))')
-                    return ro._parse_kicad_pcb_dut("\n".join(rows + ["\t)", ")"]), "Q1")
+                def board(roles=physical, codes=(41, 7, 3)):
+                    ids = dict(zip(physical, codes))
+                    nets = " ".join(f'(net {n} "PINROLE_{r}")' for r, n in ids.items())
+                    pads = [f'(pad "{i}" thru_hole circle (at {i} 0)\n (drill 1) '
+                            f'(net {ids[r]} "PINROLE_{r}"))' for i, r in enumerate(roles, 1)]
+                    # Reverse the file order; only the physical number identifies the pad.
+                    return (f'(kicad_pcb (net 0 "") {nets} (footprint "{local}" '
+                            f'(descr "{fp}") (property "Reference" "{ref}") '
+                            + " ".join(reversed(pads)) + "))")
 
-                valid = [order for order in permutations(correct) if ro._pinout_matches_witness(pcb(order), witness)]
-                self.assertEqual(valid, [correct])
-                invalid_boards = (
-                    pcb((*correct, "X")), pcb(correct[:2]), pcb(pad_numbers=(1, 2, 2)),
-                    pcb((correct[0], correct[0], correct[2])), pcb(ref="Q2"), pcb(lib="Other:" + fp.split(":", 1)[1]),
-                    pcb(local="generic"), {**pcb(), "found": False},
-                )
-                for board in invalid_boards:
-                    self.assertFalse(ro._pinout_matches_witness(board, witness))
-                self.assertFalse(ro._pinout_matches_witness(pcb(), None))
+                def matches(text):
+                    return ro._pinout_matches_witness(ro._parse_kicad_pcb_dut(text, ref), witness)
+
+                self.assertEqual([p for p in permutations(physical) if matches(board(p))], [physical])
+                self.assertTrue(matches(board(codes=(3, 15, 71))))
+                valid = board()
+                link = f'(net 41 "PINROLE_{physical[0]}")'
+                first = valid.index('(footprint ')
+                for bad in (
+                    board(physical[:-1]), board((physical[1], *physical[1:])),
+                    board(codes=(41, 41, 3)), board(codes=(0, 7, 3)),
+                    valid.replace('(pad "1"', '(pad "2"'),
+                    valid.replace('(pad "1"', '(pad "9" (at 9 0)) (pad "1"'),
+                    valid.replace('(pad "1"', '(pad "9") (pad "1"'),
+                    valid.replace(link, "", 1), valid.replace(link, '(net 7 "PINROLE_X")', 1),
+                    valid.replace(link, link + link), valid.replace(link, '(net 0 "")'),
+                    valid[:first] + valid[first:].replace(link, ""),
+                    valid[:first] + valid[first:].replace(link, link.replace("41", "7")),
+                    valid[:first] + valid[first:-1] + valid[first:],
+                    valid.replace(f'"{ref}"', '"OTHER"'), valid.replace(fp, "Other:" + local),
+                    valid.replace(f'"{local}"', '"generic"'), valid[:-1],
+                ):
+                    self.assertFalse(matches(bad), bad)
+                pcb = ro._parse_kicad_pcb_dut(valid, ref)
+                self.assertFalse(ro._pinout_matches_witness(pcb, None))
+                self.assertFalse(ro._pinout_matches_witness({**pcb, "found": False}, witness))
+                wrong_roles = copy.deepcopy(record)
+                pins = wrong_roles["probe"]["pinoutChecks"]
+                pins["1"], pins["2"] = pins["2"], pins["1"]
+                self.assertEqual(ro._pinout_role_witness(wrong_roles), (None, "manifest_disagrees_with_reviewed_source"))
                 for wrong in (
                     {**record, "part": "NMOS"}, {**record, "manufacturer": "Generic"},
                     {**record, "schema": "not-a-reference-source"},
                     {**record, "document": {**record["document"], "sha256": "0" * 64}},
                     {**record, "probe": {**record["probe"], "subtype": "NMOS"}},
+                    {**record, "probe": {**record["probe"], "package3dClass": "SOT-23"}},
                 ):
                     self.assertIsNone(ro._pinout_role_witness(wrong)[0])
+
+    def test_2n5457_does_not_inherit_a_generic_fet_map_or_certify_sibling_parts(self):
+        raw = json.loads((rr.SOURCES_DIR / "2N5457.json").read_bytes())
+        record = rr.validate_source_record(raw, verify_pdf=False)
+        probe = record["probe"]
+        generic = {**probe, "pinoutChecks": {"1": "D", "2": "G", "3": "S"}}
+        self.assertEqual(ro._pinout_role_witness({**record, "probe": generic}),
+                         (None, "manifest_disagrees_with_reviewed_source"))
+        # J201 has its own independent MMBFJ202/D SOT-23 datasheet, so swapping
+        # 2N5457's datasheet onto J201 must fail identity verification; unreviewed
+        # sibling parts must fail with no_reviewed_reference.
+        j201_wrong = {**record, "part": "J201", "probe": {**probe, "subtype": "J201"}}
+        self.assertEqual(ro._pinout_role_witness(j201_wrong), (None, "unmatched_reference_identity"))
+        for variant in ("MPF102", "2N5458"):
+            with self.subTest(variant=variant):
+                other = {**record, "part": variant, "probe": {**probe, "subtype": variant}}
+                self.assertEqual(ro._pinout_role_witness(other), (None, "no_reviewed_reference"))
+
+    @unittest.skipUnless(ro._default_cli().is_file(), "build lab_cli before running export tests")
+    def test_reviewed_pinouts_match_native_pcb_export(self):
+        for part in (
+            "1N4007", "1N5404", "SS14", "SS34", "BZX84",
+            "2N2222", "2N3904", "2N3906", "TIP31", "2N3055",
+            "2N5457", "J201", "IRF540N", "2N7000", "BS170", "IRLZ44N", "AO3400A",
+            "LM7805", "LM317", "TL431", "LM4040", "REF02",
+            "LM741", "LM358", "LM324", "NE555", "NE556", "LM3914",
+            "7400", "7404", "7474", "7490", "74161", "4017",
+        ):
+            with self.subTest(part=part), tempfile.TemporaryDirectory() as td:
+                record = rr.validate_source_record(json.loads((rr.SOURCES_DIR / f"{part}.json").read_bytes()),
+                                                   verify_pdf=False)
+                witness, status = ro._pinout_role_witness(record)
+                self.assertIsNotNone(witness, status)
+                ref = ro._dut_id(record["probe"])
+                state = Path(td) / "state.json"
+                pcb = Path(td) / "dut.kicad_pcb"
+                state.write_text(json.dumps(witness["state"]), encoding="utf-8")
+                proc = ro._run_cli(ro._default_cli(), ["--state-in", str(state), "--kicad-pcb-out", str(pcb),
+                                                        "--kicad-footprint", f"{ref}={witness['footprint']}"])
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                parsed = ro._parse_kicad_pcb_dut(pcb.read_text(encoding="utf-8"), ref)
+                self.assertTrue(ro._pinout_matches_witness(parsed, witness), parsed)
+
+    def test_jfet_fault_requires_current_voltage_and_recovery_on_q1(self):
+        def point(v, i, opened, rin=10e6):
+            return {
+                "ok": True, "solver": {"dc_valid": True},
+                "dmm": {"mode": "DCV", "unit": "V", "value": v, "input_ohms": rin, "connected": True,
+                        "overload": False, "hold": False, "rel": False, "jack_mismatch": False},
+                "psu": {"vout": 12., "on": True, "ch1_on": True, "ch1_connected": True, "cc_mode": False},
+                "diagnostics": [{"id": "Q1", "i": i, "open_branch": opened},
+                                {"id": "RS", "i": i, "open_branch": False},
+                                {"id": "RD", "i": i + v / rin, "open_branch": False}],
+            }
+
+        probe = {"drainR": 2200., "psuV": 12.}
+        normal = point(5.4, .003, False)
+        opened = point(11.998, 0., True, 11.1e6)
+        cycle = [normal, opened, copy.deepcopy(normal)]
+        self.assertIsNotNone(ro._jfet_open_cycle(cycle, probe))
+        for phase, keys, value in (
+            (0, ("dmm", "connected"), False), (0, ("solver", "dc_valid"), False),
+            (1, ("diagnostics", 0, "id"), "C1"), (1, ("diagnostics", 0, "open_branch"), False),
+            (1, ("diagnostics", 1, "open_branch"), True), (1, ("diagnostics", 0, "i"), .003),
+            (1, ("dmm", "value"), 5.4), (1, ("dmm", "unit"), "mV"),
+            (1, ("dmm", "value"), float("nan")), (1, ("psu", "on"), False),
+            (2, ("dmm", "hold"), True), (2, ("diagnostics", 0, "open_branch"), True),
+        ):
+            bad = copy.deepcopy(cycle)
+            node = bad[phase]
+            for key in keys[:-1]:
+                node = node[key]
+            node[keys[-1]] = value
+            self.assertIsNone(ro._jfet_open_cycle(bad, probe), (phase, keys))
+        for bad in ([normal, opened], [normal] * 3, [opened] * 3, [normal, opened, point(7.6, .002, False)]):
+            self.assertIsNone(ro._jfet_open_cycle(bad, probe))
+
+    @unittest.skipUnless(ro._default_cli().is_file(), "build lab_cli before running export tests")
+    def test_jfet_native_fault_is_an_open_q1_not_a_generic_capacitor_probe(self):
+        raw = json.loads((rr.SOURCES_DIR / "2N5457.json").read_bytes())
+        record = rr.validate_source_record(raw, verify_pdf=False)
+        self.assertNotIn("v4FaultId", record["probe"])
+        rows = ro.observe_part(record)
+        fault, = (row for row in rows if row["layer"] == "faults")
+        self.assertEqual(fault["observed"], 1.0)
+        self.assertEqual(fault["faultVerification"]["status"], "open_restored")
+        self.assertEqual(fault["faultVerification"]["scope"], "Q1_electrical_open_branch")
+
+    def test_diode_fault_witness_rejects_false_passes(self):
+        def point(vout, va, idc, opened, rin=10e6):
+            ir = idc + va / rin
+            return {
+                "ok": True, "solver": {"dc_valid": True},
+                "dmm": {"mode": "DCV", "unit": "V", "value": va, "input_ohms": rin, "connected": True,
+                        "overload": False, "hold": False, "rel": False, "jack_mismatch": False},
+                "psu": {"vout": vout, "on": True, "ch1_on": True, "ch1_connected": True,
+                        "cc_mode": False, "iout": ir},
+                "diagnostics": [{"id": "R1", "i": ir, "open_branch": False, "damaged": False},
+                                {"id": "D1", "i": idc, "open_branch": opened, "damaged": False}],
+            }
+
+        probe = {"secondaryPsuV": 1.8, "secondarySeriesR": 10.0}
+        nominal = point(1.7951, .8068, .09883, False)
+        opened = point(1.8, 1.8 / (1 + 10 / 10e6), 0., True)
+        cycle = [nominal, opened, copy.deepcopy(nominal)]
+        self.assertIsNotNone(ro._diode_open_cycle(cycle, probe))
+        for phase, keys, value in (
+            (0, ("diagnostics", 1, "damaged"), True), (0, ("psu", "on"), False),
+            (1, ("diagnostics", 1, "id"), "C1"), (1, ("diagnostics", 1, "open_branch"), False),
+            (1, ("diagnostics", 0, "open_branch"), True), (1, ("diagnostics", 1, "i"), .02),
+            (1, ("dmm", "value"), .8068), (1, ("dmm", "unit"), "mV"),
+            (1, ("dmm", "value"), True), (1, ("dmm", "value"), float("nan")),
+            (1, ("solver", "dc_valid"), False), (1, ("psu", "cc_mode"), True),
+            (2, ("dmm", "hold"), True), (2, ("diagnostics", 1, "open_branch"), True),
+        ):
+            with self.subTest(phase=phase, keys=keys):
+                bad = copy.deepcopy(cycle)
+                node = bad[phase]
+                for key in keys[:-1]:
+                    node = node[key]
+                node[keys[-1]] = value
+                self.assertIsNone(ro._diode_open_cycle(bad, probe))
+        for bad in (cycle[:2], [nominal] * 3, [opened] * 3, [nominal, opened, point(1.7951, .825, .09701, False)]):
+            self.assertIsNone(ro._diode_open_cycle(bad, probe))
+        self.assertIsNone(ro._diode_open_cycle(cycle, {**probe, "secondarySeriesR": 100.0}))
+
+    @unittest.skipUnless(ro._default_cli().is_file(), "build lab_cli before running 1N4007 fault test")
+    def test_1n4007_native_fault_is_d1_open_and_restored_without_thermal_damage(self):
+        raw = json.loads((rr.SOURCES_DIR / "1N4007.json").read_bytes())
+        record = rr.validate_source_record(raw, verify_pdf=False)
+        self.assertNotIn("v4FaultId", record["probe"])
+        rows = ro.observe_part(record)
+        fault, = (row for row in rows if row["layer"] == "faults")
+        self.assertEqual(fault["observed"], 1.0)
+        evidence = fault["faultVerification"]
+        self.assertEqual(evidence["status"], "open_restored")
+        self.assertEqual(evidence["scope"], "D1_electrical_open_branch")
+        self.assertGreater(evidence["samples"]["nominal"]["diodeA"], .09)
+        self.assertAlmostEqual(evidence["samples"]["open"]["diodeA"], 0., places=6)
+        self.assertEqual(evidence["samples"]["nominal"], evidence["samples"]["restored"])
+        # Reintroducing the generic capacitor flag must fail closed, not certify D1.
+        wrong = {**record, "probe": {**record["probe"], "v4FaultId": "fault_reverse_polarity"}}
+        fault, = (row for row in ro.observe_part(wrong) if row["layer"] == "faults")
+        self.assertEqual(fault["observed"], 0.0)
+        self.assertEqual(fault["faultVerification"]["status"], "unsupported_probe")
+
+    def test_lm7805_fault_witness_requires_intact_load_and_nominal_recovery(self):
+        def point(vo, opened, vin=9.9972):
+            load = vo / 100.
+            output = load + vo / 10e6
+            return {
+                "ok": True, "solver": {"dc_valid": True},
+                "dmm": {"mode": "DCV", "unit": "mV" if opened else "V",
+                        "value": vo, "input_ohms": 10e6, "connected": True,
+                        "overload": False, "hold": False, "rel": False, "jack_mismatch": False},
+                "psu": {"set_v": 10., "vout": vin, "on": True, "ch1_on": True, "ch1_connected": True,
+                        "cc_mode": False, "iout": 0. if opened else output + .007},
+                "diagnostics": [{"id": "U1", "i": output, "open_branch": opened, "damaged": False},
+                                {"id": "RL", "i": load, "open_branch": False, "damaged": False}],
+            }
+
+        probe = {"psuV": 10., "loadR": 100.}
+        nominal, opened = point(4.998, False), point(0., True, vin=10.)
+        cycle = [nominal, opened, copy.deepcopy(nominal)]
+        self.assertIsNotNone(ro._regulator_open_cycle(cycle, probe))
+        residual = ro._regulator_open_cycle([nominal, point(.00005, True, vin=10.), nominal], probe)
+        self.assertAlmostEqual(residual["open"]["outputV"], .00005, places=8)
+        for phase, keys, value in (
+            (0, ("diagnostics", 0, "damaged"), True), (0, ("psu", "on"), False),
+            (1, ("diagnostics", 0, "id"), "C1"), (1, ("diagnostics", 0, "open_branch"), False),
+            (1, ("diagnostics", 1, "open_branch"), True), (1, ("diagnostics", 1, "i"), .02),
+            (1, ("dmm", "value"), .005), (1, ("dmm", "unit"), "mA"),
+            (1, ("dmm", "value"), float("nan")), (1, ("psu", "vout"), 0.),
+            (1, ("psu", "iout"), .02), (1, ("solver", "dc_valid"), False),
+            (2, ("dmm", "hold"), True), (2, ("diagnostics", 0, "open_branch"), True),
+        ):
+            with self.subTest(phase=phase, keys=keys):
+                bad = copy.deepcopy(cycle)
+                node = bad[phase]
+                for key in keys[:-1]:
+                    node = node[key]
+                node[keys[-1]] = value
+                self.assertIsNone(ro._regulator_open_cycle(bad, probe))
+        for bad in (cycle[:2], [opened] * 3, [nominal] * 3, [nominal, opened, point(4.8, False)]):
+            self.assertIsNone(ro._regulator_open_cycle(bad, probe))
+        self.assertIsNone(ro._regulator_open_cycle(cycle, {**probe, "psuV": 15.}))
+
+    @unittest.skipUnless(ro._default_cli().is_file(), "build lab_cli before running LM7805 fault test")
+    def test_lm7805_native_fault_is_u1_open_and_restored_not_load_removal(self):
+        raw = json.loads((rr.SOURCES_DIR / "LM7805.json").read_bytes())
+        record = rr.validate_source_record(raw, verify_pdf=False)
+        self.assertNotIn("v4FaultId", record["probe"])
+        fault, = (row for row in ro.observe_part(record) if row["layer"] == "faults")
+        self.assertEqual(fault["observed"], 1.0)
+        evidence = fault["faultVerification"]
+        self.assertEqual(evidence["status"], "open_restored")
+        self.assertEqual(evidence["scope"], "U1_electrical_open_branch")
+        self.assertGreater(evidence["samples"]["nominal"]["loadA"], .047)
+        self.assertAlmostEqual(evidence["samples"]["open"]["inputV"], 10., places=2)
+        self.assertAlmostEqual(evidence["samples"]["open"]["loadA"], 0., places=6)
+        self.assertEqual(evidence["samples"]["nominal"], evidence["samples"]["restored"])
+        for stale in ({"v4FaultId": "fault_reverse_polarity"}, {"faultMode": "open"}):
+            wrong = {**record, "probe": {**record["probe"], **stale}}
+            fault, = (row for row in ro.observe_part(wrong) if row["layer"] == "faults")
+            self.assertEqual(fault["observed"], 0.0)
+            self.assertEqual(fault["faultVerification"]["status"], "unsupported_probe")
 
     def test_all_registered_reference_sources_and_observations_pass(self):
         sources = rr.load_all_sources(verify_pdf=False)
@@ -267,7 +499,27 @@ class CatalogReferenceInfrastructureTests(unittest.TestCase):
         self.assertEqual(doc.get("failedChecks"), [])
         self.assertEqual(doc.get("partsEvaluated"), len(sources))
         self.assertEqual(doc.get("partsWithinTolerance"), len(sources))
-        self.assertGreaterEqual(len(sources), 37)
+        self.assertGreaterEqual(len(sources), 93)
+
+    @unittest.skipUnless(ro._default_cli().is_file(), "build lab_cli before running live run_batch")
+    def test_live_run_batch_executes_independently_without_copying_expected(self):
+        ds_dir = rr.default_datasheets_dir()
+        if not (ds_dir / "1N4001-D.pdf").is_file() or not (ds_dir / "2N7000-onsemi.pdf").is_file():
+            self.skipTest("Requires local verified PDFs in D:\\Descargas\\Datasheets")
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td)
+            src_sub = tdir / "sources"
+            src_sub.mkdir()
+            for part in ("1N4007", "2N7000", "LM317", "7400", "Sn63Pb37"):
+                (src_sub / f"{part}.json").write_bytes((rr.SOURCES_DIR / f"{part}.json").read_bytes())
+            out_json = tdir / "live_obs.json"
+            rep = ro.run_batch(out_json, cli=ro._default_cli(), sources_dir=src_sub, datasheets_dir=ds_dir)
+            self.assertEqual(rep["partsEvaluated"], 5)
+            self.assertEqual(rep["partsWithinTolerance"], 5, rep["failedChecks"])
+            self.assertEqual(rep["failedChecks"], [])
+            pinout_rows = [o for o in rep["observations"] if o["layer"] == "pinout"]
+            self.assertEqual(len(pinout_rows), 4)
+            self.assertTrue(all(o.get("pinoutVerification") == "roles_match_export" for o in pinout_rows))
 
 
 if __name__ == "__main__":

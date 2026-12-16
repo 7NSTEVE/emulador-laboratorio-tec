@@ -21,7 +21,10 @@ Rectangle {
     property color alertText: "#B2322F"
 
     property int activeTab: 0 // 0=Bode/AC, 1=Control, 2=Señales & EM, 3=Multidominio
+    property bool detachedMode: false
     signal focusVna3d()
+    signal focusSa3d()
+    signal detachRequested()
     property var multiResult: ({})
     property string multiSelectedKey: "em3d_fdtd"
     property string ctrlPlant: "mass_spring_damper"
@@ -63,14 +66,98 @@ Rectangle {
     readonly property color traceSecondary: darkTheme ? "#58D6A3" : "#0F7A5B"
     readonly property color traceWarn: darkTheme ? "#F0B65A" : "#B06008"
 
-    function ensureInitialized() {
+    function ensureActiveResult() {
         if (!visible || !bridgeRef) return
-        if (!initialized) {
-            initialized = true
-            bridgeRef.runBenchAcSweep(10.0, 1e6, 20, false)
+        // Opening another workspace must not run a hidden sweep, overwrite
+        // imported data or reset a pinned comparison.
+        if (activeTab === 0 && !bode.ac.sweepId) bode.sweep(false)
+        else if (activeTab === 1 && !bridgeRef.controlAnalysisMap.mode && !ctrlUseCustom)
             runSelectedControl(false)
-            refreshSignalsTab()
+        else if (activeTab === 2 && !bridgeRef.signalsEmMap.mode) refreshSignalsTab()
+    }
+    function ensureInitialized() {
+        if (!visible || !bridgeRef || initialized) return
+        initialized = true
+        ensureActiveResult()
+    }
+    function focusActiveTab() {
+        const target = [bodeTab, controlTab, signalsTab, advancedTab][activeTab]
+        if (target && target.visible) target.forceActiveFocus(Qt.TabFocusReason)
+    }
+    function refreshPracticeSweep() {
+        // Activating the same card twice must preserve the user's cursors.
+        if (!bridgeRef || (bode.ac.sweepId && !bode.stale)) return
+        bode.sweep(bode.ac.requestedBackend === "ngspice")
+    }
+    function usePidValues(p) {
+        if (!p || !Number.isFinite(p.kp) || !Number.isFinite(p.ki) || !Number.isFinite(p.kd)) return
+        pidKp = p.kp
+        pidKi = p.ki
+        pidKd = p.kd
+    }
+    readonly property var suggestedPid: {
+        if (ctrlUseCustom || !bridgeRef || !bridgeRef.curricularPlantsModel) return null
+        const plants = bridgeRef.curricularPlantsModel
+        for (let i = 0; i < plants.length; ++i)
+            if (plants[i].id === ctrlPlant) return plants[i].suggestedPid
+        return null
+    }
+
+    // Shared physical scale for like quantities. A secondary series never
+    // gets its own silent normalization, and unrelated units get their own band.
+    function traceRange(rows, count) {
+        let lo = Infinity, hi = -Infinity
+        if (count < 2) return null
+        for (const row of rows) {
+            if (!row || row.length !== count) return null
+            for (const sample of row) {
+                if (!Number.isFinite(sample)) return null
+                lo = Math.min(lo, sample)
+                hi = Math.max(hi, sample)
+            }
         }
+        if (!Number.isFinite(hi - lo)) return null
+        if (hi === lo) { lo -= 1; hi += 1 }
+        return {low:lo, high:hi}
+    }
+    function drawBand(ctx, w, y0, h, xs, rows, caption, domain, logX, phase) {
+        if (!xs || w < 150 || h < 90) return
+        const bounds = traceRange(rows, xs.length)
+        if (!bounds) return
+        const Xraw = x => logX ? Math.log10(x) : x
+        const left = 59, right = w - 17, top = y0 + 24, bottom = y0 + h - 21
+        const x0 = Xraw(xs[0]), x1 = Xraw(xs[xs.length - 1])
+        if (!(Number.isFinite(x0) && Number.isFinite(x1) && x1 > x0)) return
+        for (let j = 1; j < xs.length; ++j)
+            if (!Number.isFinite(xs[j]) || !(xs[j] > xs[j-1])) return
+        const tick = v => String(Number(v.toPrecision(3))).replace(".", ",")
+        ctx.save()
+        ctx.font = "11px sans-serif"; ctx.fillStyle = root.fgMain
+        ctx.textAlign = "left"; ctx.fillText(caption, 6, y0 + 14)
+        ctx.textAlign = "right"; ctx.fillText(domain, w - 8, y0 + 14)
+        ctx.strokeStyle = root.plotGrid; ctx.lineWidth = 1; ctx.setLineDash([])
+        for (let i = 0; i <= 2; ++i) {
+            const y = top + (bottom-top) * i/2
+            ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke()
+            ctx.fillText(tick(bounds.high - (bounds.high-bounds.low)*i/2), left-5, y+4)
+        }
+        ctx.textAlign = "left"; ctx.fillText(tick(xs[0]), left, bottom+15)
+        ctx.textAlign = "right"; ctx.fillText(tick(xs[xs.length-1]), right, bottom+15)
+        ctx.textAlign = "center"
+        ctx.fillText(tick(logX ? Math.pow(10,(x0+x1)/2) : (x0+x1)/2), (left+right)/2, bottom+15)
+        rows.forEach((row,index) => {
+            ctx.strokeStyle = index || phase ? root.traceSecondary : root.tracePrimary
+            ctx.lineWidth = 1.8; ctx.setLineDash(index ? [5, 4] : [])
+            ctx.beginPath()
+            for (let j = 0; j < xs.length; ++j) {
+                const x = left+(right-left)*(Xraw(xs[j])-x0)/(x1-x0)
+                const y = bottom-(bottom-top)*(row[j]-bounds.low)/(bounds.high-bounds.low)
+                if (j === 0 || (phase && Math.abs(row[j]-row[j-1]) > 180)) ctx.moveTo(x,y)
+                else ctx.lineTo(x,y)
+            }
+            ctx.stroke()
+        })
+        ctx.restore()
     }
 
     function controlModeIssue(which) {
@@ -106,6 +193,9 @@ Rectangle {
         const horizon = ctrlDiscreteActive ? 100 * ts : 0
         bridgeRef.runControlAnalysis(numOrPlant, den, ctrlMode,
                                      tune ? pidKp : 0, tune ? pidKi : 0, tune ? pidKd : 0, horizon, ts)
+        // The bridge resolves classroom presets before simulation. Reflect
+        // those actual gains even when the caller requested defaults (0,0,0).
+        if (ctrlMode === "pid") usePidValues(bridgeRef.controlAnalysisMap.effectivePid)
     }
 
     function refreshSignalsTab() {
@@ -338,9 +428,10 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 12
         clip: true
+        contentWidth: availableWidth
 
         ColumnLayout {
-            width: root.width - 32
+            width: Math.max(200, analysisScroll.availableWidth)
             spacing: 10
 
             // Cabecera limpia + control segmentado Apple HIG
@@ -350,10 +441,23 @@ Rectangle {
                     text: "Análisis Científico"
                     font.pixelSize: 14; font.weight: Font.DemiBold; color: root.fgMain
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
                 }
                 Label {
-                    text: activeTab === 0 ? "AC / Bode" : (activeTab === 1 ? "Control LTI" : (activeTab === 2 ? "DSP · EM · FV" : "EM3D · PLC · VLSI · CAD"))
+                    text: activeTab === 0 ? "AC / Bode" : (activeTab === 1 ? "Control LTI" : (activeTab === 2 ? "DSP · EM · FV" : "Multidominio"))
                     font.pixelSize: 11; color: root.fgMuted
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
+                }
+                FlatBtn {
+                    objectName: "btnDetachAnalysis"
+                    visible: !root.detachedMode
+                    text: "Desacoplar"
+                    implicitHeight: 24
+                    leftPadding: 7; rightPadding: 7
+                    font.pixelSize: 10
+                    onClicked: root.detachRequested()
                 }
             }
 
@@ -362,10 +466,10 @@ Rectangle {
                 color: root.bgSub; border.color: root.hairline; border.width: 1
                 RowLayout {
                     anchors.fill: parent; anchors.margins: 3; spacing: 3
-                    SegButton { Layout.fillWidth: true; text: "Bode / AC"; active: root.activeTab === 0; onClicked: { root.activeTab = 0; bodeCanvas.requestPaint() } }
-                    SegButton { Layout.fillWidth: true; text: "Control"; active: root.activeTab === 1; onClicked: { root.activeTab = 1; ctrlCanvas.requestPaint() } }
-                    SegButton { objectName: "analysisSignalsTab"; Layout.fillWidth: true; text: "Señales"; active: root.activeTab === 2; onClicked: { root.activeTab = 2; sigCanvas.requestPaint() } }
-                    SegButton { Layout.fillWidth: true; text: "Avanzado"; active: root.activeTab === 3; onClicked: { root.activeTab = 3 } }
+                    SegButton { id: bodeTab; objectName: "analysisBodeTab"; Layout.fillWidth: true; text: "Bode / AC"; active: root.activeTab === 0; onClicked: { root.activeTab = 0; root.ensureActiveResult(); bodeCanvas.requestPaint() } }
+                    SegButton { id: controlTab; objectName: "analysisControlTab"; Layout.fillWidth: true; text: "Control"; active: root.activeTab === 1; onClicked: { root.activeTab = 1; root.ensureActiveResult(); ctrlCanvas.requestPaint() } }
+                    SegButton { id: signalsTab; objectName: "analysisSignalsTab"; Layout.fillWidth: true; text: "Señales"; active: root.activeTab === 2; onClicked: { root.activeTab = 2; root.ensureActiveResult(); sigCanvas.requestPaint() } }
+                    SegButton { id: advancedTab; objectName: "analysisAdvancedTab"; Layout.fillWidth: true; text: "Avanzado"; active: root.activeTab === 3; onClicked: { root.activeTab = 3 } }
                 }
             }
 
@@ -960,8 +1064,8 @@ Rectangle {
                         objectName: "bodeMetrics"
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         font.pixelSize: 12; color: root.fgMain
-                        text: !bode.ready ? "" : "Corte (−3 dB): " + (bode.ac.cutoffMinus3DbHz > 0 ? bode.hz(bode.ac.cutoffMinus3DbHz) : "—")
-                             + "    f₀: " + (bode.ac.resonanceHz > 0 ? bode.hz(bode.ac.resonanceHz) : "—")
+                        text: !bode.ready ? "" : "Corte estimado (−3 dB respecto al máximo muestreado): " + (bode.ac.cutoffMinus3DbHz > 0 ? bode.hz(bode.ac.cutoffMinus3DbHz) : "—")
+                             + "    Pico muestreado: " + (bode.ac.resonanceHz > 0 ? bode.hz(bode.ac.resonanceHz) : "—")
                              + "    Q: " + (bode.ac.qualityFactorQ > 0 ? bode.ac.qualityFactorQ.toFixed(2).replace(".", ",") : "—")
                     }
                     Label {
@@ -1013,6 +1117,7 @@ Rectangle {
                             } else {
                                 root.ctrlUseCustom = false
                                 root.ctrlPlant = choice
+                                root.usePidValues(root.suggestedPid)
                                 root.runSelectedControl(false)
                             }
                         }
@@ -1125,17 +1230,62 @@ Rectangle {
                 GridLayout {
                     visible: root.ctrlMode === "pid" && !root.ctrlDiscreteActive
                     Layout.fillWidth: true; columns: 3; columnSpacing: 6; rowSpacing: 2
-                    Label { text: "Kp " + root.pidKp.toFixed(1); font.family: "Consolas"; font.pixelSize: 10; color: root.fgMuted }
-                    Slider { Layout.columnSpan: 2; Layout.fillWidth: true; from: 0.1; to: 40; stepSize: 0.5; value: root.pidKp; onMoved: { root.pidKp = value; root.runSelectedControl(true) } }
-                    Label { text: "Ki " + root.pidKi.toFixed(1); font.family: "Consolas"; font.pixelSize: 10; color: root.fgMuted }
-                    Slider { Layout.columnSpan: 2; Layout.fillWidth: true; from: 0.0; to: 30; stepSize: 0.5; value: root.pidKi; onMoved: { root.pidKi = value; root.runSelectedControl(true) } }
-                    Label { text: "Kd " + root.pidKd.toFixed(1); font.family: "Consolas"; font.pixelSize: 10; color: root.fgMuted }
-                    Slider { Layout.columnSpan: 2; Layout.fillWidth: true; from: 0.0; to: 15; stepSize: 0.2; value: root.pidKd; onMoved: { root.pidKd = value; root.runSelectedControl(true) } }
+                    Label { text: "Kp " + root.pidKp.toFixed(1); font.family: "Consolas"; font.pixelSize: 12; color: root.fgMain }
+                    Slider {
+                        objectName: "controlPidKp"
+                        Accessible.name: "Ganancia proporcional Kp"
+                        Layout.columnSpan: 2; Layout.fillWidth: true
+                        from: 0.1; to: Math.max(40, root.suggestedPid ? 2 * root.suggestedPid.kp : 200)
+                        stepSize: 0.1; snapMode: Slider.SnapAlways; value: Math.min(to, root.pidKp)
+                        onMoved: { root.pidKp = Math.round(value * 10) / 10; root.runSelectedControl(true) }
+                    }
+                    Label { text: "Ki " + root.pidKi.toFixed(1); font.family: "Consolas"; font.pixelSize: 12; color: root.fgMain }
+                    Slider {
+                        objectName: "controlPidKi"
+                        Accessible.name: "Ganancia integral Ki"
+                        Layout.columnSpan: 2; Layout.fillWidth: true
+                        from: 0; to: Math.max(30, root.suggestedPid ? 2 * root.suggestedPid.ki : 400)
+                        stepSize: 0.1; snapMode: Slider.SnapAlways; value: Math.min(to, root.pidKi)
+                        onMoved: { root.pidKi = Math.round(value * 10) / 10; root.runSelectedControl(true) }
+                    }
+                    Label { text: "Kd " + root.pidKd.toFixed(1); font.family: "Consolas"; font.pixelSize: 12; color: root.fgMain }
+                    Slider {
+                        objectName: "controlPidKd"
+                        Accessible.name: "Ganancia derivativa Kd"
+                        Layout.columnSpan: 2; Layout.fillWidth: true
+                        from: 0; to: Math.max(15, root.suggestedPid ? 2 * root.suggestedPid.kd : 40)
+                        stepSize: 0.1; snapMode: Slider.SnapAlways; value: Math.min(to, root.pidKd)
+                        onMoved: { root.pidKd = Math.round(value * 10) / 10; root.runSelectedControl(true) }
+                    }
+                    Label {
+                        objectName: "controlPidEffective"
+                        Layout.columnSpan: 2; Layout.fillWidth: true; Layout.minimumWidth: 0
+                        textFormat: Text.PlainText; wrapMode: Text.Wrap
+                        font.pixelSize: 12; color: root.fgMuted
+                        readonly property var p: controlPane.ctrl.effectivePid
+                        visible: !!p && controlPane.ctrl.mode === "pid"
+                        text: !p ? "" : "Aplicado: " + p.kp + " / " + p.ki + " / " + p.kd
+                              + " · consigna " + p.setpoint
+                        Accessible.name: !p ? "" : "PID aplicado, Kp " + p.kp + ", Ki " + p.ki + ", Kd " + p.kd
+                                         + ", consigna " + p.setpoint
+                    }
+                    FlatBtn {
+                        objectName: "controlPidReset"
+                        visible: !root.ctrlUseCustom
+                        text: "Restablecer"
+                        Accessible.name: "Restablecer PID sugerido de la planta"
+                        onClicked: root.runSelectedControl(false)
+                    }
                 }
 
                 Canvas {
                     id: ctrlCanvas
-                    Layout.fillWidth: true; Layout.preferredHeight: 230
+                    objectName: "controlPlot"
+                    Accessible.role: Accessible.Chart
+                    Accessible.name: controlPane.ctrl.mode === "bode"
+                                     ? "Magnitud en dB y fase en grados frente a frecuencia angular en radianes por segundo"
+                                     : "Respuesta de control: " + (controlPane.ctrl.mode || "sin cálculo")
+                    Layout.fillWidth: true; Layout.preferredHeight: controlPane.ctrl.mode === "bode" ? 280 : 230
                     onPaint: {
                         var ctx = getContext("2d")
                         ctx.clearRect(0, 0, width, height)
@@ -1146,6 +1296,12 @@ Rectangle {
                         ctx.strokeRect(0.5, 0.5, width - 1, height - 1)
 
                         var c = controlPane.ctrl
+                        if (c.mode === "bode" && c.bode && c.bode.ok) {
+                            const b = c.bode
+                            root.drawBand(ctx,width,0,height/2,b.freqRadS,[b.magDb],"Ganancia · dB","rad/s · log",true,false)
+                            root.drawBand(ctx,width,height/2,height/2,b.freqRadS,[b.phaseDeg],"Fase · °","rad/s · log",true,true)
+                            return
+                        }
                         var padL = 38, padR = 14, padT = 14, padB = 22
                         var pw = width - padL - padR, ph = height - padT - padB
                         ctx.strokeStyle = root.plotGrid
@@ -1173,7 +1329,7 @@ Rectangle {
                                 else if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
                             }
                             if (!sampled) ctx.stroke()
-                            ctx.fillStyle = root.fgMuted; ctx.font = "9px Consolas"
+                            ctx.fillStyle = root.fgMuted; ctx.font = "11px sans-serif"
                             ctx.fillText(maxY.toFixed(2), 4, padT + 8)
                             ctx.fillText(minY.toFixed(2), 4, padT + ph)
                             ctx.fillText(maxX.toFixed(1), padL + pw - 22, height - 6)
@@ -1181,10 +1337,6 @@ Rectangle {
 
                         if (c.mode === "slx" && c.simulation && c.simulation.ok) {
                             drawXY(c.simulation.time, c.simulation.primarySignal, root.tracePrimary)
-                        } else if (c.mode === "bode" && c.bode && c.bode.ok) {
-                            var logW = []
-                            for (var b = 0; b < c.bode.freqRadS.length; ++b) logW.push(Math.log10(Math.max(1e-4, c.bode.freqRadS[b])))
-                            drawXY(logW, c.bode.magDb, root.tracePrimary)
                         } else if (c.mode === "nyquist" && c.nyquist && c.nyquist.ok) {
                             drawXY(c.nyquist.real, c.nyquist.imag, root.tracePrimary)
                         } else if (c.mode === "rlocus" && c.rlocus && c.rlocus.ok) {
@@ -1499,7 +1651,8 @@ Rectangle {
                         const d = signalPane.se
                         if (!d.ok || d.mode !== root.sigMode) return ""
                         if (signalPane.filters) return "Continua: H(s) analógico · Discontinua: H(z) digital"
-                        if (signalPane.amplitude || signalPane.angle) return "Continua: señal recuperada · Discontinua: mensaje"
+                        if (signalPane.amplitude || signalPane.angle) return "Escala común · Continua: recuperada · Discontinua: mensaje"
+                        if (root.sigMode === "pv") return "Corriente (A) y potencia (W) por separado frente a tensión (V)"
                         if (signalPane.digital && signalPane.displayMode === 1)
                             return "Ojo interpolado de " + d.eyeQuantity + " · Umbral: " + Number(d.eyeThreshold).toFixed(3)
                         if (signalPane.digital && signalPane.displayMode === 2)
@@ -1855,7 +2008,7 @@ Rectangle {
                             const X = x => left + (x - xs[0]) * (right-left) / (xs[xs.length-1]-xs[0])
                             const Y = y => bottom - (y-low) * (bottom-top) / (high-low)
                             const tick = value => String(Number(value.toPrecision(3))).replace(".",",")
-                            ctx.font = "12px 'Segoe UI'"; ctx.fillStyle = root.fgMain
+                            ctx.font = "12px sans-serif"; ctx.fillStyle = root.fgMain
                             ctx.textAlign = "left"; ctx.fillText(label, 8, 16)
                             ctx.textAlign = "right"; ctx.fillText(eye ? "Tiempo / T" : ber ? "Eb/N₀ · dB" : "Hz", width-8, 16)
                             ctx.strokeStyle = root.plotGrid; ctx.lineWidth = 1; ctx.setLineDash([])
@@ -1915,44 +2068,14 @@ Rectangle {
                             return
                         }
 
-                        var plotLine = function(xs, ys, col, ys2, col2) {
-                            if (!xs || !ys || xs.length < 2) return
-                            var minX = xs[0], maxX = xs[xs.length - 1], minY = ys[0], maxY = ys[0]
-                            for (var i = 0; i < ys.length; ++i) { minY = Math.min(minY, ys[i]); maxY = Math.max(maxY, ys[i]) }
-                            if (Math.abs(maxY - minY) < 1e-9) { minY -= 1; maxY += 1 }
-                            ctx.strokeStyle = root.plotGrid
-                            for (var g = 0; g <= 4; ++g) {
-                                ctx.beginPath(); ctx.moveTo(padL, padT + ph * g / 4); ctx.lineTo(padL + pw, padT + ph * g / 4); ctx.stroke()
-                            }
-                            ctx.strokeStyle = col; ctx.lineWidth = 1.8
-                            ctx.beginPath()
-                            for (var j = 0; j < xs.length; ++j) {
-                                var px = padL + ((xs[j] - minX) / Math.max(1e-9, maxX - minX)) * pw
-                                var py = padT + (1.0 - (ys[j] - minY) / (maxY - minY)) * ph
-                                if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
-                            }
-                            ctx.stroke()
-                            if (ys2 && ys2.length === xs.length) {
-                                var min2 = ys2[0], max2 = ys2[0]
-                                for (var u = 0; u < ys2.length; ++u) { min2 = Math.min(min2, ys2[u]); max2 = Math.max(max2, ys2[u]) }
-                                if (Math.abs(max2 - min2) < 1e-9) { min2 -= 1; max2 += 1 }
-                                ctx.strokeStyle = col2; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3])
-                                ctx.beginPath()
-                                for (var k = 0; k < xs.length; ++k) {
-                                    var px2 = padL + ((xs[k] - minX) / Math.max(1e-9, maxX - minX)) * pw
-                                    var py2 = padT + (1.0 - (ys2[k] - min2) / (max2 - min2)) * ph
-                                    if (k === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2)
-                                }
-                                ctx.stroke(); ctx.setLineDash([])
-                            }
-                        }
-
-                        if ((signalPane.amplitude || signalPane.angle) && d.t)
-                            plotLine(d.t, d.demodulated, root.tracePrimary, d.message, root.traceSecondary)
-                        else if (m === "pv" && d.voltageV)
-                            plotLine(d.voltageV, d.currentA, root.tracePrimary, d.powerW, root.traceSecondary)
-                        else if (m === "ads1115_ppg" && d.timeS)
-                            plotLine(d.timeS, d.filteredVolts, root.tracePrimary)
+                        if (m !== root.sigMode || !d.ok) return
+                        if (signalPane.amplitude || signalPane.angle)
+                            root.drawBand(ctx,width,0,height,d.t,[d.demodulated,d.message],"Amplitud","Tiempo · s",false,false)
+                        else if (m === "pv") {
+                            root.drawBand(ctx,width,0,height/2,d.voltageV,[d.currentA],"Corriente · A","Tensión · V",false,false)
+                            root.drawBand(ctx,width,height/2,height/2,d.voltageV,[d.powerW],"Potencia · W","Tensión · V",false,false)
+                        } else if (m === "ads1115_ppg")
+                            root.drawBand(ctx,width,0,height,d.timeS,[d.filteredVolts],"PPG · V","Tiempo · s",false,false)
                     }
                 }
 
@@ -2587,15 +2710,181 @@ Rectangle {
                                 + " · " + r.pcgIterations + " iteraciones\n"
                                 + r.nodeCount + " nodos · " + r.tetCount + " tetraedros"
                         }
-                        var lines = []
-                        for (var prop in r) {
-                            if (prop === "exportRevision" || prop === "maskPreview") continue
-                            if (prop === "stepPreview" || prop === "probeEySeries" || prop === "drcViolations") continue
-                            var val = r[prop]
-                            if (typeof val === "object" && val !== null) lines.push(prop + ": " + JSON.stringify(val))
-                            else lines.push(prop + ": " + val)
+                        const fields = resultDetails.fields(r)
+                        let lines = []
+                        for (const key of fields.slice(0, 12))
+                            lines.push(key + ": " + resultDetails.preview(r[key]))
+                        if (fields.length > 12)
+                            lines.push("Resumen: 12 de " + fields.length + " campos. Abra el resultado completo.")
+                        return lines.join("\n")
+                    }
+                }
+
+                FlatBtn {
+                    id: openResultDetails
+                    objectName: "multiDetailsOpen"
+                    visible: resultDetails.fields(root.multiResult).length > 0
+                    text: "Ver resultado completo"
+                    onClicked: resultDetails.open()
+                }
+
+                Popup {
+                    id: resultDetails
+                    objectName: "multiDetailsPopup"
+                    parent: Overlay.overlay
+                    anchors.centerIn: parent
+                    width: parent ? Math.min(650, parent.width - 16) : 0
+                    height: parent ? Math.min(540, parent.height - 16) : 0
+                    padding: 10
+                    modal: true; focus: true
+                    closePolicy: Popup.CloseOnEscape
+                    property var path: []
+                    property int page: 0
+                    property int pageSize: 12
+                    readonly property var node: path.reduce((value, key) => value ? value[key] : undefined, root.multiResult)
+                    readonly property var keys: Array.isArray(node) ? null : fields(node)
+                    readonly property int count: Array.isArray(node) ? node.length
+                        : typeof node === "string" ? Math.ceil(node.length / 500) : keys.length
+                    readonly property int start: page * pageSize
+                    readonly property int stop: Math.min(start + pageSize, count)
+                    function fields(value) {
+                        // Internal export capability and encoded image are not
+                        // result fields; the mask has its own image viewer.
+                        return value && typeof value === "object"
+                            ? Object.keys(value).filter(key => key !== "maskPreview" && key !== "exportRevision") : []
+                    }
+                    function propertyKey(index) { return keys === null ? index : keys[index] }
+                    function preview(value) {
+                        if (Array.isArray(value)) return value.length + " elementos"
+                        if (value && typeof value === "object") {
+                            const keys = fields(value)
+                            if (keys.length <= 6 && keys.every(k => value[k] === null
+                                    || ["number","boolean"].includes(typeof value[k])
+                                    || (typeof value[k] === "string" && value[k].length < 40)))
+                                return JSON.stringify(value)
+                            return keys.length + " campos"
                         }
-                        return lines.slice(0, 18).join("\n")
+                        if (typeof value === "string" && value.length > 160) return value.slice(0,160) + "… (ver detalle)"
+                        return value === null ? "null (sin valor)" : String(value)
+                    }
+                    function navigate(key) {
+                        page = 0
+                        path = path.concat([key])
+                        resultScroll.contentItem.contentY = 0
+                        resultBack.forceActiveFocus()
+                    }
+                    function previousLevel() {
+                        page = 0
+                        path = path.slice(0, -1)
+                        resultScroll.contentItem.contentY = 0
+                        if (!path.length) resultClose.forceActiveFocus()
+                    }
+                    onOpened: resultClose.forceActiveFocus()
+                    onClosed: if (openResultDetails.visible) openResultDetails.forceActiveFocus()
+                    Connections {
+                        target: root
+                        function onMultiResultChanged() {
+                            resultDetails.path = []
+                            resultDetails.page = 0
+                            if (resultDetails.visible) resultDetails.close()
+                        }
+                    }
+                    background: Rectangle {
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.hairline
+                    }
+                    contentItem: ColumnLayout {
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                Layout.fillWidth: true
+                                text: "Resultado completo"
+                                color: root.fgMain; font.pixelSize: 14; font.bold: true
+                            }
+                            FlatBtn {
+                                id: resultClose
+                                objectName: "multiDetailsClose"
+                                text: "Cerrar"
+                                onClicked: resultDetails.close()
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText
+                            color: root.fgMuted
+                            text: "Resultado" + (resultDetails.path.length ? " › " + resultDetails.path.join(" › ") : "")
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            FlatBtn {
+                                id: resultBack
+                                objectName: "multiDetailsBack"
+                                text: "Subir"
+                                Accessible.name: "Subir un nivel del resultado"
+                                enabled: resultDetails.path.length > 0
+                                onClicked: resultDetails.previousLevel()
+                            }
+                            Label {
+                                objectName: "multiDetailsStatus"
+                                Layout.fillWidth: true; color: root.fgMain; wrapMode: Text.Wrap
+                                text: resultDetails.count === 0 ? "Sin elementos"
+                                    : (resultDetails.start + 1) + "–" + resultDetails.stop + " de " + resultDetails.count
+                            }
+                            FlatBtn {
+                                objectName: "multiDetailsPrev"
+                                text: "‹"; Accessible.name: "Página anterior de resultados"
+                                enabled: resultDetails.page > 0
+                                onClicked: { --resultDetails.page; resultScroll.contentItem.contentY = 0 }
+                            }
+                            FlatBtn {
+                                objectName: "multiDetailsNext"
+                                text: "›"; Accessible.name: "Página siguiente de resultados"
+                                enabled: resultDetails.stop < resultDetails.count
+                                onClicked: { ++resultDetails.page; resultScroll.contentItem.contentY = 0 }
+                            }
+                        }
+                        ScrollView {
+                            id: resultScroll
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            contentWidth: availableWidth
+                            clip: true
+                            ColumnLayout {
+                                width: resultScroll.availableWidth
+                                spacing: 3
+                                Repeater {
+                                    objectName: "multiDetailsRows"
+                                    model: Math.max(0, resultDetails.stop - resultDetails.start)
+                                    delegate: RowLayout {
+                                        required property int index
+                                        readonly property int idx: resultDetails.start + index
+                                        readonly property bool segment: typeof resultDetails.node === "string"
+                                        readonly property var key: segment ? (idx * 500 + 1) + "…" : resultDetails.propertyKey(idx)
+                                        readonly property var value: segment ? resultDetails.node.slice(idx * 500, (idx+1)*500)
+                                            : resultDetails.node && resultDetails.node[key]
+                                        readonly property bool expandable: !segment
+                                            && ((value !== null && typeof value === "object")
+                                                || (typeof value === "string" && value.length > 160))
+                                        Layout.fillWidth: true
+                                        Label {
+                                            objectName: "multiDetailsValue" + index
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText
+                                            font.pixelSize: 12; color: root.fgMain
+                                            text: key + ": " + (segment ? value : resultDetails.preview(value))
+                                        }
+                                        FlatBtn {
+                                            objectName: "multiDetailsDrill" + index
+                                            visible: expandable
+                                            text: "Abrir"
+                                            Accessible.name: "Inspeccionar " + key
+                                            onClicked: resultDetails.navigate(key)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -2685,15 +2974,18 @@ Rectangle {
                     id: saLiveBox
                     objectName: "saFirmwareLiveBox"
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 5
                     readonly property string fwState: (root.bridgeRef && root.bridgeRef.saFirmwareState) ? root.bridgeRef.saFirmwareState : "off"
                     readonly property bool fwActive: fwState !== "off"
                     Rectangle { Layout.fillWidth: true; height: 1; color: root.hairline }
                     RowLayout {
-                        Layout.fillWidth: true; spacing: 6
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                         Label {
                             Layout.fillWidth: true
-                            text: "tinySA Ultra · Firmware Real (" + saLiveBox.fwState + ")"
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                            text: "tinySA Ultra · FW (" + saLiveBox.fwState + ")"
                             font.pixelSize: 12; font.weight: Font.DemiBold; color: root.fgMain
                         }
                         FlatBtn {
@@ -2705,6 +2997,24 @@ Rectangle {
                                 if (saLiveBox.fwActive) root.bridgeRef.stopSaFirmwareVm(true)
                                 else root.bridgeRef.startSaFirmwareVm(18435)
                             }
+                        }
+                        FlatBtn {
+                            objectName: "saFwView3dBtn"
+                            text: "Ver 3D"
+                            onClicked: root.focusSa3d()
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: saLiveBox.fwActive
+                        font.pixelSize: 10
+                        color: (root.bridgeRef && root.bridgeRef.saFirmwareError) ? root.alertText : root.fgMuted
+                        wrapMode: Text.Wrap
+                        text: {
+                            if (!root.bridgeRef) return ""
+                            if (root.bridgeRef.saFirmwareError) return root.bridgeRef.saFirmwareError
+                            return root.bridgeRef.saFirmwareBadge + " · " + root.bridgeRef.saFirmwareFrames
+                                   + " frames (" + Number(root.bridgeRef.saFirmwareFps).toFixed(1) + " FPS)"
                         }
                     }
                     Rectangle {
@@ -2801,6 +3111,94 @@ Rectangle {
                             text: "Pinza ESD"
                             onClicked: if (root.bridgeRef) root.multiResult = root.bridgeRef.applyReworkTool(parent.targetId, "tool_tweezers")
                         }
+                    }
+                }
+
+                // Herramientas interactivas Flujo 147 (Consola ngspice, Barrido paramétrico, Expresión de onda, Microstrip RF)
+                ColumnLayout {
+                    id: flow147Box
+                    objectName: "flow147ToolsBox"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 5
+                    property string flowOutput: ""
+                    Rectangle { Layout.fillWidth: true; height: 1; color: root.hairline }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.Wrap
+                        text: "Consola SPICE · Barrido · Expresión de onda · Microstrip RF"
+                        font.pixelSize: 12; font.weight: Font.DemiBold; color: root.fgMain
+                    }
+                    TextArea {
+                        id: spiceDeckInput
+                        objectName: "ngspiceConsoleInput"
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; Layout.preferredHeight: 68
+                        font.family: "Consolas"; font.pixelSize: 11; color: root.fgMain
+                        text: "* Divisor DC\nV1 in 0 10\nR1 in mid 1k\nR2 mid 0 1k\n.op\n.end"
+                        background: Rectangle { radius: 6; color: root.plotBg; border.color: root.hairline }
+                    }
+                    Flow {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 4
+                        FlatBtn {
+                            objectName: "btnRunNgspiceDeck"
+                            text: "Ejecutar SPICE"
+                            active: true
+                            onClicked: {
+                                if (!root.bridgeRef) return
+                                const r = root.bridgeRef.runRawNgspiceDeck(spiceDeckInput.text)
+                                flow147Box.flowOutput = r.ok ? (r.stdoutText || "OK") : ("Error SPICE: " + (r.error || ""))
+                            }
+                        }
+                        FlatBtn {
+                            objectName: "btnRunParamSweep"
+                            text: "Barrido paramétrico"
+                            onClicked: {
+                                if (!root.bridgeRef) return
+                                const cid = root.bridgeRef.selectedCompId || "R1"
+                                const r = root.bridgeRef.runParametricSweep(cid, 500, 5000, 5)
+                                flow147Box.flowOutput = r.ok
+                                    ? ("Barrido " + r.compId + " (" + r.steps + " pasos): Vpp CH2 = " + (r.ch2Vpp || []).map(v => Number(v).toFixed(2)).join(", "))
+                                    : ("Barrido: " + (r.error || ""))
+                            }
+                        }
+                        FlatBtn {
+                            objectName: "btnEvalWaveExpr"
+                            text: "Onda: ch1-ch2"
+                            onClicked: {
+                                if (!root.bridgeRef) return
+                                const r = root.bridgeRef.evalWaveformExpr(waveExprField.text)
+                                flow147Box.flowOutput = r.ok
+                                    ? (r.expr + " -> Vpp=" + Number(r.vpp).toFixed(3) + " V · RMS=" + Number(r.rms).toFixed(3) + " V · media=" + Number(r.mean).toFixed(3) + " V")
+                                    : ("Onda: " + (r.error || ""))
+                            }
+                        }
+                        FlatBtn {
+                            objectName: "btnCalcMicrostrip"
+                            text: "Microstrip 50 Ω"
+                            onClicked: {
+                                if (!root.bridgeRef) return
+                                const r = root.bridgeRef.calcMicrostripInteractive(2.95, 1.6, 4.4, 0.035, 2.4)
+                                flow147Box.flowOutput = r.ok
+                                    ? ("Microstrip FR-4: Z0=" + Number(r.z0Ohms).toFixed(2) + " Ω · er_eff=" + Number(r.erEff).toFixed(2) + " · λ/4=" + Number(r.quarterWaveMm).toFixed(2) + " mm · W(50Ω)=" + Number(r.widthFor50OhmMm).toFixed(2) + " mm")
+                                    : ("Microstrip: " + (r.error || ""))
+                            }
+                        }
+                    }
+                    TextField {
+                        id: waveExprField
+                        objectName: "waveExprInput"
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; implicitHeight: 28
+                        font.family: "Consolas"; font.pixelSize: 11; color: root.fgMain
+                        text: "ch1 - ch2"
+                        placeholderText: "Expresión de onda (ej: ch1 - ch2, abs(ch1)*2, db(ch2))"
+                    }
+                    Label {
+                        objectName: "flow147OutputLabel"
+                        visible: flow147Box.flowOutput.length > 0
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap
+                        font.family: "Consolas"; font.pixelSize: 10; color: root.fgMain
+                        text: flow147Box.flowOutput
                     }
                 }
             }

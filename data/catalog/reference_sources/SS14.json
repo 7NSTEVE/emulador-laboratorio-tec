@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "SS14",
+  "expansionItemId": "electronics-3-schottky",
+  "manufacturer": "Vishay General Semiconductor",
+  "document": {
+    "title": "SS12 through SS16 Surface Mount Schottky Barrier Rectifier",
+    "documentId": "Doc 88746",
+    "revision": "Rev. 2.1 (23-Apr-2020)",
+    "url": "https://www.vishay.com/docs/88746/ss12.pdf",
+    "localFilename": "ss12-vishay.pdf",
+    "sha256": "b32a2d93d2d2cf9f48d6cf678ab03713956b7501029c0424c6a554425df562da"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "SCHOTTKY",
+    "subtype": "SS14",
+    "psuV": 5.0,
+    "seriesR": 10.0,
+    "secondaryPsuV": 2.0,
+    "secondarySeriesR": 200.0,
+    "catalogEntryId": "diode_schottky_1n5819",
+    "thermalKey": "rThetaJA_SS14_KW",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_transistor_failed",
+    "package3dClass": "SMA",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Diode_SMD:D_SMA",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "SMA (DO-214AC) body length",
+      "unit": "mm",
+      "expected": 4.45,
+      "tolerance": 0.35,
+      "page": 4,
+      "condition": "SMA body length 4.06-4.60 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "SMA (DO-214AC) body width",
+      "unit": "mm",
+      "expected": 2.6,
+      "tolerance": 0.25,
+      "page": 4,
+      "condition": "SMA body width 2.29-2.92 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "SMA terminal count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "2-terminal SMD SMA",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "SMA SMD pad pitch",
+      "unit": "mm",
+      "expected": 4.0,
+      "tolerance": 0.25,
+      "page": 4,
+      "condition": "SMA 4.00 mm pad pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "SS14 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "SS14 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet Doc 88746 p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Schottky forward drop VF at IF~0.45 A",
+      "unit": "V",
+      "expected": 0.42,
+      "tolerance": 0.14,
+      "page": 2,
+      "condition": "SS14 VF <= 0.50 V @ 1 A",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Schottky forward drop VF at IF~9 mA",
+      "unit": "V",
+      "expected": 0.25,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "Low-barrier Schottky I-V",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SMA junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 88.0,
+      "tolerance": 12.0,
+      "page": 2,
+      "condition": "Vishay 88746 p.2: RthJA = 88 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Schottky junction capacitance Cj0",
+      "unit": "F",
+      "expected": 1.1e-10,
+      "tolerance": 3e-11,
+      "page": 3,
+      "condition": "SS14 Cj ~110 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Schottky diode fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Vishay General Semiconductor Doc 88746 Rev. 2.1 (23-Apr-2020)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

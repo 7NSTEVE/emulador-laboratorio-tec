@@ -34,22 +34,22 @@ Las modificaciones sobre QEMU `10.0.0` upstream están consolidadas en parches u
 
 ---
 
-## 2. Procedencia SHA-256 de los Binarios Finales Verificados (`2026-12-16`)
+## 2. Procedencia SHA-256 de los Binarios Finales Verificados (`2026-12-16` · Oleadas 0–6)
 
-Todas las pruebas (`117/117` CTest, incluyendo `gds_parity_tests` `17/17`, `nanovna_firmware_tests`, `tinysa_firmware_tests`, `lab3d_nanovna_live_tests` `21/21`), capturas 3D y verificación portable (`1 631` archivos, `261 730 390 B`) fueron ejecutadas **sin recompilaciones posteriores** sobre los siguientes artefactos exactos (verificados byte a byte entre `build/`, `data/` y `dist/Emulador-Electronica-portable/`):
+Todas las verificaciones finales (`120/121` objetivos CTest aprobados sobre el juego binario final inmutado; `#64 lab3d_external_os_input_tests` interrumpida únicamente por movimiento físico del ratón durante sesión activa tras aprobar en `114,30 s` sobre el build previo `E3432150…`; `gds_parity_tests` `17/17 PASS` incl. `B3` Win32 `SendInput`, `nanovna_firmware_tests`, `tinysa_firmware_tests`, `lab3d_nanovna_live_tests` `21/21`, `lab3d_tinysa_live_tests` `10/10`), capturas 3D/2D y verificación portable (`1 689` archivos, `263 160 076 B` / `250,97 MiB`) fueron ejecutadas **sin recompilaciones posteriores** sobre los siguientes artefactos exactos (verificados byte a byte entre `build/`, `data/` y `dist/Emulador-Electronica-portable/`):
 
 | Artefacto | Tamaño (bytes) | SHA-256 | Coincidencia en portable |
 | --- | ---: | --- | --- |
-| `build/lab_3d.exe` | `10 227 712` | `c19e39bc2579276a170157ed94a69400768dabc81ae6e5ecbd88cbf179526775` | `CONFIRMED` (idéntico) |
-| `build/lab_gui.exe` | `2 407 424` | `c45ae5e0ee7caa424fcf0670bd9b8c1852845a35818cfba8d73feb418be062fb` | `CONFIRMED` (idéntico) |
-| `build/lab_cli.exe` | `5 117 952` | `9c0be82db923bb644b5d89b825a96b212a99644faaa5aa047bc4ddd28318b7d7` | `CONFIRMED` (idéntico) |
-| `build/gds_bridge_daemon.exe` | `262 656` | `b3e7ceaf52485257c8069e180763ad1536d6839caf81578927c2d0e014bab81c` | `CONFIRMED` (idéntico) |
-| `build/gds_vm/qemu-system-arm.exe` | `25 545 348` | `b933b155afdc2d5fad4a65426f4ebce0da38ef4fcba2be51497dfb51368fc2a3` | `CONFIRMED` (idéntico) |
+| `build/lab_3d.exe` | `10 770 944` | `f49fdf0e9edf6a4a4dbc6ea1b2e08db23ed7c462af26312955c9ebf98180fa59` | `CONFIRMED` (idéntico) |
+| `build/lab_gui.exe` | `2 659 840` | `a82450165ef345ac51a97c20bbbbbe6730445c7717bae5ffc251b4d94e5fcda1` | `CONFIRMED` (idéntico) |
+| `build/lab_cli.exe` | `5 467 136` | `9e1263cf2f6e5fb18b4f97d3bf74c889de122c3d00097764add6b570e08f9692` | `CONFIRMED` (idéntico) |
+| `build/gds_bridge_daemon.exe` | `263 168` | `b8bb87afe8b8617220fe370fa9e76eb7d05861dbaa4284ee435817263136e369` | `CONFIRMED` (idéntico) |
+| `build/gds_vm/qemu-system-arm.exe` | `25 545 860` | `dc08cd17ab3aa732fc89f719b9224907f0eb3fb2d4b6c8ba0617d26ba1d67714` | `CONFIRMED` (idéntico) |
 | `data/gds1202b/firmware/GDS-1000B-v1.32-oficial.zip` | `24 690 040` | `ed6f2e4abfd5746283b67ea350122fddfe54e60a075392990189253c9bfb97e2` | `CONFIRMED` (idéntico) |
 | `data/firmware/nanovna_h4/NanoVNA.H4.v1.2.46.bin` | `90 076` | `01e5f051cc606d62d56165db7d65547b0ca5393f7086e28d7a65c4202266fbf2` | `CONFIRMED` (idéntico) |
-| `data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin` | `222 100` | `1505172ee3f4f773a3182f7d02284f63ba32e22d29706c7c2ab8267f7e4c1801` | `CONFIRMED` (idéntico) |
+| `data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin` | `212 492` | `1505172ee3f4f773a3182f7d02284f63ba32e22d29706c7c2ab8267f7e4c1801` | `CONFIRMED` (idéntico) |
 
-Además de `xilinx-zynq-gds1000b`, el mismo binario `qemu-system-arm.exe` integra las máquinas `nanovna-h4` (`NanoVNA-H4 v1.2.46`) y `tinysa-ultra` (`tinySA4_v1.4-354-gd17726a`), y `gds_bridge_daemon.exe` incorpora drenaje previo del canal de control `m_ctl.drain()` + timeout `STATUS` de `1200 ms` para prevenir desincronización bajo ráfagas de 60 FPS.
+Además de `xilinx-zynq-gds1000b`, el mismo binario `qemu-system-arm.exe` integra `nanovna-h4` (`NanoVNA-H4 v1.2.46`, `lcd_non_black=12828`) y `tinysa-ultra` (`tinySA4_v1.4-354-gd17726a`, pines `PB11` LCD_CS / `PB10` LCD_DC + `BSRR +0x1A` + `mmio_dbgmcu`, `480×320` en vivo vía `win32-shm` con `lcd_non_black=5653` y `tinysa_px=465034` en portable limpio, más unidad 3D `tinysaBench3d` en `lab_3d.exe` y `lab3d_tinysa_live_tests` `10/10 PASS`). `gds_bridge_daemon.exe` incorpora drenaje previo del canal de control `m_ctl.drain()` + timeout `STATUS` de `1200 ms`.
 
 Artefactos internos verificados en memoria por `gds_bridge_daemon.exe` al extraer el ZIP oficial:
 - `gds1000b_V1.32.upg`: `2cee9e66ce63372ad88ed36db714b5541cd2d01fbdcec809b81f79c80d065dd5`
@@ -120,8 +120,8 @@ Medido con `python tools/gds_vm/benchmark_live_vm.py --duration 60` (`evidencias
   - `evidencias/gds_parity/lab3d_live_ch1_ch2_on.png`: Preset 10 (`4 Vpp / 1 kHz`), `ch_disp_mask=3, led=67` — ambas trazas CH1 amarilla y CH2 cian visibles en la pantalla oficial GDS-1202B V1.32.
   - `evidencias/gds_parity/lab3d_live_ch2_off.png`: misma señal viva `3,984 Vpp` conectada en CH2 tras `:CHAN2:DISP OFF` (`ch_disp_mask=1, led=65`) — indicador `② 1.00V` atenuado y traza cian completamente oculta.
 - **Paquete portable (`tools/package_release.py --verify`, `TEMP=D:\Temp`, `PATH=C:\Windows\System32;C:\Windows`):**
-  - **`PORTABLE_VERIFY_OK`**: `cli=12711B`, `gui_png=238407B`, `3d_png=3384041B`, **`gds_vm_idn=GW,GDS-1202B,EMU000001,V1.32`**, **`nanovna_ver=1.2.46`**.
-  - **`PACKAGE_OK`**: `dist/Emulador-Electronica-portable/` (`1 631` archivos, `261 730 390 B`, `ngspice_dll=True`, `gds_vm=True`).
+  - **`PORTABLE_VERIFY_OK`**: `cli=12711B`, `gui_png=239526B`, `3d_png=3384038B`, **`gds_vm_idn=GW,GDS-1202B,EMU000001,V1.32`**, **`nanovna_ver=1.2.46`**, **`tinysa_ver=tinySA4_v1.4-354-gd17726a` (`tinysa_px=465034`)**.
+  - **`PACKAGE_OK`**: `dist/Emulador-Electronica-portable/` (`1 689` archivos, `263 160 076 B`, `ngspice_dll=True`, `gds_vm=True`).
 
 ---
 

@@ -5,6 +5,7 @@
 
 #include "lab_circuit.h"
 
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -158,7 +159,23 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
 std::string exportManualKiCadPcb(
     const lab::LabBenchState& st, const PcbLayout& layout,
     const std::map<std::string,std::string>& footprints = {},
-    const std::string& title = "EL-2110 PCB");
+    const std::string& title = "EL-2110 PCB",
+    int copperLayers = 2);
+
+struct GerberExportResult {
+    bool ok = false;
+    std::string error;
+    std::vector<std::string> filesWritten;
+    int apertureCount = 0;
+    int drillHits = 0;
+};
+
+// Exporta paquete de manufactura RS-274X Gerber (F.Cu, B.Cu, Edge.Cuts, F.SilkS) + Excellon NC-Drill (.drl).
+GerberExportResult exportPcbGerberAndDrill(
+    const lab::LabBenchState& st,
+    const PcbLayout* manualLayout,
+    const std::map<std::string, std::string>& footprints,
+    const std::filesystem::path& outDir);
 
 // Coordinates in the final SVG viewBox. IDs are the physical bench keys,
 // never auto-generated KiCad references or source aliases.

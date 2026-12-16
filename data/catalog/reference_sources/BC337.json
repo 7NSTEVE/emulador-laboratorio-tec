@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "BC337",
+  "expansionItemId": "electronics-3-bjt-npn",
+  "manufacturer": "Diotec Semiconductor",
+  "document": {
+    "title": "BC337 ... BC338 General Purpose NPN Transistors",
+    "documentId": "BC337-Diotec",
+    "revision": "Version 2026-03-30",
+    "url": "https://diotec.com/request/datasheet/bc337.pdf",
+    "localFilename": "BC337-diotec.pdf",
+    "sha256": "4a4bddb3a0a99251eb4247f7e39cb2f25d4dae0b39e6e3a582670e0daa2d41dd"
+  },
+  "probe": {
+    "circuitMode": "bjt_npn_ce",
+    "kind": "BJT_NPN",
+    "subtype": "BC337",
+    "psuV": 10.0,
+    "baseR": 220000.0,
+    "secondaryBaseR": 470000.0,
+    "collectorR": 1000.0,
+    "extract": "bjt_beta",
+    "secondaryExtract": "bjt_beta",
+    "catalogEntryId": "bjt_npn_2n2222_family",
+    "parasiticKey": "cjcF",
+    "v4FaultId": "fault_transistor_failed",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "C",
+      "2": "B",
+      "3": "E"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 3,
+      "condition": "TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 3,
+      "condition": "TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "BC337 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "BC337 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet BC337-Diotec p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Active-region DC current gain hFE (BC337)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Forward-active hFE band (20-260)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Active-region hFE linearity at lower IB (BC337)",
+      "unit": "A/A",
+      "expected": 140.0,
+      "tolerance": 120.0,
+      "page": 2,
+      "condition": "Ebers-Moll beta stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-92 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 200.0,
+      "tolerance": 25.0,
+      "page": 2,
+      "condition": "BC337-Diotec thermal RthJA=200.0 K/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Collector-base capacitance Cjc",
+      "unit": "F",
+      "expected": 8e-12,
+      "tolerance": 4e-12,
+      "page": 2,
+      "condition": "BJT Cjc/Cobo parasitic capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "BJT fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Transistor fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Diotec Semiconductor BC337-Diotec Version 2026-03-30",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

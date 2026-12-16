@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "LM3914",
-  "expansionItemId": "electronics-4-controladores-de-pantalla-ref",
+  "expansionItemId": "electronics-4-controladores-de-pantalla",
   "manufacturer": "Texas Instruments",
   "document": {
     "title": "LM3914 Dot/Bar Display Driver",
@@ -22,15 +22,18 @@
     "materialDimKey": "widthMm",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "SIG",
+      "5": "SIG",
       "2": "GND",
-      "3": "V+"
+      "3": "V+",
+      "7": "REF_OUT",
+      "8": "REF_ADJ"
     },
     "catalogEntryId": "ic_comp_inamp_audio",
     "thermalKey": "tMaxC",
     "parasiticKey": "vosV",
     "v4FaultId": "fault_reverse_polarity",
-    "ctestName": "ne555_lm3914_live_transistor_tests"
+    "ctestName": "ne555_lm3914_live_transistor_tests",
+    "kicadFootprint": "Package_DIP:DIP-18_W7.62mm"
   },
   "parameters": [
     {

@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "74161",
+  "expansionItemId": "digital-contadores",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SN74HC161 4-Bit Synchronous Binary Counter (Async Clear)",
+    "documentId": "SCLS297D",
+    "revision": "Rev. D (September 2003)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc161.pdf",
+    "localFilename": "sn74hc161.pdf",
+    "sha256": "8d7d98ecbbcaed7cd0e488436c1ae3b45baadd58362766e61edffc4cf7b6f7fc"
+  },
+  "probe": {
+    "circuitMode": "digital_seq",
+    "kind": "GATE",
+    "subtype": "AND",
+    "psuV": 5.0,
+    "timingSpec": "74HC:20:5:1:1",
+    "timingField": "tpLH_ns",
+    "verilogSource": "module cnt16(input wire clk, input wire rst, output reg [3:0] q); initial q=0; always @(posedge clk) if (rst) q<=0; else if (q==15) q<=0; else q<=q+1; endmodule\nmodule tb; reg clk=0, rst=1; wire [3:0] q; cnt16 u(.clk(clk),.rst(rst),.q(q)); integer i; initial begin #5 clk=1; #5 clk=0; rst=0; for(i=0;i<16;i=i+1) begin #5 clk=1; #5 clk=0; end if (q===0) $display(\"PASS=1\"); $finish; end endmodule\n",
+    "verilogExpectedToken": "PASS=1",
+    "catalogEntryId": "dig_ff_counters_msi_alu",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "digital_verilog_riscv_tests",
+    "package3dClass": "PDIP-16",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-16_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "2": "IN1",
+      "1": "IN2",
+      "14": "OUT",
+      "16": "VDD",
+      "8": "VSS"
+    }
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-16 body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 3,
+      "condition": "JEDEC PDIP-16 length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-16 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-16 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-16 pin count",
+      "unit": "pins",
+      "expected": 16.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "16-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-16 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "74161 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "74161 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SCLS297D p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "74161 clock-to-Q propagation delay tpLH",
+      "unit": "ns",
+      "expected": 16.0,
+      "tolerance": 12.0,
+      "page": 5,
+      "condition": "74161 typical tpLH",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Verilog modulo-16 wrap-around verification",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Native Verilog mod-16 cycle",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-16 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 8.0,
+      "page": 4,
+      "condition": "PDIP-16 JEDEC thermal RthJA ~57.5-67 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Cin",
+      "unit": "F",
+      "expected": 5e-12,
+      "tolerance": 3e-12,
+      "page": 5,
+      "condition": "Counter input capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "ESD clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SCLS297D Rev. D (September 2003)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

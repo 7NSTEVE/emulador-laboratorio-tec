@@ -28,7 +28,37 @@ Item {
     property var importData:({})
     QtObject {
         id:fake
-        readonly property string schematicBenchRevision:"1"
+        property string schematicBenchRevision:"1"
+        property string selectedCompId:""
+        property int liveWrites:0
+        property string activeTool:"inspect"
+        property string tracedHole:""
+        property var tracedPin:({})
+        property int traceCalls:0
+        property string traceError:""
+        function traceSchematicContact(id,rev,pinB) {
+            traceCalls++
+            if (traceError) return traceError
+            if (rev!==schematicBenchRevision || id!==selectedCompId) return "Selección no vigente"
+            const part=host.importData.parts.find(p=>p.id===id)
+            if (!part) return "No hay tal componente en la mesa"
+            activeTool="trace_net"
+            tracedHole=pinB ? part.rawB : part.rawA
+            tracedPin={id:id,pin:pinB?"B":"A",origin:tracedHole,revision:rev}
+            return ""
+        }
+        function schematicPinAtTracedContact() { return tracedPin }
+        signal schematicChanged()
+        function setSelectedCompId(id) { selectedCompId=id; schematicChanged() }
+        function editSchematicNominal(id,rev,text) {
+            if (rev!==schematicBenchRevision || id!==selectedCompId) return "Revisión no vigente"
+            const part=host.importData.parts.find(p=>p.id===id)
+            if (!part) return "Falta el componente"
+            part.value=Number(text)
+            liveWrites++
+            schematicBenchRevision=String(Number(schematicBenchRevision)+1)
+            return ""
+        }
         readonly property bool canUndo:false
         signal projectDrawingRequested()
         signal projectDrawingRestored(string data, bool detached, bool replace)
@@ -44,6 +74,7 @@ Item {
         font.family:"Segoe UI" // Main.qml's ApplicationWindow in the desktop build.
         bench:fake
         pcbAvailable:true
+        onRevealBoard:host.boardRequests++
         onDesignPcb:host.pcbRequests++
         onSaveProject:{ host.saveRequests++; savePrompt.open() }
     }
@@ -103,6 +134,14 @@ Item {
             host.boardRequests=0; host.pcbRequests=0; host.saved=""
             host.saveRequests=0; host.cancelledSaves=0
             fake.projectDrawingRestored("",false,true)
+            fake.liveWrites=0
+            fake.traceCalls=0
+            fake.tracedPin=({})
+            fake.tracedHole=""
+            fake.activeTool="inspect"
+            fake.traceError=""
+            fake.selectedCompId=""
+            fake.schematicBenchRevision="1"
             ed.open()
             tryCompare(ed,"opened",true)
             waitForRendering(ed.contentItem,100)
@@ -441,12 +480,10 @@ Item {
             tryCompare(list,"count",6)
             verify(visibleItem("edReviewPin_CH1_b").text.includes("Cortocircuito"))
             verify(visibleItem("edReviewPin_R1_a").text.includes("puenteado"))
-            wait(140); grabImage(host.Overlay.overlay).save("D:/Proyectos/Emulador Electrónica/evidencias/referencias-implementacion-20261215/K07-aislado-revision.png")
             click("edReviewPin_CH1_b")
             tryCompare(visibleItem("edPin_CH1_b"),"activeFocus",true)
             visibleItem("edReviewMark_CH1_b")
             compare(ed.markedNet,ed.nets["R1.a"])
-            wait(140); grabImage(host.Overlay.overlay).save("D:/Proyectos/Emulador Electrónica/evidencias/referencias-implementacion-20261215/K07-aislado-foco.png")
             compare(state(),before)
             keyClick(Qt.Key_F7)
             tryCompare(list,"activeFocus",true)
@@ -480,6 +517,49 @@ Item {
             verify(visibleItem("edReviewPin_C1_a").text.includes("Positivo"))
             keyClick(Qt.Key_Escape); click("edRedo")
             compare(ed.pinFindings.length,0)
+            compare(host.boardRequests,0)
+        }
+        function test_review_jump_clears_unrelated_selection_data() {
+            return [
+                {tag:"flecha", key:Qt.Key_Right, expected:"La flecha no debe mover la anterior R2."},
+                {tag:"suprimir", key:Qt.Key_Delete, expected:"Supr no debe eliminar la anterior R2 ni sus cables."}
+            ]
+        }
+        function test_review_jump_clears_unrelated_selection(row) {
+            add("CH1",.17,.25); click("edTurn")
+            add("R",.80,.25); add("R",.50,.77)
+            wire("CH1_a","R1_a"); wire("R1_a","CH1_b")
+            wire("R1_b","R2_a"); wire("R2_b","CH1_b")
+            click("edBody_R2")
+            compare(ed.selected,"R2")
+            const state=()=>JSON.stringify([ed.parts,ed.wires,ed.netLabels,ed.history,
+                ed.redoHistory,ed.pendingPin,ed.liveLinked,ed.projectDetached])
+            const before=state()
+
+            keyClick(Qt.Key_F7)
+            const list=visibleItem("edReviewResults")
+            tryCompare(list,"activeFocus",true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(list,"visible",false)
+            compare(ed.selected,"R2") // Cancellation is not a jump.
+            compare(state(),before)
+
+            keyClick(Qt.Key_F7)
+            tryCompare(list,"activeFocus",true)
+            compare(list.currentIndex,0)
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex,1)
+            keyClick(Qt.Key_Return)
+            const pin=visibleItem("edPin_CH1_b")
+            tryCompare(pin,"activeFocus",true)
+            visibleItem("edReviewMark_CH1_b")
+            compare(ed.markedNet,ed.nets["CH1.b"])
+            compare(state(),before)
+            keyClick(row.key)
+            verify(state()===before,row.expected)
+            compare(ed.selected,"")
+            compare(visibleItem("edRemove").enabled,false)
+            tryCompare(pin,"activeFocus",true)
             compare(host.boardRequests,0)
         }
         function test_review_third_pin_keyboard_offscreen() {
@@ -644,6 +724,76 @@ Item {
             tryCompare(visibleItem("edNet_R1_b"),"opacity",1)
             compare(host.boardRequests,0)
         }
+        function test_net_ink_contrast() {
+            add("CH1",.2,.5)
+            add("R",.74,.5)
+            const paper=visibleItem("edBoard")
+            for (const dark of [true,false]) {
+                ed.darkTheme=dark
+                const ids=["V+","0"]
+                for (let i=0;i<ed.netInks.length;++i) ids.push("N"+(i+1))
+                for (const name of ids)
+                    verify(luminance(paper.color)/luminance(Qt.color(ed.netColor(name)))>=4.5,name)
+            }
+            wire("CH1_a","CH1_b")
+            compare(ed.nets["CH1.a"],ed.nets["CH1.b"])
+            verify(luminance(paper.color)/luminance(Qt.color(ed.netColor(ed.nets["CH1.a"])))>=4.5)
+        }
+        function test_keyboard_pin_lookup_and_cabling() {
+            host.width=640; host.height=480
+            tryCompare(ed,"width",624)
+            add("R",.21,.50); add("POT",.77,.50)
+            const sheet=visibleItem("edBoard")
+            const start=JSON.stringify([ed.parts,ed.wires,ed.history,ed.netLabels])
+            const locate=function(text,name) {
+                keyClick(Qt.Key_K,Qt.ControlModifier)
+                const query=visibleItem("edNetQuery")
+                tryCompare(query,"activeFocus",true)
+                for (const c of text) keyClick(c)
+                tryCompare(visibleItem("edNetResults"),"count",1)
+                keyClick(Qt.Key_Return)
+                const pin=visibleItem("edPin_"+name)
+                tryCompare(pin,"activeFocus",true)
+                const ring=visibleItem("edPinFocus_"+name)
+                verify(ring.border.width>=2)
+                return pin
+            }
+            click("edFindPin")
+            tryCompare(visibleItem("edNetQuery"),"activeFocus",true)
+            tryCompare(visibleItem("edNetResults"),"count",5)
+            keyClick(Qt.Key_Escape)
+            tryCompare(visibleItem("edFindPin"),"activeFocus",true)
+            compare(ed.selected,"RV1")
+            ed.setZoom(1.75); ed.panX=1000
+            const a=locate("r1.b","R1_b")
+            const pt=a.mapToItem(sheet,a.width/2,a.height/2)
+            verify(pt.x>0 && pt.x<sheet.width && pt.y>0 && pt.y<sheet.height)
+            compare(ed.selected,"")
+            keyClick(Qt.Key_Right); keyClick(Qt.Key_Delete)
+            compare(JSON.stringify([ed.parts,ed.wires,ed.history,ed.netLabels]),start)
+            keyClick(Qt.Key_Space)
+            compare(ed.pendingPin,"R1.b")
+            ed.setZoom(.55)
+            locate("cursor","RV1_c")
+            compare(ed.pendingPin,"R1.b")
+            compare(ed.wireCount,0)
+            keyClick(Qt.Key_Return)
+            compare(ed.wireCount,1)
+            compare(ed.wires[0],["R1.b","RV1.c"])
+            locate("r1.b","R1_b")
+            keyClick(Qt.Key_E)
+            tryCompare(visibleItem("edValue"),"activeFocus",true)
+            compare(ed.selected,"R1")
+            for (const c of "3k") keyClick(c)
+            keyClick(Qt.Key_Return)
+            compare(ed.parts[0].value,3000)
+            compare(ed.parts[1].value,10000)
+            const find=visibleItem("edFindPin"),next=visibleItem("edNextWire")
+            verify(waitForPolish(host.Window.window,2000))
+            const pos=find.mapToItem(host,0,0), posNext=next.mapToItem(host,0,0)
+            verify(pos.x+find.width<=posNext.x && posNext.x+next.width<=host.width)
+            compare(host.boardRequests,0)
+        }
         function test_toolbar_contrast() {
             function check(button) {
                 const fg=luminance(button.contentItem.color), bg=luminance(button.background.color)
@@ -761,6 +911,160 @@ Item {
             click("edBack")
             compare(ed.netTitle("R1.b"),"medio")
             compare(ed.netTitle("R2.a"),"medio")
+            compare(host.boardRequests,0)
+        }
+        function importLiveDivider() {
+            host.importData={ok:true,limitAmps:.1,parts:[
+                {id:"CH1",kind:"CH1",value:5,netA:"hi",netB:"lo",rawA:"PSU_CH1_POS",rawB:"PSU_CH1_NEG"},
+                {id:"R1",kind:"R",value:1000,netA:"hi",netB:"mid",rawA:"H:4:2",rawB:"H:4:7"},
+                {id:"R2",kind:"R",value:1000,netA:"mid",netB:"lo",rawA:"H:1:7",rawB:"H:1:12"}
+            ]}
+            click("edFrom3D")
+            verify(ed.linkedCurrent)
+        }
+        function test_live_legacy_detach() {
+            importLiveDivider()
+            const old=JSON.stringify([ed.parts,ed.wires,ed.netLabels,ed.history,ed.redoHistory])
+            fake.projectDrawingRequested()
+            const saved=host.saved
+            // Loading a project without the drawing extension retains
+            // the previous drawing, but only as an independent document.
+            host.importData.parts[1].value=4700
+            fake.schematicBenchRevision="2"
+            fake.projectDrawingRestored(saved,true,false)
+            wait(180)
+            compare(ed.projectDetached,true)
+            compare(ed.parts[1].value,1000)
+            compare(ed.liveLinked,false)
+            compare(ed.linkedCurrent,false)
+            compare(ed.linkedRevision,"")
+            compare(JSON.stringify([ed.parts,ed.wires,ed.netLabels,ed.history,ed.redoHistory]),old)
+            compare(ed.linkedHole("R1.b"),"")
+            click("edBody_R1")
+            type("edValue","2,2k")
+            compare(fake.liveWrites,0)
+            compare(ed.parts[1].value,2200)
+            compare(host.importData.parts[1].value,4700)
+            click("edBack")
+            compare(ed.projectDetached,true)
+            compare(ed.parts[1].value,1000)
+            click("edFrom3D")
+            compare(ed.projectDetached,false)
+            compare(ed.linkedCurrent,true)
+            compare(ed.parts[1].value,4700)
+        }
+        function test_live_pin_trace_roundtrip() {
+            host.width=640; host.height=480
+            tryCompare(ed,"width",624)
+            importLiveDivider()
+            verify(waitForPolish(host.Window.window,2000))
+            const hint=visibleItem("edAssemblyHint")
+            verify(!hint.truncated,"leyenda "+hint.width+" vs. "+hint.implicitWidth)
+            const snapshot=()=>JSON.stringify([ed.parts,ed.wires,ed.history,ed.redoHistory,ed.netLabels])
+            const original=snapshot()
+            function find(key) {
+                keyClick(Qt.Key_K,Qt.ControlModifier)
+                tryCompare(visibleItem("edNetQuery"),"activeFocus",true)
+                for (const c of key) keyClick(c)
+                tryCompare(visibleItem("edNetResults"),"count",1)
+                return visibleItem("edTracePin")
+            }
+            const source=find("ch1.a")
+            verify(!source.enabled)
+            keyClick(Qt.Key_F8)
+            compare(fake.traceCalls,0)
+            keyClick(Qt.Key_Escape)
+            tryCompare(source,"visible",false)
+            const trace=find("r1.b")
+            verify(trace.enabled)
+            keyClick(Qt.Key_F8)
+            tryCompare(ed,"visible",false)
+            compare(fake.traceCalls,1)
+            compare(fake.selectedCompId,"R1")
+            compare(fake.tracedHole,"H:4:7")
+            compare(host.boardRequests,1)
+            ed.open()
+            tryCompare(ed,"opened",true)
+            tryCompare(visibleItem("edPin_R1_b"),"activeFocus",true)
+            compare(ed.searchMark,"R1.b")
+            compare(ed.markedNet,ed.nets["R2.a"])
+            compare(ed.selected,"")
+            keyClick(Qt.Key_Delete); keyClick(Qt.Key_Left)
+            compare(snapshot(),original)
+            // The other side of the copper strip is a different contact.
+            keyClick(Qt.Key_F8)
+            tryCompare(ed,"visible",false)
+            fake.tracedHole="H:1:7"
+            fake.tracedPin={id:"R1",pin:"B",origin:"H:1:7",revision:"1"}
+            ed.open()
+            tryCompare(ed,"opened",true)
+            compare(ed.searchMark,"")
+            tryCompare(visibleItem("edBoard"),"activeFocus",true)
+            fake.traceError="Primero termine la operación pendiente."
+            verify(find("r2.a").enabled)
+            click("edTracePin")
+            compare(fake.traceCalls,3)
+            compare(fake.selectedCompId,"R1")
+            verify(ed.opened && ed.warning && ed.message.includes("pendiente"))
+            compare(host.boardRequests,2)
+            compare(snapshot(),original)
+            fake.traceError=""
+            click("edFindPin")
+            tryCompare(visibleItem("edNetQuery"),"activeFocus",true)
+            for (const c of "r2.a") keyClick(c)
+            const expired=visibleItem("edTracePin")
+            tryCompare(expired,"enabled",true)
+            fake.schematicBenchRevision="2"
+            tryCompare(expired,"enabled",false)
+            tryCompare(ed,"linkedCurrent",true)
+            verify(!expired.enabled)
+            keyClick(Qt.Key_F8)
+            compare(fake.traceCalls,3)
+            keyClick(Qt.Key_Escape)
+            click("edBack")
+            verify(!ed.liveLinked)
+            click("edRedo")
+            verify(!ed.liveLinked)
+            click("edFindPin")
+            tryCompare(visibleItem("edNetQuery"),"activeFocus",true)
+            for (const c of "r1.b") keyClick(c)
+            keyClick(Qt.Key_Return)
+            tryCompare(visibleItem("edPin_R1_b"),"activeFocus",true)
+            keyClick(Qt.Key_F8)
+            compare(fake.traceCalls,3)
+            compare(host.boardRequests,2)
+            compare(fake.liveWrites,0)
+            compare(ed.pendingPin,"")
+        }
+        function test_live_revision_guard_and_immediate_save() {
+            importLiveDivider()
+            compare(ed.pinSearchRows("H:4:2")[0].members,["R1.a"])
+            click("edBody_R1")
+            clickSettledField("edValue")
+            keyClick(Qt.Key_A,Qt.ControlModifier)
+            for (const c of "2k") keyClick(c)
+            // The revision changes while a draft is dirty. Supplying the
+            // CURRENT revision here would bypass the native stale check.
+            host.importData.parts[1].value=4700
+            fake.schematicBenchRevision="2"
+            verify(!ed.linkedCurrent)
+            compare(ed.pinSearchRows("H:4:2").length,0)
+            keyClick(Qt.Key_Return)
+            compare(fake.liveWrites,0)
+            verify(ed.warning && ed.message.includes("mesa cambió"))
+            tryCompare(ed,"linkedCurrent",true)
+            compare(ed.parts[1].value,4700)
+            compare(ed.chosen.id,"R1")
+            type("edValue","2,2k")
+            compare(fake.liveWrites,1)
+            // Save before the 120 ms timer can import the accepted value.
+            fake.projectDrawingRequested()
+            const saved=JSON.parse(host.saved)
+            compare(saved.parts[1].value,2200)
+            compare(saved.parts[1].rawA,"H:4:2")
+            compare(saved.parts[1].rawB,"H:4:7")
+            compare(saved.parts[2].value,1000)
+            compare(ed.linkedRevision,"3")
             compare(host.boardRequests,0)
         }
         function test_palette_and_units() {

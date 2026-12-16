@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "BS170",
+  "expansionItemId": "electronics-3-mosfet-canal-n",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "BS170 Small Signal N-Channel MOSFET 500 mA, 60 V",
+    "documentId": "BS170/D",
+    "revision": "Rev. 7 (November 2017)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/bs170-d.pdf",
+    "localFilename": "BS170-D.pdf",
+    "sha256": "9cd81261b8a28b18059f452b231c1268524caaa49cfdf326f82a9eec43ac0fef"
+  },
+  "probe": {
+    "circuitMode": "nmos_switch",
+    "kind": "NMOS",
+    "subtype": "BS170",
+    "psuV": 10.0,
+    "drainR": 100.0,
+    "gateR1": 10000.0,
+    "gateR2": 90000.0,
+    "secondaryGateR1": 90000.0,
+    "secondaryGateR2": 10000.0,
+    "catalogEntryId": "mosfet_n_2n7000_irf540n",
+    "thermalKey": "rThetaJA_BS170_KW",
+    "parasiticKey": "cissBS170F",
+    "v4FaultId": "fault_reverse_polarity",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "G",
+      "3": "S"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 3,
+      "condition": "TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 3,
+      "condition": "TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "BS170 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "BS170 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet BS170/D p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "ON-state VDS at VGS=9 V, RD=100 Ohm",
+      "unit": "V",
+      "expected": 0.15,
+      "tolerance": 0.25,
+      "page": 2,
+      "condition": "BS170 RDS(on) typ 1.2-5 Ohm -> VDS < 0.4 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "OFF-state VDS at VGS=1 V (< VGS(th))",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Cutoff below Vth",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-92 BS170 RthJA",
+      "unit": "K/W",
+      "expected": 357.0,
+      "tolerance": 35.0,
+      "page": 1,
+      "condition": "onsemi BS170/D p.1: PD=350 mW, Tj=150 C -> 357 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 2.4e-11,
+      "tolerance": 1.6e-11,
+      "page": 2,
+      "condition": "BS170 Ciss = 24 pF typ, 40 pF max",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "MOSFET fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi BS170/D Rev. 7 (November 2017)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

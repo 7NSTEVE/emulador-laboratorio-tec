@@ -86,12 +86,40 @@ def main() -> int:
         assert stim.get("ok") and stim.get("points_loaded") == 3, stim
         print(f"[PASS] SPECTRUM stimulus loaded: {stim}")
 
-        # 4. Trigger render over Win32 SHM
-        fr = rpc(port, {"cmd": "render"})
-        assert fr.get("ok") and fr.get("w") == 480 and fr.get("h") == 320, fr
-        print(f"[PASS] tinySA Ultra Win32 SHM render ok: {fr}")
+        # 4. Verify real USB CDC shell commands (`version`, `info`)
+        vrep = rpc(port, {"cmd": "shell", "command": "version", "timeout_ms": 8000})
+        assert vrep.get("ok") and "tinySA" in str(vrep.get("reply", "")), vrep
+        irep = rpc(port, {"cmd": "shell", "command": "info", "timeout_ms": 8000})
+        assert irep.get("ok") and len(str(irep.get("reply", "")).strip()) > 10, irep
+        print(f"[PASS] tinySA Ultra shell version/info ok: {vrep.get('reply', '').splitlines()[0]}")
 
-        # 5. Clean Bus v2 quit
+        # 5. Trigger render over Win32 SHM + inspect actual RGB888 ST7796S pixels (>5000 non-black)
+        import base64, struct, zlib
+        non_black = 0
+        rgb = b""
+        for _ in range(12):
+            fr = rpc(port, {"cmd": "render", "include_b64": True})
+            assert fr.get("ok") and fr.get("w") == 480 and fr.get("h") == 320, fr
+            rgb = base64.b64decode(fr.get("rgb_b64", ""))
+            assert len(rgb) == 480 * 320 * 3, len(rgb)
+            non_black = sum(1 for i in range(0, len(rgb), 3) if rgb[i] or rgb[i + 1] or rgb[i + 2])
+            if non_black > 5000:
+                break
+            time.sleep(0.3)
+        assert non_black > 4000, f"tinySA ST7796S framebuffer too dark: non_black={non_black} (expected >4000)"
+        out_png = ROOT / "build" / "test-results" / "tinysa_lcd.png"
+        out_png.parent.mkdir(parents=True, exist_ok=True)
+        def _png_chunk(tag: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        rows = b"".join(b"\x00" + rgb[y * 480 * 3:(y + 1) * 480 * 3] for y in range(320))
+        png_bytes = (b"\x89PNG\r\n\x1a\n"
+                     + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", 480, 320, 8, 2, 0, 0, 0))
+                     + _png_chunk(b"IDAT", zlib.compress(rows, 6))
+                     + _png_chunk(b"IEND", b""))
+        out_png.write_bytes(png_bytes)
+        print(f"[PASS] tinySA Ultra Win32 SHM render ok: non_black={non_black}/153600 png={out_png}")
+
+        # 6. Clean Bus v2 quit
         q = rpc(port, {"cmd": "quit"})
         assert q.get("ok"), q
         proc.wait(timeout=5)

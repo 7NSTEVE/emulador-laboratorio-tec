@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "Sn63Pb37",
-  "expansionItemId": "material-soldaduras-ref",
+  "expansionItemId": "material-soldaduras",
   "manufacturer": "MG Chemicals",
   "document": {
     "title": "488x-series Sn63/Pb37 Leaded Solder Technical Data Sheet",
@@ -46,7 +46,7 @@
       "metric": "Sn63/Pb37 volume resistivity",
       "unit": "Ohm*m",
       "expected": 1.45e-07,
-      "tolerance": 1.0e-08,
+      "tolerance": 1e-08,
       "page": 2,
       "condition": "MG 488x TDS p.2: Volume Resistivity = 14.5 uOhm*cm = 1.45e-7 Ohm*m",
       "kind": "typical"

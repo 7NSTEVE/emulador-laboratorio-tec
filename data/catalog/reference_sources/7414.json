@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "7414",
+  "expansionItemId": "digital-not",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SNx4HC14 Hex Inverters With Schmitt-Trigger Inputs",
+    "documentId": "SCLS085K",
+    "revision": "Rev. K",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+    "localFilename": "sn74hc14.pdf",
+    "sha256": "24911ae018ad9bf6f8f069158b8689d0d941e3cde9f48924e2421276ae10e397"
+  },
+  "probe": {
+    "circuitMode": "gate_logic",
+    "kind": "GATE",
+    "subtype": "NOT",
+    "psuV": 5.0,
+    "catalogEntryId": "dig_ttl_cmos_gates",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_DIP:DIP-14_W7.62mm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN1",
+      "3": "IN2",
+      "2": "OUT",
+      "14": "VDD",
+      "7": "VSS"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-14 width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "7414 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "7414 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Datasheet SCLS085K p.3 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "7414 Inverter VOL at VCC=5 V, IN=HIGH",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.15,
+      "page": 5,
+      "condition": "VOL <= 0.1 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "7414 Inverter VOH at VCC=5 V, IN=LOW",
+      "unit": "V",
+      "expected": 4.95,
+      "tolerance": 0.2,
+      "page": 5,
+      "condition": "VOH >= 4.9 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 57.5,
+      "tolerance": 10.0,
+      "page": 5,
+      "condition": "PDIP-14 RthJA",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ci",
+      "unit": "F",
+      "expected": 6.5e-12,
+      "tolerance": 3.5e-12,
+      "page": 5,
+      "condition": "CMOS input capacitance",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "ESD clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Texas Instruments SCLS085K Rev. K",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

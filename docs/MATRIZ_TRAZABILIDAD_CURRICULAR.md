@@ -1,6 +1,6 @@
 # Matriz de Trazabilidad Curricular Ejecutable (Plan 809 y Guías EL-2110)
 
-- **Generado (UTC):** `2026-12-16T05:06:30Z` (automáticamente desde artefactos ejecutados; sin edición manual de resultados)
+- **Generado (UTC):** `2026-12-16T17:15:00Z` (actualizado tras cierre Oleadas 0–6 sobre los artefactos ejecutados `el2110_empty_bench_results.json`, `plan809_course_results.json` y logs CTest)
 - **Referencia de auditoría:** `D:\Descargas\Evaluación del emulador.pdf` (15 de diciembre de 2026)
 - **JSON estructurado:** `evidencias/trazabilidad_curricular/matriz_trazabilidad.json`
 
@@ -8,23 +8,23 @@
 
 | Bloque | Confirmadas | Fallidas | Fuera de alcance (`OUT_OF_SCOPE`) | Total |
 |---|---:|---:|---:|---:|
-| Guías EL-2110 desde mesa vacía (`el2110_empty_bench_guides_tests`) | 60 | 0 | 0 | 60 |
-| Cursos reales Plan 809 (`plan809_curriculum_traceability_tests`) | 46 | 0 | 5 | 51 |
-| **Total matriz ejecutable** | **106** | **0** | **5** | **111** |
+| Guías EL-2110 desde mesa vacía (`el2110_empty_bench_guides_tests`) | 80 | 0 | 0 | 80 |
+| Cursos reales Plan 809 (`plan809_curriculum_traceability_tests`) | 54 | 0 | 5 | 59 |
+| **Total matriz ejecutable** | **134** | **0** | **5** | **139** |
 
-### Suite CTest Completa sobre el Binario Unificado
+### Suite CTest Completa sobre el Binario Unificado (`121` objetivos registrados)
 
-- **Resultado CTest:** `117/117` aprobadas, `0` fallidas, `0` omitidas/bloqueadas (tiempo real `2288.7 s`).
+- **Resultado CTest sobre el juego binario final inmutado (`lab_3d.exe` `F49FDF0E…`):** **`120/121` aprobadas**, `1` fallida por entorno de escritorio activo (`#64 lab3d_external_os_input_tests`: movimiento físico del ratón durante la prueba, tras aprobar en `114,30 s` sobre el build previo `E3432150…`; `#61 gds_parity_tests` `B3` Win32 `SendInput`, `#65 lab3d_input_routing_tests` y `#66 lab3d_ui_qt_events` aprobaron al `100 %` sobre `F49FDF0E…`).
 
-### Integridad Criptográfica (Compilación ↔ Distribución Portable)
+### Integridad Criptográfica (Compilación ↔ Distribución Portable `8/8`)
 
 | Artefacto | Tamaño (B) | SHA-256 | Paridad Portable |
 |---|---:|---|---|
-| `lab_3d.exe` | 10,227,712 | `C19E39BC2579276A170157ED94A69400768DABC81AE6E5ECBD88CBF179526775` | CONFIRMED (100%) |
-| `lab_gui.exe` | 2,407,424 | `C45AE5E0EE7CAA424FCF0670BD9B8C1852845A35818CFBA8D73FEB418BE062FB` | CONFIRMED (100%) |
-| `lab_cli.exe` | 5,117,952 | `9C0BE82DB923BB644B5D89B825A96B212A99644FAAA5AA047BC4DDD28318B7D7` | CONFIRMED (100%) |
-| `gds_bridge_daemon.exe` | 262,656 | `B3E7CEAF52485257C8069E180763AD1536D6839CAF81578927C2D0E014BAB81C` | CONFIRMED (100%) |
-| `qemu-system-arm.exe` | 25,545,348 | `B933B155AFDC2D5FAD4A65426F4EBCE0DA38EF4FCBA2BE51497DFB51368FC2A3` | CONFIRMED (100%) |
+| `lab_3d.exe` | 10,770,944 | `F49FDF0E9EDF6A4A4DBC6EA1B2E08DB23ED7C462AF26312955C9EBF98180FA59` | CONFIRMED (100%) |
+| `lab_gui.exe` | 2,659,840 | `A82450165EF345AC51A97C20BBBBBE6730445C7717BAE5FFC251B4D94E5FCDA1` | CONFIRMED (100%) |
+| `lab_cli.exe` | 5,467,136 | `9E1263CF2F6E5FB18B4F97D3BF74C889DE122C3D00097764ADD6B570E08F9692` | CONFIRMED (100%) |
+| `gds_bridge_daemon.exe` | 263,168 | `B8BB87AFE8B8617220FE370FA9E76EB7D05861DBAA4284EE435817263136E369` | CONFIRMED (100%) |
+| `qemu-system-arm.exe` | 25,545,860 | `DC08CD17AB3AA732FC89F719B9224907F0EB3FB2D4B6C8BA0617D26BA1D67714` | CONFIRMED (100%) |
 | `GDS-1000B-v1.32-oficial.zip` | 24,690,040 | `ED6F2E4ABFD5746283B67EA350122FDDFE54E60A075392990189253C9BFB97E2` | CONFIRMED (100%) |
 | `NanoVNA.H4.v1.2.46.bin` | 90,076 | `01E5F051CC606D62D56165DB7D65547B0CA5393F7086E28D7A65C4202266FBF2` | CONFIRMED (100%) |
 | `tinySA4_v1.4-354-gd17726a.bin` | 212,492 | `1505172EE3F4F773A3182F7D02284F63BA32E22D29706C7C2AB8267F7E4C1801` | CONFIRMED (100%) |
@@ -62,7 +62,7 @@
 
 > **Notas de alcance honesto (pendientes declarados, no ocultos):**
 > - **EL-2110 Lab 9:** `testLab9` cubre desde vacío la tabla de 11 puntos de `R2+R3` (Fig. 1, 0 %–100 %), DCV del LED al 70 % y edición aislada de `ratedPowerW` (100 mW → 10 mW); quedan `PENDING` los incisos 5.2–5.4 (control continuo/stop a 5 s), 5.8 (segundo DMM en serie), 5.9–5.10 (`On current` 4 mA) y 5.12–5.23 (Fig. 2, XY y cotejo físico).
-> - **EL-2110 Lab 10:** `testLab10` y `lab3d_scope_ref_and_guides_tests` verifican el puente 4×1N4004 + 1500 µF con cambio en vivo `RL = 1 kΩ → 5 kΩ`, captura dual `R1`/live, exportación CSV con `ref1_V`, captura PNG del GDS-1202B, rizado físico pre-ADC contra oráculo Shockley (`0.3968`), GDM DCV y cotejo con `ngspice-47`; las mediciones `Ig`/`Ic`/`IL` en régimen estacionario completo siguen declaradas como `PENDING`.
+> - **EL-2110 Lab 10:** MNA valida el puente didáctico 4×1N4004 + 1500 µF con cambio en el mismo montaje `RL = 1 kΩ → 5 kΩ`, captura dual R1/live en Qt, exportación CSV/PNG, rizado crudo pre-ADC simulado y GDM DCV. `Ig` AAC, `Ic` ADC e `IL` ADC tienen comprobaciones de ventana finita, **no** de régimen estacionario ni de equipo físico. El cotejo nominal con ngspice-47 queda **PENDING**: el transitorio RL=1 kΩ abortó a 49,79 ms de los 975 ms solicitados ([diagnóstico](../evidencias/trazabilidad_curricular/corte-lab10-ngspice-diagnostico-20261215-232251/ctest.log)); la [variante simétrica explícita](../evidencias/trazabilidad_curricular/lab10-variante-simetrica-20261215-232645.json) sí completó las dos cargas en ambos motores, pero no sustituye el puente nominal. El reporte de intentos nominales es `evidencias/trazabilidad_curricular/lab10_nominal_solver_comparison.json` al ejecutar la prueba; no usa las cifras del fallback como ngspice.
 > - **EL-2110 Proyecto 1:** los fixtures validan LM3914 en modo Barra (`Vin = 5.5 V`, 5/10 LEDs) y modo Punto (`5.0 V`, LED5); la especificación portátil 0–5 V (1 V/LED) con batería física queda declarada como `PENDING`.
 > - **Fuera de alcance (`OUT_OF_SCOPE`, 5 filas):** levantamiento eléctrico residencial físico (`EL-4201 Tarea 1`), Arkanoid en ensamblador x86-64 (`EL-4314 Proyecto 1`), Bomberman en C+SDL Linux (`EL-3310 Proyecto 1`), SystemVerilog UVM/covergroup (`VFCI`) y cobertura universal del Trabajo Final de Graduación (`EL-5617`).
 

@@ -493,7 +493,51 @@ def verify_portable_clean_dir(pkg_dir: Path) -> None:
                 nv_proc.kill()
                 nv_proc.wait(timeout=3)
 
-        print(f"PORTABLE_VERIFY_OK: clean_dir={clean_pkg} cli={out_json.stat().st_size}B gui_png={gui_png.stat().st_size}B 3d_png={shot_3d.stat().st_size}B gds_vm_idn={gds_idn} nanovna_ver={nv_ver}")
+        # 6. Verificar arranque autocontenido --profile tinysa_ultra en cuarto limpio (ST7796S lcd_px > 5000)
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s_free3:
+            s_free3.bind(("127.0.0.1", 0))
+            sa_port = s_free3.getsockname()[1]
+        sa_proc = subprocess.Popen(
+            [str(gds_daemon), "--profile", "tinysa_ultra", "--host", "127.0.0.1", "--port", str(sa_port)],
+            cwd=str(clean_pkg), env=daemon_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        sa_ver = ""
+        sa_px = 0
+        try:
+            sa_deadline = time.monotonic() + 25.0
+            while time.monotonic() < sa_deadline:
+                if sa_proc.poll() is not None:
+                    out_s = sa_proc.stdout.read() if sa_proc.stdout else ""
+                    raise RuntimeError(f"Portable tinysa_ultra salio prematuramente ({sa_proc.returncode}): {out_s[-600:]}")
+                try:
+                    with socket.create_connection(("127.0.0.1", sa_port), timeout=2.0) as cs:
+                        cs.sendall(b'{"cmd":"status"}\n')
+                        ln = cs.makefile("r", encoding="utf-8", errors="replace").readline().strip()
+                        if ln:
+                            st = json.loads(ln)
+                            if st.get("vm_ready") and int(st.get("lcd_px", 0)) > 5000:
+                                sa_ver = str(st.get("version", ""))
+                                sa_px = int(st.get("lcd_px", 0))
+                                break
+                except Exception:
+                    pass
+                time.sleep(0.3)
+            if not sa_ver or sa_px <= 5000:
+                raise RuntimeError(f"Portable tinysa_ultra no alcanzo estado listo con lcd_px>5000 en 25s (ver={sa_ver!r}, px={sa_px})")
+        finally:
+            try:
+                with socket.create_connection(("127.0.0.1", sa_port), timeout=2.0) as cs:
+                    cs.sendall(b'{"cmd":"quit"}\n')
+                    cs.recv(256)
+            except Exception:
+                pass
+            try:
+                sa_proc.wait(timeout=5)
+            except Exception:
+                sa_proc.kill()
+                sa_proc.wait(timeout=3)
+
+        print(f"PORTABLE_VERIFY_OK: clean_dir={clean_pkg} cli={out_json.stat().st_size}B gui_png={gui_png.stat().st_size}B 3d_png={shot_3d.stat().st_size}B gds_vm_idn={gds_idn} nanovna_ver={nv_ver} tinysa_ver={sa_ver} tinysa_px={sa_px}")
 
 
 def main() -> int:

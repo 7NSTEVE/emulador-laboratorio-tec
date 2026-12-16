@@ -93,6 +93,15 @@ endmodule
               "ECP5 25K synth, P&R and pack-only succeed without claiming inverse verification",
               "LUT=" + std::to_string(res.lutCount) + " DFF=" + std::to_string(res.dffCount) +
               " Fmax=" + std::to_string(res.fmaxMhz) + "MHz bit=" + std::to_string(res.bitstreamBytes) + "B");
+        if (tc.ecpunpack) {
+            req.verifyBitstreamRoundTrip = true;
+            const auto resRt = runFpgaToolchainFlow(req);
+            diagnose(resRt);
+            check(resRt.ok && resRt.bitstreamOk && resRt.bitstreamVerified &&
+                  isSha256(resRt.bitstreamSha256) && resRt.bitstreamSha256 == resRt.unpackedVerifySha256,
+                  "ECP5 25K binary round-trip (design.bit -> ecpunpack -> ecppack -> repacked.bit) SHA-256 identical",
+                  "sha=" + resRt.bitstreamSha256.substr(0, 12));
+        }
     } else {
         std::cout << "[SKIP] ECP5 packing tools not available\n";
     }

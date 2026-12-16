@@ -680,9 +680,17 @@ Dialog {
         onAccepted: pcb.save(selectedFile,false)
     }
     Files.FileDialog {
-        id: exportBoard; title: "Exportar placa de dos caras"; fileMode: Files.FileDialog.SaveFile
+        id: exportBoard; title: "Exportar placa KiCad"; fileMode: Files.FileDialog.SaveFile
         nameFilters: ["Placa KiCad (*.kicad_pcb)"]; defaultSuffix: "kicad_pcb"
         onAccepted: pcb.save(selectedFile,true)
+    }
+    Files.FolderDialog {
+        id: exportGerberDir; title: "Seleccionar carpeta para Gerber RS-274X + NC-Drill"
+        onAccepted: {
+            const payload = Object.assign({}, design, {copperLayers: copperLayers})
+            const res = labBridge.exportPcbGerberDrill(selectedFolder.toString(), payload)
+            note(res.ok ? labBridge.statusNotice : (res.error || "Error al exportar Gerber/Drill"), !res.ok)
+        }
     }
     Files.FileDialog {
         id: openDraft; title: "Abrir borrador editable"; fileMode: Files.FileDialog.OpenFile
@@ -1247,6 +1255,12 @@ Dialog {
                 hint: pcb.canExport ? "Guardar .kicad_pcb con estas pistas" : "Termine las pistas y resuelva los avisos de la placa."
                 enabled: pcb.canExport
                 onClicked: if (pcb.checkOrigin()) exportBoard.open()
+            }
+            Tool {
+                objectName: "pcbExportGerber"; text: pcb.compact ? "Gerber" : "Gerber/Drill"
+                hint: pcb.canExport ? "Exportar paquete Gerber RS-274X y taladrado Excellon NC-Drill" : "Complete las pistas para exportar Gerber/Drill."
+                enabled: pcb.canExport
+                onClicked: if (pcb.checkOrigin()) exportGerberDir.open()
             }
             Tool { objectName: "pcbClose"; text: "Cerrar"; hint: "Vuelve al laboratorio y conserva el plano en esta sesión."; onClicked: pcb.close() }
         }

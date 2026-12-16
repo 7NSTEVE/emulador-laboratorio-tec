@@ -38,6 +38,8 @@
 #include "physics/em_fem_adaptive.h"
 #include "physics/multidomain_engines.h"
 #include "physics/quantum_tcad.h"
+#include "ngspice_backend.h"
+#include "schematics/pcb_impedance.h"
 
 #include <QSet>
 #include <QDesktopServices>
@@ -155,14 +157,29 @@ QVariantMap vcdTraceToVariant(const lab::digital::VcdTrace& tr) {
     out["ok"] = true;
     out["timescale"] = QString::fromStdString(tr.timescale);
     out["endTime"] = static_cast<qulonglong>(tr.endTime);
+    // A preview is not an acquisition. Preserve the first omitted timestamp
+    // so a renderer never extends the last loaded value beyond its validity.
+    constexpr std::size_t maxPerChannel = 4096;
+    std::size_t remaining = 65536;
+    bool anyTruncated = false;
     QVariantList chs;
     for (const auto& sig : tr.channels) {
         QVariantMap sm;
         sm["name"] = QString::fromStdString(sig.name);
         sm["width"] = static_cast<int>(sig.width);
         sm["type"] = QString::fromStdString(sig.type);
+        sm["range"] = QString::fromStdString(sig.range);
+        sm["changeCount"] = static_cast<qulonglong>(sig.changes.size());
         QVariantList chg;
-        const std::size_t limit = std::min<std::size_t>(sig.changes.size(), 400);
+        const auto limit = std::min({sig.changes.size(), maxPerChannel, remaining});
+        remaining -= limit;
+        const bool truncated = limit < sig.changes.size();
+        sm["truncated"] = truncated;
+        if (truncated) {
+            anyTruncated = true;
+            sm["validUntil"] = static_cast<qulonglong>(sig.changes[limit].time);
+        }
+        chg.reserve(static_cast<qsizetype>(limit));
         for (std::size_t i = 0; i < limit; ++i) {
             QVariantMap cm;
             cm["t"] = static_cast<qulonglong>(sig.changes[i].time);
@@ -174,6 +191,7 @@ QVariantMap vcdTraceToVariant(const lab::digital::VcdTrace& tr) {
     }
     out["channels"] = chs;
     out["channelCount"] = static_cast<int>(tr.channels.size());
+    out["truncated"] = anyTruncated;
     return out;
 }
 
@@ -534,8 +552,11 @@ QVariantMap LabBridge::importTecFile(const QString& requestedPath) {
         if (ms.ok && !ms.bench.comps.empty()) {
             pushUndoSnapshot();
             const bool meterFuseOpen = fuseOpen();
+            const bool auxFuse = dmm2FuseOpen(), auxInstalled = dmm2Installed();
             m_state = ms.bench;
             m_state.dmm.fuseOpen = meterFuseOpen || m_state.dmm.fuseOpen;
+            m_state.dmm2.fuseOpen = auxFuse || m_state.dmm2.fuseOpen;
+            m_state.dmm2.installed = auxInstalled || m_state.dmm2.installed;
             resetPanelState();
             recompute("Circuito Multisim .ms14 importado (" + QString::number(ms.mapped.size()) + " componentes)");
         }
@@ -760,11 +781,13 @@ QVariantMap LabBridge::runControlAnalysis(const QString& plantOrNum, const QStri
     TransferFunction g;
     PidParams pid;
     QString title = plantOrNum;
+    QString plantId;
     double horizon = tEnd > 0.0 ? tEnd : 10.0;
 
     if (const auto plant = findCurricularPlant(plantOrNum.toStdString())) {
         g = plant->tf;
         pid = plant->suggestedPid;
+        plantId = QString::fromStdString(plant->id);
         title = QString::fromStdString(plant->name);
         if (tEnd <= 0.0) horizon = plant->suggestedTEnd;
     } else {
@@ -793,10 +816,13 @@ QVariantMap LabBridge::runControlAnalysis(const QString& plantOrNum, const QStri
     QVariantMap out;
     out["mode"] = mode;
     out["title"] = title;
+    out["plantId"] = plantId;
     out["tfString"] = QString::fromStdString(g.toString());
     out["polesZeros"] = jsonToMap(poleZeroToJson(computePolesZeros(g)));
 
     if (m == "pid") {
+        out["effectivePid"] = QVariantMap{{"kp", pid.kp}, {"ki", pid.ki}, {"kd", pid.kd},
+                                         {"setpoint", pid.setpoint}};
         const auto resp = simulateClosedLoopPid(g, pid, horizon, std::clamp(horizon / 400.0, 0.002, 0.05));
         out["response"] = jsonToMap(timeResponseToJson(resp));
         out["ok"] = resp.ok;
@@ -1295,10 +1321,12 @@ QVariantMap LabBridge::verilogSimulate(const QString& sourceOrPresetOrPath) {
     }
 
     QVariantMap out = jsonToMap(lab::digital::verilogResultToJson(sim));
+    // Retain CLI keys (end_time / console_log) while exposing the same Qt
+    // trace contract as vcdInspectFile, including timescale and truncation.
+    out["consoleLog"] = QString::fromStdString(sim.consoleLog);
+    out["endTime"] = static_cast<qulonglong>(sim.endTime);
     if (sim.ok) {
-        const auto vcdMap = vcdTraceToVariant(sim.trace);
-        out["channels"] = vcdMap.value("channels");
-        out["channelCount"] = vcdMap.value("channelCount");
+        out.insert(vcdTraceToVariant(sim.trace));
     }
     m_hdlVcdMap = out;
     emit digitalChanged();
@@ -1835,10 +1863,316 @@ QVariantMap LabBridge::v3InspectHdf5Datasets(const QString& filePathOrUrl) const
         lab::importers::readHdf5DatasetsBytes(bytes)));
 }
 
+QVariantMap LabBridge::importKicadSchProject(const QString& filePathOrUrl) const {
+    const fs::path p = toFsPath(filePathOrUrl);
+    const auto r = lab::importers::importKicadSchFile(p);
+    QVariantList nets;
+    for (const auto& n : r.nets) nets.push_back(QString::fromStdString(n));
+    return {
+        {"ok", r.ok},
+        {"error", QString::fromStdString(r.error)},
+        {"elementCount", static_cast<int>(r.elements.size())},
+        {"netCount", static_cast<int>(r.nets.size())},
+        {"nets", nets},
+        {"hierarchicalSheets", r.metadata.count("hierarchical_sheets") ? std::atoi(r.metadata.at("hierarchical_sheets").c_str()) : 0}
+    };
+}
+
+QVariantMap LabBridge::exportF3dToStep(const QString& f3dPathOrUrl, const QString& outStepPathOrUrl) const {
+    const fs::path src = toFsPath(f3dPathOrUrl);
+    const fs::path dst = toFsPath(outStepPathOrUrl);
+    const auto doc = lab::importers::inspectF3dFile(src);
+    if (!doc.ok) return {{"ok", false}, {"error", QString::fromStdString(doc.error)}};
+    const std::string stepText = lab::importers::exportF3dSmbToStepAp214(doc, dst.stem().string());
+    std::ofstream ofs(dst, std::ios::binary | std::ios::trunc);
+    if (!ofs || stepText.empty()) return {{"ok", false}, {"error", "No se pudo escribir archivo STEP AP214"}};
+    ofs << stepText;
+    return {{"ok", true}, {"bytes", static_cast<qint64>(stepText.size())},
+            {"brepCount", static_cast<int>(doc.brepDetails.size())}, {"path", QString::fromStdString(dst.string())}};
+}
+
+QVariantMap LabBridge::exportF3dToMesh(const QString& f3dPathOrUrl, const QString& outMeshPathOrUrl) const {
+    const fs::path src = toFsPath(f3dPathOrUrl);
+    const fs::path dst = toFsPath(outMeshPathOrUrl);
+    std::string ext = dst.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::string err;
+    const bool ok = lab::importers::exportF3dOgsMesh(src, dst, ext == ".obj", &err);
+    return {{"ok", ok}, {"error", QString::fromStdString(err)}, {"path", QString::fromStdString(dst.string())}};
+}
+
 bool LabBridge::setTransistorLevelIcs(bool enabled) {
     m_state.transistorLevelIcs = enabled;
     recompute(enabled ? QStringLiteral("Expansión a transistores activa") : QStringLiteral("Macromodelos rápidos activos"));
     return m_state.transistorLevelIcs;
+}
+
+QVariantMap LabBridge::verifyExportedKicadSch(const QString& filePathOrUrl) const {
+    const fs::path p = toFsPath(filePathOrUrl);
+    const auto imp = lab::importers::importKicadSchFile(p);
+    if (!imp.ok) {
+        return {{"ok", false}, {"verified", false}, {"error", QString::fromStdString(imp.error)}};
+    }
+    const int expectedMin = static_cast<int>(m_state.comps.size());
+    const int importedElems = static_cast<int>(imp.elements.size());
+    const bool matched = importedElems >= expectedMin && !imp.nets.empty();
+    return {
+        {"ok", true},
+        {"verified", matched},
+        {"expectedComponents", expectedMin},
+        {"reimportedElements", importedElems},
+        {"reimportedNets", static_cast<int>(imp.nets.size())},
+        {"summary", matched
+            ? QString("Reimportación verificada: %1 elementos y %2 redes").arg(importedElems).arg(imp.nets.size())
+            : QString("Aviso: %1 elementos reimportados frente a %2 en banco").arg(importedElems).arg(expectedMin)}
+    };
+}
+
+QVariantMap LabBridge::runRawNgspiceDeck(const QString& netlistText) const {
+    const std::string deck = netlistText.toStdString();
+    if (deck.empty()) return {{"ok", false}, {"error", "Netlist SPICE vacío"}};
+    const auto parsed = lab::importers::importSpiceNetlistText(deck, "interactive_console.cir");
+    if (!parsed.ok || parsed.elements.empty()) {
+        return {{"ok", false}, {"error", QString::fromStdString(parsed.error.empty() ? "No se detectaron elementos SPICE válidos" : parsed.error)}};
+    }
+    const auto ng = lab::probeNgspice();
+    std::string err;
+    lab::Solution dc;
+    QString backendName = QStringLiteral("native_mna");
+    if (ng.available) {
+        dc = lab::solveDCNgspice(parsed.elements, &err);
+        if (dc.ok) backendName = QString::fromStdString(ng.version.empty() ? "ngspice-47" : ng.version);
+    }
+    if (!dc.ok) {
+        dc = lab::solveDC(parsed.elements);
+    }
+    QVariantMap nodes;
+    QStringList lines;
+    lines << QString("Backend: %1 · Elementos: %2").arg(backendName).arg(parsed.elements.size());
+    for (const auto& [k, v] : dc.nodeV) {
+        nodes[QString::fromStdString(k)] = v;
+        lines << QString("  V(%1) = %2 V").arg(QString::fromStdString(k)).arg(v, 0, 'f', 6);
+    }
+    for (const auto& [k, c] : dc.currents) {
+        lines << QString("  I(%1) = %2 mA").arg(QString::fromStdString(k)).arg(c * 1000.0, 0, 'f', 4);
+    }
+    return {
+        {"ok", dc.ok},
+        {"backend", backendName},
+        {"ngspiceAvailable", ng.available},
+        {"elementCount", static_cast<int>(parsed.elements.size())},
+        {"nodeVoltages", nodes},
+        {"stdoutText", lines.join("\n")},
+        {"error", QString::fromStdString(dc.ok ? "" : (err.empty() ? "No convergio punto de operacion DC" : err))}
+    };
+}
+
+QVariantMap LabBridge::runParametricSweep(const QString& compId, double startVal, double stopVal, int steps) const {
+    if (compId.isEmpty() || !std::isfinite(startVal) || !std::isfinite(stopVal) || startVal <= 0.0 || stopVal <= 0.0) {
+        return {{"ok", false}, {"error", "Parámetros de barrido inválidos"}};
+    }
+    const int n = std::clamp(steps, 2, 25);
+    const std::string sid = compId.toStdString();
+    int targetIdx = -1;
+    for (int i = 0; i < static_cast<int>(m_state.comps.size()); ++i) {
+        if (m_state.comps[static_cast<std::size_t>(i)].id == sid) { targetIdx = i; break; }
+    }
+    if (targetIdx < 0) return {{"ok", false}, {"error", "Componente no encontrado: " + compId}};
+
+    QVariantList vals, ch1Vpp, ch2Vpp, dmmVals;
+    for (int k = 0; k < n; ++k) {
+        const double frac = static_cast<double>(k) / static_cast<double>(n - 1);
+        const double v = startVal + (stopVal - startVal) * frac;
+        lab::LabBenchState copy = m_state;
+        copy.comps[static_cast<std::size_t>(targetIdx)].nominal = v;
+        copy.comps[static_cast<std::size_t>(targetIdx)].actual = v;
+        const auto out = lab::advanceBench(copy);
+        vals.push_back(v);
+        ch1Vpp.push_back(out.ch1Acq.stats.vpp);
+        ch2Vpp.push_back(out.ch2Acq.stats.vpp);
+        dmmVals.push_back(out.dmmConnected ? out.dmmMain.value : 0.0);
+    }
+    return {
+        {"ok", true},
+        {"compId", compId},
+        {"steps", n},
+        {"values", vals},
+        {"ch1Vpp", ch1Vpp},
+        {"ch2Vpp", ch2Vpp},
+        {"dmmValues", dmmVals}
+    };
+}
+
+QVariantMap LabBridge::evalWaveformExpr(const QString& expr) const {
+    const std::string src = expr.trimmed().toStdString();
+    if (src.empty()) return {{"ok", false}, {"error", "Expresión vacía"}};
+    const auto& out = m_hasFrozenScope ? m_frozenScopeOut : m_output;
+    const auto& s1 = out.ch1Acq.samples;
+    const auto& s2 = out.ch2Acq.samples;
+    const std::size_t n = std::min(s1.size(), s2.size());
+    if (n == 0) return {{"ok", false}, {"error", "Sin muestras activas en el osciloscopio"}};
+
+    // Minimal recursive-descent evaluator over ch1, ch2, t and elementary math functions
+    struct WfParser {
+        const std::string& s;
+        std::size_t pos = 0;
+        double vCh1 = 0.0, vCh2 = 0.0, vT = 0.0;
+        bool err = false;
+        void skip() { while (pos < s.size() && std::isspace(static_cast<unsigned char>(s[pos]))) ++pos; }
+        double parseExpr() {
+            double v = parseTerm();
+            for (;;) {
+                skip();
+                if (pos < s.size() && s[pos] == '+') { ++pos; v += parseTerm(); }
+                else if (pos < s.size() && s[pos] == '-') { ++pos; v -= parseTerm(); }
+                else break;
+            }
+            return v;
+        }
+        double parseTerm() {
+            double v = parsePow();
+            for (;;) {
+                skip();
+                if (pos < s.size() && s[pos] == '*') { ++pos; v *= parsePow(); }
+                else if (pos < s.size() && s[pos] == '/') {
+                    ++pos;
+                    const double d = parsePow();
+                    v = (std::fabs(d) > 1e-18) ? (v / d) : 0.0;
+                } else break;
+            }
+            return v;
+        }
+        double parsePow() {
+            double v = parseUnary();
+            skip();
+            if (pos < s.size() && s[pos] == '^') { ++pos; v = std::pow(v, parseUnary()); }
+            return v;
+        }
+        double parseUnary() {
+            skip();
+            if (pos < s.size() && s[pos] == '+') { ++pos; return parseUnary(); }
+            if (pos < s.size() && s[pos] == '-') { ++pos; return -parseUnary(); }
+            return parsePrimary();
+        }
+        double parsePrimary() {
+            skip();
+            if (pos >= s.size()) { err = true; return 0.0; }
+            if (s[pos] == '(') {
+                ++pos;
+                const double v = parseExpr();
+                skip();
+                if (pos < s.size() && s[pos] == ')') ++pos; else err = true;
+                return v;
+            }
+            if (std::isdigit(static_cast<unsigned char>(s[pos])) || s[pos] == '.') {
+                char* endp = nullptr;
+                const double v = std::strtod(s.c_str() + pos, &endp);
+                if (endp == s.c_str() + pos) { err = true; return 0.0; }
+                pos = static_cast<std::size_t>(endp - s.c_str());
+                return v;
+            }
+            if (std::isalpha(static_cast<unsigned char>(s[pos])) || s[pos] == '_') {
+                const std::size_t st = pos;
+                while (pos < s.size() && (std::isalnum(static_cast<unsigned char>(s[pos])) || s[pos] == '_')) ++pos;
+                std::string id = s.substr(st, pos - st);
+                for (char& ch : id) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                skip();
+                if (pos < s.size() && s[pos] == '(') {
+                    ++pos;
+                    const double arg = parseExpr();
+                    skip();
+                    if (pos < s.size() && s[pos] == ')') ++pos; else err = true;
+                    if (id == "abs") return std::fabs(arg);
+                    if (id == "sin") return std::sin(arg);
+                    if (id == "cos") return std::cos(arg);
+                    if (id == "sqrt") return arg >= 0.0 ? std::sqrt(arg) : 0.0;
+                    if (id == "log10") return arg > 1e-18 ? std::log10(arg) : -18.0;
+                    if (id == "db" || id == "db20") return 20.0 * std::log10(std::max(1e-12, std::fabs(arg)));
+                    err = true; return 0.0;
+                }
+                if (id == "ch1" || id == "v1") return vCh1;
+                if (id == "ch2" || id == "v2") return vCh2;
+                if (id == "t") return vT;
+                if (id == "pi") return 3.14159265358979323846;
+                err = true; return 0.0;
+            }
+            err = true;
+            return 0.0;
+        }
+    };
+
+    double vmin = 1e300, vmax = -1e300, sum = 0.0, sumSq = 0.0;
+    QVariantList preview;
+    const std::size_t stride = std::max<std::size_t>(1, n / 128);
+    for (std::size_t i = 0; i < n; ++i) {
+        WfParser p{src, 0, s1[i], s2[i], out.ch1Acq.dt * static_cast<double>(i), false};
+        const double y = p.parseExpr();
+        p.skip();
+        if (p.err || p.pos != src.size() || !std::isfinite(y)) {
+            return {{"ok", false}, {"error", "Sintaxis no válida en expresión de onda: " + expr}};
+        }
+        vmin = std::min(vmin, y);
+        vmax = std::max(vmax, y);
+        sum += y;
+        sumSq += y * y;
+        if (i % stride == 0) preview.push_back(y);
+    }
+    const double mean = sum / static_cast<double>(n);
+    const double rms = std::sqrt(sumSq / static_cast<double>(n));
+    return {
+        {"ok", true},
+        {"expr", expr},
+        {"sampleCount", static_cast<int>(n)},
+        {"min", vmin},
+        {"max", vmax},
+        {"vpp", vmax - vmin},
+        {"mean", mean},
+        {"rms", rms},
+        {"samples", preview}
+    };
+}
+
+QVariantMap LabBridge::inspectTwoPortTouchstone(const QString& filePathOrUrl) const {
+    const fs::path p = toFsPath(filePathOrUrl);
+    const auto ts = lab::importers::importTouchstoneFile(p);
+    if (!ts.ok) return {{"ok", false}, {"error", QString::fromStdString(ts.error)}};
+    QVariantList freqs, s11Db, s21Db;
+    for (const auto& pt : ts.points) {
+        freqs.push_back(pt.freqHz);
+        const double m11 = (!pt.sMatrix.empty()) ? std::abs(pt.sMatrix[0]) : 0.0;
+        const double m21 = (pt.sMatrix.size() >= 3) ? std::abs(pt.sMatrix[2]) : 0.0;
+        s11Db.push_back(20.0 * std::log10(std::max(1e-12, m11)));
+        s21Db.push_back(20.0 * std::log10(std::max(1e-12, m21)));
+    }
+    return {
+        {"ok", true},
+        {"ports", ts.nPorts},
+        {"z0", ts.z0},
+        {"pointCount", static_cast<int>(ts.points.size())},
+        {"freqsHz", freqs},
+        {"s11Db", s11Db},
+        {"s21Db", s21Db}
+    };
+}
+
+QVariantMap LabBridge::calcMicrostripInteractive(double widthMm, double heightMm, double er,
+                                                 double thicknessMm, double freqGhz) const {
+    if (!(widthMm > 0.0 && heightMm > 0.0 && er >= 1.0 && thicknessMm >= 0.0 && freqGhz > 0.0)) {
+        return {{"ok", false}, {"error", "Dimensiones o frecuencia inválidas para microstrip"}};
+    }
+    const auto r = lab::schematics::calcMicrostripImpedance(widthMm, heightMm, thicknessMm, er);
+    const double cMmPerNs = 299.792458;
+    const double lambdaMm = cMmPerNs / (freqGhz * std::sqrt(std::max(1.0, r.erEff)));
+    const double w50Mm = lab::schematics::solveMicrostripWidthMm(50.0, heightMm, thicknessMm, er);
+    return {
+        {"ok", r.ok},
+        {"z0Ohms", r.z0Ohms},
+        {"erEff", r.erEff},
+        {"propDelayPsPerMm", r.propDelayPsPerMm},
+        {"lambdaMm", lambdaMm},
+        {"quarterWaveMm", lambdaMm * 0.25},
+        {"widthFor50OhmMm", w50Mm}
+    };
 }
 
 } // namespace lab3d

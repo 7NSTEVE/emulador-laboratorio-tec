@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "IRLZ44N",
+  "expansionItemId": "electronics-3-mosfet-canal-n",
+  "manufacturer": "Infineon Technologies",
+  "document": {
+    "title": "IRLZ44NPbF HEXFET Logic-Level Power MOSFET 55 V, 47 A",
+    "documentId": "IRLZ44NPbF",
+    "revision": "Rev. 2.1 (2026-08-12)",
+    "url": "https://www.infineon.com/dgdl/Infineon-IRLZ44N-DataSheet-v01_01-EN.pdf",
+    "localFilename": "irlz44n.pdf",
+    "sha256": "d677569acae476c535a725e7e84346a21dab5112ea4dbb9ef78dc002b44df3a6"
+  },
+  "probe": {
+    "circuitMode": "nmos_switch",
+    "kind": "NMOS",
+    "subtype": "IRLZ44N",
+    "psuV": 10.0,
+    "drainR": 10.0,
+    "gateR1": 10000.0,
+    "gateR2": 90000.0,
+    "secondaryGateR1": 90000.0,
+    "secondaryGateR2": 10000.0,
+    "catalogEntryId": "mosfet_n_2n7000_irf540n",
+    "parasiticKey": "cissIRLZ44NF",
+    "v4FaultId": "fault_solder_bridge",
+    "package3dClass": "TO-220-3",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "G",
+      "2": "D",
+      "3": "S"
+    },
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-220 body width",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.35,
+      "page": 8,
+      "condition": "TO-220AB width 9.9-10.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-220 plastic body height",
+      "unit": "mm",
+      "expected": 9.0,
+      "tolerance": 0.5,
+      "page": 8,
+      "condition": "TO-220AB body height 8.5-9.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-220-3 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 8,
+      "condition": "TO-220 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-220-3 vertical pad pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 8,
+      "condition": "TO-220 2.54 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "IRLZ44N schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "IRLZ44N physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 8,
+      "condition": "Datasheet IRLZ44NPbF p.8 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "ON-state VDS at VGS=9 V, ID~1 A",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.08,
+      "page": 2,
+      "condition": "IRLZ44N RDS(on) <= 22 mOhm @ VGS=10 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "OFF-state VDS at VGS=1.0 V",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Cutoff below VGS(th)",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-220 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 3.0,
+      "page": 1,
+      "condition": "Infineon IRLZ44N p.1: RthJA = 62 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 1.7e-09,
+      "tolerance": 2e-10,
+      "page": 2,
+      "condition": "IRLZ44N Ciss = 1700 pF typ",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "MOSFET short fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Fault detection & recovery",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Infineon Technologies IRLZ44NPbF Rev. 2.1 (2026-08-12)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

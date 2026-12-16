@@ -1066,3 +1066,53 @@ Compilación Release unificada (`cmd /c build.bat`, salida `0`, `INTEGRATION_OK:
   - `PACKAGE_OK: dist/Emulador-Electronica-portable files=1631 bytes=261730390 ngspice_dll=True gds_vm=True` (`249,61 MiB`)
   - Autopruebas ejecutadas directamente desde `dist/Emulador-Electronica-portable/lab_3d.exe`: `--vna-firmware-self-test` **`21/21 PASS`** (`lcd_non_black=12828`), `--live-rework-self-test` **`17/17 PASS`**, `--firmware-bus-inventory-self-test` **`PASS (profiles=6 active=0)`**.
 - **Capturas 3D finales inspeccionadas visualmente:** `evidencias/interacciones/final_unified_3d_clean.png` (`8 369 207 B`) y `evidencias/interacciones/final_unified_3d_drawer.png` (`7 211 124 B`) — `4,7619 V` real en GDM-8341, `10,00 V` en GPE-2323, cero apariciones visibles `"TEC"`.
+
+### 16 dic. — Auditoría, pruebas dirigidas del corte 01:04–01:07
+
+- lab_3d.exe: SHA-256 7D94FADD6356F449E1D6623F8C5F2FC98BF66F43DC1DAA1E61A30C9A7ED00DB9; lab_gui.exe: 4610E5B9C269913B53AC7C8266C00E3AC07D46E9C265D2238FB821E1E1BF7AFC.
+- PASS: 11/11 CTest dirigidos, 173,84 s, [registro completo](evidencias/interacciones/correcciones-prioritarias-20261216/ctest-despues.txt). [Huellas](evidencias/interacciones/correcciones-prioritarias-20261216/huellas-despues.json), [prácticas/puentes](evidencias/interacciones/correcciones-prioritarias-20261216/despues-practicas-pruebas.json), [consola 2D](evidencias/interacciones/correcciones-prioritarias-20261216/despues-2d-pruebas.json), [Bode/Control](evidencias/interacciones/correcciones-prioritarias-20261216/despues-bode-informe.json) y [esquema](evidencias/interacciones/correcciones-prioritarias-20261216/despues-esquema-n04.json).
+- El corte anterior pasó 3/3 objetivos seleccionados. El primer arranque de generación del corte nuevo sufrió un bloqueo de .ninja_log por compilación simultánea, no se contó como aprobado. Las pruebas Qt no equivalen a interacción de Narrador ni a medición de laboratorio. Para las partes pendientes y bloqueadas véase [cierre de auditoría](docs/CIERRE_AUDITORIA_EMULADOR.md).
+
+### 16 dic. — Repetición final de prácticas y esquema (01:22)
+
+- lab_3d.exe: FDFC0E7C2AD6E51D62D23E661712249B64A3064E6B050A3331A1AED64DFED362. [Resultados CTest](evidencias/interacciones/correcciones-prioritarias-20261216/ctest-final-3d.txt): prácticas 16/16, 69 fichas y diez familias por teclado con foco de prueba; [esquema](evidencias/interacciones/correcciones-prioritarias-20261216/final-esquema-nativo.json) 129/129, QML esquema 36/36; puerta de integración sin incidencias.
+- lab_gui.exe: 3433A3608EC1A672FA45F8B5F6398851209DA06D855A5B8704EC4A2327002A91. [32/32 en consola Qt offscreen](evidencias/interacciones/correcciones-prioritarias-20261216/final-2d-resumen.json) con hash estable. [Exportador KiCad e interfaz](evidencias/interacciones/correcciones-prioritarias-20261216/ctest-informes-2d.txt) pasaron 2/2 en la compilación previa de este corte.
+- No se declara PASS global ni se altera el resultado del pase intermedio. Sin lector Win32, comprobación física o paquete portable rehecho.
+
+---
+
+## Cierre Integral Oleadas 0–6 (`120/121` CTest sobre binarios finales inmutados `F49FDF0E…` + Portable `8/8` SHA-256) · 2026-12-16
+
+Compilación Release unificada (`cmd /c build.bat`, salida `0`, `INTEGRATION_OK: 0 incidencias; 121 pruebas CTest; Qt=sí`, `ninja_header_deps` `135` objetos / `0` con `#deps 0`, `engine_tests` **`284/284 PASS`**) verificada sin recompilaciones posteriores sobre el conjunto final inmutado:
+
+### Huellas SHA-256 finales (`build/` / `data/` ↔ `dist/Emulador-Electronica-portable/`, `8/8 MATCH`)
+
+| Artefacto | Tamaño (B) | SHA-256 | Paridad Portable |
+| --- | ---: | --- | --- |
+| `build/lab_3d.exe` | 10 770 944 | `F49FDF0E9EDF6A4A4DBC6EA1B2E08DB23ED7C462AF26312955C9EBF98180FA59` | `CONFIRMED` |
+| `build/lab_gui.exe` | 2 659 840 | `A82450165EF345AC51A97C20BBBBBE6730445C7717BAE5FFC251B4D94E5FCDA1` | `CONFIRMED` |
+| `build/lab_cli.exe` | 5 467 136 | `9E1263CF2F6E5FB18B4F97D3BF74C889DE122C3D00097764ADD6B570E08F9692` | `CONFIRMED` |
+| `build/gds_bridge_daemon.exe` | 263 168 | `B8BB87AFE8B8617220FE370FA9E76EB7D05861DBAA4284EE435817263136E369` | `CONFIRMED` |
+| `build/gds_vm/qemu-system-arm.exe` | 25 545 860 | `DC08CD17AB3AA732FC89F719B9224907F0EB3FB2D4B6C8BA0617D26BA1D67714` | `CONFIRMED` |
+| `data/gds1202b/firmware/GDS-1000B-v1.32-oficial.zip` | 24 690 040 | `ED6F2E4ABFD5746283B67EA350122FDDFE54E60A075392990189253C9BFB97E2` | `CONFIRMED` |
+| `data/firmware/nanovna_h4/NanoVNA.H4.v1.2.46.bin` | 90 076 | `01E5F051CC606D62D56165DB7D65547B0CA5393F7086E28D7A65C4202266FBF2` | `CONFIRMED` |
+| `data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin` | 212 492 | `1505172EE3F4F773A3182F7D02284F63BA32E22D29706C7C2AB8267F7E4C1801` | `CONFIRMED` |
+
+### Resultados exactos por tramo CTest y suites auxiliares (`0` deriva SHA-256)
+
+- **Nivel rápido (`ctest --test-dir build -L fast -j 4`):** **`43/43 PASS`** (`87,45 s` pared vs `213,90 s*proc`), incluyendo `engine_tests` (`284/284`), `qa_panel_instruments_tests` (`172/172`), `arduino_uno_tests`, `digital_verilog_riscv_tests` (`1007/1007`), `control_slx_matlab_tests` (`132/132`), `universal_interoperability_v3_tests` (`124/124`), `pcb_multilayer_impedance_tests` (`29/29`), `js_oracle_tests` (`66/66`), `no_tec_branding_tests` (`0` violaciones), `reference_traceability` (`147` entradas) y `source_integration_gate` (`0` incidencias).
+- **Tramo no-rápido `#28..#50` (`lab_gui.exe`/`lab_cli.exe`/`firmware_host` inmutados):** **`22/22 PASS`** (incluyendo `labgui_qt_interactions`, `lab_cli_tests` con Venus `ecall 9` `sbrk` y rechazo `ecall 93`, `mcp_server_tests`, `ngspice_crosscheck_tests`, `ac_ngspice_crosscheck_tests`, `control_scipy_crosscheck_tests`, `dsp_scipy_crosscheck_tests`, `verilog_iverilog_crosscheck_tests`, `arduino_real_hex_tests`, `v3_roundtrip_and_parity_tests`, `v4_cad_occt`).
+- **Tramo no-rápido `#51..#63` y `#79..#121`:** **`40/40 PASS`** sobre los binarios finales, incluyendo `catalog_v4_all_cli_filters`, `catalog_v4_schema_validate`, `catalog_reference_observations_tests` (`14/14`), `kicad_cli_verify` (`5/5` SCH ERC `0`, `9/9` PCBs DRC `0/0/0`), `lab3d_asset_inventory` (`0,65 s`), `lab3d_packaging_tests`, `mcp_live_bridge_tests`, `firmware_bridge_tests`, **`gds_parity_tests` (`17/17 PASS` en `205,00 s`, incl. `ch2_real_visibility_lcdc_0x84` y `B3` Win32 `SendInput`)**, `nanovna_firmware_tests`, `tinysa_firmware_tests` (`lcd_px=352970, non_black=5010`), `lab3d_fitted_terminals`, `lab3d_nanovna_live_tests` (`21/21`), `lab3d_tinysa_live_tests` (`10/10`), `9/9` suites QML (`#86..#94`), `tec_v3_interoperability`, `native_external_adapters_tests` (`12/12`), `fpga_synth_pnr_tests` (`9/9` incl. ECP5 round-trip), `el2110_empty_bench_guides_tests` (`80/80`), `plan809_curriculum_traceability_tests` (`54/54` + `5` `OUT_OF_SCOPE`), `ninja_header_deps_tests`.
+- **Tramo `lab_3d.exe` final `#65..#79` sobre `F49FDF0E…` (`evidencias/trazabilidad_curricular/ctest_final_lab3d_15.log`):** **`15/15 PASS`** (`lab3d_input_routing_tests`, `lab3d_ui_qt_events` `358,35 s`, `lab3d_curriculum_resources_ui`, `lab3d_workshop`, `lab3d_package`, `lab3d_schematic`, `lab3d_schematic_n04`, `lab3d_live_sync`, `lab3d_reference_workflow`, `lab3d_asymmetric_workflow`, `lab3d_bode_ui`, `lab3d_workshop_visual`, `lab3d_gdm_virtual_fuse`, `lab3d_arduino_p2_ui`, `lab3d_fitted_terminals`).
+- **Único objetivo `FAILED` sobre `F49FDF0E…` (`1/121`):** `#64 lab3d_external_os_input_tests` (`evidencias/trazabilidad_curricular/ctest_final_os_input.log`): aprobó `external_window_found`, `os_mouse_wheel_and_drag_orbit` y `os_click_gds_jack_knob_runstop`, pero abortó por guardia de cursor físico ante movimiento del ratón del usuario (`Cursor desviado: esperado=1280,404 actual=1273,404`); el mismo test había aprobado al `100 %` (`114,30 s`) en la corrida inmediatamente previa sobre `E3432150…` antes del ajuste de 1 cadena `"TRANSFORMER" -> "TRAFO"`.
+- **Validadores independientes adicionales:**
+  - Oráculo JS (`node prototipo-web/tests/engine.test.js`): **`66 ok, 0 fallos`**.
+  - `validate_catalog_v4.py --spec --cli build/lab_cli.exe --footprints --material-tds`: **`exit 0`**.
+  - `reference_observer.py --cli build/lab_cli.exe`: **`parts=93 within_tolerance=93 failed_checks=0 observations=1181`**.
+  - `lab_exchange.py plan`: **`rows=463`, `reference_verified=18`, `partial=0`, `generic_verified=445`, `specified=0`** (`--require-complete` devuelve código `1` deliberadamente).
+- **Empaquetado portable limpio (`python -u tools/package_release.py --verify`, `TEMP=D:\Temp`, `PATH` aislado):**
+  - `PORTABLE_CATALOG_OK: 4 SHA256; MCP headless: 14 fichas EL2110`
+  - `PORTABLE_VERIFY_OK: clean_dir=D:\Temp\el2110_portable_verify_4pglzx08\portable cli=12711B gui_png=239526B 3d_png=3384038B gds_vm_idn=GW,GDS-1202B,EMU000001,V1.32 nanovna_ver=1.2.46 tinysa_ver=tinySA4_v1.4-354-gd17726a tinysa_px=465034`
+  - `PACKAGE_OK: dist/Emulador-Electronica-portable files=1689 bytes=263160076 ngspice_dll=True gds_vm=True` (`250,97 MiB`)
+  - Autopruebas ejecutadas directamente desde `dist/Emulador-Electronica-portable/lab_3d.exe`: `--firmware-bus-inventory-self-test` **`PASS (profiles=6 active=0)`**, `--live-rework-self-test` **`17/17 PASS`**, `--vna-firmware-self-test` **`21/21 PASS` (`lcd_non_black=12828`)**, `--sa-firmware-self-test` **`10/10 PASS` (`lcd_non_black=5653`)**.
+- **Capturas finales inspeccionadas visualmente:** `evidencias/interacciones/final_oleada6_clean_3d.png`, `evidencias/interacciones/final_oleada6_p1_lm3914.png` y `evidencias/interacciones/final_oleada6_gui_dark.png` (cero marca `"TEC"`, pestañas oscuras legibles en `lab_gui.exe --dark`).

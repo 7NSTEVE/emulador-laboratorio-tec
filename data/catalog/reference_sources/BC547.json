@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "BC547",
-  "expansionItemId": "electronics-3-bjt-npn-ref",
+  "expansionItemId": "electronics-3-bjt-npn",
   "manufacturer": "onsemi",
   "document": {
     "title": "Amplifier Transistors NPN Silicon BC546B, BC547A/B/C, BC548B/C",

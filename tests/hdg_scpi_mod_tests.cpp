@@ -131,7 +131,9 @@ int main() {
         check(outSw.ok && outSw.ch1Acq.stats.vpp > 3.0, "Log sweep solves cleanly");
 
         // Burst: 3 cycles at 1 kHz (3 ms active) inside 10 ms period -> silent after 3 ms
-        check(scpi.execute("SOUR1:SWE:STAT OFF;SOUR1:FREQ 1000;SOUR1:VOLT 4.0;SOUR1:BURS:NCYC 3;SOUR1:BURS:INT:PER 0.01;SOUR1:BURS:STAT ON;TRIG1:SOUR BUS").ok, "Burst SCPI set");
+        check(scpi.execute("SOUR1:SWE:STAT OFF;SOUR1:FREQ 1000;SOUR1:VOLT 4.0;SOUR1:BURS:NCYC 3;SOUR1:BURS:INT:PER 0.01;SOUR1:BURS:MODE GAT;SOUR1:BURS:STAT ON;TRIG1:SOUR BUS").ok, "Burst SCPI set");
+        check(scpi.execute("SOUR1:BURS:MODE?").reply == "GAT" && st.gen.burstMode == "GAT", "BURSt:MODE persists GAT in GenState");
+        check(scpi.execute("SOUR1:BURS:MODE TRIG").ok && scpi.execute("SOUR1:BURS:MODE?").reply == "TRIG", "BURSt:MODE switches back to TRIG");
         Element el;
         el.id = "V_BURST";
         el.kind = Element::Kind::VSource;

@@ -1,7 +1,12 @@
 """Four-state round trips and interoperability with the independent HDL fixture."""
 import csv
 import io
+import json
+from pathlib import Path
 import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -82,6 +87,61 @@ class StateTable(unittest.TestCase):
                 states.export_csv(self.trace)
             with self.assertRaisesRegex(ValueError, "size limit"):
                 states.parse_csv(self.table)
+
+    def test_cli_reopens_all_events_beyond_preview_limit(self):
+        # The application preview caps one channel at 4096 changes. The full
+        # exchange must retain that channel's next change and its exact time.
+        late_tick = 9_007_199_254_740_993
+        ticks = [*range(4096), late_tick]
+        rows = [
+            "$timescale 10 ps $end",
+            "$scope module lab $end",
+            "$var wire 1 ! clk $end",
+            "$var wire 4 ? data [3:0] $end",
+            *(f"$var wire 1 {i} idle{i} $end" for i in range(5)),
+            "$scope module shadow $end",
+            "$var wire 4 ? mirror [3:0] $end",
+            "$upscope $end",
+            "$upscope $end",
+            "$enddefinitions $end",
+        ]
+        for i, tick in enumerate(ticks):
+            rows.extend((f"#{tick}", f"{i % 2}!"))
+            if i == 0:
+                rows.append("b10xz ?")
+            elif i == len(ticks) - 1:
+                rows.append("bxz10 ?")
+        rows.append(f"#{late_tick + 2}")  # Duration can exceed the final event.
+
+        def run(*args):
+            result = subprocess.run([sys.executable, "-B", states.__file__, *args],
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+        with tempfile.TemporaryDirectory(prefix="tec_vcd_states_") as temp:
+            source = Path(temp) / "capture.vcd"
+            archive = Path(temp) / "capture.csv"
+            source.write_bytes(("\n".join(rows) + "\n").encode("ascii"))
+            before = run(source, "--output", archive)
+            # Reopen the archive in a fresh process, without the source file.
+            source.unlink()
+            after = run(archive)
+            restored = states.parse_csv(archive.read_bytes())
+
+        self.assertEqual(after, before)
+        self.assertEqual(after, {
+            "schema": states.SCHEMA, "signals": 8, "aliases": 1,
+            "events": 4099, "eventTicks": 4097, "timescaleFs": 10_000,
+            "endFs": (late_tick + 2) * 10_000, "xEvents": 2, "zEvents": 2,
+            "scalarRisingEdges": 2048, "scalarFallingEdges": 2048,
+        })
+        self.assertEqual([event for event in restored["changes"] if event[1] == "!"],
+                         [[tick, "!", str(i % 2)] for i, tick in enumerate(ticks)])
+        self.assertEqual([event for event in restored["changes"] if event[1] == "?"],
+                         [[0, "?", "10xz"], [late_tick, "?", "xz10"]])
+        self.assertEqual(restored["changes"][-2:], [[late_tick, "!", "0"], [late_tick, "?", "xz10"]])
+        self.assertEqual(restored["signals"][-1]["path"], ["lab", "shadow", "mirror"])
 
     @unittest.skipUnless(shutil.which("iverilog") and shutil.which("vvp"), "requires Icarus")
     def test_reimport_preserves_every_multiplier_handshake(self):

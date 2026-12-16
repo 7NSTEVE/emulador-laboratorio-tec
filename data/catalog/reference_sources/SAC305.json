@@ -1,0 +1,95 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "SAC305",
+  "expansionItemId": "material-soldaduras",
+  "manufacturer": "MG Chemicals",
+  "document": {
+    "title": "4900P SAC305 No-Clean Solder Paste Technical Data Sheet",
+    "documentId": "MG-4900P-TDS",
+    "revision": "Ver. 4.0 (02 October 2025)",
+    "url": "https://mgchemicals.com/downloads/tds/tds-4900p.pdf",
+    "localFilename": "mg-4900-sac305-tds.pdf",
+    "sha256": "969cd00f4e4e01552881292c78558ca16c197bac4e263f0ecdf7c74a6642f75a"
+  },
+  "notApplicableLayers": {
+    "visual3d": "Aleación de soldadura comercial (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
+    "package": "Material de aporte en carrete o pasta; no posee encapsulado JEDEC ni conteo de patillas.",
+    "symbol": "Aleación metálica consumible; no tiene símbolo esquemático eléctrico propio en KiCad.",
+    "footprint": "Material de unión para soldadura; no define una huella PCB independiente.",
+    "pinout": "Material conductor homogéneo sin terminales numerados.",
+    "parasitics": "Aleación a granel caracterizada por resistividad volumétrica en electrical; no tiene parásitos de encapsulado.",
+    "faults": "Los modos de avería de uniones soldadas se modelan en fault_taxonomy_v4.json, no sobre el consumible."
+  },
+  "probe": {
+    "circuitMode": "solder_alloy",
+    "materialId": "mat_solder_sac305",
+    "materialPropKey": "densityKgM3",
+    "electricalPropKey": "resistivityOhmM",
+    "phaseCheckTempC": 217.0,
+    "phaseKey": "solidusC",
+    "thermalPropKey": "thermalConductivityWmK",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "materialDims",
+      "metric": "SAC305 bulk density",
+      "unit": "kg/m3",
+      "expected": 7380.0,
+      "tolerance": 120.0,
+      "page": 1,
+      "condition": "MG-4900P-TDS p.1 bulk density",
+      "kind": "typical"
+    },
+    {
+      "layer": "electrical",
+      "metric": "SAC305 volume resistivity",
+      "unit": "Ohm*m",
+      "expected": 1.32e-07,
+      "tolerance": 1.5e-08,
+      "page": 1,
+      "condition": "MG-4900P-TDS p.1 volume resistivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "SAC305 solidus / melting temperature",
+      "unit": "C",
+      "expected": 217.0,
+      "tolerance": 1.0,
+      "page": 1,
+      "condition": "MG-4900P-TDS / J-STD-006 solidus=217.0 C",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SAC305 thermal conductivity",
+      "unit": "W/(m*K)",
+      "expected": 58.7,
+      "tolerance": 3.0,
+      "page": 1,
+      "condition": "MG-4900P-TDS thermal conductivity",
+      "kind": "typical"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer TDS PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "MG Chemicals MG-4900P-TDS Ver. 4.0 (02 October 2025)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered",
+      "kind": "exact"
+    }
+  ]
+}

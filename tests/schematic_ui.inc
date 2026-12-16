@@ -197,8 +197,244 @@ const auto runSchematicUi = [&]() {
 				std::abs(on.currentA-.0046422)<.00003 && topology()==wiring,
 				QString("Undo/redo keeps same circuit; at 40% current %1 mA exceeds 4 mA").arg(on.currentA*1000.,0,'f',5));
 			if (win->property("schematicPanelOpen").toBool()) win->setProperty("schematicPanelOpen",false);
+			// Figure 1 on the same eight parts, not a preset or forced sample.
+			// W6 becomes the only current path to LED; GDM1 stays across LED.
+			const auto testSeriesMeter=[&]() {
+				const auto view=win->property("activeView").toString();
+				const bool hadControls=win->property("showInspector").toBool();
+				const auto projection=win->property("orthographic");
+				const auto gutter=win->property("boardMountGutter");
+				const auto restore=qScopeGuard([&] {
+					// Clean only the isolated fixture even if a new assertion fails.
+					if (bridge.state().dmm2.installed) {
+						const auto& d=bridge.state().dmm2;
+						if (!d.probeR.empty() || !d.probeB.empty()) click("gdm2Unplug");
+						if (d.fuseOpen && enabled("gdm2ReplaceFuse")) click("gdm2ReplaceFuse");
+						if (d.probeR.empty() && d.probeB.empty()) click("gdm2Install");
+					}
+					bridge.setActiveTool("inspect");
+					if (win->property("showInspector").toBool()!=hadControls) click("toggleControls");
+					if (win->property("activeView").toString()!=view) click("camera:"+view);
+					win->setProperty("orthographic",projection);
+					win->setProperty("boardMountGutter",gutter);
+				});
+				const auto label=[&](const QString& name) {
+					auto* q=item(name);
+					return q ? q->property("text").toString() : QString{};
+				};
+				const auto seated=[&](bool hi,const QString& hole) {
+					const auto& d=bridge.state().dmm2;
+					return (hi?d.probeR:d.probeB)==hole.toStdString();
+				};
+				const auto boardPress=[&](const QString& hole) {
+					const auto pt=projectHole(win,bridge,hole);
+					const auto hit=debugPickAt(win,pt);
+					if (!QRectF(0,0,win->width(),win->height()).contains(pt) || hit!="PB_SURFACE") {
+						qWarning()<<"GDM2_QT_HIT"<<hole<<pt<<hit;
+						return false;
+					}
+					sendQtMouseClick(win,pt);
+					return true;
+				};
+				const auto selectLead=[&](bool hi) {
+					// These buttons toggle placement: a rejected hit leaves the
+					// tool armed, so clicking it again would disarm it.
+					const QString tool=hi?"dmm2_r":"dmm2_b";
+					return bridge.activeTool()==tool ||
+						(click(hi?"gdm2ProbeR":"gdm2ProbeB") && bridge.activeTool()==tool);
+				};
+				const auto seat=[&](bool hi,const QString& hole) {
+					return selectLead(hi) && boardPress(hole) && seated(hi,hole);
+				};
+				const auto noBranch=[](const lab::LabBenchOutput& out) {
+					return out.ok && !out.dmm2Connected && out.dmm2RawA==0. &&
+						!out.dc.currents.contains("DMM_AUX_BURDEN");
+				};
+				const QString hi="H:2:17", lo="H:7:23";
+				const auto detached=[&]() {
+					return seated(true,QString{}) && seated(false,QString{}) && noBranch(bridge.output());
+				};
+
+				if (!potShift || !bridge.setPotPosition("P1",.5)) return false;
+				bridge.setPsuParams(false,12.,.5);
+				const bool viewReady=click("camera:Protoboard") && win->property("activeView").toString()=="Protoboard" &&
+					(win->property("showInspector").toBool() || click("toggleControls")) &&
+					click("boardMountFrame");
+				bridge.setActiveTool("remove_wire");
+				const auto& cables=bridge.state().wires;
+				const bool cut=viewReady && boardPress(hi) && cables.size()==5 &&
+					std::none_of(cables.begin(),cables.end(),[](const auto& w) { return w.id=="W6"; });
+				const bool installed=cut && !bridge.state().dmm2.installed && click("gdm2Install") &&
+					bridge.state().dmm2.installed && detached();
+				const auto fig1=topology();
+				if (installed) bridge.setPsuParams(true,12.,.5);
+				const bool half=installed && bridge.state().psu.on && seat(true,hi) && noBranch(bridge.output()) && seated(false,QString{});
+				addCheck("lab9_gdm2_one_lead",half,"Removed W6 and seated HI through real board hits; one lead alone cannot close Fig. 1");
+				if (!half) return false;
+
+				const auto halfBench=snapshot();
+				const auto halfRev=bridge.schematicBenchRevision();
+				const bool comArmed=selectLead(false);
+				const bool duplicateHit=comArmed && boardPress(hi);
+				const auto refusal=bridge.statusNotice();
+				const bool protectedSeat=duplicateHit && snapshot()==halfBench &&
+					bridge.schematicBenchRevision()==halfRev && seated(true,hi) && seated(false,QString{});
+				const bool blockedSeat=protectedSeat && refusal.contains("orificio ocupado",Qt::CaseInsensitive);
+				addCheck("lab9_gdm2_same_seat",blockedSeat,
+					QString("COM armed=%1; board hit=%2; unchanged bench/revision/contacts=%3; %4")
+						.arg(comArmed).arg(duplicateHit).arg(protectedSeat).arg(refusal));
+
+				// Different physical holes on the same copper are allowed to
+				// seat, but must not fabricate a through-current reading.
+				const bool sameStripContact=seat(false,"H:4:17") && seated(true,hi);
+				const auto sameStripText=label("gdm2Reading");
+				const bool noCurrent=sameStripContact && noBranch(bridge.output()) &&
+					sameStripText==QStringLiteral("SIN MEDIDA VÁLIDA");
+				const bool undone=sameStripContact && bridge.undo();
+				const bool sameClip=undone && snapshot()==halfBench && bridge.canRedo();
+				addCheck("lab9_gdm2_invalid_contacts",sameStripContact && noCurrent && sameClip,
+					QString("Distinct COM seat=%1; no branch/current=%2; exact undo/redo=%3; %4")
+						.arg(sameStripContact).arg(noCurrent).arg(sameClip).arg(sameStripText));
+				if (!blockedSeat || !noCurrent || !sameClip || !seat(false,lo) || bridge.canRedo()) return false;
+
+				const auto sense=[&](double sign) {
+					const auto& out=bridge.output();
+					const auto& meter=bridge.state().dmm;
+					const auto i=out.dc.currents.find("DMM_AUX_BURDEN");
+					const auto led=diodeDiag();
+					const double v=out.dmmMain.value, a=out.dmm2RawA, ledV=led.voltageV;
+					const double tap=ledV+std::abs(a);  // 1 Ω series burden.
+					const double pot=500.+1./(1./500.+1./100.);
+					const double balance=(12.-tap)/(1000.+.05+.05+.01)-tap/pot;
+					return bridge.state().wires.size()==5 && topology()==fig1 &&
+						out.ok && out.dc.ok && out.dmmConnected && out.dmm2Connected && !out.dmm2Main.overload &&
+						meter.mode=="DCV" && !meter.lowJack && !meter.fuseOpen &&
+						meter.probeR=="H:9:23" && meter.probeB=="H:9:24" &&
+						i!=out.dc.currents.end() && std::abs(i->second-a)<1.e-9 &&
+						out.dmm2Main.fullScale==.05 && out.dmm2Main.unit=="mA" &&
+						std::abs(out.dmm2Main.value-a)<.00000051 &&
+						std::abs(a-sign*.0039545)<.00003 && std::abs(v-2.95968)<.010 &&
+						std::abs(std::abs(a)-balance)<.000003 &&
+						led.id=="LED_BLUE" && !led.openBranch && led.ledLight==0. &&
+						std::abs(std::abs(a)-led.currentA-ledV/1.e7)<.000002;
+				};
+				const bool dual=sense(1.) && label("gdm2Reading")==bridge.property("dmm2Text").toString() &&
+					label("gdm2Reading").contains("mA") && item("gdm2RedSeat") && item("gdm2ComSeat");
+				const auto goodBench=snapshot();
+				addCheck("lab9_gdm2_simultaneous",dual,
+					QString("GDM1=%1 V; GDM2 raw=%2 mA; independent KCL with 1 Ω burden")
+						.arg(bridge.output().dmmMain.value,0,'f',5).arg(bridge.output().dmm2RawA*1000.,0,'f',6),
+					snap("lab9-fig1-two-meters.png"));
+				const bool history=dual && bridge.undo() && snapshot()==halfBench && noBranch(bridge.output()) &&
+					bridge.redo() && snapshot()==goodBench && sense(1.);
+				const bool reversed=history && click("gdm2Unplug") && detached() &&
+					seat(true,lo) && seat(false,hi) && sense(-1.);
+				addCheck("lab9_gdm2_signed_history",reversed,
+					"Undo opens the path, redo restores both results, swapping HI/COM changes only current sign");
+				if (!reversed) return false;
+
+				QTemporaryDir projects;
+				const auto healthy=projects.filePath("two-instruments.json");
+				const auto reversedBench=snapshot();
+				const auto save=projects.isValid() && bridge.saveJson(healthy) && snapshot()==reversedBench;
+				QFile saved(healthy);
+				const auto read=saved.open(QIODevice::ReadOnly) ? saved.readAll() : QByteArray{};
+				saved.close();
+				const auto aux=QJsonDocument::fromJson(read).object().value("dmm2").toObject();
+				const bool reopened=save && aux.value("installed").toBool() && !aux.value("fuse_open").toBool(true) &&
+					aux.value("probe_r").toString()==lo && aux.value("probe_b").toString()==hi &&
+					click("gdm2Unplug") && detached() && bridge.loadJson(healthy) &&
+					snapshot()==reversedBench && sense(-1.);
+				addCheck("lab9_gdm2_project",reopened,"Real project save/load retains separate contacts and both signed measurements");
+				if (!reopened) return false;
+
+				// Separate fault board. 24 V/(25 Ω + 1 Ω + 0.05 Ω) > 0.5 A.
+				// Power is enabled only after the two probe gestures succeed.
+				bridge.clearBreadboard();
+				const bool cold=bridge.state().dmm2.installed && detached() &&
+					bridge.upsertComponent("ROVER","R","H:1:21","H:1:29",25.,0.,.0,0.,
+						"ROVER",{},{},{},50.,2.,0.) &&
+					bridge.upsertWire("P","PSU_POS","H:3:21",0) &&
+					bridge.upsertWire("N","PSU_NEG","H:7:33",1);
+				bridge.setDmmMode("DCV");
+				bridge.setDmmEndpoints("H:4:21","H:8:33");
+				bridge.setPsuParams(false,24.,1.);
+				if (!cold || !seat(true,"H:4:29") || !seat(false,"H:9:33")) return false;
+				bridge.setPsuParams(true,24.,1.);
+				const auto tripped=[&]() {
+					const auto& out=bridge.output();
+					return bridge.state().dmm2.fuseOpen && !bridge.state().dmm.fuseOpen &&
+						noBranch(out) && out.dmmConnected && !out.dmmMain.overload &&
+						out.dmmMain.value>23.9 && out.psuIout<.00001;
+				};
+				const bool blew=tripped() && !enabled("gdm2ReplaceFuse");
+				const auto fuseImage=snap("lab9-gdm2-fuse.png");
+				const auto broken=projects.filePath("gdm2-fuse-open.json");
+				const bool savedFuse=blew && bridge.saveJson(broken);
+				const bool latched=savedFuse && bridge.undo() && bridge.state().dmm2.fuseOpen &&
+					bridge.redo() && bridge.state().dmm2.fuseOpen && bridge.loadJson(healthy) &&
+					bridge.state().dmm2.fuseOpen && !bridge.state().dmm.fuseOpen && noBranch(bridge.output());
+				bridge.setPsuParams(false,12.,.5);
+				const bool repaired=latched && click("gdm2Unplug") && detached() &&
+					enabled("gdm2ReplaceFuse") && click("gdm2ReplaceFuse") && !bridge.state().dmm2.fuseOpen &&
+					!bridge.state().dmm.fuseOpen && bridge.loadJson(broken) && tripped();
+				bridge.setPsuParams(false,24.,1.);
+				const bool clean=repaired && click("gdm2Unplug") && click("gdm2ReplaceFuse") &&
+					click("gdm2Install") && !bridge.state().dmm2.installed && !bridge.state().dmm2.fuseOpen;
+				addCheck("lab9_gdm2_private_fuse",blew && latched && repaired && clean,
+					"Only GDM2 fuse opens; board history and healthy project cannot repair it; saved fault and detached replacement verified",
+					fuseImage);
+				return clean;
+			};
+			const bool meter2=testSeriesMeter();
+			addCheck("lab9_gdm2_end_to_end",meter2,"Opt-in GDM2 series measurement, same board, history, save and private fuse");
 		};
 		runLab9();
+		// Consume the actual app report with a project fixture. This checks HTML/MD
+		// delivery, not that the student completed a sequential worksheet.
+		const auto testP9Reports = [&] {
+			if (!bridge.loadTecLab("lab9_led_fuse_protection")) return false;
+			auto reportState=bridge.state();
+			auto led=std::find_if(reportState.comps.begin(),reportState.comps.end(),
+				[](const auto& p){ return p.id=="LED_BLUE"; });
+			auto pot=std::find_if(reportState.comps.begin(),reportState.comps.end(),
+				[](const auto& p){ return p.id=="P1"; });
+			const auto cut=std::erase_if(reportState.wires,[](const auto& w){return w.id=="W6";});
+			if (led==reportState.comps.end() || pot==reportState.comps.end() || cut!=1u) return false;
+			reportState.dmm2={true,false,"H:2:17","H:7:23"};
+			led->ratedPowerW=.100; led->ledOnCurrentA=.004; pot->potPos=.50;
+			QTemporaryDir fixtures;
+			if (!fixtures.isValid()) return false;
+			const auto fixture=fixtures.filePath("p9-report-fixture.json");
+			const auto loadFixture=[&] {
+				const auto bytes=QByteArray::fromStdString(lab::benchStateToJson(reportState));
+				QSaveFile out(fixture);
+				return out.open(QIODevice::WriteOnly) && out.write(bytes)==bytes.size() &&
+					out.commit() && bridge.loadJson(fixture);
+			};
+			const auto exportBoth=[&](const QString& name,const QString& state) {
+				for (const auto& ext : {QStringLiteral(".html"),QStringLiteral(".md")}) {
+					const auto path=QDir(uiTestDir).absoluteFilePath(name+ext);
+					if (!bridge.exportLabReport(path)) return false;
+					QFile in(path);
+					if (!in.open(QIODevice::ReadOnly)) return false;
+					const auto text=QString::fromUtf8(in.readAll());
+					if (!text.contains(QStringLiteral("Lecturas simultáneas simuladas: GDM 1")) ||
+					    !text.contains(QStringLiteral("GDM 2")) || !text.contains(state) ||
+					    !text.contains(QStringLiteral("no la secuencia completa ni las tablas")))
+						return false;
+				}
+				return true;
+			};
+			const bool optical=loadFixture() && bridge.evaluateCurrentTecLab().value("passed").toBool() &&
+				exportBoth("lab9-observacion-optica",QStringLiteral("LED apagado, rama no abierta"));
+			led->ratedPowerW=.010;
+			const bool burnt=optical && loadFixture() && !bridge.evaluateCurrentTecLab().value("passed").toBool() &&
+				exportBoth("lab9-observacion-dano",QStringLiteral("LED abierto por el fallo simulado observado"));
+			return burnt;
+		};
+		addCheck("lab9_gdm2_report_consumer",testP9Reports(),
+			"Native report exports both observations as a partial snapshot in HTML and MD; no worksheet/session grade");
 		// Restore the empty bench before the existing unrelated R/CP scenario.
 		bridge.clearBreadboard();
 		bridge.setSchematicPanelActive(false);
@@ -493,7 +729,7 @@ const auto runSchematicUi = [&]() {
 		return QString("%1:%2").arg(col/5).arg(row);
 	};
 	using Located = QMap<QString,QString>;
-	const auto validate = [&](const QString& kind, const QVariantMap& plan, Located& actual, bool parallel) {
+	const auto validate = [&](const QString& kind, const QVariantMap& plan, Located& actual, bool parallel,bool highPass=false) {
 		const auto& b=bridge.state();
 		const QString second=kind=="R"?"R2":"C1";
 		if (!isolated() || b.comps.size()!=(parallel?3u:2u) || b.wires.size()!=2 ||
@@ -544,6 +780,12 @@ const auto runSchematicUi = [&]() {
 		for (const auto& hole:actual) {
 			if (used.contains(hole) || clip(hole).isEmpty()) return false;
 			used << hole;
+		}
+		if (highPass) {
+			// Distinguish CH1+ -> C1 -> R1 -> CH1- from the low-pass drawing.
+			const Located expected{{"CH1+","H:0:32"},{"C1.a","H:4:32"},{"C1.b","H:4:26"},
+				{"R1.a","H:0:26"},{"R1.b","H:0:20"},{"CH1-","H:4:20"}};
+			return kind=="C" && !parallel && actual==expected;
 		}
 		const auto input=clip(actual.value("CH1+"));
 		const auto mid=clip(actual.value("R1.b"));
@@ -964,6 +1206,7 @@ const auto runSchematicUi = [&]() {
 	const auto unchanged = [&]() {
 		return originalState() && isolated();
 	};
+#include "schematic_n04_ui.inc"
 	const auto rejected=[&](const QString& k,const QString& note,bool ok) {
 		const auto path=snap("editor_reject_"+k+".png");
 		addCheck("sch_reject_"+k,ok && unchanged(),note+" | "+prop("message").toString(),path);
@@ -973,8 +1216,12 @@ const auto runSchematicUi = [&]() {
 
 	// The source, R1 and second element are placed by pointer; V+/0 and
 	// the intermediate node are never supplied by the test to the editor.
-	const auto draw = [&](const QString& kind) {
+	const auto draw = [&](const QString& kind,bool highPass=false) {
 		const auto second=kind=="R"?QStringLiteral("R2"):QStringLiteral("C1");
+		if (highPass) return cableCount(0,0) && add("CH1",.13,.56) && click("edTurn") &&
+			add("C",.50,.22) && add("R",.87,.56) && click("edTurn") &&
+			wire("CH1_a","C1_a") && wire("C1_b","R1_a") && wire("R1_b","CH1_b") &&
+			cableCount(3,3) && blocked() && unchanged();
 		return cableCount(0,0) &&
 			add("CH1",.13,.56) && click("edTurn") &&
 			add("R",.50,.22) &&
@@ -982,12 +1229,88 @@ const auto runSchematicUi = [&]() {
 			wire("CH1_a","R1_a") && wire("R1_b",second+"_a") &&
 			wire(second+"_b","CH1_b") && cableCount(3,3) && blocked() && unchanged();
 	};
+	// Exercise K07 on the native editor, not a detached QML fixture. Activate
+	// only the Qt scene's focus scope so keys bubble through the actual window
+	// in this non-activating test; never focus the desktop or a result by hand.
+	const auto checkReview = [&]() {
+		const auto* held=QGuiApplication::focusWindow();
+		auto* scene=win->contentItem();
+		const bool hadFocus=scene->hasFocus();
+		const auto restore=qScopeGuard([&] { scene->setFocus(hadFocus,Qt::OtherFocusReason); });
+		scene->setFocus(true,Qt::OtherFocusReason);
+		const auto key=[&](int code) {
+			QKeyEvent down(QEvent::KeyPress,code,Qt::NoModifier),up(QEvent::KeyRelease,code,Qt::NoModifier);
+			QCoreApplication::sendEvent(win,&down);
+			QCoreApplication::sendEvent(win,&up);
+			waitRenderedFrames(win,1);
+		};
+		const auto focused=[&](const QString& name) {
+			auto* q=item(name);
+			return q && q->hasActiveFocus() && q->window()==win;
+		};
+		const auto waitFor=[&](const QString& name) {
+			QElapsedTimer timer;
+			timer.start();
+			while (!focused(name) && timer.elapsed()<1200) waitRenderedFrames(win,1);
+			return focused(name);
+		};
+		const auto document=[&]() {
+			return QVariantList{prop("parts"),prop("wires"),prop("netLabels"),prop("nets"),
+				prop("history"),prop("redoHistory")};
+		};
+		const auto before=document();
+		const auto revision=bridge.schematicBenchRevision();
+		const bool redo=bridge.canRedo();
+		const auto intact=[&]() {
+			return blocked() && unchanged() && document()==before && revision==bridge.schematicBenchRevision() &&
+				bridge.canRedo()==redo && QGuiApplication::focusWindow()==held;
+		};
+		const bool selected=problem("Cortocircuito") && click("edBody_R2") &&
+			prop("selected").toString()=="R2" && focused("edBoard");
+		if (selected) key(Qt::Key_F7);
+		const bool opened=selected && waitFor("edReviewResults") &&
+			item("edReviewResults")->property("count").toInt()==2 &&
+			item("edReviewResults")->property("currentIndex").toInt()==0 &&
+			item("edReviewPin_CH1_b") && item("edReviewPin_CH1_b")->property("text").toString().contains("Cortocircuito");
+		const auto panel=snap("editor_review_short.png");
+		if (opened) key(Qt::Key_Escape);
+		const bool cancelled=opened && waitFor("edBoard") && !item("edReviewResults") &&
+			prop("selected").toString()=="R2" && intact();
+		addCheck("sch_review_cancel",cancelled && QImageReader(panel).size().isValid(),
+			QString("CH1 short: R2 selected=%1; F7 opened two findings=%2; Esc restored selection and focus=%3")
+				.arg(selected).arg(opened).arg(cancelled),panel);
+		if (!cancelled) return false;
+
+		key(Qt::Key_F7);
+		if (!waitFor("edReviewResults")) return false;
+		key(Qt::Key_Down);
+		if (!focused("edReviewResults") || item("edReviewResults")->property("currentIndex").toInt()!=1) return false;
+		key(Qt::Key_Return);
+		const auto net=prop("nets").toMap().value("CH1.b").toString();
+		const auto located=[&]() {
+			return focused("edPin_CH1_b") && item("edReviewMark_CH1_b") && !item("edReviewResults") &&
+				prop("selected").toString().isEmpty() && prop("selectedWire").toInt()==-1 &&
+				prop("pendingPin").toString().isEmpty() && problem("CH1.b") && problem("Cortocircuito") &&
+				!net.isEmpty() && net==prop("markedNet").toString() && intact();
+		};
+		const bool jumped=waitFor("edPin_CH1_b") && located();
+		if (jumped) key(Qt::Key_Right);
+		const bool stayed=jumped && located();
+		if (stayed) key(Qt::Key_Delete);
+		const auto destination=snap("editor_review_pin.png");
+		const bool safe=stayed && located() && QImageReader(destination).size().isValid();
+		addCheck("sch_review_pin",safe,
+			QString("Down/Enter CH1.b=%1; Right kept drawing=%2; Delete safe=%3; %4")
+				.arg(jumped).arg(stayed).arg(safe).arg(prop("message").toString()),destination);
+		return safe;
+	};
 	const auto checkWireEditing = [&]() {
 		rejected("dangling","Removed through both pins",
 			wire("R1_b","R2_a") && cableCount(3,2) && click("edPreview") && problem("Pin libre"));
 		rejected("short","CH1+ and CH1- bridged",
 			click("edBack") && wire("CH1_a","CH1_b") && cableCount(3,4) &&
 			click("edPreview") && problem("Cortocircuito"));
+		if (!checkReview()) return false;
 		rejected("bypass","Both R1 legs tied",
 			click("edBack") && wire("R1_a","R1_b") && click("edPreview") && problem("mismo nodo"));
 		const bool removed=click("edBack") && click("edBody_R2") && click("edRemove") && cableCount(2,1)
@@ -1137,9 +1460,9 @@ const auto runSchematicUi = [&]() {
 				const auto nearInk=[&](int r,int g,int b) {
 					return std::abs(c.red()-r)<=16 && std::abs(c.green()-g)<=16 && std::abs(c.blue()-b)<=16;
 				};
-				positive |= nearInk(247,137,104);
-				midpoint |= nearInk(55,164,145);
-				negative |= nearInk(101,133,253);
+				positive |= nearInk(178,66,36);
+				midpoint |= nearInk(8,119,98);
+				negative |= nearInk(52,90,186);
 			}
 		}
 	}
@@ -1240,6 +1563,66 @@ const auto runSchematicUi = [&]() {
 				row.value("rawB").toString().toStdString()!=c.b ||
 				row.value("kind").toString().toStdString()!=c.kind ||
 				row.value("value").toDouble()!=c.nominal) return false;
+		}
+		if (blankFirst) {
+			// Use the actual pin locator of the linked drawing, not an
+			// independent draft with the same reference or a mocked bridge.
+			const auto* held=QGuiApplication::focusWindow();
+			auto* scene=win->contentItem();
+			const bool hadFocus=scene->hasFocus();
+			const auto priorTool=bridge.activeTool(), priorPart=bridge.selectedCompId();
+			const auto restore=qScopeGuard([&] {
+				bridge.setActiveTool(priorTool);
+				bridge.setSelectedCompId(priorPart);
+				scene->setFocus(hadFocus,Qt::OtherFocusReason);
+			});
+			scene->setFocus(true,Qt::OtherFocusReason);
+			const auto address=rows.value("R1").value("rawB").toString();
+			const auto beforeHistory=prop("history"), beforeRedo=prop("redoHistory");
+			const auto intact=[&] {
+				return state==snapshot() && imported==drawingNow() && revision==bridge.schematicBenchRevision() &&
+					beforeHistory==prop("history") && beforeRedo==prop("redoHistory") &&
+					bridge.canUndo()==undo && bridge.canRedo()==redo && QGuiApplication::focusWindow()==held;
+			};
+			const auto type=[&](int code, const QString& text) {
+				QKeyEvent press(QEvent::KeyPress,code,Qt::NoModifier,text);
+				QKeyEvent release(QEvent::KeyRelease,code,Qt::NoModifier,text);
+				QCoreApplication::sendEvent(win,&press);
+				QCoreApplication::sendEvent(win,&release);
+			};
+			const auto waitFocus=[&](const QString& name) {
+				QElapsedTimer t;
+				t.start();
+				do {
+					if (const auto* pin=item(name); pin && pin->hasActiveFocus()) return true;
+					waitRenderedFrames(win,1);
+				} while (t.elapsed()<1200);
+				return false;
+			};
+			const bool query=prop("linkedCurrent").toBool() && click("edFindPin") && waitFocus("edNetQuery");
+			addCheck("sch_linked_pin_query",query,"Linked pin keyboard search from an imported CP drawing");
+			if (!query) return false;
+			type(Qt::Key_R,"r"); type(Qt::Key_1,"1"); type(Qt::Key_Period,"."); type(Qt::Key_B,"b");
+			waitRenderedFrames(win,2);
+			const bool reached=item("edNetResults") && item("edNetResults")->property("count").toInt()==1 &&
+				click("edTracePin") && waitDialog(false) && bridge.activeTool()=="trace_net" &&
+				bridge.selectedCompId()=="R1" && bridge.tracedHole()==address &&
+				win->property("activeView").toString()=="Protoboard" && intact();
+			const auto copper=reached ? bridge.breadboardNetAt(address) : QVariantMap{};
+			const auto pins=copper.value("terminals").toStringList().join("|");
+			const bool exact=reached && copper.value("terminalCount").toInt()==2 &&
+				pins.contains("R1.B") && pins.contains("C1.A");
+			addCheck("sch_linked_pin_board",exact,address+" on R1.b: "+pins,snap("sch_linked_pin_board.png"));
+			if (!exact) return false;
+			const bool back=click("boardTraceToSchematic") && item("schTracedPin") &&
+				item("schTracedPin")->property("text").toString().contains("R1.B") &&
+				open() && prop("linkedCurrent").toBool() && prop("searchMark").toString()=="R1.b" &&
+				prop("markedNet").toString()==nets.value("C1.a").toString() &&
+				waitFocus("edPin_R1_b") && intact();
+			addCheck("sch_linked_pin_return",back,
+				"Desk, inspector and drawing share R1.b without changing the circuit, revision or draft history",
+				snap("sch_linked_pin_return.png"));
+			if (!back) return false;
 		}
 		return click("edBack") && baseline==drawingNow() &&
 			click("edRedo") && imported==drawingNow() && click("edBack") &&
@@ -1473,13 +1856,13 @@ const auto runSchematicUi = [&]() {
 		return swapped && click("edBack") && click("edBack") && click("edBack") && click("edBack") &&
 			   cableCount(3,3) && unchanged();
 	};
-	const auto exercise=[&](const QString& label,const QString& kind,bool parallel=false) {
+	const auto exercise=[&](const QString& label,const QString& kind,bool parallel=false,bool highPass=false) {
 		// R3 is added through the same pin clicks used by the student,
 		// with its leads reversed relative to R2. No netlist injection.
-		const bool drawn=draw(kind) && (!parallel || (add("R",.50,.73) &&
+		const bool drawn=draw(kind,highPass) && (!parallel || (add("R",.50,.73) &&
 			wire("R2_a","R3_b") && wire("R2_b","R3_a") && cableCount(4,5) && blocked() && unchanged()));
 		addCheck("sch_"+label+"_clicks",drawn,parallel ? "CH1 and R1 + (R2 || reversed R3), ten terminal clicks" :
-				 "Placed CH1, R1, load; two rotations and six terminal clicks",
+				 highPass ? "CH1, series C1 and shunt R1; six terminal clicks" : "Placed CH1, R1, load; two rotations and six terminal clicks",
 				 snap("editor_"+label+"_drawing.png"));
 		if (!drawn || (!parallel && kind=="R" && (!checkWireEditing() || !checkInvalidation())) ||
 			(kind=="CP" && !checkCp())) return false;
@@ -1488,7 +1871,8 @@ const auto runSchematicUi = [&]() {
 			addCheck("sch_keyboard_no_enter",edited,"Qt key events, no OS focus; R1=2200 without Return; undo");
 			if (!edited) return false;
 		}
-		const bool planned=click("edPreview") && ready() && unchanged();
+		const auto draft=drawingNow();
+		const bool planned=click("edPreview") && ready() && unchanged() && (!highPass || draft==drawingNow());
 		const auto plan=prop("plan").toMap();
 		const auto doc=prop("approved").toMap();
 		const auto token=plan.value("previewToken").toString();
@@ -1538,7 +1922,7 @@ const auto runSchematicUi = [&]() {
 			!win->property("schematicPanelOpen").toBool() &&
 			win->property("activeView").toString()=="Protoboard";
 		Located actual;
-		const bool built=clicked && clearInspect() && validate(kind,plan,actual,parallel) && bridge.canUndo();
+		const bool built=clicked && clearInspect() && validate(kind,plan,actual,parallel,highPass) && bridge.canUndo();
 		addCheck("sch_"+label+"_net",built,"Every physical lead, hole, clip, jumper and nominal compared; CH1 off");
 		if (!built) return false;
 		if (parallel) {
@@ -1568,21 +1952,20 @@ const auto runSchematicUi = [&]() {
 		const auto duplicate=bridge.applySchematicBuild(doc,token);
 		addCheck("sch_"+label+"_repeat",errorCode(duplicate)=="bench_not_empty" && stillBuilt(),
 				 "Same one-use ticket, occupied bank; no second placement");
-		if (parallel) {
-			// Keep the original 12-view optical fixture unchanged. This
-			// topology has eight anchors instead of the fixture's six.
+		if (parallel || highPass) {
+			// Keep the original 12-view optical fixture unchanged.
 			const auto camera=edCamera(-50.,174.,.20);
 			waitRenderedFrames(win,2);
-			const auto picture=snap("sch_parallel_reverse.png");
-			addCheck("sch_parallel_reverse",camera.contains("pitch") && QImageReader(picture).size().isValid() &&
-				stillBuilt(),"R1 + (R2 || R3), eight distinct anchors",picture);
+			const auto picture=snap("sch_"+label+"_reverse.png");
+			addCheck("sch_"+label+"_reverse",camera.contains("pitch") && QImageReader(picture).size().isValid() &&
+				stillBuilt(),highPass ? "C1 then R1, six exact anchors" : "R1 + (R2 || R3), eight distinct anchors",picture);
 		} else photographs(label,actual);
 		const bool occupied=open() && click("edPreview") && problem("ocupada") &&
 			enabled("edUndoBoard") && stillBuilt();
 		addCheck("sch_"+label+"_occupied",occupied,"An existing bench is never replaced",
 				 snap("editor_"+label+"_occupied.png"));
 		const bool restored=occupied && click("edUndoBoard") && blocked() && !enabled("edUndoBoard") &&
-			bridge.canRedo() && unchanged() && (parallel?cableCount(4,5):cableCount(3,3));
+			bridge.canRedo() && unchanged() && (!highPass || draft==drawingNow()) && (parallel?cableCount(4,5):cableCount(3,3));
 		addCheck("sch_"+label+"_undo",restored,"One click restores the exact state and leaves the drawing intact");
 		if (!restored) return false;
 		if (kind=="CP") {
@@ -1718,7 +2101,8 @@ const auto runSchematicUi = [&]() {
 	const bool rc=rr && exercise("rc","C");
 	const bool cp=rc && exercise("cp","CP");
 	const bool branched=cp && exercise("parallel","R",true);
-	const bool wheat=branched && wheatstone();
+	const bool highPassMounted=branched && exercise("highpass","C",false,true);
+	const bool wheat=highPassMounted && wheatstone();
 	addCheck("sch_wheatstone_end_to_end",wheat,"Drawing to board through editor and native planner");
 	// Use the same popup at its 640x480 layout size. No desktop resize,
 	// cursor movement or injected drawing. Reversing click order and
@@ -2036,8 +2420,8 @@ const auto runSchematicUi = [&]() {
 	addCheck("sch_move_history",historyOK,"Build > two-pin move > undo preserves build > redo > undo twice returns blank");
 	const bool closeEditor=historyOK && click("edCancel") && waitDialog(false) &&
 		click("btnSchematicPanel") && unchanged();
-	addCheck("sch_end_to_end",rr && rc && cp && branched && wheat && legs && historyOK && closeEditor,
-			 "Six drawings + move history from empty > preview > 3D > undo, no persisted changes");
+	addCheck("sch_end_to_end",rr && rc && cp && branched && highPassMounted && wheat && legs && historyOK && closeEditor,
+			 "Seven drawings + move history from empty > preview > 3D > undo, no persisted changes");
 	// An explicit KiCad assignment must survive even if no editable drawing
 	// exists. Use the live 3D bridge after the editor has closed, not a
 	// synthetic editor document. Keep the earlier CP/LED evidence intact.
@@ -2221,19 +2605,29 @@ const auto runSchematicUi = [&]() {
 		addCheck("sch_three_to_pcb",complete,"Rotated NPN: C/B/E, CH1 and R1 verified individually on PCB; named emitter preserved",
 			snap("editor_npn_rotated.png"));
 		if (!complete) return false;
-		const QString inlinePackage=QStringLiteral("Package_TO_SOT_THT:TO-92_Inline");
-		const auto withPackage=design(inlinePackage);
-		bool matchedPackage=false;
-		for (const auto& obj:withPackage.value("parts").toList()) {
-			const auto record=obj.toMap();
-			if (record.value("id").toString()=="Q1")
-				matchedPackage=record.value("footprint").toString()==inlinePackage &&
-					qFuzzyCompare(record.value("pitch").toDouble(),1.27);
-		}
-		const auto wrongPackage=design(QStringLiteral("Package_TO_SOT_THT:TO-220-3_Vertical"));
-		const auto packages=withPackage.value("ok").toBool() && matchedPackage && wrongPackage.contains("ok") &&
-			!wrongPackage.value("ok").toBool() && intact(false);
-		addCheck("sch_three_footprints",packages,"Q1: explicit TO-92 Inline at 1.27 mm; mismatched TO-220 refused; original preserved");
+		// The drawing is a generic beta model, not a named TO-92 2N3904.
+		// Both family options are available; pad count alone must not let a
+		// three-pin potentiometer footprint through the BJT allowlist.
+		const auto acceptsPackage=[&](const QString& fp,double pitch) {
+			const auto result=design(fp);
+			if (!result.value("ok").toBool()) return false;
+			for (const auto& obj:result.value("parts").toList()) {
+				const auto record=obj.toMap();
+				if (record.value("id").toString()=="Q1")
+					return record.value("footprint").toString()==fp &&
+						qFuzzyCompare(record.value("pitch").toDouble(),pitch) &&
+						record.value("pads").toList().size()==3;
+			}
+			return false;
+		};
+		const bool inlineOk=acceptsPackage(QStringLiteral("Package_TO_SOT_THT:TO-92_Inline"),1.27);
+		const bool powerOk=acceptsPackage(QStringLiteral("Package_TO_SOT_THT:TO-220-3_Vertical"),2.54);
+		const auto wrongPackage=design(QStringLiteral("Potentiometer_THT:Potentiometer_Bourns_3296W_Vertical"));
+		const bool potRefused=wrongPackage.contains("ok") && !wrongPackage.value("ok").toBool();
+		const bool packages=inlineOk && powerOk && potRefused && intact(false);
+		addCheck("sch_three_footprints",packages,
+			QString("Generic Q1: TO-92 Inline 1.27 mm=%1; TO-220 2.54 mm=%2; incompatible 3296W refused=%3; original preserved")
+				.arg(inlineOk).arg(powerOk).arg(potRefused));
 		if (!packages) return false;
 		const auto fileName=QDir(uiTestDir).absoluteFilePath("drawing_npn_"+id+".json");
 		const auto before=drawingNow();

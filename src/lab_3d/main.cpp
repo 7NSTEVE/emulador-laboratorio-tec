@@ -517,9 +517,10 @@ int main(int argc, char** argv) {
         };
         const auto unknown = bus.statusJson("absent_for_inventory_test");
         bool ok = all.value("active_count").toInt(-1) == 0 &&
-            profiles.size() >= 4 && bus.listProfilesJson().size() == profiles.size() &&
+            profiles.size() >= 6 && bus.listProfilesJson().size() == profiles.size() &&
             inactive("gds1202b", true) && inactive("nanovna_h4", true) &&
-            inactive("hdg3000b", false) && inactive("gdm8341", false) &&
+            inactive("tinysa_ultra", true) && inactive("hdg3000b", false) &&
+            inactive("gdm8341", false) && inactive("gpe2323", false) &&
             unknown.contains("known") && !unknown.value("known").toBool() &&
             unknown.value("state").toString() == "off";
         for (const auto& p : bus.listProfilesJson()) {
@@ -610,6 +611,18 @@ int main(int argc, char** argv) {
     const bool fromScratchOnly = referenceOnly || asymmetricOnly;
     const bool bodeOnly = cliArgs.contains("--bode-ui-test");
     const bool curriculumOnly = cliArgs.contains("--curriculum-only");
+    const bool n04Only = cliArgs.contains("--schematic-n04-only");
+    if (n04Only && (uiTestDir.isEmpty() || uiTestDir.startsWith('-') || preset != 12 ||
+            !cliArgs.contains("--schematic-only") || fromScratchOnly || bodeOnly || curriculumOnly ||
+            panelOnly || fitOnly || cliArgs.contains("--uno-only") || cliArgs.contains("--fuse-only") ||
+            cliArgs.contains("--workshop-only") || cliArgs.contains("--package-only") ||
+            cliArgs.contains("--live-sync-only") || cliArgs.contains("--schematic-boundaries") ||
+            gdsFirmwareLive || !gdsFirmwareBridgeAddr.isEmpty() || !probe.isEmpty() || !dmmProbes.isEmpty() ||
+            cliArgs.contains("--psu-v") || cliArgs.contains("--psu-mode") || !shotPath.isEmpty() ||
+            !benchRes.isEmpty() || !inputDir.isEmpty())) {
+        std::fprintf(stderr, "UI_TEST_ERROR: use --ui-test <dir> --preset 12 --schematic-only --schematic-n04-only alone\n");
+        return 2;
+    }
     if (curriculumOnly && (uiTestDir.isEmpty() || uiTestDir.startsWith('-') || panelOnly || fitOnly ||
             fromScratchOnly || bodeOnly || cliArgs.contains("--schematic-only") ||
             cliArgs.contains("--live-sync-only") || cliArgs.contains("--workshop-only") ||
@@ -995,6 +1008,66 @@ int main(int argc, char** argv) {
                     pass, pass + fail, nonBlack, benchDut.toUtf8().constData());
         return fail == 0 ? 0 : 1;
     }
+    if (cliArgs.contains("--sa-firmware-self-test")) {
+        int pass = 0, fail = 0;
+        auto chk = [&](bool cond, const char* name) {
+            if (cond) ++pass;
+            else { ++fail; std::fprintf(stderr, "[FAIL] lab3d_tinysa_live: %s\n", name); }
+        };
+        const bool started = bridge.startSaFirmwareVm(18455);
+        chk(started, "startSaFirmwareVm(18455) launches native tinySA Ultra Cortex-M4F daemon");
+        QElapsedTimer wt;
+        wt.start();
+        while (wt.elapsed() < 18000 && !bridge.saFirmwareLive()) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 25);
+        }
+        chk(bridge.saFirmwareConnected(), "saFirmwareConnected == true");
+        chk(bridge.saFirmwareLive(), "saFirmwareLive == true (480x320 win32-shm frame)");
+        auto countNonBlack = [](const QImage& img) {
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y) {
+                const uchar* row = img.constScanLine(y);
+                for (int x = 0; x < img.width(); ++x) {
+                    if (row[x * 3] || row[x * 3 + 1] || row[x * 3 + 2]) ++n;
+                }
+            }
+            return n;
+        };
+        QImage frame = bridge.currentSaImage();
+        int nonBlack = countNonBlack(frame);
+        QElapsedTimer paintWait;
+        paintWait.start();
+        while (paintWait.elapsed() < 5000 && nonBlack <= 5000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 25);
+            frame = bridge.currentSaImage();
+            nonBlack = countNonBlack(frame);
+        }
+        chk(frame.width() == 480 && frame.height() == 320, "live tinySA framebuffer is 480x320");
+        chk(nonBlack > 4000, "live tinySA ST7796S LCD contains >4000 non-black pixels");
+        chk(bridge.saTexData() && !bridge.saTexData()->textureData().isEmpty(),
+            "saTexData updated for Quick3D 3D scene");
+        chk(bridge.saFirmwareBadge().contains("tinySA", Qt::CaseInsensitive), "badgeText uses tinySA Ultra profile");
+        if (!shotPath.isEmpty()) {
+            QDir().mkpath(QFileInfo(shotPath).absolutePath());
+            chk(frame.save(shotPath), "saved live tinySA LCD capture PNG");
+        }
+        const auto verRep = bridge.executeSaShell("version", 8000);
+        chk(verRep.value("ok").toBool() && !verRep.value("reply").toString().trimmed().isEmpty(),
+            "shell version returns tinySA4 firmware string");
+        const auto stimRep = bridge.sendSaSpectrumFromBench();
+        chk(stimRep.value("ok").toBool() && stimRep.value("bins_sent").toInt() >= 1,
+            "sendSaSpectrumFromBench pushes FFT spectrum bins via Bus v2");
+        bridge.activateControl("SA_BTN_LEFT", 0);
+        bridge.activateControl("SA_BTN_PUSH", 0);
+        bridge.activateControl("SA_BTN_RIGHT", 0);
+        pumpEventsMs(200);
+        bridge.stopSaFirmwareVm(true);
+        pumpEventsMs(150);
+        chk(!bridge.saFirmwareConnected(), "stopSaFirmwareVm disconnects cleanly");
+        std::printf("PASS lab3d_tinysa_live_tests: %d/%d checks (lcd_non_black=%d, ver=%s)\n",
+                    pass, pass + fail, nonBlack, verRep.value("reply").toString().section('\n', 0, 0).trimmed().toUtf8().constData());
+        return fail == 0 ? 0 : 1;
+    }
     bridge.setPreset(preset);
     if (!dmmProbes.isEmpty()) bridge.setDmmProbes(dmmProbes != "off");
     if (!probe.isEmpty()) bridge.setProbe(probe);
@@ -1074,6 +1147,7 @@ int main(int argc, char** argv) {
     engine.rootContext()->setContextProperty("hantekTexData", bridge.hantekTexData());
     engine.rootContext()->setContextProperty("psuTexData", bridge.psuTexData());
     engine.rootContext()->setContextProperty("vnaTexData", bridge.vnaTexData());
+    engine.rootContext()->setContextProperty("saTexData", bridge.saTexData());
     engine.rootContext()->setContextProperty("sceneGlbUrl", QUrl::fromLocalFile(assets.sceneGlbPath));
     engine.rootContext()->setContextProperty("studioIblUrl", assets.iblHdrPath.isEmpty() ? QString() : QUrl::fromLocalFile(assets.iblHdrPath).toString());
     engine.rootContext()->setContextProperty("screenAnchors", assets.screensMap);
@@ -1293,6 +1367,8 @@ int main(int argc, char** argv) {
             } else {
                 addCheck("curriculum_file_courses_qt", false, "could not seed isolated course fixtures");
             }
+#include "../../tests/curriculum_practice_routes_ui.inc"
+#include "../../tests/bench_integrity_ui.inc"
         } else if (fromScratchOnly) {
 #include "../../tests/reference_workflow_ui.inc"
             if (referenceOnly) {
@@ -2861,7 +2937,7 @@ int main(int argc, char** argv) {
                 auto* label=win->findChild<QQuickItem*>("potPosReading");
                 auto trial=std::make_unique<lab3d::LabBridge>();
                 // These four textures are not attached to the on-screen scene.
-                for (auto* texture : {trial->scopeTexData(),trial->dmmTexData(),trial->hantekTexData(),trial->psuTexData(),trial->vnaTexData()})
+                for (auto* texture : {trial->scopeTexData(),trial->dmmTexData(),trial->hantekTexData(),trial->psuTexData(),trial->vnaTexData(),trial->saTexData()})
                     if (texture && !texture->parent()) texture->QObject::setParent(trial.get());
                 trial->setValidatedAssets(assets);
                 const auto source=[&] { return row ? row->property("controlSource").value<QObject*>() : nullptr; };
@@ -2997,6 +3073,145 @@ int main(int argc, char** argv) {
                 };
                 checkScopeR2(false);
                 checkScopeR2(true);
+                if (cliArgs.contains("--lab9-xy-gesture")) {
+                    // Opt-in only: a Qt-window gesture, not Win32 cursor movement and
+                    // not a sampled loop of calls to setPotPosition. The slider writes
+                    // to the same disposable LabBridge used by the shipped practice UI.
+                    const bool loaded=isolated && trial->loadTecLab("lab9_scope_diode_xy");
+                    if (loaded && trial->invert2()) trial->toggleScopeInvert2();
+                    waitRenderedFrames(win,2);
+                    const auto topology=[&]() {
+                        const auto& s=trial->state();
+                        auto part=[&](const char* id) {
+                            return std::find_if(s.comps.cbegin(),s.comps.cend(),
+                                                [&](const auto& c){return c.id==id;});
+                        };
+                        const auto pot=part("R2"),d=part("D2"),r1=part("R1"),r3=part("R3");
+                        if (!loaded || pot==s.comps.cend() || d==s.comps.cend() ||
+                            r1==s.comps.cend() || r3==s.comps.cend()) return false;
+                        lab::BoardNets nets(s);
+                        const auto n=[&](const std::string& ep){return nets.root(lab::rawNetOfEndpoint(ep));};
+                        const auto low=n("GEN_GND"),top=n("GEN_OUT"),mid=n(s.scope.gnd1);
+                        // Identify the endpoints by copper, not a guessed Multisim
+                        // numerical convention: this catalog has A=K and B=TOP.
+                        return pot->kind=="POT" && pot->nominal==10000. && d->subtype=="1N4001G" &&
+                            n(d->a)==low && n(pot->a)==n(d->b) && n(pot->b)==top &&
+                            n(pot->c)==n(s.scope.tip1) && n(s.scope.tip2)==low &&
+                            n(s.scope.gnd2)==mid && n(r1->a)==mid && n(r3->b)==mid &&
+                            low!=mid && low!=top && mid!=top && n(pot->a)!=top &&
+                            n(pot->c)!=n(pot->a) && n(pot->c)!=top && s.scope.xyMode &&
+                            s.scope.earthIsolated && !trial->firmwareLive();
+                    };
+                    const auto pctOK=[&](int pct, bool inv) {
+                        if (!loaded || !slider->isVisible() || !label->isVisible() ||
+                            label->property("text").toString()!=QString::number(pct)+"%" ||
+                            std::abs(slider->property("value").toDouble()*100.-pct)>1.e-5 ||
+                            trial->invert2()!=inv) return false;
+                        const auto& s=trial->state();
+                        const auto pot=std::find_if(s.comps.cbegin(),s.comps.cend(),[](const auto& c){return c.id=="R2";});
+                        const auto& out=trial->output();
+                        return pot!=s.comps.cend() && std::abs(pot->potPos*100.-pct)<1.e-5 &&
+                            out.ok && out.tr.ok && out.ch1Connected && out.ch2Connected &&
+                            !out.solverCheck.fallbackUsed && !out.ch1Acq.clipped && !out.ch2Acq.clipped &&
+                            out.xyPoints.size()>=100 && out.xyPoints.size()==out.ch2Acq.samples.size();
+                    };
+                    struct AxisCut { double xAtYHigh=0., yHigh=0., yLow=0.; };
+                    const auto axisCut=[&]() {
+                        AxisCut cut;
+                        const auto& out=trial->output();
+                        const auto& y=out.physical2;
+                        if (y.empty() || y.size()!=out.physical1.size()) return cut;
+                        const auto [lo,hi]=std::minmax_element(y.begin(),y.end());
+                        cut.xAtYHigh=out.physical1[static_cast<size_t>(hi-y.begin())];
+                        cut.yHigh=*hi; cut.yLow=*lo;
+                        return cut;
+                    };
+                    const auto capture=[&](const QString& file) {
+                        const auto img=trial->currentScopeImage();
+                        if (img.isNull()) return 0;
+                        const auto path=QDir(uiTestDir).filePath(file);
+                        if (QFileInfo::exists(path) || !img.save(path)) return 0;
+                        // The native XY overlay has a mint stroke, independent of the
+                        // Multisim CH B color selector requested in advance for Fig.2a.
+                        int mint=0;
+                        for (int y=62;y<std::min(img.height(),736);++y)
+                            for (int x=110;x<std::min(img.width(),1576);++x) {
+                                const auto p=img.pixelColor(x,y);
+                                if (std::abs(p.red()-110)<=4 && std::abs(p.green()-245)<=4 &&
+                                    std::abs(p.blue()-220)<=4) ++mint;
+                            }
+                        return mint;
+                    };
+                    auto* handle=slider ? slider->property("handle").value<QQuickItem*>() : nullptr;
+                    const auto pixel=[&](int pct) {
+                        const qreal left=slider->property("leftPadding").toReal();
+                        const qreal right=slider->property("rightPadding").toReal();
+                        const qreal t=slider->property("mirrored").toBool() ? (100-pct)/100. : pct/100.;
+                        return slider->mapToScene(QPointF(left+.5*handle->width()+
+                            t*(slider->width()-left-right-handle->width()),slider->height()*.5));
+                    };
+                    const auto drag=[&](int a,int b,bool inv) {
+                        if (!handle || !handle->isVisible() || slider->width()<=handle->width() ||
+                            !pctOK(a,inv) || !topology()) return 0;
+                        const int direction=b>a ? 1 : -1;
+                        auto stamp=static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
+                        const auto emitMouse=[&](QEvent::Type type,int pct,Qt::MouseButton button,Qt::MouseButtons buttons) {
+                            const auto p=pixel(pct);
+                            QMouseEvent e(type,p,p,win->mapToGlobal(p),button,buttons,Qt::NoModifier,testDevice());
+                            e.setTimestamp(++stamp);
+                            QCoreApplication::sendEvent(win,&e);
+                            pumpEventsMs(4);
+                        };
+                        emitMouse(QEvent::MouseButtonPress,a,Qt::LeftButton,Qt::LeftButton);
+                        const bool primed=slider->property("pressed").toBool();
+                        int accepted=primed && pctOK(a,inv) ? 1 : 0;
+                        for (int p=a+direction;accepted && p!=b+direction;p+=direction) {
+                            emitMouse(QEvent::MouseMove,p,Qt::NoButton,Qt::LeftButton);
+                            if (!slider->property("pressed").toBool() || !pctOK(p,inv)) break;
+                            ++accepted;
+                        }
+                        emitMouse(QEvent::MouseButtonRelease,b,Qt::LeftButton,Qt::NoButton);
+                        return slider->property("pressed").toBool() ? 0 : accepted;
+                    };
+                    const auto initial=axisCut(); // K-end, normal Y
+                    const auto initialPhysical=trial->output().physical2;
+                    const auto initialX=trial->output().ch1Acq.samples;
+                    const auto initialY=trial->output().ch2Acq.samples;
+                    const int forward=topology() ? drag(0,100,false) : 0;
+                    const auto topEnd=axisCut(); // source-end, normal Y
+                    const int topMint=forward==101 ? capture("lab9-fig2b-source-end-normal.png") : 0;
+                    if (forward==101) trial->toggleScopeInvert2();
+                    const int reverse=forward==101 ? drag(100,0,true) : 0;
+                    const auto returned=axisCut(); // K-end, inverted display only
+                    const int cathodeMint=reverse==101 ? capture("lab9-fig2b-cathode-end-inverted.png") : 0;
+                    const auto noClipMirror=[&]() {
+                        const auto& out=trial->output();
+                        if (reverse!=101 || !trial->invert2() || initialPhysical!=out.physical2 ||
+                            initialX!=out.ch1Acq.samples || initialY==out.ch2Acq.samples) return false;
+                        // Reference uses the same ADC with the raw signal negated
+                        // outside the INVert flag; it preserves deterministic noise.
+                        lab::ScopeAcqConfig cfg;
+                        cfg.voltsPerDiv=2.; cfg.bwLimitHz=200e6;
+                        cfg.noiseSigmaDiv=.012; cfg.seed=2;
+                        auto neg=initialPhysical;
+                        for (double& v : neg) v=-v;
+                        return !neg.empty() && lab::acquireScopeChannel(neg,out.dt,cfg).samples==out.ch2Acq.samples;
+                    };
+                    const bool scopeMirrored=noClipMirror();
+                    if (trial->invert2()) trial->toggleScopeInvert2();
+                    const bool restored=pctOK(0,false) && topology() && initialY==trial->output().ch2Acq.samples;
+                    addCheck("lab9_fig2b_native_xy_gesture",forward==101 && reverse==101 && restored &&
+                             scopeMirrored && initial.xAtYHigh>4.0 && initial.xAtYHigh<4.6 &&
+                             topEnd.xAtYHigh<-4.6 && topEnd.yHigh>4.6 && topEnd.yLow<-4.6 &&
+                             std::abs(returned.xAtYHigh-initial.xAtYHigh)<1.e-6 &&
+                             topMint>100 && cathodeMint>100,
+                             QString("Pot A=cathode B=source; genuine Qt drags %1/101 and %2/101; "
+                                     "X@Yhigh cathode/source/return %3/%4/%5 V; inverted only %6; "
+                                     "native teal pixels %7/%8; restored %9; no OS cursor/hardware")
+                                .arg(forward).arg(reverse).arg(initial.xAtYHigh,0,'g',6)
+                                .arg(topEnd.xAtYHigh,0,'g',6).arg(returned.xAtYHigh,0,'g',6)
+                                .arg(scopeMirrored).arg(topMint).arg(cathodeMint).arg(restored));
+                }
                 if (row) row->setProperty("controlSource",QVariant::fromValue<QObject*>(&bridge));
                 win->setProperty("labsPanelOpen",open);
                 win->setProperty("labsSubTab",tab);
@@ -4781,7 +4996,7 @@ int main(int argc, char** argv) {
         rep["isolated_capture"] = win->flags().testFlag(Qt::WindowTransparentForInput) &&
             win->flags().testFlag(Qt::WindowDoesNotAcceptFocus) && win->opacity()<.01;
         rep["input_source"] = curriculumOnly
-            ? "QMetaObject::invokeMethod (QML ComboBox; no OS mouse automation)"
+            ? "QML ComboBox activation plus Qt mouse and keyboard events with assigned focus; not OS automation"
             : "QCoreApplication::sendEvent (Qt window; no OS mouse automation)";
         rep["controls_loaded"] = win->property("loadedControlsCount").toInt();
         rep["all_passed"] = (fails == 0);
@@ -4792,6 +5007,7 @@ int main(int argc, char** argv) {
         rep["package_only"] = packageOnly;
         rep["schematic_only"] = schematicOnly;
         rep["live_sync_only"] = schematicOnly && cliArgs.contains("--live-sync-only");
+        rep["schematic_n04_only"] = schematicOnly && n04Only;
         rep["reference_workflow_only"] = referenceOnly;
         rep["asymmetric_workflow_only"] = asymmetricOnly;
         rep["bode_only"] = bodeOnly;

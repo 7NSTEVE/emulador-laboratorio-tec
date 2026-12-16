@@ -1,7 +1,7 @@
 {
   "schema": "catalog.reference-source/1",
   "part": "2N3904",
-  "expansionItemId": "electronics-3-bjt-npn-ref",
+  "expansionItemId": "electronics-3-bjt-npn",
   "manufacturer": "onsemi",
   "document": {
     "title": "General Purpose Transistors NPN Silicon 2N3903, 2N3904",
@@ -27,9 +27,9 @@
     "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
     "footprintMetric": "minPitchMm",
     "pinoutChecks": {
-      "1": "C",
+      "1": "E",
       "2": "B",
-      "3": "E"
+      "3": "C"
     },
     "catalogEntryId": "bjt_npn_2n2222_family",
     "parasiticKey": "cjcF",
@@ -94,7 +94,7 @@
       "expected": 1.0,
       "tolerance": 0.0,
       "page": 2,
-      "condition": "TO-92 pinout verification",
+      "condition": "TO-92 CASE 29 STYLE 1 (2N3904): 1=E, 2=B, 3=C",
       "kind": "exact"
     },
     {

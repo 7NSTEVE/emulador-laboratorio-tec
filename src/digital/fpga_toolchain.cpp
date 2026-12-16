@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <regex>
 #include <sstream>
 
@@ -151,70 +152,90 @@ ProcRunResult runIsolatedProcess(const std::string& exePath,
     if (!CreatePipe(&hRead, &hWrite, &sa, 0)) return res;
     SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
 
-    std::string cmd = quoteArg(exePath);
+    // Use a closed-write-end anonymous pipe for stdin (never NUL/DEVNULL: OSS CAD ecppack.exe
+    // hits 0xC0000374 during teardown on Windows when hStdInput is NUL under CREATE_NO_WINDOW).
+    HANDLE hInRead = nullptr, hInWrite = nullptr;
+    if (CreatePipe(&hInRead, &hInWrite, &sa, 0)) {
+        SetHandleInformation(hInWrite, HANDLE_FLAG_INHERIT, 0);
+    }
+
+    auto toWide = [](const std::string& utf8) -> std::wstring {
+        if (utf8.empty()) return {};
+        const int n = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), nullptr, 0);
+        if (n <= 0) return {};
+        std::wstring out(static_cast<std::size_t>(n), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), out.data(), n);
+        return out;
+    };
+    auto normSlash = [](std::string s) {
+        std::replace(s.begin(), s.end(), '/', '\\');
+        return s;
+    };
+
+    const std::string normExe = normSlash(exePath);
+    std::string cmd = quoteArg(normExe);
     for (const auto& a : args) {
         cmd.push_back(' ');
         cmd += quoteArg(a);
     }
 
-    // Inherit environment with OSS CAD Suite bin directory prepended to PATH
-    std::string envBlock;
-    if (LPCH envStrings = GetEnvironmentStringsA()) {
-        const char* cur = envStrings;
-        bool patchedPath = false;
-        while (*cur) {
-            std::string entry(cur);
-            cur += entry.size() + 1;
-            std::string key = entry.substr(0, entry.find('='));
-            if (!prependPathDir.empty() && toLowerCopy(key) == "path") {
-                entry = key + "=" + prependPathDir + ";" + entry.substr(key.size() + 1);
-                patchedPath = true;
-            }
-            envBlock.append(entry);
-            envBlock.push_back('\0');
-        }
-        if (!patchedPath && !prependPathDir.empty()) {
-            envBlock.append("PATH=" + prependPathDir);
-            envBlock.push_back('\0');
-        }
-        envBlock.push_back('\0');
-        FreeEnvironmentStringsA(envStrings);
+    // Build a clean, case-sorted minimal UTF-16 environment block for OSS CAD Suite tools.
+    auto getHostEnvW = [](const wchar_t* name, const std::wstring& fallback) -> std::wstring {
+        wchar_t buf[4096];
+        const DWORD n = GetEnvironmentVariableW(name, buf, static_cast<DWORD>(std::size(buf)));
+        if (n > 0 && n < std::size(buf)) return std::wstring(buf, n);
+        return fallback;
+    };
+    std::map<std::wstring, std::wstring> envMap;
+    const std::wstring sysRoot = getHostEnvW(L"SystemRoot", L"C:\\Windows");
+    const std::wstring windir = getHostEnvW(L"WINDIR", sysRoot);
+    const std::wstring comspec = getHostEnvW(L"ComSpec", sysRoot + L"\\system32\\cmd.exe");
+    const std::wstring tmpDir = getHostEnvW(L"TMP", getHostEnvW(L"TEMP", workDir.wstring()));
+    const std::wstring prependW = toWide(normSlash(prependPathDir));
+    envMap[L"COMSPEC"] = comspec;
+    envMap[L"PATH"] = (prependW.empty() ? std::wstring() : (prependW + L";")) +
+                      sysRoot + L"\\system32;" + sysRoot;
+    envMap[L"SYSTEMROOT"] = sysRoot;
+    envMap[L"TEMP"] = tmpDir;
+    envMap[L"TMP"] = tmpDir;
+    envMap[L"WINDIR"] = windir;
+    std::wstring envBlock;
+    for (const auto& [k, v] : envMap) {
+        envBlock.append(k);
+        envBlock.push_back(L'=');
+        envBlock.append(v);
+        envBlock.push_back(L'\0');
     }
+    envBlock.push_back(L'\0');
 
-    STARTUPINFOA si{};
+    STARTUPINFOW si{};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
     si.wShowWindow = SW_HIDE;
     si.hStdOutput = hWrite;
     si.hStdError = hWrite;
-    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdInput = hInRead ? hInRead : GetStdHandle(STD_INPUT_HANDLE);
 
     PROCESS_INFORMATION pi{};
-    HANDLE hJob = CreateJobObjectA(nullptr, nullptr);
-    if (hJob) {
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli{};
-        jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        SetInformationJobObject(hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli));
-    }
-
-    std::vector<char> cmdBuf(cmd.begin(), cmd.end());
-    cmdBuf.push_back('\0');
-    const std::string cwdStr = workDir.string();
-    const BOOL ok = CreateProcessA(
-        exePath.c_str(), cmdBuf.data(), nullptr, nullptr, TRUE,
-        CREATE_NO_WINDOW | CREATE_SUSPENDED,
+    const std::wstring exeW = toWide(normExe);
+    std::wstring cmdW = toWide(cmd);
+    std::vector<wchar_t> cmdBuf(cmdW.begin(), cmdW.end());
+    cmdBuf.push_back(L'\0');
+    const std::wstring cwdW = workDir.wstring();
+    const BOOL ok = CreateProcessW(
+        exeW.c_str(), cmdBuf.data(), nullptr, nullptr, TRUE,
+        CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
         envBlock.empty() ? nullptr : envBlock.data(),
-        cwdStr.empty() ? nullptr : cwdStr.c_str(),
+        cwdW.empty() ? nullptr : cwdW.c_str(),
         &si, &pi);
     CloseHandle(hWrite);
+    if (hInRead) CloseHandle(hInRead);
+    if (hInWrite) CloseHandle(hInWrite);
     if (!ok) {
         CloseHandle(hRead);
-        if (hJob) CloseHandle(hJob);
         return res;
     }
     res.launched = true;
-    if (hJob) AssignProcessToJobObject(hJob, pi.hProcess);
-    ResumeThread(pi.hThread);
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max(1000, timeoutMs));
     char buf[4096];
@@ -250,7 +271,6 @@ ProcRunResult runIsolatedProcess(const std::string& exePath,
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     CloseHandle(hRead);
-    if (hJob) CloseHandle(hJob);
     return res;
 }
 #else
@@ -575,9 +595,22 @@ FpgaBuildResult runFpgaToolchainFlow(const FpgaBuildRequest& req) {
         r.staOk = true;
     }
     if (tc.ecppack) {
+        auto runTrellisWithHeapCrashRetry = [&](const std::string& exe,
+                                                const std::vector<std::string>& args,
+                                                const fs::path& expectedOut) -> ProcRunResult {
+            constexpr int kStatusHeapCorruption = static_cast<int>(0xC0000374u);
+            ProcRunResult last;
+            for (int attempt = 0; attempt < 5; ++attempt) {
+                std::error_code rmEc;
+                fs::remove(expectedOut, rmEc);
+                last = runIsolatedProcess(exe, args, tmpRoot, childPath, req.timeoutMs);
+                if (last.launched && !last.timedOut && last.exitCode == 0) return last;
+                if (last.exitCode != kStatusHeapCorruption) return last;
+            }
+            return last;
+        };
         const fs::path bitFile = tmpRoot / "design.bit";
-        const auto packRes = runIsolatedProcess(tc.ecppackPath, {"routed.config", "design.bit"},
-                                                tmpRoot, childPath, req.timeoutMs);
+        const auto packRes = runTrellisWithHeapCrashRetry(tc.ecppackPath, {"routed.config", "design.bit"}, bitFile);
         const auto packed = packRes.launched && !packRes.timedOut && packRes.exitCode == 0
                             ? fingerprintArtifact(bitFile) : ArtifactFingerprint{};
         const auto packFailure = classifyPackFailure(packRes.launched, packRes.timedOut, packRes.exitCode, packed.status);
@@ -588,14 +621,22 @@ FpgaBuildResult runFpgaToolchainFlow(const FpgaBuildRequest& req) {
             r.bitstreamNote = "Bitstream binario Lattice ECP5 real emitido por ecppack.";
             if (req.verifyBitstreamRoundTrip && tc.ecpunpack && r.bitstreamOk) {
                 const fs::path unpCfg = tmpRoot / "unpacked.config";
-                const auto uRes = runIsolatedProcess(tc.ecpunpackPath, {"design.bit", "unpacked.config"},
-                                                     tmpRoot, childPath, req.timeoutMs);
-                if (uRes.exitCode == 0 && fs::is_regular_file(unpCfg, ec)) {
-                    if (!fingerprintArtifact(unpCfg).sha.empty()) {
-                        r.bitstreamNote += " Configuracion inversa legible; no compara binarios.";
+                const auto uRes = runTrellisWithHeapCrashRetry(tc.ecpunpackPath, {"design.bit", "unpacked.config"}, unpCfg);
+                if (uRes.launched && !uRes.timedOut && uRes.exitCode == 0 && fs::is_regular_file(unpCfg, ec)) {
+                    const fs::path repackedBit = tmpRoot / "repacked.bit";
+                    const auto rpRes = runTrellisWithHeapCrashRetry(tc.ecppackPath, {"unpacked.config", "repacked.bit"}, repackedBit);
+                    const auto repacked = (rpRes.launched && !rpRes.timedOut && rpRes.exitCode == 0)
+                                              ? fingerprintArtifact(repackedBit) : ArtifactFingerprint{};
+                    r.unpackedVerifySha256 = repacked.sha;
+                    if (!repacked.sha.empty() && repacked.sha == packed.sha && repacked.bytes == packed.bytes) {
+                        r.bitstreamVerified = true;
+                        r.bitstreamNote += " Round-trip binario ECP5 verificado (design.bit -> ecpunpack -> ecppack -> repacked.bit, SHA-256 identico).";
+                    } else {
+                        r.warnings.push_back("ecppack repack exit=" + std::to_string(rpRes.exitCode) + " sha=" + repacked.sha);
+                        r.bitstreamNote += " Configuracion inversa legible; SHA-256 re-empaquetado difiere.";
                     }
-                    // Ungraded: the text config hash is not a bitstream round-trip.
-
+                } else {
+                    r.warnings.push_back("ecpunpack exit=" + std::to_string(uRes.exitCode));
                 }
             }
         } else {

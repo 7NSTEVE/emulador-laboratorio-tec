@@ -154,9 +154,8 @@ def check_flash(target: tuple, actual: tuple, label: str) -> None:
         raise ValueError(f"{label}: expected {target} aperture, got {actual}")
 
 
-def verify_plots(folder: Path, stem: str, flashes: Counter, holes: Counter,
-                 traces: dict, pad_shapes: dict) -> None:
-    drill_text = (folder / f"{stem}.drl").read_text(encoding="utf-8-sig")
+def drill_hits(path: Path) -> Counter:
+    drill_text = path.read_text(encoding="utf-8-sig")
     if "METRIC" not in drill_text or "G90" not in drill_text:
         raise ValueError("expected absolute metric Excellon drill")
     tools, found, tool = {}, Counter(), ""
@@ -169,6 +168,32 @@ def verify_plots(folder: Path, stem: str, flashes: Counter, holes: Counter,
             found[Decimal(match[1])*1000, -Decimal(match[2])*1000, tools[tool]] += 1
         elif line.startswith(("X", "Y")):
             raise ValueError(f"unsupported drill coordinate: {line}")
+    return found
+
+
+def verify_do41_drill(board: Path, folder: Path) -> None:
+    """Check KiCad's actual tooling output at D1 pad centers, not the PCB token."""
+    targets = [part for part in board.read_text(encoding="utf-8-sig").split('\n\t(footprint "')[1:]
+               if part.startswith('D_DO-41_SOD81_P10.16mm_Horizontal"') and '(property "Reference" "D1"' in part]
+    if len(targets) != 1 or '(property "Value" "1N4007"' not in targets[0]:
+        raise ValueError("expected the 1N4007 DO-41 at D1")
+    origin = re.search(r'\(at ([-.\d]+) ([-.\d]+)\)', targets[0])
+    if not origin:
+        raise ValueError("missing D1 location")
+    x, y = map(Decimal, origin.groups())
+    drill_file = folder / f"{board.stem}.drl"
+    if drill_file.stat().st_mtime_ns < board.stat().st_mtime_ns:
+        raise ValueError("stale 1N4007 drill output")
+    centers = {(x*1000, y*1000), ((x+Decimal("10.16"))*1000, y*1000)}
+    expected = Counter({(px, py, 1100): 1 for px, py in centers})
+    actual = Counter({key: count for key, count in drill_hits(drill_file).items() if key[:2] in centers})
+    if actual != expected:
+        raise ValueError(f"1N4007 DO-41 Excellon: expected {expected}, found {actual}")
+
+
+def verify_plots(folder: Path, stem: str, flashes: Counter, holes: Counter,
+                 traces: dict, pad_shapes: dict) -> None:
+    found = drill_hits(folder / f"{stem}.drl")
     if found != holes:
         raise ValueError(f"Excellon holes: missing {holes-found}, extra {found-holes}")
 
@@ -656,10 +681,11 @@ def main() -> int:
     # 4. Verify generated .kicad_pcb files (including dense 20+ net stress PCB) with real KiCad 10 DRC + Gerbers/Drill
     pcb_files = sorted(work_dir.glob("*.kicad_pcb"))
     manual_cases = {"10_manual_layout", "11_manual_three_pins", "12_manual_pot", "13_manual_library"}
+    do41_case = "09_auto_do41_1n4007_6l"
     if exe_path is not None:
-        missing_boards = manual_cases - {board.stem for board in pcb_files}
+        missing_boards = (manual_cases | {do41_case}) - {board.stem for board in pcb_files}
         if missing_boards:
-            print(f"FAIL: Missing manual PCB examples: {sorted(missing_boards)}", file=sys.stderr)
+            print(f"FAIL: Missing PCB examples: {sorted(missing_boards)}", file=sys.stderr)
             return 1
     pcb_passed = 0
     pcb_failed = 0
@@ -719,9 +745,12 @@ def main() -> int:
         else:
             print(f"    ok   kicad-cli gerbers+drill ({layers_arg}) -> {len(gfiles)} files")
 
-        if pcb.stem in {"07_dense_20net_stress", "08_multilayer_4layer_stress", "14_controlled_6layer_90ohm", "15_controlled_8layer_100ohm", *manual_cases}:
+        if pcb.stem in {"07_dense_20net_stress", "08_multilayer_4layer_stress", "14_controlled_6layer_90ohm", "15_controlled_8layer_100ohm", do41_case, *manual_cases}:
             try:
                 verify_job_stackup(case_gdir / f"{pcb.stem}-job.gbrjob", expected_layers)
+                if pcb.stem == do41_case:
+                    verify_do41_drill(pcb, case_gdir)
+                    print("    ok   1N4007 DO-41: two 1.10 mm drills, 10.16 mm apart, in the KiCad Excellon")
                 if pcb.stem in manual_cases:
                     # An old export left by an earlier run is not evidence.
                     for suffix in ("-job.gbrjob", "-Edge_Cuts.gm1", "-F_Cu.gtl", "-B_Cu.gbl", ".drl"):

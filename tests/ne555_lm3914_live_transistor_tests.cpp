@@ -261,6 +261,25 @@ int main() {
                   !full.dc.currents.contains("U1_TX_Q1") && !full.dc.currents.contains("U1_VPOS") &&
                   !full.dc.currents.contains("U1_VNEG"),
               "Opt-in LM741 on physical supply terminals is the 20-BJT loaded DC follower", fullDetail);
+
+        // Live AC sine transient through 20-BJT LM741 follower (1 kHz, 2 Vpp)
+        auto acSt = st;
+        acSt.genPower = true; acSt.gen.on = true;
+        acSt.gen.wave = "sine"; acSt.gen.freq = 1000.0; acSt.gen.vpp = 2.0; acSt.gen.offset = 0.0;
+        acSt.scope.ch1On = true; acSt.scope.ch2On = true;
+        acSt.scope.probe1 = "10x"; acSt.scope.probe2 = "10x";
+        acSt.scope.screenAttn1 = 10; acSt.scope.screenAttn2 = 10;
+        acSt.scope.vdiv1 = 0.5; acSt.scope.vdiv2 = 0.5; acSt.scope.sdiv = 0.0005;
+        acSt.scope.tip1 = "H:7:22"; acSt.scope.gnd1 = "H:2:31";
+        acSt.scope.tip2 = "H:3:22"; acSt.scope.gnd2 = "H:3:31";
+        const auto acFull = solveBench(acSt);
+        check(acFull.ok && acFull.tr.ok && acFull.tr.final.ok && acFull.tr.final.converged &&
+                  acFull.ch1Connected && acFull.ch2Connected &&
+                  std::abs(acFull.ch2Acq.stats.vpp - acFull.ch1Acq.stats.vpp) < 0.25 &&
+                  acFull.ch2Acq.stats.vpp > 1.75,
+              "Opt-in LM741_20BJT converges in live 1 kHz AC transient follower",
+              "ok=" + std::to_string(acFull.ok) + " ch1Vpp=" + std::to_string(acFull.ch1Acq.stats.vpp) +
+              " ch2Vpp=" + std::to_string(acFull.ch2Acq.stats.vpp) + " err=" + acFull.solverCheck.solverError);
     }
 
     // 6. Part-specific commercial electrical models in lab_circuit.cpp (1N4007, 1N5819, 2N5457, IRF540N, TL431)

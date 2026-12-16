@@ -252,6 +252,28 @@ void LiveControlServer::clearAiTranscript() {
     if (m_ai) m_ai->clearTranscript();
 }
 
+QVariantMap LiveControlServer::revertLastAiChange() {
+    if (!m_bridge || m_preAiBenchJson.isEmpty()) {
+        return {{"ok", false}, {"error", "No hay instantánea previa del agente IA"}};
+    }
+    const bool restored = m_bridge->restoreBenchStateJson(
+        m_preAiBenchJson, QStringLiteral("Cambio del agente IA revertido"));
+    if (restored) {
+        m_preAiBenchJson.clear();
+        m_aiHighlightedIds.clear();
+        m_lastAiDiff["reverted"] = true;
+        emit aiChanged();
+    }
+    return {{"ok", restored}, {"reverted", restored}};
+}
+
+void LiveControlServer::clearAiHighlight() {
+    if (!m_aiHighlightedIds.isEmpty()) {
+        m_aiHighlightedIds.clear();
+        emit aiChanged();
+    }
+}
+
 void LiveControlServer::copyMcpSnippetToClipboard() {
     if (auto* cb = QGuiApplication::clipboard()) {
         cb->setText(mcpClientSnippet());
@@ -586,7 +608,7 @@ QJsonArray LiveControlServer::toolSchemas() const {
         {{"preset_id", prop("integer")}}, {"preset_id"}));
     t.append(schemaObj("clear_breadboard", "Vacía completamente la protoboard (sin componentes, cables ni sondas).",
         {{"preserve_lab", prop("boolean", "Con true, conserva la guía y la rúbrica activas para montar desde cero.")}}));
-    t.append(schemaObj("place_component", "Coloca o actualiza un componente electrónico (pasivo o activo: R, C, CP, L, D, ZENER, LED, POT, NTC, LDR, FUSE, SW, BJT_NPN, BJT_PNP, NMOS, OPAMP, NE555, LM3914, GATE) entre orificios.",
+    t.append(schemaObj("place_component", "Coloca o actualiza un componente electrónico (pasivo, activo o potencia: R, C, CP, L, D, ZENER, SCHOTTKY, LED, POT, NTC, LDR, FUSE, SW, BJT_NPN, BJT_PNP, NMOS, PMOS, JFET, IGBT, TRIAC, SCR, REGULATOR, OPAMP, NE555, LM3914, GATE, SHUNT, TRAFO, BATTERY, XTAL, PV_PANEL) entre orificios.",
         {{"id", prop("string")},
          {"kind", propEnum("string", {"R", "C", "CP", "L", "D", "ZENER", "LED", "POT", "NTC", "LDR", "FUSE", "SW", "BJT_NPN", "BJT_PNP", "NMOS", "OPAMP", "NE555", "LM3914", "GATE"})},
          {"a", prop("string")}, {"b", prop("string")}, {"c", prop("string")}, {"d", prop("string")}, {"e", prop("string")},
@@ -1312,6 +1334,8 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         else if (inst == "dmm" || inst == "gdm" || inst == "gdm8341") img = paintDmmScreen(m_bridge->state(), m_bridge->output(), m_bridge);
         else if (inst == "hantek" || inst == "hdg3000b" || inst == "gen") img = paintHantekScreen(m_bridge->state(), m_bridge->output(), m_bridge->hanSelectedParam(), m_bridge);
         else if (inst == "psu" || inst == "gpe" || inst == "gpe2323") img = paintPsuScreen(m_bridge->state(), m_bridge->output(), m_bridge);
+        else if (inst == "vna" || inst == "nanovna" || inst == "nanovna_h4") img = m_bridge->currentVnaImage();
+        else if (inst == "sa" || inst == "tinysa" || inst == "tinysa_ultra") img = m_bridge->currentSaImage();
         else return finish(QJsonObject{{"error", "Instrumento desconocido: " + inst}}, false);
         bool saved = img.save(outPath);
         return finish(QJsonObject{{"instrument", inst}, {"image_path", outPath}, {"saved", saved},
@@ -2224,6 +2248,29 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         QString prompt = args.value("prompt").toString();
         QString prov = args.value("provider_id").toString();
         int maxSteps = args.value("max_steps").toInt(6);
+        auto captureCompMap = [&]() {
+            QMap<QString, QString> m;
+            if (!m_bridge) return m;
+            for (const auto& c : m_bridge->state().comps) {
+                m[QString::fromStdString(c.id)] = QString("%1|%2|%3|%4|%5")
+                    .arg(QString::fromStdString(c.kind), QString::fromStdString(c.a), QString::fromStdString(c.b))
+                    .arg(c.nominal, 0, 'g', 8).arg(QString::fromStdString(c.subtype));
+            }
+            return m;
+        };
+        auto captureWireMap = [&]() {
+            QMap<QString, QString> m;
+            if (!m_bridge) return m;
+            for (const auto& w : m_bridge->state().wires) {
+                m[QString::fromStdString(w.id)] = QString("%1->%2")
+                    .arg(QString::fromStdString(w.a), QString::fromStdString(w.b));
+            }
+            return m;
+        };
+        const QString preJson = m_bridge ? m_bridge->benchStateJson() : QString();
+        const auto preComps = captureCompMap();
+        const auto preWires = captureWireMap();
+
         QJsonObject res = m_ai->runAgentPrompt(
             prompt,
             toolSchemas(),
@@ -2231,6 +2278,46 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
                 return executeTool(tName, tArgs, tOk);
             },
             prov, maxSteps);
+
+        const auto postComps = captureCompMap();
+        const auto postWires = captureWireMap();
+        QStringList addedC, modifiedC, removedC, addedW, removedW;
+        for (auto it = postComps.cbegin(); it != postComps.cend(); ++it) {
+            if (!preComps.contains(it.key())) addedC.push_back(it.key());
+            else if (preComps.value(it.key()) != it.value()) modifiedC.push_back(it.key());
+        }
+        for (auto it = preComps.cbegin(); it != preComps.cend(); ++it) {
+            if (!postComps.contains(it.key())) removedC.push_back(it.key());
+        }
+        for (auto it = postWires.cbegin(); it != postWires.cend(); ++it) {
+            if (!preWires.contains(it.key()) || preWires.value(it.key()) != it.value()) addedW.push_back(it.key());
+        }
+        for (auto it = preWires.cbegin(); it != preWires.cend(); ++it) {
+            if (!postWires.contains(it.key())) removedW.push_back(it.key());
+        }
+        const int totalChanges = addedC.size() + modifiedC.size() + removedC.size() + addedW.size() + removedW.size();
+        if (totalChanges > 0) {
+            m_preAiBenchJson = preJson;
+            m_aiHighlightedIds = addedC + modifiedC;
+        }
+        QStringList parts;
+        if (!addedC.isEmpty()) parts << ("+" + addedC.join(","));
+        if (!modifiedC.isEmpty()) parts << ("~" + modifiedC.join(","));
+        if (!removedC.isEmpty()) parts << ("-" + removedC.join(","));
+        if (!addedW.isEmpty()) parts << ("+" + QString::number(addedW.size()) + " cables");
+        if (!removedW.isEmpty()) parts << ("-" + QString::number(removedW.size()) + " cables");
+        m_lastAiDiff = {
+            {"addedComps", addedC},
+            {"modifiedComps", modifiedC},
+            {"removedComps", removedC},
+            {"addedWires", addedW},
+            {"removedWires", removedW},
+            {"totalChanges", totalChanges},
+            {"reverted", false},
+            {"summary", parts.isEmpty() ? QStringLiteral("Sin cambios en el banco") : parts.join(" · ")}
+        };
+        res["bench_diff"] = QJsonObject::fromVariantMap(m_lastAiDiff);
+        emit aiChanged();
         return finish(res, res.value("ok").toBool());
     }
 

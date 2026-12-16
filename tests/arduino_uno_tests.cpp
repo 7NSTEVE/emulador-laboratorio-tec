@@ -1180,6 +1180,30 @@ int main() {
                   unoPtr->avr().lcdI2cAddress() == 0x3Fu &&
                   unoPtr->avr().readData(AvrCore::REG_UDR0) == 'A');
         }
+
+        // H. Oleada 5: AVR debugger PC breakpoints, single-step instruction & debugSnapshotJson()
+        {
+            auto unoDbg = std::make_unique<ArduinoUno>();
+            std::string hexText, err;
+            ArduinoUno::assembleBlinkLed13Hex(hexText, 2);
+            check("Debugger loads blink Intel HEX", unoDbg->loadIntelHex(hexText, err), err);
+            unoDbg->addBreakpoint(0x0002u);
+            unoDbg->avr().stepCycles(100);
+            check("AVR breakpoint halts stepCycles at exact PC=0x0002",
+                  unoDbg->avr().hitBreakpoint() && unoDbg->avr().pc == 0x0002u &&
+                  unoDbg->avr().lastBreakpointPc() == 0x0002u);
+            const int cyc = unoDbg->stepSingleInstruction();
+            check("ArduinoUno stepSingleInstruction advances PC past breakpoint",
+                  cyc > 0 && unoDbg->avr().pc > 0x0002u && !unoDbg->avr().hitBreakpoint());
+            const std::string dbgJs = unoDbg->debugSnapshotJson();
+            check("debugSnapshotJson exposes pc, sp, sreg, regs, sramPreview, breakpoints",
+                  dbgJs.find("\"pc\":") != std::string::npos &&
+                  dbgJs.find("\"regs\":[") != std::string::npos &&
+                  dbgJs.find("\"sramPreview\":[") != std::string::npos &&
+                  dbgJs.find("\"breakpoints\":[2]") != std::string::npos);
+            unoDbg->clearBreakpoints();
+            check("clearBreakpoints empties breakpoint list", unoDbg->breakpoints().empty());
+        }
     }
 
     std::printf("\n=== SUMMARY: %d passed, %d failed ===\n", g_pass, g_fail);

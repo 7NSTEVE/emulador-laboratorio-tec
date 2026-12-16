@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "J201",
+  "expansionItemId": "electronics-3-jfet",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "MMBFJ201, MMBFJ202 N-Channel General-Purpose Amplifier JFET",
+    "documentId": "MMBFJ202/D",
+    "revision": "Rev. 5 (April 2026)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/mmbfj202-d.pdf",
+    "localFilename": "j201-jfet.pdf",
+    "sha256": "00813a537eff348175659810466d4dca9433b446a40ab1d4a536e289e6585710"
+  },
+  "probe": {
+    "circuitMode": "jfet_bias",
+    "kind": "JFET",
+    "subtype": "J201",
+    "psuV": 12.0,
+    "drainR": 10000.0,
+    "sourceR": 0.1,
+    "secondarySourceR": 1000.0,
+    "catalogEntryId": "jfet_2n5457_j201",
+    "thermalKey": "rThetaJA_MMBFJ201_KW",
+    "parasiticKey": "cissJ201F",
+    "faultMode": "fault_broken_trace",
+    "package3dClass": "SOT-23",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "kicadFootprint": "Package_TO_SOT_SMD:SOT-23",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "S",
+      "3": "G"
+    },
+    "ctestName": "catalog_reference_observations_tests",
+    "nominal": 0.0009375,
+    "param2": 0.8
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "SOT-23 body length",
+      "unit": "mm",
+      "expected": 2.9,
+      "tolerance": 0.2,
+      "page": 7,
+      "condition": "SOT-23 body length 2.80-3.04 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "SOT-23 body width",
+      "unit": "mm",
+      "expected": 1.3,
+      "tolerance": 0.15,
+      "page": 7,
+      "condition": "SOT-23 body width 1.20-1.40 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "SOT-23 terminal count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "3-terminal SOT-23",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "SOT-23 SMD pad pitch",
+      "unit": "mm",
+      "expected": 0.95,
+      "tolerance": 0.1,
+      "page": 7,
+      "condition": "SOT-23 0.95 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "symbol",
+      "metric": "J201 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin schematic symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "J201 physical pad-to-role witness",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Datasheet MMBFJ202/D p.1 verified pad roles",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Drain voltage at VGS=0 (IDSS=0.6 mA typ, RD=10k -> VD~6.0 V)",
+      "unit": "V",
+      "expected": 6.0,
+      "tolerance": 1.0,
+      "page": 2,
+      "condition": "onsemi MMBFJ202/D p.2: IDSS=0.2-1.0 mA, Vp=-0.3..-1.5 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Self-bias drain voltage with RS=1 kOhm (pinch-off)",
+      "unit": "V",
+      "expected": 9.1,
+      "tolerance": 1.2,
+      "page": 2,
+      "condition": "Self-bias VGS=-ID*RS reduces ID below IDSS",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "SOT-23 MMBFJ201 RthJA",
+      "unit": "K/W",
+      "expected": 357.0,
+      "tolerance": 30.0,
+      "page": 1,
+      "condition": "onsemi MMBFJ202/D p.1: RthJA = 357 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 5e-12,
+      "tolerance": 1.5e-12,
+      "page": 2,
+      "condition": "J201 Ciss <= 5 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open Q1 electrical break and restore",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Live Q1 broken-trace cycle",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi MMBFJ202/D Rev. 5 (April 2026)",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

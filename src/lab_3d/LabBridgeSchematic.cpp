@@ -829,6 +829,9 @@ QVariantMap LabBridge::processSchematicBuild(const QVariantMap& doc, const QStri
     // All fallible validation precedes the snapshot. Never call per-hole
     // setters: they would expose an incomplete intermediate wiring to MNA.
     pushUndoSnapshot();
+    // A generated circuit cannot replace bench instrument hardware.
+    staged.bench->dmm2.fuseOpen=dmm2FuseOpen();
+    staged.bench->dmm2.installed=dmm2Installed();
     m_state = std::move(*staged.bench);
     m_hasPresetInit = true;
     m_activeTool = "inspect";

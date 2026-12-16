@@ -1275,6 +1275,7 @@ def dispatch_tool(session: LabSession, name: str, args: dict[str, Any]) -> Any:
                 {"id": "tinysa_ultra", "display_name": "tinySA Ultra", "runnable": True, "default_port": 18435},
                 {"id": "hdg3000b", "display_name": "Hantek HDG3000B", "runnable": False, "default_port": 18432},
                 {"id": "gdm8341", "display_name": "GW Instek GDM-8341", "runnable": False, "default_port": 18433},
+                {"id": "gpe2323", "display_name": "GPE-2323 (Modelo Conductual Nativo)", "runnable": False, "default_port": 18434},
             ],
         }
     if name in ("inject_bench_fault", "apply_rework_tool", "firmware_vm_start", "firmware_vm_stop",
