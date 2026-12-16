@@ -1,4 +1,6 @@
 #include "electronics/tec_labs_catalog.h"
+#include "bench_display_nets.h"
+#include "breadboard_verify.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +8,9 @@
 #include <iomanip>
 #include <limits>
 #include <locale>
+#include <map>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string_view>
 
@@ -196,73 +200,317 @@ const lab::CompDiag* findDiagById(const lab::LabBenchOutput& out, std::string_vi
 
 std::expected<Lm3914Result, std::string> solveProyecto1Lm3914(const lab::LabBenchState& st,
                                                               const lab::LabBenchOutput& out) {
-    Lm3914Config cfg = kDefaultConfig;
-    cfg.scaleMode = ScaleMode::Project10V;
-    cfg.displayMode = DisplayMode::Bar;
-    cfg.r1Ohms = 1210.0;
-    cfg.r2Ohms = 8470.0;
-    cfg.capacitorMicrofarads = 10.0;
-    cfg.inputSeriesResistanceOhms = 39000.0;
-    cfg.ambientCelsius = st.sensorC;
+    // Proyecto 1 es una práctica sobre el circuito resuelto. Ni el valor
+    // programado en la fuente ni una sonda ajena sustituyen las patillas de U1.
+    if (!out.ok || !out.dc.ok || !out.dc.converged || !st.psu.on || st.psu.mode != 0 ||
+        !st.psu.ch2On || !out.psuCh2Connected || !st.externalPinVoltages.empty() ||
+        (st.genPower && (st.gen.on || st.gen2.on)))
+        return std::unexpected("Se requiere un punto DC independiente con CH2 conectado.");
 
-    if (const auto* r1 = findCompById(st, "R1")) {
-        const double v = r1->actual > 0.0 ? r1->actual : r1->nominal;
-        if (v > 0.0) cfg.r1Ohms = v;
-    }
-    if (const auto* r2 = findCompById(st, "R2")) {
-        const double v = r2->actual > 0.0 ? r2->actual : r2->nominal;
-        if (v > 0.0) cfg.r2Ohms = v;
-    }
-    if (const auto* rProt = findCompById(st, "R_PROT")) {
-        const double v = rProt->actual > 0.0 ? rProt->actual : rProt->nominal;
-        if (v >= 0.0) cfg.inputSeriesResistanceOhms = v;
-    }
-    if (const auto* cDec = findCompById(st, "C_DEC")) {
-        const double v = cDec->actual > 0.0 ? cDec->actual : cDec->nominal;
-        if (v > 0.0) cfg.capacitorMicrofarads = v * 1e6;
-    }
-    if (const auto* u1 = findCompById(st, "U1")) {
-        cfg.displayMode = (u1->param2 >= 0.5) ? DisplayMode::Bar : DisplayMode::Dot;
-        if (std::fabs(u1->nominal - 10.0) < 0.5) {
-            cfg.scaleMode = ScaleMode::Project10V;
-        } else if (std::fabs(u1->nominal - 5.0) < 0.1) {
-            cfg.scaleMode = ScaleMode::Calibrated5V;
-        } else {
-            cfg.scaleMode = ScaleMode::Ti5V21;
+    std::set<std::string> ids, occupied;
+    // Las puntas pueden tocar una patilla expuesta; no son otro terminal insertado.
+    auto contact = [&](const std::string& ep, bool probe = false) {
+        bool rail{}; int col{}, row{};
+        return breadboard::verify_detail::decode(ep, rail, col, row) && (probe || occupied.insert(ep).second);
+    };
+    bool ch1Wired = false;
+    auto wireEnd = [&](const std::string& ep) {
+        if (ep == "PSU_POS" || ep == "PSU_NEG" || ep == "PSU_CH1_POS" || ep == "PSU_CH1_NEG") {
+            ch1Wired = true;
+            return true;
         }
+        return ep == "PSU_CH2_POS" || ep == "PSU_CH2_NEG" || contact(ep);
+    };
+    for (const auto& w : st.wires)
+        if (w.id.empty() || !ids.insert(w.id).second || !wireEnd(w.a) || !wireEnd(w.b))
+            return std::unexpected("Cable duplicado, contacto inválido u orificio ocupado.");
+
+    const lab::BenchComp *u = nullptr, *cap = nullptr, *bat = nullptr;
+    for (const auto& c : st.comps) {
+        if (c.id.empty() || !ids.insert(c.id).second || !contact(c.a) || !contact(c.b) ||
+            !c.failure.empty() || !c.lifted.empty() || c.pinADisconnected || c.pinBDisconnected)
+            return std::unexpected("Componente repetido, dañado, suelto o sin contacto.");
+        if (c.kind == "LM3914" && !u && contact(c.c) && contact(c.d) && contact(c.e)) u = &c;
+        else if (c.kind == "CP" && !cap) cap = &c;
+        else if (c.kind == "BATTERY" && !bat) bat = &c;
+        else if (c.kind != "R") return std::unexpected("Pieza incorrecta o duplicada.");
+    }
+    if (!u || !cap || st.comps.size() != (bat ? 6u : 5u) || u->nominal != 10. ||
+        !std::isfinite(u->param2) || u->param2 < 0. || u->param2 > 1. ||
+        !std::isfinite(cap->actual) || std::abs(cap->actual - 10e-6) > 2e-6 ||
+        !std::isfinite(cap->ratingV) || cap->ratingV < 25.)
+        return std::unexpected("Faltan LM3914 de 10 V, tres resistencias o desacoplo de 10 µF/25 V.");
+
+    const lab::BoardNets nets(st);
+    const auto gnd = nets.node(u->b), supply = nets.node(u->c), sig = nets.node(u->a);
+    const auto ref = nets.node(u->d), adj = nets.node(u->e), drive = nets.node("PSU_CH2_POS");
+    const std::set<std::string> roles{gnd, supply, sig, ref, adj, drive};
+    if (roles.size() != 6 || gnd != nets.node("PSU_CH2_NEG") ||
+        nets.node(cap->a) != supply || nets.node(cap->b) != gnd)
+        return std::unexpected("Revisar cortos, tierra común y polaridad de C_DEC.");
+    for (const auto& w : st.wires)
+        if (!roles.contains(nets.node(w.a)))
+            return std::unexpected("Cable ajeno a la red del proyecto.");
+    if (bat) {
+        if (ch1Wired || st.psu.ch1On || out.psuCh1Connected || nets.node(bat->a) != supply ||
+            nets.node(bat->b) != gnd || !std::isfinite(bat->nominal) || bat->nominal <= 0. ||
+            !std::isfinite(bat->ratingA) || bat->ratingA <= .05 ||
+            !std::isfinite(bat->param2) || bat->param2 <= 1e-3)
+            return std::unexpected("Verificar batería, polaridad y desconexión de CH1.");
+    } else if (!st.psu.ch1On || !out.psuCh1Connected || nets.node("PSU_CH1_POS") != supply ||
+               nets.node("PSU_CH1_NEG") != gnd) {
+        return std::unexpected("CH1 no alimenta V+ y GND del LM3914.");
     }
 
-    if (out.psuCh1Connected || out.psuVout > 0.0) {
-        cfg.supplyVoltage = out.psuVout;
-    } else {
-        cfg.supplyVoltage = (st.psu.on && st.psu.ch1On) ? st.psu.voltage : 0.0;
+    // Identificar cada resistencia por la red, no por su etiqueta ni orientación.
+    Lm3914Config cfg = kDefaultConfig;
+    cfg.r1Ohms = cfg.r2Ohms = cfg.inputSeriesResistanceOhms = 0.;
+    for (const auto& c : st.comps) if (c.kind == "R") {
+        const auto a = nets.node(c.a), b = nets.node(c.b);
+        auto between = [&](const auto& x, const auto& y) {
+            return (a == x && b == y) || (a == y && b == x);
+        };
+        if (!std::isfinite(c.actual) || c.actual <= 0.)
+            return std::unexpected("Resistencia sin valor real positivo.");
+        if (between(ref, adj)) cfg.r1Ohms = c.actual;
+        else if (between(adj, gnd)) cfg.r2Ohms = c.actual;
+        else if (between(drive, sig)) cfg.inputSeriesResistanceOhms = c.actual;
     }
+    if (cfg.r1Ohms == 0. || cfg.r2Ohms == 0. || std::abs(cfg.inputSeriesResistanceOhms - 39000.) > 1950.)
+        return std::unexpected("Verificar R1, R2 y la protección de 39 kΩ en serie con SIG.");
 
-    if (out.dmmConnected && !out.dmmMain.overload && st.dmm.mode == "DCV") {
-        cfg.inputVoltage = out.dmmMain.value;
-    } else if (out.psuCh2Connected || out.psuCh2Vout > 0.0) {
-        cfg.inputVoltage = out.psuCh2Vout;
-    } else {
-        cfg.inputVoltage = (st.psu.on && st.psu.ch2On) ? st.psu.ch2Voltage : 0.0;
+    // No usar Solution::V aquí: una incógnita no reportada no equivale a 0 V.
+    auto dc = [&](const std::string& key) {
+        const auto it = out.dc.nodeV.find(key);
+        return it == out.dc.nodeV.end() ? kQuietNaN : it->second;
+    };
+    auto close = [](double x, double y, double tol) {
+        return std::isfinite(x) && std::isfinite(y) && std::abs(x - y) <= tol;
+    };
+    cfg.supplyVoltage = dc(supply) - dc(gnd);
+    cfg.inputVoltage = dc(sig) - dc(gnd);
+    const double vin = dc(drive) - dc(gnd);
+    if (bat) {
+        if (!close(dc(bat->id + "_BINT") - dc(gnd), bat->nominal, .001) ||
+            !std::isfinite(cfg.supplyVoltage) || cfg.supplyVoltage <= 0. ||
+            cfg.supplyVoltage > bat->nominal + .001)
+            return std::unexpected("Sin punto DC válido de la batería bajo carga.");
+    } else if (!close(cfg.supplyVoltage, out.psuVout, .001) ||
+               !close(cfg.supplyVoltage, st.psu.voltage, .05)) {
+        return std::unexpected("V+ no concuerda con la fuente conectada.");
     }
+    if (!close(vin, out.psuCh2Vout, .001) || !close(vin, st.psu.ch2Voltage, .05) ||
+        !close(cfg.inputVoltage, vin * 1e7 / (1e7 + cfg.inputSeriesResistanceOhms), .005))
+        return std::unexpected("Falta la medida DC en CH2 o en SIG tras la protección y los 10 MΩ de entrada.");
+    if (st.dmm.mode != "DCV" || st.dmm.lowJack || st.dmm.hold || st.dmm.rel ||
+        !out.dmmConnected || out.dmmMain.overload || out.jackMismatch ||
+        !contact(st.dmm.probeR, true) || !contact(st.dmm.probeB, true) ||
+        nets.node(st.dmm.probeR) != drive || nets.node(st.dmm.probeB) != gnd ||
+        !close(out.dmmMain.value, vin, .05))
+        return std::unexpected("Comprobar las dos puntas del GDM en DCV sobre CH2.");
 
-    return solveLm3914DcOperatingPoint(cfg);
+    // La referencia y la carga LED son cálculos del macromodelo, no nodos
+    // estampados. El modo de divisor conserva R2; Project10V la recalibraría.
+    cfg.scaleMode = ScaleMode::Ti5V21;
+    cfg.displayMode = u->param2 >= .5 ? DisplayMode::Bar : DisplayMode::Dot;
+    cfg.capacitorMicrofarads = cap->actual * 1e6;
+    cfg.ambientCelsius = st.sensorC;
+    cfg.sourceResistanceOhms = bat ? bat->param2 : .05; // stampBenchGpe: PSU_CH1_RS
+    auto result = solveLm3914DcOperatingPoint(cfg);
+    if (result && result->supplyValid) {
+        // El MNA estampa U1_SUP, no los sumideros LED. Rechazar al menos
+        // una fuente incapaz de cubrir la suma; no simular un punto CC ficticio.
+        const double limit = bat ? bat->ratingA : st.psu.ilimit;
+        const double demand = cfg.supplyVoltage / 1500. + result->litCount * result->ledCurrentAmps;
+        if (!std::isfinite(limit) || limit < demand)
+            return std::unexpected("Límite de la fuente inferior a la carga del macromodelo.");
+    }
+    return result;
 }
 
-std::optional<double> extractMetric(const std::string& metricId,
+bool singleP2(std::string_view id) {
+    return id == "lab2_single_dci" || id == "lab2_single_dcv";
+}
+bool dividerP7(std::string_view id) {
+    return id == "lab7_divider_400" || id == "lab7_divider_800";
+}
+
+// Compare the electrical partition, not the printed breadboard coordinates.
+// Equivalent jumpers and reversals of non-polar parts must not change a grade.
+// A bridge, a lifted pin or a probe on another net must not pass by coincidence.
+bool matchesGuide(const std::string& labId, const lab::LabBenchState& st) {
+    auto ref = makeTecLabBench(labId);
+    if (!ref) return false;
+    // Fig. 3 has a single load and one independent source. Checking just the
+    // expected R1 would miss a parallel bypass, even with stale "good" readings.
+    if (labId == "lab1_ohm_dci" &&
+        (st.comps.size() != ref->comps.size() || st.psu.mode != 0 ||
+         (st.genPower && (st.gen.on || st.gen2.on)) || !st.externalPinVoltages.empty())) return false;
+    if (labId=="lab3_kcl_parallel" &&
+        (st.comps.size()!=ref->comps.size() || st.psu.mode!=0 || st.psu.ch2On ||
+         (st.genPower && (st.gen.on || st.gen2.on)) ||
+         !st.externalPinVoltages.empty() || st.dmm.mode!="DCV" || st.dmm.lowJack ||
+         st.dmm.hold || st.dmm.rel)) return false;
+    if (singleP2(labId)) {
+        // Guía 2: la misma resistencia, no un divisor, en las dos mediciones.
+        constexpr double values[]{1000,2000,3000,4700,5100,10000,20000,33000,47000,200000,1000000};
+        const auto* r = findCompById(st, "R1");
+        if (!r || st.comps.size() != 1 || !std::ranges::any_of(values,
+            [&](double x){ return x == r->nominal; }) || r->actual != r->nominal ||
+            st.psu.voltage != 10. || st.psu.mode != 0 || st.psu.ch2On || st.genPower ||
+            st.dmm.mode != ref->dmm.mode || st.dmm.lowJack != ref->dmm.lowJack ||
+            st.dmm.rel || st.dmm.hold || (st.dmm.lowJack && st.dmm.fuseOpen)) return false;
+        ref->comps.front().nominal = r->nominal;
+    }
+    if (dividerP7(labId) || labId == "lab7_xy_guide") {
+        // No sustituir los 10 Vpp que pide la guía por una consigna de generador.
+        const auto& sc = st.scope;
+        const auto openVpp = st.gen.vpp * (st.gen.load50 ? 2. : 1.);
+        if (st.comps.size() != ref->comps.size() || st.psu.on || st.gen2.on ||
+            st.gen.offset != 0. || openVpp != 20. || !sc.run || !sc.ch1On || !sc.ch2On ||
+            sc.probe1 != "10x" || sc.probe2 != "10x" || sc.screenAttn1 != 10 ||
+            sc.screenAttn2 != 10 || sc.offset1Div != 0. || sc.offset2Div != 0. ||
+            sc.mathMode != 0 || sc.vdiv1 != ref->scope.vdiv1 ||
+            sc.vdiv2 != ref->scope.vdiv2 || !(sc.sdiv * 10. * st.gen.freq >= 2. - 1e-9))
+            return false;
+        for (const auto& c : st.comps)
+            if ((c.kind == "R" || c.kind == "POT") && c.actual != c.nominal) return false;
+        if (dividerP7(labId)) {
+            const auto* p = findCompById(st, "P1");
+            if (!p || !std::isfinite(p->potPos) || p->potPos < 0. || p->potPos > 1. ||
+                (labId == "lab7_divider_400" ? p->potPos <= .5 : p->potPos >= .5)) return false;
+        }
+    }
+    const lab::BoardNets planned(*ref), built(st);
+    using Nets = std::map<std::string, std::string>;
+    Nets anchors;
+    auto tie = [&](Nets& nets, const std::string& pin, const std::string& actual) {
+        if (pin.empty()) return true;
+        if (actual.empty()) return false;
+        const auto a = planned.node(pin), b = built.node(actual);
+        if (const auto it = nets.find(a); it != nets.end()) return it->second == b;
+        for (const auto& [_, occupied] : nets) if (occupied == b) return false;
+        nets.emplace(a, b);
+        return true;
+    };
+    if (ref->psu.on && (!st.psu.on || !st.psu.ch1On ||
+        !tie(anchors, "PSU_POS", "PSU_POS") || !tie(anchors, "PSU_NEG", "PSU_NEG"))) return false;
+    if (ref->gen.on && (!st.genPower || !st.gen.on || st.gen.wave != ref->gen.wave ||
+        std::fabs(st.gen.freq - ref->gen.freq) > 1e-5 || !std::isfinite(st.gen.freq) ||
+        !tie(anchors, "GEN_OUT", "GEN_OUT") || !tie(anchors, "GEN_GND", "GEN_GND"))) return false;
+    const auto& expected = ref->scope;
+    const auto& measured = st.scope;
+    if (!tie(anchors, expected.tip1, measured.tip1) || !tie(anchors, expected.gnd1, measured.gnd1) ||
+        !tie(anchors, expected.tip2, measured.tip2) || !tie(anchors, expected.gnd2, measured.gnd2) ||
+        !tie(anchors, ref->dmm.probeR, st.dmm.probeR) || !tie(anchors, ref->dmm.probeB, st.dmm.probeB))
+        return false;
+    if (expected.ch1On && (expected.earthIsolated != measured.earthIsolated ||
+        measured.coupling1 != expected.coupling1 || measured.coupling2 != expected.coupling2 ||
+        measured.invert1 != expected.invert1 || measured.invert2 != expected.invert2 ||
+        measured.xyMode != expected.xyMode)) return false;
+    if (expected.mathMode && (measured.mathMode != expected.mathMode ||
+        measured.mathA != 1 || measured.mathB != 2 || measured.vdiv1 != 5.0 ||
+        measured.vdiv2 != 5.0 || !(measured.sdiv * 10.0 * st.gen.freq >= 2.0 - 1e-9))) return false;
+    if (labId == "lab9_scope_divider" && (measured.trigMode != 1 ||
+        measured.sdiv != 0.001 || measured.vdiv2 != 2.0)) return false;
+    // At most eight parts in these figures. Try both orientations only where
+    // the external nets do not determine a unique one (e.g. S1 and F1).
+    auto match = [&](auto&& self, std::size_t i, const Nets& nets) -> bool {
+        if (i == ref->comps.size()) return true;
+        const auto& c = ref->comps[i];
+        const auto* a = findCompById(st, c.id);
+        if (!a || c.kind != a->kind || !a->failure.empty() || a->pinADisconnected ||
+            a->pinBDisconnected || !a->lifted.empty() || c.nominal != a->nominal ||
+            (!c.subtype.empty() && c.subtype != a->subtype)) return false;
+        if (c.kind == "SW" && (c.param2 >= 0.5) != (a->param2 >= 0.5)) return false;
+        if (c.kind == "FUSE" && c.ratingA != a->ratingA) return false;
+        if (c.kind == "CP" && a->ratingV != c.ratingV) return false;
+        if (c.kind == "LED" && (a->ratedPowerW != c.ratedPowerW || a->ledHex != c.ledHex)) return false;
+        if (c.kind == "R" && c.id == "RL" && c.ratedPowerW != a->ratedPowerW) return false;
+        const bool reversible = c.kind == "R" || c.kind == "C" || c.kind == "SW" || c.kind == "FUSE";
+        for (int flip = 0; flip <= int(reversible); ++flip) {
+            auto next = nets;
+            if (tie(next, c.a, flip ? a->b : a->a) && tie(next, c.b, flip ? a->a : a->b) &&
+                tie(next, c.c, a->c) && self(self, i + 1, next)) return true;
+        }
+        return false;
+    };
+    return match(match, 0, anchors);
+}
+
+// P3: express each passive current from the upper bus to the return.
+// Swapping a resistor changes the raw sign, not the bus orientation.
+std::optional<double> p3BusCurrent(const lab::LabBenchState& st, const lab::LabBenchOutput& out,
+                                   std::string_view id) {
+    const auto* c=findCompById(st,id);
+    const auto* d=findDiagById(out,id);
+    if (!c || !d || d->openBranch || !std::isfinite(d->currentA)) return std::nullopt;
+    const lab::BoardNets nets(st);
+    const auto hi=nets.node("PSU_POS"), lo=nets.node("PSU_NEG");
+    if (hi==lo) return std::nullopt;
+    if (nets.node(c->a)==hi && nets.node(c->b)==lo) return d->currentA;
+    if (nets.node(c->a)==lo && nets.node(c->b)==hi) return -d->currentA;
+    return std::nullopt;
+}
+
+std::optional<double> extractMetric(std::string_view labId, const std::string& metricId,
                                     const lab::LabBenchState& st,
                                     const lab::LabBenchOutput& out,
                                     const std::optional<std::expected<Lm3914Result, std::string>>& lmRes) {
     // 1. DMM metrics
-    if (metricId == "dmm.dcv_v" || metricId == "dmm.acv_v") {
-        if (!out.dmmConnected || out.dmmMain.overload) return std::nullopt;
-        return out.dmmMain.value;
-    }
-    if (metricId == "dmm.dci_ma" || metricId == "dmm.aci_ma") {
-        if (!out.dmmConnected || out.dmmMain.overload) return std::nullopt;
-        return out.dmmMain.value * 1000.0;
+    if (metricId.starts_with("dmm.")) {
+        const auto& d = st.dmm;
+        if (!out.dmmConnected || out.dmmMain.overload || out.jackMismatch ||
+            d.probeR.empty() || d.probeB.empty() || d.rel) return std::nullopt;
+        if (metricId == "dmm.dcv_v" && d.mode == "DCV" && !d.lowJack) return out.dmmMain.value;
+        if (metricId == "dmm.acv_v" && d.mode == "ACV" && !d.lowJack) return out.dmmMain.value;
+        if (metricId == "dmm.dci_ma" && d.mode == "DCI" && d.lowJack && !d.fuseOpen)
+            return out.dmmMain.value * 1000.0;
+        if (metricId == "dmm.aci_ma" && d.mode == "ACI" && d.lowJack && !d.fuseOpen)
+            return out.dmmMain.value * 1000.0;
+        if (metricId == "dmm.single_error_pct" || metricId == "dmm.single_burden_pct") {
+            const auto* r = findCompById(st, "R1");
+            if (!r || d.mode != "DCI" || !d.lowJack || d.fuseOpen || d.hold ||
+                !(r->actual > 0.) || !std::isfinite(r->actual)) return std::nullopt;
+            const auto i = out.dc.currents.find("DMM_BURDEN");
+            if (i == out.dc.currents.end() || !(i->second > 0.)) return std::nullopt;
+            if (metricId == "dmm.single_error_pct")
+                return 100. * (out.dmmMain.value / i->second - 1.);
+            // No elegir el shunt del sello desde el rótulo AUTO. Confrontar la
+            // corriente de rama no redondeada con R1, V en bornes y dicho rótulo.
+            if (!(out.psuVout > 0.) || !(out.dmmMain.shuntOhms > 0.)) return std::nullopt;
+            return 100. * (i->second * (r->actual + out.dmmMain.shuntOhms) / out.psuVout - 1.);
+        }
+        if (metricId == "dmm.r2_error_ohm" && d.mode == "OHM" && !d.lowJack) {
+            const auto* p = findCompById(st, "P1");
+            const auto* sw = findCompById(st, "S1");
+            if (!p || !sw || sw->param2 >= 0.5 || !std::isfinite(p->potPos) ||
+                p->potPos < 0.0 || p->potPos > 1.0) return std::nullopt;
+            // Guía 9, Fig. 1: x=0 corresponde al cursor abajo. El óhmetro
+            // ve el tramo superior en serie con el inferior en paralelo con R3.
+            const double lower = 1000.0 * p->potPos;
+            const double req = 1000.0 - lower + lower * 100.0 / (lower + 100.0);
+            return out.dmmMain.value - req;
+        }
+        return std::nullopt;
     }
 
+    if (metricId == "p1.balance_counts") {
+        const auto* r = findDiagById(out, "R1");
+        const auto& d = st.dmm;
+        if (!r || r->openBranch || !out.psuCh1Connected || !out.dmmConnected ||
+            out.jackMismatch || out.dmmMain.overload || d.mode != "DCI" || !d.lowJack ||
+            d.fuseOpen || d.hold || d.rel || !out.dc.ok || !out.dc.converged ||
+            !out.tr.ok || !out.tr.final.converged) return std::nullopt;
+        const double source = out.psuIout, meter = out.dmmMain.value;
+        const double load = std::fabs(r->currentA); // R1 orientation is arbitrary, meter polarity is not.
+        const double range = out.dmmMain.fullScale;
+        if (!std::isfinite(source) || !std::isfinite(meter) || !std::isfinite(load) ||
+            (range != .05 && range != .5)) return std::nullopt;
+        const double resolution = range / 50000.; // GDM 50/500 mA: 1/10 uA per count
+        return std::max({std::fabs(source-meter), std::fabs(source-load),
+                         std::fabs(meter-load)}) / resolution;
+    }
     // 2. PSU metrics
     if (metricId == "psu.ch1_v") {
         if (!out.psuConnected && !out.psuCh1Connected && out.psuVout == 0.0) return std::nullopt;
@@ -307,12 +555,20 @@ std::optional<double> extractMetric(const std::string& metricId,
         if (!d1 || !d2 || !d3) return std::nullopt;
         return d1->voltageV + d2->voltageV + d3->voltageV;
     }
-    if (metricId == "kcl.R1_R2_R3_sum_ma") {
-        const auto* d1 = findDiagById(out, "R1");
-        const auto* d2 = findDiagById(out, "R2");
-        const auto* d3 = findDiagById(out, "R3");
-        if (!d1 || !d2 || !d3) return std::nullopt;
-        return (d1->currentA + d2->currentA + d3->currentA) * 1000.0;
+    if (metricId == "kcl.R1_R2_R3_sum_ma" || metricId == "kcl.source_error_ua") {
+        const auto i1=p3BusCurrent(st,out,"R1"), i2=p3BusCurrent(st,out,"R2"),
+                   i3=p3BusCurrent(st,out,"R3");
+        if (!i1 || !i2 || !i3) return std::nullopt;
+        const double loads=*i1+*i2+*i3;
+        if (metricId=="kcl.R1_R2_R3_sum_ma") return loads*1000.;
+        // The DC voltmeter is a fourth branch. Compare the unrounded source
+        // current with the three resistor currents AND the stamped input load.
+        const auto probe=out.dc.currents.find("DMM_RIN");
+        if (!out.dc.ok || !out.dc.converged || !out.tr.ok || !out.tr.final.ok ||
+            !out.tr.final.converged || !out.psuCh1Connected || !out.dmmConnected ||
+            out.jackMismatch || out.dmmMain.overload || probe==out.dc.currents.end() ||
+            st.dmm.mode!="DCV" || st.dmm.lowJack || probe->second<0.) return std::nullopt;
+        return std::abs(out.psuIout-loads-probe->second)*1.e6;
     }
 
     // 5. Component diagnostics: comp.<ID>.<field>
@@ -326,12 +582,21 @@ std::optional<double> extractMetric(const std::string& metricId,
         const auto* diag = findDiagById(out, compId);
         const auto* comp = findCompById(st, compId);
 
+        if (field == "abs_v") {
+            if (!diag || diag->openBranch) return std::nullopt;
+            return std::fabs(diag->voltageV);
+        }
         if (field == "v") {
             if (!diag || diag->openBranch) return std::nullopt;
             return diag->voltageV;
         }
         if (field == "i_ma") {
             if (!diag || diag->openBranch) return std::nullopt;
+            if (labId=="lab3_kcl_parallel") {
+                const auto current=p3BusCurrent(st,out,compId);
+                if (!current) return std::nullopt;
+                return *current*1000.;
+            }
             return diag->currentA * 1000.0;
         }
         if (field == "power_mw") {
@@ -346,19 +611,28 @@ std::optional<double> extractMetric(const std::string& metricId,
             const double pw = diag->thermal.powerW > 0.0
                                   ? diag->thermal.powerW
                                   : std::fabs(diag->voltageV * diag->currentA);
+            const double limit = compId == "LED_BLUE" ? std::min(comp->ratedPowerW, 0.010)
+                                                       : comp->ratedPowerW;
             const bool safe = comp->failure.empty() && !diag->openBranch &&
-                              !diag->thermal.damaged && pw > 1e-5 && pw < comp->ratedPowerW;
+                              !diag->thermal.damaged && pw > 1e-5 && pw < limit &&
+                              std::fabs(diag->voltageV * diag->currentA) < limit;
             return safe ? 1.0 : 0.0;
         }
         if (field == "intact") {
-            if (!comp) return std::nullopt;
-            const bool openBranch = diag ? diag->openBranch : false;
-            return (comp->failure.empty() && !openBranch) ? 1.0 : 0.0;
+            if (!comp || !diag) return std::nullopt;
+            return (comp->failure.empty() && !diag->openBranch && !diag->thermal.damaged) ? 1.0 : 0.0;
         }
         return std::nullopt;
     }
 
     // 6. Oscilloscope metrics
+    const auto& sc = st.scope;
+    const bool ch1 = sc.ch1On && out.ch1Connected && sc.probe1 != "off" &&
+                     !sc.tip1.empty() && !sc.gnd1.empty() && sc.coupling1 != 2;
+    const bool ch2 = sc.ch2On && out.ch2Connected && sc.probe2 != "off" &&
+                     !sc.tip2.empty() && !sc.gnd2.empty() && sc.coupling2 != 2;
+    if ((metricId.starts_with("scope.ch1_") && !ch1) ||
+        (metricId.starts_with("scope.ch2_") && !ch2)) return std::nullopt;
     if (metricId == "scope.ch1_vpp") {
         return out.ch1Connected ? std::optional<double>(out.ch1Acq.stats.vpp) : std::nullopt;
     }
@@ -405,24 +679,68 @@ std::optional<double> extractMetric(const std::string& metricId,
         return v / rKOhm;
     }
     if (metricId == "scope.ratio_ch2_ch1") {
-        if (!out.ch1Connected || !out.ch2Connected || out.ch1Acq.stats.vpp <= 1e-6) {
+        if (!ch1 || !ch2 || out.ch1Acq.stats.vpp <= 1e-6) {
             return std::nullopt;
         }
         return out.ch2Acq.stats.vpp / out.ch1Acq.stats.vpp;
     }
+    if (metricId == "scope.divider_error_vpp") {
+        const auto* p = findCompById(st, "R2");
+        if (!ch1 || !ch2 || !p || !std::isfinite(p->potPos) ||
+            p->potPos < 0 || p->potPos > 1) return std::nullopt;
+        // Midpoint of the two equal resistors is the reference, not GEN_GND.
+        return out.ch2Acq.stats.vpp - std::fabs(2 * p->potPos - 1) * out.ch1Acq.stats.vpp;
+    }
+    if (metricId == "scope.phase_abs_deg") {
+        if (!ch1 || !ch2 || !out.phaseValid) return std::nullopt;
+        return std::fabs(std::remainder(out.phase21Deg, 360.));
+    }
+    if (metricId == "scope.p7_divider_error_vpp") {
+        const auto* p = findCompById(st, "P1");
+        if (!ch1 || !ch2 || !p || !std::isfinite(p->potPos)) return std::nullopt;
+        return out.ch2Acq.stats.vpp - std::fabs(2. * p->potPos - 1.) * out.ch1Acq.stats.vpp;
+    }
+    if (metricId == "scope.p7_xy_polarity") {
+        if (!ch1 || !ch2 || !sc.xyMode || !sc.invert2 || sc.invert1 ||
+            !sc.earthIsolated || out.xyPoints.size() < 64) return std::nullopt;
+        bool blocking = false, conducting = false;
+        for (const auto& [x,y] : out.xyPoints) {
+            if (!std::isfinite(x) || !std::isfinite(y) || x > .15 || y < -.95) return 0.;
+            blocking |= std::fabs(x) < .10 && y > 9.8 && y < 10.2;
+            conducting |= x > -9.2 && x < -8.5 && y > -.87 && y < -.50;
+        }
+        return blocking && conducting ? 1. : 0.;
+    }
     if (metricId == "scope.phase21_deg") {
-        if (!out.phaseValid) return std::nullopt;
+        if (!ch1 || !ch2 || !out.phaseValid) return std::nullopt;
         return out.phase21Deg;
     }
     if (metricId == "scope.math_vpp") {
-        if (out.mathStats.vpp > 0.0) return out.mathStats.vpp;
-        if (out.mathAcq.stats.vpp > 0.0) return out.mathAcq.stats.vpp;
-        if (!out.mathSamples.empty()) return out.mathStats.vpp;
-        return std::nullopt;
+        // This target is in volts; do not award it for V², FFT or a stale trace.
+        if (!ch1 || !ch2 || (sc.mathMode!=1 && sc.mathMode!=2) ||
+            sc.mathA!=1 || sc.mathB!=2 || out.mathSamples.size()<2 ||
+            !out.dc.ok || !out.dc.converged || !out.tr.ok ||
+            !out.tr.final.ok || !out.tr.final.converged ||
+            out.ch1Acq.aliased || out.ch2Acq.aliased || out.ch1Acq.clipped || out.ch2Acq.clipped ||
+            sc.fftOn || sc.xyMode || sc.ch1CurrentProbe || sc.ch2CurrentProbe)
+            return std::nullopt;
+        // Do not substitute a previous acquisition's statistics. A valid
+        // flat trace really measures 0 Vpp; an absent trace has no value.
+        const auto& y=out.mathSamples;
+        const auto& a=out.ch1Acq.samples;
+        const auto& b=out.ch2Acq.samples;
+        if (y.size()!=a.size() || y.size()!=b.size()) return std::nullopt;
+        for (std::size_t i=0; i<y.size(); ++i) {
+            const double v=sc.mathMode==1 ? a[i]-b[i] : a[i]+b[i];
+            if (!std::isfinite(v) || !std::isfinite(y[i]) ||
+                std::abs(v-y[i])>1.e-9*std::max(1.,std::abs(v))) return std::nullopt;
+        }
+        const auto [lo,hi]=std::minmax_element(y.begin(),y.end());
+        return *hi-*lo;
     }
     if (metricId == "scope.xy_active") {
-        const bool active = st.scope.xyMode && st.scope.earthIsolated &&
-                            out.ch1Connected && out.ch2Connected;
+        const bool active = sc.xyMode && sc.earthIsolated && ch1 && ch2 && !sc.invert1 &&
+                            (st.tecLabId != "lab7_xy_diode" || sc.invert2);
         return active ? 1.0 : 0.0;
     }
 
@@ -430,10 +748,12 @@ std::optional<double> extractMetric(const std::string& metricId,
     if (metricId.rfind("lm3914.", 0) == 0) {
         if (!lmRes || !lmRes->has_value()) return std::nullopt;
         const Lm3914Result& r = lmRes->value();
+        if (metricId == "lm3914.supply_valid") return r.supplyValid ? 1.0 : 0.0;
+        if (!r.supplyValid) return std::nullopt; // Fuera del dominio de regulación del modelo.
         if (metricId == "lm3914.vref_v") return r.referenceVoltage;
         if (metricId == "lm3914.led_current_ma") return r.ledCurrentAmps * 1000.0;
-        if (metricId == "lm3914.lit_count") return static_cast<double>(r.litCount);
-        if (metricId == "lm3914.supply_valid") return r.supplyValid ? 1.0 : 0.0;
+        if (metricId == "lm3914.lit_count" && std::abs(out.psuCh2Vout - 5.5) <= .05)
+            return static_cast<double>(r.litCount);
         if (metricId == "lm3914.thermal_safe") return r.power.thermalSafe ? 1.0 : 0.0;
         return std::nullopt;
     }
@@ -462,8 +782,48 @@ std::vector<TecLabInfo> buildCatalog() {
             },
             .targets = {
                 {"dmm.dci_ma", "Corriente DCI en serie (con shunt 1 Ω)", 27.1493, 2.0, 0.2, "mA"},
-                {"comp.R1.v", "Tensión en R1 (220 Ω)", 5.9729, 2.0, 0.05, "V"},
-                {"psu.ch1_v", "Tensión de salida PSU CH1", 6.0, 1.0, 0.05, "V"}
+                {"comp.R1.abs_v", "Magnitud de la tensión en R1 (220 Ω)", 5.9729, 2.0, 0.05, "V"},
+                {"psu.ch1_v", "Tensión de salida PSU CH1", 6.0, 1.0, 0.05, "V"},
+                {"guide.wiring", "Fig. 3: una carga y amperímetro en serie en la rama positiva", 1., 0., 0., "bool"},
+                {"p1.balance_counts", "Diferencia máxima de corriente entre CH1, GDM y R1", 0., 0., 1., "cuentas"}
+            }
+        },
+
+        // Guía 2, página 2: un circuito con dos posiciones del multímetro.
+        TecLabInfo{
+            .id = "lab2_single_dci",
+            .labNumber = 2,
+            .title = "Lab 2 · Fig. 1 · Corriente en serie",
+            .pdfSource = "Instructivos/Laboratorio_2.pdf",
+            .objectives = "Contrastar I = 10 V / R con lo indicado por el DMM y su carga en serie.",
+            .procedureSteps = {
+                "Iniciar con R1 = 1 kΩ. El generador de funciones no interviene; GPE CH1 = 10 V.",
+                "Conectar el borne mA al positivo y COM a R1. El otro extremo vuelve al negativo.",
+                "Repetir con 2; 3; 4,7; 5,1; 10; 20; 33; 47; 200 y 1000 kΩ. Registrar I en mA.",
+                "Separar la caída en el shunt del error de lectura. Una discrepancia de AUTO no es un fallo del estudiante."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 1: circuito y amperímetro en serie", 1., 0., 0., "bool"},
+                {"psu.ch1_v", "Tensión de salida", 10., 0., .005, "V"},
+                {"dmm.single_error_pct", "Indicación frente a la corriente de la rama", 0., 0., .1, "%"},
+                {"dmm.single_burden_pct", "Coherencia del shunt informado con V e I", 0., 0., .002, "%"}
+            }
+        },
+        TecLabInfo{
+            .id = "lab2_single_dcv",
+            .labNumber = 2,
+            .title = "Lab 2 · Fig. 2 · Tensión en paralelo",
+            .pdfSource = "Instructivos/Laboratorio_2.pdf",
+            .objectives = "Cambiar únicamente la conexión del medidor en el circuito de la Fig. 1.",
+            .procedureSteps = {
+                "Con la salida virtual apagada, sustituir el DMM en serie por W3; conservar la misma R1.",
+                "Poner DCV, borne V en R1 superior, COM en retorno. Reactivar GPE CH1 a 10 V.",
+                "Medir la tensión en V para cada una de las once resistencias de la Fig. 1."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 2: voltímetro en paralelo con R1", 1., 0., 0., "bool"},
+                {"psu.ch1_v", "Tensión de salida", 10., 0., .005, "V"},
+                {"dmm.dcv_v", "Tensión en R1", 10., 0., .005, "V"}
             }
         },
 
@@ -471,7 +831,7 @@ std::vector<TecLabInfo> buildCatalog() {
         TecLabInfo{
             .id = "lab2_resistors_loading",
             .labNumber = 2,
-            .title = "Lab 2: Código de colores, tolerancias y carga del DMM",
+            .title = "Lab 2 · Complemento: código de colores, tolerancias y carga del DMM",
             .pdfSource = "Instructivos/Laboratorio_2.pdf",
             .objectives = "Identificar resistencias por código de colores, evaluar tolerancias y "
                           "cuantificar el efecto de carga de la impedancia de entrada de 10 MΩ "
@@ -526,13 +886,19 @@ std::vector<TecLabInfo> buildCatalog() {
                 "Configurar PSU CH1 en 10.0 V entre el bus superior y el bus de retorno.",
                 "Conectar R1 = 1 kΩ, R2 = 2.2 kΩ y R3 = 5 kΩ en paralelo entre los mismos nodos.",
                 "Medir las corrientes de rama: I1 = 10.000 mA, I2 = 4.545 mA e I3 = 2.000 mA.",
-                "Verificar que la corriente total cumple LKC: I_tot = I1 + I2 + I3 = 16.545 mA."
+                "Comparar la suma ideal I1 + I2 + I3 = 16.545 mA con la lectura cargada. "
+                "En el montaje, I_CH1 = I1 + I2 + I3 + I_voltímetro."
             },
             .targets = {
                 {"comp.R1.i_ma", "Corriente rama I1 (1 kΩ)", 10.0, 2.0, 0.1, "mA"},
                 {"comp.R2.i_ma", "Corriente rama I2 (2.2 kΩ)", 4.5455, 2.0, 0.08, "mA"},
                 {"comp.R3.i_ma", "Corriente rama I3 (5 kΩ)", 2.0, 2.0, 0.05, "mA"},
-                {"kcl.R1_R2_R3_sum_ma", "Corriente total LKC (I1 + I2 + I3)", 16.5455, 2.0, 0.15, "mA"}
+                {"kcl.R1_R2_R3_sum_ma", "Suma de las tres cargas (I1 + I2 + I3)", 16.5455, 2.0, 0.15, "mA"},
+                {"guide.wiring", "Tres resistencias y voltímetro en paralelo sobre CH1", 1., 0., 0., "bool"},
+                // Numerical KCL floor (1 nA, as in gpeDcFeasible), not a meter
+                // accuracy or a change to any of the four guide tolerances.
+                {"kcl.source_error_ua", "Residuo numérico LKC: CH1 menos las tres cargas y el voltímetro",
+                 0., 0., .001, "µA"}
             }
         },
 
@@ -658,11 +1024,75 @@ std::vector<TecLabInfo> buildCatalog() {
             }
         },
 
+        TecLabInfo{
+            .id = "lab7_divider_400",
+            .labNumber = 7,
+            .title = "Lab 7A · Fig. 1 · 400 mVpp en fase",
+            .pdfSource = "Instructivos/Laboratorio_7.pdf",
+            .objectives = "Ajustar el cursor de 1 kΩ respecto al punto medio de dos resistencias de 2 kΩ.",
+            .procedureSteps = {
+                "La guía cita osciloscopio y generador Agilent; se modelan GDS y Hantek. Salida senoidal 1 kHz, 0 V de offset.",
+                "Ambas referencias virtuales en M, aisladas del retorno L. CH1 entre U y M y CH2 entre cursor y M.",
+                "Primero apagar CH2. Usar DC y 0,5 ms/div para medir el periodo. Meta CH1: 10 Vpp medidos.",
+                "Con 20 Vpp en Hi-Z y 50 Ω internos sobre 800 Ω, CH1 se limita a unos 9,41 Vpp. No inflar la consigna.",
+                "Reactivar CH2, DC, 50 mV/div. Mover P1 hacia U desde el centro sin invertir la traza."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 1: punto medio, cursor y referencias", 1., 0., 0., "bool"},
+                {"scope.ch1_vpp", "CH1 solicitado por la guía", 10., 0., .10, "Vpp"},
+                {"scope.ch2_vpp", "CH2 ajustado con P1", .4, 0., .015, "Vpp"},
+                {"scope.ch1_freq_hz", "Frecuencia de la señal", 1000., 0., 10., "Hz"},
+                {"scope.phase_abs_deg", "Desfase absoluto CH2 respecto a CH1", 0., 0., 2., "deg"},
+                {"scope.p7_divider_error_vpp", "CH2 − |2x−1| × CH1", 0., 0., .015, "Vpp"}
+            }
+        },
+        TecLabInfo{
+            .id = "lab7_divider_800",
+            .labNumber = 7,
+            .title = "Lab 7A · Fig. 1 · 800 mVpp en contrafase",
+            .pdfSource = "Instructivos/Laboratorio_7.pdf",
+            .objectives = "Ajustar el cursor de 1 kΩ respecto al punto medio de dos resistencias de 2 kΩ.",
+            .procedureSteps = {
+                "La guía cita osciloscopio y generador Agilent; se modelan GDS y Hantek. Salida senoidal 1 kHz, 0 V de offset.",
+                "Ambas referencias virtuales en M, aisladas del retorno L. CH1 entre U y M y CH2 entre cursor y M.",
+                "Primero apagar CH2. Usar DC y 0,5 ms/div para medir el periodo. Meta CH1: 10 Vpp medidos.",
+                "Con 20 Vpp en Hi-Z y 50 Ω internos sobre 800 Ω, CH1 se limita a unos 9,41 Vpp. No inflar la consigna.",
+                "Reactivar CH2, DC, 100 mV/div. Mover P1 hacia L desde el centro sin invertir la traza."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 1: punto medio, cursor y referencias", 1., 0., 0., "bool"},
+                {"scope.ch1_vpp", "CH1 solicitado por la guía", 10., 0., .10, "Vpp"},
+                {"scope.ch2_vpp", "CH2 ajustado con P1", .8, 0., .015, "Vpp"},
+                {"scope.ch1_freq_hz", "Frecuencia de la señal", 1000., 0., 10., "Hz"},
+                {"scope.phase_abs_deg", "Desfase absoluto CH2 respecto a CH1", 180., 0., 2., "deg"},
+                {"scope.p7_divider_error_vpp", "CH2 − |2x−1| × CH1", 0., 0., .015, "Vpp"}
+            }
+        },
+        TecLabInfo{
+            .id = "lab7_xy_guide",
+            .labNumber = 7,
+            .title = "Lab 7B · Fig. 2 · XY con R1 arriba y ánodo abajo",
+            .pdfSource = "Instructivos/Laboratorio_7.pdf",
+            .objectives = "Reconocer la curva con el orden y las polaridades de la figura, sin permutar los ejes.",
+            .procedureSteps = {
+                "GDS y Hantek en lugar de Agilent. Senoidal de 100 Hz y 20 Vpp nominales en Hi-Z, no en carga.",
+                "R1 = 1 kΩ de U a M. D1 de silicio: ánodo a L, cátodo a M. El 1N4148 es representativo.",
+                "Referencias virtuales de ambas sondas en M, aisladas de L. CH1 U−M y CH2 L−M.",
+                "Invertir solo CH2 y activar XY: X = −I_D × R1; Y = −V_D. Las dos coordenadas son tensiones."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 2: R1 arriba, D1 abajo y retorno en M", 1., 0., 0., "bool"},
+                {"scope.xy_active", "XY aislado y CH2 invertido", 1., 0., 0., "bool"},
+                {"scope.p7_xy_polarity", "Pares X/Y en conducción y bloqueo", 1., 0., 0., "bool"},
+                {"scope.ch1_freq_hz", "Frecuencia de excitación", 100., 0., 1., "Hz"}
+            }
+        },
+
         // 10. Lab 7 Parte B
         TecLabInfo{
             .id = "lab7_xy_diode",
             .labNumber = 7,
-            .title = "Lab 7 (Parte B): Trazador de Curva I–V de Diodo en Modo XY",
+            .title = "Lab 7 · Complemento: trazador I–V convencional en modo XY",
             .pdfSource = "Instructivos/Laboratorio_7.pdf",
             .objectives = "Utilizar el modo XY, inversión de canal y aislamiento de referencia del "
                           "osciloscopio GDS-1202B para trazar la curva característica corriente-tensión "
@@ -689,25 +1119,70 @@ std::vector<TecLabInfo> buildCatalog() {
         TecLabInfo{
             .id = "lab8_rc_math",
             .labNumber = 8,
-            .title = "Lab 8: Circuito RC 10 kHz, Math CH1-CH2 y Fase",
+            .title = "Lab 8A (Fig. 1): RC a 10 kHz, CH1 − CH2",
             .pdfSource = "Instructivos/Laboratorio_8.pdf",
             .objectives = "Medir la respuesta en amplitud y desfase de un circuito RC serie a 10 kHz "
                           "y emplear la función matemática CH1 − CH2 del GDS-1202B para determinar "
                           "la tensión en el resistor sin generar lazos de tierra.",
             .procedureSteps = {
-                "Configurar Hantek CH1 en seno de 10 kHz, 10 Vpp y montar Rm = 1 kΩ en serie con "
-                "C1 = 10 nF (esr = 0.05 Ω).",
+                "Guía 8, pp. 2, 4 y 6. Monte Rm = 1 kΩ en serie con C1 = 10 nF. Use un seno a 10 kHz. "
+                "El objetivo en CH1 es 10 V pico (20 Vpp), no 10 Vpp. El generador entrega algo menos bajo carga.",
                 "Conectar sondas 10x del GDS-1202B con ambas pinzas de tierra en GEN_GND: CH1 en "
                 "la entrada del circuito y CH2 en el nodo del capacitor (V_C).",
-                "Ajustar base de tiempo a 20 µs/div y activar Math = CH1 − CH2 para obtener V_Rm.",
-                "Verificar |Xc| = 1591.55 Ω, razón |Vc/Vin| = 0.8467, desfase φ(Vc − Vin) ≈ −32.14° "
-                "y Math Vpp ≈ 5.25–5.32 V."
+                "Centre ambos canales en GND y vuelva a CA. Seleccione 5 V/div, 20 µs/div y Math = CH1 − CH2 para medir V_Rm.",
+                "Mida dos ciclos (T = 100 µs cada uno), Vpp de ambos canales y frecuencia de CH1. "
+                "Compare con la razón ideal |Vc/Vin| = 0,8467 y la fase −32,14°.",
+                "Paso 4.6: active los cursores y elija Y: MATH. Coloque Y1 en el mínimo y Y2 en el máximo. "
+                "Compare la diferencia en voltios con Vpp de Math. Guarde PNG y CSV; la estadística no prueba la posición de las líneas."
             },
             .targets = {
+                {"guide.wiring", "Fig. 1: sondas, tierras, escalas, CA y resta CH1 − CH2", 1.0, 0.0, 0.0, "bool"},
+                {"scope.ch1_vpp", "Entrada: 10 V pico con tolerancia por carga", 20.0, 2.5, 0.0, "Vpp"},
                 {"scope.ratio_ch2_ch1", "Razón de amplitud |Vc / Vin| a 10 kHz", 0.8467, 3.5, 0.03, "V/V"},
                 {"scope.phase21_deg", "Desfase φ(Vc − Vin)", -32.14, 8.0, 3.0, "deg"},
-                {"scope.math_vpp", "Amplitud Math CH1−CH2 = V_Rm", 5.245, 5.0, 0.25, "Vpp"},
+                {"scope.math_vpp", "Amplitud Math CH1−CH2 = V_Rm", 10.64, 5.0, 0.25, "Vpp"},
                 {"scope.ch1_freq_hz", "Frecuencia de excitación RC", 10000.0, 2.0, 200.0, "Hz"}
+            }
+        },
+
+        TecLabInfo{
+            .id = "lab8_rc_math_b",
+            .labNumber = 8,
+            .title = "Lab 8B (Fig. 2): referencia central y CH1 + CH2 invertido",
+            .pdfSource = "Instructivos/Laboratorio_8.pdf",
+            .objectives = "Reconstruir la tensión de entrada como V_Rm + V_C con una referencia común en la unión RC.",
+            .procedureSteps = {
+                "Guía 8, pp. 2 y 5–7. Use el aislamiento virtual entre instrumentos. No desconecte tierra de protección.",
+                "Referencia de ambas sondas en la unión Rm-C. Punta CH1 en la entrada y CH2 en el retorno del generador.",
+                "A 10 kHz, ajuste el generador para leer 10 Vpp en CH1 (no en la entrada). Ambos canales en CA, "
+                "5 V/div y dos ciclos como mínimo. Invierta solamente CH2 y sume CH1 + CH2.",
+                "Compare con |Xc| = 1591,55 Ω. Para 10 Vpp en Rm se esperan 15,92 Vpp en C y 18,80 Vpp de entrada. Guarde PNG y CSV."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 2: referencia RC, aislamiento virtual, CA, inversión CH2 y suma", 1.0, 0.0, 0.0, "bool"},
+                {"scope.ch1_vpp", "Tensión en Rm", 10.0, 3.0, 0.0, "Vpp"},
+                {"scope.ch2_vpp", "Tensión en C después de invertir CH2", 15.9155, 3.0, 0.0, "Vpp"},
+                {"scope.phase21_deg", "Desfase de Vc respecto a Vr", -90.0, 0.0, 3.0, "deg"},
+                {"scope.math_vpp", "Math: tensión de entrada reconstruida", 18.7964, 3.0, 0.0, "Vpp"},
+                {"scope.ch1_freq_hz", "Frecuencia de excitación RC", 10000.0, 2.0, 0.0, "Hz"}
+            }
+        },
+
+        TecLabInfo{
+            .id = "lab9_pot_resistance",
+            .labNumber = 9,
+            .title = "Lab 9A (Fig. 1): barrido de resistencia, S1 abierto",
+            .pdfSource = "Instructivos/Laboratorio_9.pdf",
+            .objectives = "Obtener la tabla 2 con el óhmetro y explicar por qué la resistencia mínima no es cero.",
+            .procedureSteps = {
+                "Guía 9, pp. 2 y 5. Deje S1 abierto. Mida en Ω entre la salida de R1 y el retorno, no en el cursor.",
+                "Mueva el cursor de R2 (P1) de 0 a 100 % en pasos de 10 %. Anote las once lecturas por separado.",
+                "Si x es la fracción desde el retorno, R = 1000(1−x) + (1000x ∥ 100) Ω. "
+                "Los extremos ideales son 1000 Ω y 90,91 Ω. La rúbrica evalúa solo el punto visible."
+            },
+            .targets = {
+                {"guide.wiring", "S1 abierto; R3 entre cursor y retorno; óhmetro en los extremos de R2", 1.0, 0.0, 0.0, "bool"},
+                {"dmm.r2_error_ohm", "Lectura menos resistencia ideal de esta posición", 0.0, 0.0, 0.12, "Ω"}
             }
         },
 
@@ -721,24 +1196,63 @@ std::vector<TecLabInfo> buildCatalog() {
                           "interruptor S1, filtro capacitivo y divisor con potenciómetro de "
                           "3 terminales para polarizar un LED azul respetando su límite térmico de 10 mW.",
             .procedureSteps = {
-                "Alimentar con PSU CH1 = 12.0 V a través del fusible F1 (1 A) y el interruptor S1 cerrado.",
-                "Conectar C1 = 10 µF en el bus regulado, R1 = 1 kΩ hacia el potenciómetro P1 = 1 kΩ "
-                "(3 terminales, cursor en potPos = 0.5), C2 = 1 µF electrolítico (25 V), R3 = 100 Ω "
-                "y LED azul (Vf = 3.0 V, límite 10 mW / 20 mA).",
-                "Verificar que en posición segura (potPos = 0.5) el LED enciende con P < 10 mW y "
-                "F1 permanece intacto.",
-                "Como prueba diagnóstica opcional, subir potPos a 0.99 o puentear R1 para observar "
-                "la superación del límite de 10 mW."
+                "Guía 9, pp. 2, 5–6. Use 12 V, F1 de 1 A y S1 cerrado. C1 = 10 µF entre el bus y el retorno.",
+                "Después de R1 (1 kΩ), conecte en paralelo R2 (P1 de 1 kΩ), C2 de 1 µF y LED azul. "
+                "R3 de 100 Ω va del cursor a tierra, no en serie con el LED.",
+                "Punto de partida del modelo: cursor al 70 %. Mida V_LED en paralelo en DCV. Para I_LED, abra la rama e inserte "
+                "el amperímetro en serie. No use Ω con S1 cerrado.",
+                "Compare V_LED × I_LED con 10 mW. Al reducir la posición del cursor puede superarse el límite. "
+                "El umbral visual editable de 4 mA de Multisim no se reproduce con esta rúbrica."
             },
             .targets = {
-                {"comp.LED_BLUE.v", "Tensión directa en LED azul (operación segura)", 2.77, 15.0, 0.45, "V"},
+                {"guide.wiring", "Fig. 1: S1 cerrado, R3 al cursor, LED y C2 en paralelo", 1.0, 0.0, 0.0, "bool"},
+                {"dmm.dcv_v", "Lectura DCV en paralelo con el LED del modelo", 2.9, 10.0, 0.0, "V"},
+                {"comp.LED_BLUE.v", "Tensión directa en LED azul (operación segura)", 2.9, 10.0, 0.0, "V"},
                 {"comp.LED_BLUE.power_safe", "Potencia del LED azul segura (0 < P < 10 mW)", 1.0, 0.0, 0.01, "bool"},
                 {"comp.F1.intact", "Fusible F1 (1 A) intacto", 1.0, 0.0, 0.01, "bool"},
                 {"psu.ch1_v", "Tensión de bus PSU CH1", 12.0, 2.0, 0.1, "V"}
             }
         },
 
-        // 13. Lab 10
+        TecLabInfo{
+            .id = "lab9_scope_divider",
+            .labNumber = 9,
+            .title = "Lab 9B (Fig. 2a): divisor y cursor con referencia central",
+            .pdfSource = "Instructivos/Laboratorio_9.pdf",
+            .objectives = "Observar cómo el cursor pasa por cero al invertir la fase respecto al nodo central.",
+            .procedureSteps = {
+                "Guía 9, pp. 2, 8 y 10. Seno de 10 V pico a 100 Hz. Conecte R3 y R1, ambas de 1 kΩ, en serie. "
+                "R2 de 10 kΩ queda en paralelo con la serie completa. Use aislamiento virtual frente al generador.",
+                "Conecte ambos retornos en la unión R3-R1, CH1 arriba y CH2 al cursor; 1 ms/div, disparo Normal y CH2 a 2 V/div.",
+                "Parta del 55 % de la figura, suba a 100 % y vuelva a 0 %. Registre pico CH1, RMS CH2 y período CH1. "
+                "Un ciclo ocupa toda la pantalla; si no hay dos cruces equivalentes use cursores o amplíe temporalmente la ventana."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 2a: dos referencias centrales, CH2 al cursor y disparo Normal", 1.0, 0.0, 0.0, "bool"},
+                {"scope.ch1_vpp", "CH1 entre la entrada superior y el punto medio", 10.0, 5.0, 0.0, "Vpp"},
+                {"scope.divider_error_vpp", "CH2 menos |2x−1| por CH1, donde x es la posición del cursor", 0.0, 0.0, 0.25, "Vpp"}
+            }
+        },
+        TecLabInfo{
+            .id = "lab9_scope_diode_xy",
+            .labNumber = 9,
+            .title = "Lab 9B (Fig. 2b): diodo 1N4001G y XY",
+            .pdfSource = "Instructivos/Laboratorio_9.pdf",
+            .objectives = "Distinguir el circuito con diodo del divisor simple e interpretar XY con el canal B invertido.",
+            .procedureSteps = {
+                "Guía 9, pp. 2, 8 y 10. Conserve el divisor R3-R1, el seno de 10 V pico y 100 Hz y la referencia central virtualmente aislada.",
+                "D2: ánodo al retorno de la fuente, cátodo al extremo inferior de R2 de 10 kΩ. CH1 al cursor y CH2 al retorno.",
+                "La plantilla abre el estado final del §5.19. Para repetir el barrido, quite la inversión de CH2, "
+                "avance de 0 a 100 % en XY, capture, invierta CH2 y vuelva a 0 %. Capture de nuevo."
+            },
+            .targets = {
+                {"guide.wiring", "Fig. 2b: orientación D2, CH1 al cursor, CH2 invertido al retorno", 1.0, 0.0, 0.0, "bool"},
+                {"scope.xy_active", "XY con referencia virtual aislada", 1.0, 0.0, 0.0, "bool"},
+                {"scope.ch2_vpp", "CH2 entre retorno y punto medio", 10.0, 5.0, 0.0, "Vpp"}
+            }
+        },
+
+        // Lab 10
         TecLabInfo{
             .id = "lab10_bridge_rectifier",
             .labNumber = 10,
@@ -753,10 +1267,11 @@ std::vector<TecLabInfo> buildCatalog() {
                 "D3: DC−→AC+, D4: DC−→AC−) y conectar C_FLT = 1500 µF / 25 V en paralelo con RL = 1 kΩ.",
                 "Conectar osciloscopio aislado (earthIsolated = true): CH1 en AC+/AC−, CH2 en DC+/DC− "
                 "(5 ms/div) y GDM-8341 en DCV sobre RL.",
-                "Verificar tensión DC en RL ~7.05 V (verificado en ngspice-47 = 7.050 V descontando 2·Vf y pulsos de recarga en Rs = 50 Ω del Hantek) "
-                "y rizado pico-pico inferior a 0.30 Vpp."
+                "Guía 10, pp. 4 y 6: mida con acople CC. Compare la tensión con el caso de 5 kΩ. "
+                "El límite de rizado corresponde a la lectura de pantalla, no a la precisión del capacitor."
             },
             .targets = {
+                {"guide.wiring", "Puente polarizado, filtro 1500 µF/25 V, RL 1 kΩ/½ W y sondas en CC", 1.0, 0.0, 0.0, "bool"},
                 {"scope.ch2_mean", "Tensión DC rectificada y filtrada en RL (CH2 mean)", 7.05, 6.0, 0.40, "V"},
                 {"scope.ch2_vpp", "Rizado pico-pico en carga (1500 µF, < 0.30 Vpp)", 0.05, 0.0, 0.25, "Vpp"},
                 {"dmm.dcv_v", "Lectura DMM DCV en RL", 7.05, 6.0, 0.40, "V"},
@@ -764,7 +1279,30 @@ std::vector<TecLabInfo> buildCatalog() {
             }
         },
 
-        // 14. Proyecto 1: LM3914
+        TecLabInfo{
+            .id = "lab10_bridge_rectifier_5k",
+            .labNumber = 10,
+            .title = "Lab 10 (Fig. 1): segunda carga de 5 kΩ",
+            .pdfSource = "Instructivos/Laboratorio_10.pdf",
+            .objectives = "Comparar tensión continua y rizado del puente de onda completa al aumentar RL de 1 a 5 kΩ.",
+            .procedureSteps = {
+                "Guía 10, pp. 1, 4 y 6. Conserve los cuatro 1N4004 y el capacitor de 1500 µF/25 V. "
+                "La foto de polaridad no sustituye la especificación del §4.6. Cambie solo RL a 5 kΩ, ½ W.",
+                "Con seno de 10 V pico sin carga y 60 Hz, mida Vg en CH1 y VL en CH2 con acople CC y entradas diferenciales virtuales. "
+                "Mida VL en paralelo con el multímetro en DCV.",
+                "Para cada corriente abra su rama e inserte el amperímetro en serie: Ig en CA, Ic e IL en CC. "
+                "La rúbrica comprueba tensión y cableado, no estas tres mediciones ni el régimen permanente."
+            },
+            .targets = {
+                {"guide.wiring", "Puente polarizado, filtro 1500 µF/25 V, RL 5 kΩ/½ W y sondas en CC", 1.0, 0.0, 0.0, "bool"},
+                {"scope.ch2_mean", "Valor medio en RL, modelo con generador de 50 Ω", 7.90, 5.0, 0.0, "V"},
+                {"scope.ch2_vpp", "Rizado observado en pantalla con resolución limitada", 0.15, 0.0, 0.15, "Vpp"},
+                {"dmm.dcv_v", "Lectura DCV en RL", 7.90, 5.0, 0.0, "V"},
+                {"scope.ch1_freq_hz", "Frecuencia del generador", 60.0, 3.0, 2.0, "Hz"}
+            }
+        },
+
+        // Proyecto 1: LM3914
         TecLabInfo{
             .id = "proyecto1_lm3914",
             .labNumber = 11,
@@ -828,6 +1366,26 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         st.dmm.lowJack = true;
         st.dmm.probeR = "H:1:1";
         st.dmm.probeB = "H:1:6";
+        return st;
+    }
+
+    if (singleP2(labId)) {
+        auto st = makeCleanBaseBench(labId);
+        st.psu.on = st.psu.ch1On = true;
+        st.psu.voltage = 10.;
+        st.comps.push_back(makeComp("R1", "R", "H:4:6", "H:4:11", 1000.));
+        st.wires.push_back(makeWire("W1", "PSU_POS", "H:0:1", 0));
+        st.wires.push_back(makeWire("W2", "PSU_NEG", "H:0:11", 1));
+        if (labId == "lab2_single_dci") {
+            st.dmm.mode = "DCI";
+            st.dmm.lowJack = true;
+            st.dmm.probeR = "H:1:1";
+            st.dmm.probeB = "H:1:6";
+        } else {
+            st.wires.push_back(makeWire("W3", "H:2:1", "H:2:6", 0));
+            st.dmm.probeR = "H:1:6";
+            st.dmm.probeB = "H:1:11";
+        }
         return st;
     }
 
@@ -918,6 +1476,26 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         return st;
     }
 
+    if (singleP2(labId)) {
+        auto st = makeCleanBaseBench(labId);
+        st.psu.on = st.psu.ch1On = true;
+        st.psu.voltage = 10.;
+        st.comps.push_back(makeComp("R1", "R", "H:4:6", "H:4:11", 1000.));
+        st.wires.push_back(makeWire("W1", "PSU_POS", "H:0:1", 0));
+        st.wires.push_back(makeWire("W2", "PSU_NEG", "H:0:11", 1));
+        if (labId == "lab2_single_dci") {
+            st.dmm.mode = "DCI";
+            st.dmm.lowJack = true;
+            st.dmm.probeR = "H:1:1";
+            st.dmm.probeB = "H:1:6";
+        } else {
+            st.wires.push_back(makeWire("W3", "H:2:1", "H:2:6", 0));
+            st.dmm.probeR = "H:1:6";
+            st.dmm.probeB = "H:1:11";
+        }
+        return st;
+    }
+
     // 6. Lab 4 Fig. 1: Puente de Wheatstone
     if (labId == "lab4_wheatstone") {
         auto st = makeCleanBaseBench(labId);
@@ -926,22 +1504,27 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         st.psu.voltage = 10.0;
         st.psu.ilimit = 0.5;
 
-        st.comps.push_back(makeComp("R1", "R", "H:4:1", "H:4:11", 1000.0, 0.0, "R1"));
-        st.comps.push_back(makeComp("R2", "R", "H:3:11", "H:3:21", 510.0, 0.0, "R2"));
+        // S11L: R1.b, DMM rojo, R2.a y RL.a en 0, 1, 2 y 3. Dejar libre
+        // la columna 4 bajo el resistor transversal, sin alterar ninguna red.
+        st.comps.push_back(makeComp("R1", "R", "H:4:1", "H:0:11", 1000.0, 0.0, "R1"));
+        st.comps.push_back(makeComp("R2", "R", "H:2:11", "H:3:21", 510.0, 0.0, "R2"));
         st.comps.push_back(makeComp("R3", "R", "H:6:1", "H:6:11", 1000.0, 0.0, "R3"));
 
-        auto r4 = makeComp("R4", "POT", "H:8:11", "H:8:25", 1000.0, 0.0, "R4");
-        r4.c = "H:8:21"; // wiper a GND; W5 une b (S25R) con c (S21R) en modo reóstato
+        // El cuerpo de Ø14,4 mm queda al lado de COM, no en su trayectoria.
+        // Mantener el cursor separado de la patilla b al entrar en la carcasa.
+        auto r4 = makeComp("R4", "POT", "H:7:11", "H:5:25", 1000.0, 0.0, "R4");
+        r4.c = "H:7:21";
         r4.potPos = 0.51;
         st.comps.push_back(std::move(r4));
 
-        st.comps.push_back(makeComp("RL", "R", "H:2:11", "H:5:11", 1000.0, 0.0, "RL"));
+        st.comps.push_back(makeComp("RL", "R", "H:3:11", "H:5:11", 1000.0, 0.0, "RL"));
 
         st.wires.push_back(makeWire("W1", "PSU_POS", "H:0:1", 0));
         st.wires.push_back(makeWire("W2", "H:1:1", "H:5:1", 0));
         st.wires.push_back(makeWire("W3", "PSU_NEG", "H:0:21", 1));
-        st.wires.push_back(makeWire("W4", "H:1:21", "H:5:21", 1));
-        st.wires.push_back(makeWire("W5", "H:7:25", "H:7:21", 2)); // reóstato b -> c
+        // Retornos al borde de S21R: W5 sigue uniendo b y c a masa.
+        st.wires.push_back(makeWire("W4", "H:1:21", "H:9:21", 1));
+        st.wires.push_back(makeWire("W5", "H:7:25", "H:8:21", 2));
 
         st.dmm.mode = "DCV";
         st.dmm.lowJack = false;
@@ -962,14 +1545,17 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         st.psu.ch2Voltage = 10.0;
         st.psu.ch2Ilimit = 0.5;
 
-        st.comps.push_back(makeComp("R1", "R", "H:4:1", "H:4:11", 1000.0, 0.0, "R1"));
-        st.comps.push_back(makeComp("R2", "R", "H:3:11", "H:3:21", 2200.0, 0.0, "R2"));
-        st.comps.push_back(makeComp("R3", "R", "H:2:11", "H:5:11", 5000.0, 0.0, "R3"));
+        // S11L: R1.b, DMM rojo, R2.a y R3.a en 0, 1, 2 y 3. Dejar libre
+        // la columna 4 bajo el resistor transversal, sin alterar ninguna red.
+        st.comps.push_back(makeComp("R1", "R", "H:4:1", "H:0:11", 1000.0, 0.0, "R1"));
+        st.comps.push_back(makeComp("R2", "R", "H:2:11", "H:3:21", 2200.0, 0.0, "R2"));
+        st.comps.push_back(makeComp("R3", "R", "H:3:11", "H:5:11", 5000.0, 0.0, "R3"));
         st.comps.push_back(makeComp("R4", "R", "H:6:11", "H:6:1", 1000.0, 0.0, "R4"));
 
         st.wires.push_back(makeWire("W1", "PSU_CH1_POS", "H:0:1", 0));
         st.wires.push_back(makeWire("W2", "PSU_CH1_NEG", "H:0:21", 1));
-        st.wires.push_back(makeWire("W3", "PSU_CH2_POS", "H:9:1", 2));
+        // Separar las entradas de CH2 para despejar las dos fundas junto a la placa.
+        st.wires.push_back(makeWire("W3", "PSU_CH2_POS", "H:5:1", 2));
         st.wires.push_back(makeWire("W4", "PSU_CH2_NEG", "H:9:21", 1));
         st.wires.push_back(makeWire("W5", "H:1:21", "H:5:21", 1)); // referencia común
 
@@ -1063,6 +1649,48 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         return st;
     }
 
+    if (dividerP7(labId) || labId == "lab7_xy_guide") {
+        auto st = makeCleanBaseBench(labId);
+        const bool xy = labId == "lab7_xy_guide";
+        const bool anti = labId == "lab7_divider_800";
+        st.genPower = st.gen.on = true;
+        st.gen.freq = xy ? 100. : 1000.;
+        st.gen.vpp = 20.; // Valor nominal Hi-Z del instrumento, no la tensión de carga.
+        st.wires.push_back(makeWire("W1", "GEN_OUT", "H:0:1", 0));
+        st.wires.push_back(makeWire("W2", "GEN_GND", "H:0:21", 1));
+        st.comps.push_back(makeComp("R1", "R", "H:4:1", "H:4:11", xy ? 1000. : 2000.));
+        if (xy) {
+            auto d1 = makeComp("D1", "D", "H:3:21", "H:3:11", 0.);
+            d1.subtype = "1N4148"; // Representante, no número de parte prescrito.
+            st.comps.push_back(std::move(d1));
+        } else {
+            st.comps.push_back(makeComp("R2", "R", "H:3:11", "H:3:21", 2000.));
+            auto p1 = makeComp("P1", "POT", "H:7:3", "H:7:1", 1000.);
+            p1.c = "H:7:2";
+            p1.potPos = anti ? .4575 : .52125; // x desde L; CH2/CH1 = 2x − 1.
+            st.comps.push_back(std::move(p1));
+            st.wires.push_back(makeWire("W3", "H:3:1", "H:5:1", 0));
+            st.wires.push_back(makeWire("W4", "H:4:21", "H:5:21", 1));
+            st.wires.push_back(makeWire("W5", "H:8:21", "H:8:3", 1));
+        }
+        auto& sc = st.scope;
+        sc.earthIsolated = true;
+        sc.xyMode = sc.invert2 = xy;
+        sc.highResAcq = true;
+        sc.acqMode = 3;
+        sc.ch1On = sc.ch2On = true;
+        sc.probe1 = sc.probe2 = "10x";
+        sc.screenAttn1 = sc.screenAttn2 = 10;
+        sc.vdiv1 = xy ? 5. : 2.;
+        sc.vdiv2 = xy ? 5. : (anti ? .1 : .05);
+        sc.sdiv = xy ? .002 : .0002;
+        sc.tip1 = "H:1:1";
+        sc.tip2 = xy ? "H:1:21" : "H:9:2";
+        sc.gnd1 = "H:1:11";
+        sc.gnd2 = "H:2:11";
+        return st;
+    }
+
     // 10. Lab 7 Parte B: Trazador de curva I-V de diodo en modo XY
     if (labId == "lab7_xy_diode") {
         auto st = makeCleanBaseBench(labId);
@@ -1110,14 +1738,18 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         return st;
     }
 
-    // 11. Lab 8: Circuito RC 10 kHz, Math CH1-CH2 y fase
-    if (labId == "lab8_rc_math") {
+    // Guía 8, figuras 1 y 2. CH1 mide Vin en A, pero mide VR en B.
+    if (labId == "lab8_rc_math" || labId == "lab8_rc_math_b") {
+        const bool partB = labId == "lab8_rc_math_b";
         auto st = makeCleanBaseBench(labId);
         st.genPower = true;
         st.gen.on = true;
         st.gen.wave = "sine";
         st.gen.freq = 10000.0;
-        st.gen.vpp = 10.0;
+        // Compensación de los 50 Ω del generador en B. En A se conserva
+        // el límite de 20 Vpp en alta impedancia, sin falsificar la lectura.
+        const double xc = 1.0 / (2.0 * std::acos(-1.0) * st.gen.freq * 10e-9);
+        st.gen.vpp = partB ? 10.0 * std::hypot(1050.05, xc) / 1000.0 : 20.0;
         st.gen.offset = 0.0;
         st.gen.load50 = false;
 
@@ -1135,32 +1767,32 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         st.scope.screenAttn1 = 10;
         st.scope.probe2 = "10x";
         st.scope.screenAttn2 = 10;
-        st.scope.vdiv1 = 2.0;
-        st.scope.vdiv2 = 2.0;
-        st.scope.mathVdiv = 2.0;
+        st.scope.vdiv1 = 5.0;
+        st.scope.vdiv2 = 5.0;
+        st.scope.coupling1 = 1;
+        st.scope.coupling2 = 1;
+        st.scope.mathVdiv = 5.0;
         st.scope.sdiv = 20e-6;
         st.scope.highResAcq = true;
         st.scope.acqMode = 3;
-        st.scope.mathMode = 1; // CH1 - CH2 = V_Rm
+        st.scope.mathMode = partB ? 2 : 1;
         st.scope.mathA = 1;
         st.scope.mathB = 2;
-        st.scope.earthIsolated = false;
+        st.scope.earthIsolated = partB;
+        st.scope.invert2 = partB;
         st.scope.trigLevel = 0.0;
         st.scope.trigSource = 1;
         st.scope.tip1 = "H:1:1";
-        st.scope.gnd1 = "H:1:11";
-        st.scope.tip2 = "H:1:6";
-        st.scope.gnd2 = "H:2:11";
-
-        st.dmm.mode = "ACV";
-        st.dmm.lowJack = false;
-        st.dmm.probeR = "H:2:6";
-        st.dmm.probeB = "H:4:11";
+        st.scope.gnd1 = partB ? "H:0:6" : "H:1:11";
+        st.scope.tip2 = partB ? "H:1:11" : "H:1:6";
+        st.scope.gnd2 = partB ? "H:1:6" : "H:2:11";
+        // No queda un multímetro conectado en paralelo: la guía pide solo las sondas.
         return st;
     }
 
-    // 12. Lab 9 Fig. 1: Fusible 1A, interruptor, potenciómetro 3-terminales y LED azul (10 mW)
-    if (labId == "lab9_led_fuse_protection") {
+    // Guía 9, figura 1: la misma placa para las tablas 2 y 3, no dos topologías.
+    if (labId == "lab9_led_fuse_protection" || labId == "lab9_pot_resistance") {
+        const bool ohms = labId == "lab9_pot_resistance";
         auto st = makeCleanBaseBench(labId);
         st.psu.on = true;
         st.psu.ch1On = true;
@@ -1172,50 +1804,93 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         st.comps.push_back(std::move(f1));
 
         auto s1 = makeComp("S1", "SW", "H:3:6", "H:3:11", 0.01, 0.0, "S1");
-        s1.param2 = 1.0; // cerrado
+        s1.param2 = ohms ? 0.0 : 1.0;
         st.comps.push_back(std::move(s1));
 
-        auto c1 = makeComp("C1", "C", "H:1:11", "H:1:36", 10e-6, 0.0, "C1");
+        auto c1 = makeComp("C1", "C", "H:1:11", "H:5:11", 10e-6, 0.0, "C1");
         c1.esr = 0.2;
         c1.ratingV = 25.0;
         st.comps.push_back(std::move(c1));
 
-        st.comps.push_back(makeComp("R1", "R", "H:4:11", "H:4:16", 1000.0, 0.0, "R1"));
+        // Same S17L net, leaving the offset leads of C2 clear.
+        st.comps.push_back(makeComp("R1", "R", "H:4:11", "H:1:17", 1000.0, 0.0, "R1"));
 
-        // P1: a=GND (S36L), b=V_top (S16L), c=wiper (S21L).
-        // R(a..c)=R*potPos y R(c..b)=R*(1-potPos): subir potPos de 0.5 a 0.99 sube V_wiper
-        // de 3.0 V (seguro, P_LED < 10 mW) a 5.94 V (sobrecarga > 10 mW).
-        auto p1 = makeComp("P1", "POT", "H:2:36", "H:2:16", 1000.0, 0.0, "P1");
-        p1.c = "H:2:21";
-        p1.potPos = 0.5;
+        // R2 de la figura conserva el identificador P1 de proyectos anteriores.
+        // A = retorno, B = salida de R1, C = cursor. No es un divisor en serie con el LED.
+        auto p1 = makeComp("P1", "POT", "H:0:19", "H:0:17", 1000.0, 0.0, "R2");
+        p1.c = "H:0:18";
+        p1.potPos = ohms ? 0.0 : 0.7;
         st.comps.push_back(std::move(p1));
 
-        auto c2 = makeComp("C2", "CP", "H:3:21", "H:3:36", 1e-6, 0.0, "C2");
+        auto c2 = makeComp("C2", "CP", "H:3:17", "H:3:19", 1e-6, 0.0, "C2");
         c2.ratingV = 25.0;
         c2.esr = 0.5;
         st.comps.push_back(std::move(c2));
 
-        st.comps.push_back(makeComp("R3", "R", "H:4:21", "H:4:26", 100.0, 0.0, "R3"));
+        st.comps.push_back(makeComp("R3", "R", "H:1:18", "H:1:24", 100.0, 0.0, "R3"));
 
-        auto led = makeComp("LED_BLUE", "LED", "H:3:26", "H:4:36", 3.0, 0.0, "LED_BLUE");
+        // Leave room for the LED flange and keep the angled V needle out of W3.
+        auto led = makeComp("LED_BLUE", "LED", "H:5:23", "H:5:24", 3.0, 0.0, "LED_BLUE");
         led.ledHex = "#2979FF";
         led.ratedPowerW = 0.010;
         led.ratingA = 0.020;
         st.comps.push_back(std::move(led));
 
         st.wires.push_back(makeWire("W1", "PSU_POS", "H:0:1", 0));
-        st.wires.push_back(makeWire("W2", "PSU_NEG", "H:5:36", 1));
-        st.wires.push_back(makeWire("W3", "H:6:36", "H:0:36", 1)); // puente bus GND izq-der
+        st.wires.push_back(makeWire("W2", "PSU_NEG", "H:9:11", 1));
+        st.wires.push_back(makeWire("W3", "H:8:11", "H:8:24", 1));
+        st.wires.push_back(makeWire("W4", "H:3:24", "H:7:24", 1));
+        st.wires.push_back(makeWire("W5", "H:2:19", "H:2:24", 1));
+        st.wires.push_back(makeWire("W6", "H:2:17", "H:7:23", 0));
 
-        st.dmm.mode = "DCV";
+        st.dmm.mode = ohms ? "OHM" : "DCV";
         st.dmm.lowJack = false;
-        st.dmm.probeR = "H:1:26";
-        st.dmm.probeB = "H:7:36";
+        st.dmm.probeR = "H:9:23";
+        st.dmm.probeB = "H:9:24";
         return st;
     }
 
-    // 13. Lab 10: Rectificador puente onda completa (4x 1N4004 + 1500 uF)
-    if (labId == "lab10_bridge_rectifier") {
+    // Guía 9, Fig. 2a y 2b: A+ y B+ cambian de nodo al insertar D2.
+    if (labId == "lab9_scope_divider" || labId == "lab9_scope_diode_xy") {
+        const bool diode = labId == "lab9_scope_diode_xy";
+        auto st = makeCleanBaseBench(labId);
+        st.genPower = st.gen.on = true;
+        st.gen.freq = 100.0;
+        st.gen.vpp = 20.0;
+        st.comps.push_back(makeComp("R3", "R", "H:1:8", "H:2:14", 1000.0));
+        st.comps.push_back(makeComp("R1", "R", "H:3:14", "H:3:20", 1000.0));
+        auto pot = makeComp("R2", "POT", "H:8:10", "H:8:8", 10000.0);
+        pot.c = "H:8:9";
+        pot.potPos = diode ? 0.0 : 0.55;
+        st.comps.push_back(std::move(pot));
+        st.wires.push_back(makeWire("W1", "GEN_OUT", "H:0:8", 0));
+        st.wires.push_back(makeWire("W2", "GEN_GND", "H:0:20", 1));
+        st.wires.push_back(makeWire("W3", "H:4:8", "H:5:8", 0));
+        st.wires.push_back(makeWire("W4", "H:4:20", "H:5:20", 1));
+        if (diode) {
+            auto d2 = makeComp("D2", "D", "H:8:20", "H:5:10", 0.0);
+            d2.subtype = "1N4001G";
+            st.comps.push_back(std::move(d2));
+        } else {
+            st.wires.push_back(makeWire("W5", "H:8:20", "H:5:10", 1));
+        }
+        auto& sc = st.scope;
+        sc.ch1On = sc.ch2On = sc.earthIsolated = true;
+        sc.probe1 = sc.probe2 = "10x";
+        sc.screenAttn1 = sc.screenAttn2 = 10;
+        sc.vdiv1 = sc.vdiv2 = 2.0;
+        sc.sdiv = 0.001;
+        sc.trigMode = 1;
+        sc.xyMode = sc.invert2 = diode;
+        sc.tip1 = diode ? "H:7:9" : "H:2:8";
+        sc.tip2 = diode ? "H:2:20" : "H:7:9";
+        sc.gnd1 = "H:0:14";
+        sc.gnd2 = "H:4:14";
+        return st;
+    }
+
+    // Guía 10, §§4.6–4.8 y 5.5. Solo cambia RL; ambas resistencias son de ½ W.
+    if (labId == "lab10_bridge_rectifier" || labId == "lab10_bridge_rectifier_5k") {
         auto st = makeCleanBaseBench(labId);
         st.genPower = true;
         st.gen.on = true;
@@ -1242,7 +1917,8 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         cFlt.esr = 0.15;
         st.comps.push_back(std::move(cFlt));
 
-        auto rl = makeComp("RL", "R", "H:8:1", "H:8:21", 1000.0, 0.0, "RL");
+        const double load = labId == "lab10_bridge_rectifier_5k" ? 5000.0 : 1000.0;
+        auto rl = makeComp("RL", "R", "H:8:1", "H:8:21", load, 0.0, "RL");
         rl.ratedPowerW = 0.5;
         st.comps.push_back(std::move(rl));
 
@@ -1318,7 +1994,7 @@ std::expected<lab::LabBenchState, std::string> makeTecLabBench(const std::string
         return st;
     }
 
-    return std::unexpected("Unknown TEC EL-2110 lab ID: '" + labId + "'.");
+    return std::unexpected("Unknown EL-2110 lab ID: '" + labId + "'.");
 }
 
 TecLabEvaluation evaluateTecLab(const std::string& labId,
@@ -1330,7 +2006,7 @@ TecLabEvaluation evaluateTecLab(const std::string& labId,
     const auto infoOpt = findTecLab(labId);
     if (!infoOpt) {
         ev.passed = false;
-        ev.summary = "Laboratorio TEC EL-2110 no encontrado: " + labId;
+        ev.summary = "Práctica EL-2110 no encontrada: " + labId;
         return ev;
     }
     const TecLabInfo& info = *infoOpt;
@@ -1350,7 +2026,9 @@ TecLabEvaluation evaluateTecLab(const std::string& labId,
         chk.expected = target.expectedValue;
         chk.unit = target.unit;
 
-        const auto measuredOpt = extractMetric(target.metricId, st, out, lmRes);
+        const auto measuredOpt = target.metricId == "guide.wiring"
+            ? std::optional<double>(matchesGuide(labId, st) ? 1.0 : 0.0)
+            : extractMetric(labId, target.metricId, st, out, lmRes);
         if (!out.ok || !measuredOpt.has_value() || !std::isfinite(*measuredOpt)) {
             chk.measured = kQuietNaN;
             chk.errorPct = kQuietNaN;
@@ -1397,14 +2075,29 @@ TecLabEvaluation evaluateTecLab(const std::string& labId,
         }
         sum << ".";
     }
+    if (labId == "lab1_ohm_dci")
+        sum << " Se evalúa solo el punto 6 V / 220 Ω, no el barrido ni la guía completa.";
     if (labId == "proyecto1_lm3914" && lmRes) {
         if (lmRes->has_value()) {
             const auto& r = lmRes->value();
-            sum << " [LM3914: Vref=" << formatFixed(r.referenceVoltage, 2)
-                << " V, LEDs=" << r.litCount << "/10, Tj="
-                << formatFixed(r.power.estimatedJunctionCelsius, 1) << " C]";
+            if (!r.supplyValid) sum << " [LM3914: alimentación insuficiente para regular.]";
+            else sum << " [LM3914, macromodelo: Vref=" << formatFixed(r.referenceVoltage, 2)
+                     << " V, LEDs=" << r.litCount << "/10, Tj="
+                     << formatFixed(r.power.estimatedJunctionCelsius, 1) << " C; CH2="
+                     << formatFixed(out.psuCh2Vout, 3) << " V]";
         } else {
             sum << " [LM3914 error: " << lmRes->error() << "]";
+        }
+    }
+    if (out.ok && ev.passedCount + 1 == ev.totalCount) {
+        for (const auto& c : ev.checks) {
+            if (c.passed) continue;
+            if (dividerP7(labId) && c.metricId == "scope.ch1_vpp" &&
+                std::fabs(c.measured - (10. * 800. / 850.)) < .05)
+                sum << " Límite del Hantek modelado frente a la guía que cita Agilent: "
+                       "20 Vpp en vacío, 18,82 Vpp sobre la carga y aproximadamente 9,41 Vpp en CH1.";
+            if (singleP2(labId) && c.metricId == "dmm.single_burden_pct")
+                sum << " Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.";
         }
     }
     ev.summary = sum.str();
@@ -1417,7 +2110,7 @@ std::string tecLabsCatalogToJson() {
     os.imbue(std::locale::classic());
 
     os << "{";
-    os << "\"course\":\"TEC EL-2110 Laboratorio de Circuitos Electricos\",";
+    os << "\"course\":\"EL-2110 Laboratorio de Circuitos Electricos\",";
     os << "\"count\":" << catalog.size() << ",";
     os << "\"labs\":[";
     for (std::size_t i = 0; i < catalog.size(); ++i) {
@@ -1469,6 +2162,93 @@ std::string tecLabEvaluationToJson(const TecLabEvaluation& ev) {
     os << "\"passedCount\":" << ev.passedCount << ",";
     os << "\"totalCount\":" << ev.totalCount << ",";
     os << "\"summary\":" << jsonEscape(ev.summary) << ",";
+    if (ev.vtc) {
+        const auto& sweep = *ev.vtc;
+        os << "\"vtc\":{\"acquired\":" << (sweep.acquired ? "true" : "false")
+           << ",\"requestedSamples\":" << sweep.requestedSamples
+           << ",\"elapsedMs\":" << formatJsonNum(sweep.elapsedMs)
+           << ",\"backend\":" << jsonEscape(sweep.backend)
+           << ",\"input\":\"GPE CH2\",\"output\":\"GDM DCV\",\"units\":\"V\""
+           << ",\"reason\":" << jsonEscape(sweep.reason)
+           << ",\"samples\":[";
+        for (std::size_t i = 0; i < sweep.samples.size(); ++i) {
+            if (i > 0) os << ",";
+            const auto& sample = sweep.samples[i];
+            os << "{\"vinV\":" << formatJsonNum(sample.vinV)
+               << ",\"voutV\":" << formatJsonNum(sample.voutV)
+               << ",\"gdmRangeV\":" << formatJsonNum(sample.gdmRangeV)
+               << ",\"gdmInputOhms\":" << formatJsonNum(sample.gdmInputOhms) << "}";
+        }
+        os << "],\"margins\":";
+        if (const auto& m = sweep.margins) {
+            os << "{\"vilV\":" << formatJsonNum(m->vLowInV)
+               << ",\"vihV\":" << formatJsonNum(m->vHighInV)
+               << ",\"vohV\":" << formatJsonNum(m->vHighOutV)
+               << ",\"volV\":" << formatJsonNum(m->vLowOutV)
+               << ",\"nmlV\":" << formatJsonNum(m->lowMarginV)
+               << ",\"nmhV\":" << formatJsonNum(m->highMarginV) << "}";
+        } else {
+            os << "null";
+        }
+        os << "},";
+    }
+    if (ev.powerFactor) {
+        const auto& r = *ev.powerFactor;
+        const auto writePower = [&](const std::optional<TecAcLoadPower>& data) {
+            if (!data) {
+                os << "null";
+                return;
+            }
+            os << "{\"vRms\":" << formatJsonNum(data->vRms)
+               << ",\"iRms\":" << formatJsonNum(data->iRms)
+               << ",\"pW\":" << formatJsonNum(data->pW)
+               << ",\"qVar\":" << formatJsonNum(data->qVar)
+               << ",\"sVA\":" << formatJsonNum(data->sVA)
+               << ",\"pf\":" << formatJsonNum(data->pf)
+               << ",\"sampleRateHz\":" << formatJsonNum(data->sampleRateHz)
+               << ",\"cycles\":" << data->cycles << "}";
+        };
+        os << "\"powerFactor\":{\"voltage\":\"GDS CH2 ADC\",\"current\":\"(GDS CH1 ADC - GDS CH2 ADC) / shuntOhms\""
+           << ",\"meteringPoint\":\"load terminals, includes CH2 probe burden\""
+           << ",\"reactiveConvention\":\"fundamental Q, positive inductive\""
+           << ",\"shuntOhms\":" << formatJsonNum(r.shuntOhms)
+           << ",\"frequencyHz\":" << formatJsonNum(r.frequencyHz)
+           << ",\"elapsedMs\":" << formatJsonNum(r.elapsedMs)
+           << ",\"backend\":" << jsonEscape(r.backend)
+           << ",\"reason\":" << jsonEscape(r.reason)
+           << ",\"before\":";
+        writePower(r.before);
+        os << ",\"after\":";
+        writePower(r.after);
+        os << "},";
+    }
+    if (ev.filterResponse) {
+        const auto& r = *ev.filterResponse;
+        const auto point = [&](const TecFilterPoint& m) {
+            os << "{\"frequencyHz\":" << formatJsonNum(m.frequencyHz)
+               << ",\"gain\":" << formatJsonNum(m.gain)
+               << ",\"phaseDeg\":" << formatJsonNum(m.phaseDeg) << "}";
+        };
+        os << "\"filterResponse\":{\"reference\":\"CH2 / CH1\",\"scopeAcquisition\":\"GDS ADC fundamental, two periods\""
+           << ",\"scopeBackend\":" << jsonEscape(r.scopeBackend)
+           << ",\"acBackend\":" << jsonEscape(r.acBackend)
+           << ",\"elapsedMs\":" << formatJsonNum(r.elapsedMs)
+           << ",\"reason\":" << jsonEscape(r.reason)
+           << ",\"scopeStopband\":";
+        if (r.scopeStopband) point(*r.scopeStopband); else os << "null";
+        os << ",\"scopePassband\":";
+        if (r.scopePassband) point(*r.scopePassband); else os << "null";
+        if (r.scopeUpperPassband) {
+            os << ",\"scopeUpperPassband\":";
+            point(*r.scopeUpperPassband);
+        }
+        os << ",\"ac\":[";
+        for (std::size_t i = 0; i < r.ac.size(); ++i) {
+            if (i > 0) os << ",";
+            point(r.ac[i]);
+        }
+        os << "]},";
+    }
     os << "\"checks\":[";
     for (std::size_t i = 0; i < ev.checks.size(); ++i) {
         const auto& c = ev.checks[i];

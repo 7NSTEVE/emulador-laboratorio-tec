@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "IRF540N",
+  "expansionItemId": "electronics-3-mosfet-canal-n-ref",
+  "manufacturer": "Infineon Technologies",
+  "document": {
+    "title": "HEXFET Power MOSFET IRF540NPbF",
+    "documentId": "IRF540NPbF",
+    "revision": "Rev. 2.1",
+    "url": "https://www.infineon.com/dgdl/Infineon-IRF540N-DataSheet-v01_01-EN.pdf?fileId=5546d462533600a4015355e396cb199f",
+    "localFilename": "irf540n.pdf",
+    "sha256": "a3fd62a76cc88828f98f0c9bc541d62c225109ad1319fad93c75e92eb9653155"
+  },
+  "probe": {
+    "circuitMode": "nmos_switch",
+    "kind": "NMOS",
+    "subtype": "IRF540N",
+    "psuV": 10.0,
+    "drainR": 10.0,
+    "gateR1": 10000.0,
+    "gateR2": 90000.0,
+    "secondaryGateR1": 85000.0,
+    "secondaryGateR2": 15000.0,
+    "package3dClass": "TO-220-3",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "G",
+      "3": "S"
+    },
+    "catalogEntryId": "mosfet_n_2n7000_irf540n",
+    "parasiticKey": "cissF",
+    "v4FaultId": "fault_solder_bridge",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-220 body width",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.35,
+      "page": 8,
+      "condition": "TO-220AB outline width ~9.9-10.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-220 plastic body height",
+      "unit": "mm",
+      "expected": 9.0,
+      "tolerance": 0.5,
+      "page": 8,
+      "condition": "TO-220AB epoxy body height ~8.5-9.5 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-220-3 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 8,
+      "condition": "TO-220AB 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "NMOS symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin power NMOS",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-220-3 vertical pad pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 8,
+      "condition": "TO-220 2.54 mm pin pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal D/G/S distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 8,
+      "condition": "TO-220 3-pin net mapping",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "ON-state VDS at VGS=9 V, ID~1 A",
+      "unit": "V",
+      "expected": 0.044,
+      "tolerance": 0.044,
+      "page": 2,
+      "condition": "RDS(on) <= 44 mOhm @ VGS=10V -> VDS <= 0.088 V",
+      "kind": "max"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "OFF-state VDS at VGS=1.5 V (< VGS(th)=2-4 V)",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Cutoff below VGS(th) min 2.0 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 3.0,
+      "page": 1,
+      "condition": "TO-220 RthJA = 62 C/W max",
+      "kind": "max"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 1.96e-09,
+      "tolerance": 2e-10,
+      "page": 2,
+      "condition": "Ciss = 1960 pF typ @ VDS=25V, f=1MHz",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Short-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Drain-source short fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Infineon IRF540NPbF Rev. 2.1",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

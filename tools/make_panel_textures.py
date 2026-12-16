@@ -402,7 +402,7 @@ def make_lab_note_sheet():
     for y in range(110, H - 40, 32):
         d.line([(48, y), (W - 48, y)], fill=(214, 224, 236), width=2)
     d.line([(105, 48), (105, H - 40)], fill=(226, 178, 178), width=3)
-    d.text((125, 52), "TEC · EL-2110 Lab. Mediciones Eléctricas", fill=(28, 44, 78), font=font(26, True))
+    d.text((125, 52), "EL-2110 · Lab. Mediciones Eléctricas", fill=(28, 44, 78), font=font(26, True))
     d.text((125, 118), "Práctica 1: Efecto de carga del osciloscopio", fill=(45, 52, 68), font=font(22, True))
     d.text((125, 182), "R1 = 1.0 MΩ   R2 = 1.0 MΩ   Vin = 10.0 V", fill=(45, 52, 68), font=font(20, False))
     d.text((125, 246), "Sin sonda:   Vmid = 5.000 V", fill=(35, 88, 150), font=font(21, True))

@@ -1,5 +1,26 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Main.qml</file>
+        <file>qml/ArduinoBench.qml</file>
+        <file>qml/FuseCutaway.qml</file>
+        <file>qml/Workshop.qml</file>
+        <file>qml/WorkshopCoupon.qml</file>
+        <file>qml/WorkshopScene.qml</file>
+        <file>qml/SchematicEditor.qml</file>
+        <file>qml/BreadboardCue.qml</file>
+        <file>qml/ComponentCatalog.qml</file>
+        <file>qml/MountedInventory.qml</file>
+        <file>qml/ScopeIntervalDialog.qml</file>
+        <file>qml/ResistiveOperatingPointDialog.qml</file>
+        <file>qml/WirePalette.qml</file>
+        <file>qml/PcbEditor.qml</file>
+        <file>qml/PrecisionDriver.qml</file>
+        <file>qml/WorkshopBoard.qml</file>
+        <file>qml/UnoCopper.svg</file>
+        <file>qml/ConnectionInspector.qml</file>
+        <file>qml/PackageViewer.qml</file>
+        <file>qml/BenchPreferences.qml</file>
+        <file>qml/TecAnalysisPanel.qml</file>
+        <file>qml/TecDigitalExtension.qml</file>
     </qresource>
 </RCC>

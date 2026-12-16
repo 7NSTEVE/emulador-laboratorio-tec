@@ -1,0 +1,1045 @@
+{
+  "schema": "tec.catalog-expansion.course-bridge/1",
+  "links": [
+    {
+      "course": "EL2110",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2110",
+      "family": "passive_capacitors",
+      "entries": [
+        "cap_electrolytic_super_x2"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2110",
+      "family": "instruments_dmm",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek",
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "El banco reúne el GDM-8341; la ficha de instrumentación avanzada enumera el 34461A y el 87V. No implica paridad por modelo."
+    },
+    {
+      "course": "EL2110",
+      "family": "instruments_scope",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2110",
+      "family": "instruments_psu",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "alias",
+      "reason": "La fuente GPE-2323 se registra dentro del banco compartido, no en una ficha propia."
+    },
+    {
+      "course": "EL2110",
+      "family": "breadboards_cables",
+      "entries": [
+        "conn_breadboard_cables_probes"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2113",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param",
+        "res_power_wirewound"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2113",
+      "family": "passive_special",
+      "entries": [
+        "res_shunt_manganin"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2113",
+      "family": "switches_protection",
+      "entries": [
+        "prot_switches_relays_opto"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2113",
+      "family": "instruments_psu",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "alias",
+      "reason": "La fuente GPE-2323 se registra dentro del banco compartido, no en una ficha propia."
+    },
+    {
+      "course": "EL2111",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2111",
+      "family": "passive_capacitors",
+      "entries": [
+        "cap_ceramic_film_mica"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2111",
+      "family": "passive_inductors",
+      "entries": [
+        "ind_power_toroid_choke"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2111",
+      "family": "instruments_scope",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2111",
+      "family": "instruments_gen",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "alias",
+      "reason": "El banco incluye un generador Hantek HDG3000B; falta confirmar el submodelo."
+    },
+    {
+      "course": "EL2114",
+      "family": "passive_capacitors",
+      "entries": [
+        "cap_ceramic_film_mica"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2114",
+      "family": "passive_inductors",
+      "entries": [
+        "ind_power_toroid_choke"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2114",
+      "family": "passive_transformers",
+      "entries": [
+        "xfmr_power_rf_flyback_3ph"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2114",
+      "family": "instruments_lcr",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "El modelo LCR de la ficha avanzada calcula el equivalente serie a una frecuencia; no reconstruye una red completa.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL2207",
+      "family": "diodes",
+      "entries": [
+        "diode_1n4004_rectifier",
+        "diode_1n4148_fast",
+        "diode_schottky_1n5819",
+        "diode_zener_1n4733a_tvs",
+        "diode_special_rf_opto",
+        "led_rgb_uv_ir"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2207",
+      "family": "transistors_bjt",
+      "entries": [
+        "bjt_npn_2n2222_family",
+        "bjt_pnp_2n3906_darlington"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2207",
+      "family": "transistors_mosfet",
+      "entries": [
+        "mosfet_n_2n7000_irf540n",
+        "mosfet_p_irf9540n_bs250"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2207",
+      "family": "transistors_jfet",
+      "entries": [
+        "jfet_2n5457_j201"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL2207",
+      "family": "instruments_curve_tracer",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada permite barridos I-V directos de diodo y NMOS con límite de corriente. No representa todas las familias de semiconductores.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL3212",
+      "family": "transistors_bjt",
+      "entries": [
+        "bjt_npn_2n2222_family",
+        "bjt_pnp_2n3906_darlington"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3212",
+      "family": "transistors_mosfet",
+      "entries": [
+        "mosfet_n_2n7000_irf540n"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3212",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3212",
+      "family": "passive_capacitors",
+      "entries": [
+        "cap_ceramic_film_mica",
+        "cap_electrolytic_super_x2"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3215",
+      "family": "diodes",
+      "entries": [
+        "diode_1n4148_fast",
+        "diode_zener_1n4733a_tvs"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3215",
+      "family": "transistors_bjt",
+      "entries": [
+        "bjt_npn_2n2222_family",
+        "bjt_pnp_2n3906_darlington"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3215",
+      "family": "analog_opamps",
+      "entries": [
+        "ic_opamp_lm741_tl072_lm358"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3215",
+      "family": "repair_tools",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "alias",
+      "reason": "La ficha de PCB incluye la estación de reparación y sus herramientas; no acredita su manejo completo en 3D."
+    },
+    {
+      "course": "EL3307",
+      "family": "digital_ttl_cmos",
+      "entries": [
+        "dig_ttl_cmos_gates",
+        "dig_ff_counters_msi_alu"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3307",
+      "family": "displays_ui",
+      "entries": [
+        "disp_lcd_oled_tft_7seg_ws2812"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3307",
+      "family": "instruments_logic_analyzer",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada identifica Saleae Logic y canales lógicos; no equivale a un panel dedicado."
+    },
+    {
+      "course": "EL3216",
+      "family": "analog_opamps",
+      "entries": [
+        "ic_opamp_lm741_tl072_lm358",
+        "ic_comp_inamp_audio"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3216",
+      "family": "analog_timers",
+      "entries": [
+        "ic_timer_ne555_family"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3216",
+      "family": "analog_regulators",
+      "entries": [
+        "ic_reg_lm78xx_lm317_tl431"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3216",
+      "family": "analog_adc_dac",
+      "entries": [
+        "ic_adc_dac_ads1115_mcp4725"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3216",
+      "family": "analog_special",
+      "entries": [
+        "ic_pll_dds_mux_ad633"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3310",
+      "family": "digital_ttl_cmos",
+      "entries": [
+        "dig_ttl_cmos_gates",
+        "dig_ff_counters_msi_alu"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3310",
+      "family": "mcu_fpga",
+      "entries": [
+        "cpu_riscv_rv32im",
+        "mcu_stm32_esp32_rp2040_pic_fpga"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3310",
+      "family": "memories",
+      "entries": [
+        "mem_eeprom_sram_flash_dram"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4513",
+      "family": "em_physics",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "alias",
+      "reason": "La ficha RF agrupa campos 2D y escenarios 3D acotados. No equivale a un mallador electromagnético de CAD arbitrario."
+    },
+    {
+      "course": "EL4513",
+      "family": "materials_dielectrics",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "material",
+      "reason": "La ficha de electromagnetismo enlaza muestras de permitividad para placas paralelas ideales; no se incluyen dispersión ni pérdidas.",
+      "modelHost": "rf_telecom_em_2d"
+    },
+    {
+      "course": "EL4513",
+      "family": "materials_magnetics",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "material",
+      "reason": "Se indica el material de un circuito magnético cerrado lineal, no una curva de saturación, histéresis ni remanencia.",
+      "modelHost": "rf_telecom_em_2d"
+    },
+    {
+      "course": "EL4513",
+      "family": "instruments_gaussmeter",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La sonda Hall genérica mide la componente firmada del campo sobre su eje, con tara y sobreescala. No se modelan ruido ni deriva.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL4703",
+      "family": "instruments_spectrum",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada incluye el modelo espectral didáctico de tinySA. No acredita su panel, calibración ni barrido de hardware.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL4703",
+      "family": "analog_adc_dac",
+      "entries": [
+        "ic_adc_dac_ads1115_mcp4725"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3217",
+      "family": "pcb_fabrication",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3217",
+      "family": "repair_tools",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "alias",
+      "reason": "La ficha de PCB incluye la estación de reparación y sus herramientas; no acredita su manejo completo en 3D."
+    },
+    {
+      "course": "EL3217",
+      "family": "analog_regulators",
+      "entries": [
+        "ic_reg_lm78xx_lm317_tl431"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3217",
+      "family": "analog_opamps",
+      "entries": [
+        "ic_opamp_lm741_tl072_lm358",
+        "ic_comp_inamp_audio"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3313",
+      "family": "mcu_fpga",
+      "entries": [
+        "mcu_arduino_uno_atmega328p",
+        "mcu_stm32_esp32_rp2040_pic_fpga"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3313",
+      "family": "sensors",
+      "entries": [
+        "sens_suite_temp_dist_imu_env"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL3313",
+      "family": "actuators",
+      "entries": [
+        "act_motor_dc_coupled"
+      ],
+      "status": "alias",
+      "reason": "El registro de máquinas reúne motores y servos como actuadores del curso."
+    },
+    {
+      "course": "EL3313",
+      "family": "displays_ui",
+      "entries": [
+        "disp_lcd_oled_tft_7seg_ws2812"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4201",
+      "family": "power_semiconductors",
+      "entries": [
+        "power_scr_triac_igbt_sic_gan"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4201",
+      "family": "power_converters",
+      "entries": [
+        "pwr_converters_drivers_renewables"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4201",
+      "family": "actuators_machines",
+      "entries": [
+        "act_motor_dc_coupled"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4201",
+      "family": "renewables",
+      "entries": [
+        "pwr_converters_drivers_renewables"
+      ],
+      "status": "alias",
+      "reason": "El grupo de convertidores incluye panel fotovoltaico y almacenamiento; no acredita un sistema completo."
+    },
+    {
+      "course": "EL4419",
+      "family": "control_plants",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4419",
+      "family": "sensors",
+      "entries": [
+        "sens_suite_temp_dist_imu_env"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4419",
+      "family": "actuators_machines",
+      "entries": [
+        "act_motor_dc_coupled"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4514",
+      "family": "rf_telecom",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4514",
+      "family": "em_physics",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "alias",
+      "reason": "La ficha RF agrupa campos 2D y escenarios 3D acotados. No equivale a un mallador electromagnético de CAD arbitrario."
+    },
+    {
+      "course": "EL4514",
+      "family": "instruments_vna",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4314",
+      "family": "mcu_fpga",
+      "entries": [
+        "cpu_riscv_rv32im",
+        "mcu_stm32_esp32_rp2040_pic_fpga"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4314",
+      "family": "memories",
+      "entries": [
+        "mem_eeprom_sram_flash_dram"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4314",
+      "family": "digital_ttl_cmos",
+      "entries": [
+        "dig_ff_counters_msi_alu"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5408",
+      "family": "control_plants",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5408",
+      "family": "robotics_plc",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "alias",
+      "reason": "La ficha de control agrupa robótica y un subconjunto PLC ST/LD. El vínculo no acredita un autómata físico ni el estándar completo."
+    },
+    {
+      "course": "EL5409",
+      "family": "control_plants",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5409",
+      "family": "actuators_machines",
+      "entries": [
+        "act_motor_dc_coupled"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5409",
+      "family": "sensors",
+      "entries": [
+        "sens_suite_temp_dist_imu_env"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5409",
+      "family": "robotics_plc",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "alias",
+      "reason": "La ficha de control agrupa robótica y un subconjunto PLC ST/LD. El vínculo no acredita un autómata físico ni el estándar completo."
+    },
+    {
+      "course": "EL5513",
+      "family": "rf_telecom",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5513",
+      "family": "instruments_spectrum",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada incluye el modelo espectral didáctico de tinySA. No acredita su panel, calibración ni barrido de hardware.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL5513",
+      "family": "instruments_rf_gen",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La fuente didáctica CW/AM entrega potencia a una carga resistiva, con bandas laterales de un solo tono. No incluye un panel RF.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL5521",
+      "family": "rf_telecom",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5521",
+      "family": "instruments_spectrum",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada incluye el modelo espectral didáctico de tinySA. No acredita su panel, calibración ni barrido de hardware.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL5522",
+      "family": "rf_telecom",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5522",
+      "family": "instruments_vna",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5522",
+      "family": "instruments_spectrum",
+      "entries": [
+        "inst_advanced_vna_spec_logic_fluke"
+      ],
+      "status": "alias",
+      "reason": "La ficha avanzada incluye el modelo espectral didáctico de tinySA. No acredita su panel, calibración ni barrido de hardware.",
+      "modelHost": "inst_advanced_vna_spec_logic_fluke"
+    },
+    {
+      "course": "EL5610",
+      "family": "mcu_fpga",
+      "entries": [
+        "mcu_arduino_uno_atmega328p",
+        "mcu_stm32_esp32_rp2040_pic_fpga"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5610",
+      "family": "pcb_fabrication",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5610",
+      "family": "sensors",
+      "entries": [
+        "sens_suite_temp_dist_imu_env"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5610",
+      "family": "actuators_machines",
+      "entries": [
+        "act_motor_dc_coupled"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5610",
+      "family": "repair_tools",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "alias",
+      "reason": "La ficha de PCB incluye la estación de reparación y sus herramientas; no acredita su manejo completo en 3D."
+    },
+    {
+      "course": "ELECTIVAS",
+      "family": "vlsi_microelectronics",
+      "entries": [
+        "vlsi_cmos_pdk_stdcell"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "ELECTIVAS",
+      "family": "biomedical",
+      "entries": [
+        "bio_ecg_ppg_educational"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "ELECTIVAS",
+      "family": "renewables",
+      "entries": [
+        "pwr_converters_drivers_renewables"
+      ],
+      "status": "alias",
+      "reason": "El grupo de convertidores incluye panel fotovoltaico y almacenamiento; no acredita un sistema completo."
+    },
+    {
+      "course": "ELECTIVAS",
+      "family": "robotics_plc",
+      "entries": [
+        "ctrl_robotics_plc_trms"
+      ],
+      "status": "alias",
+      "reason": "La ficha de control agrupa robótica y un subconjunto PLC ST/LD. El vínculo no acredita un autómata físico ni el estándar completo."
+    },
+    {
+      "course": "FI1102",
+      "family": "physics_bench",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "FI1102",
+      "family": "em_physics",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "alias",
+      "reason": "El banco de física incluye electrostática y magnetismo. Es una asociación curricular, no una práctica validada."
+    },
+    {
+      "course": "FI1102",
+      "family": "materials_thermal",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "material",
+      "reason": "Los materiales de interfaz y de transporte de calor se evalúan como muestras 1D; no modelan las resistencias de contacto del montaje.",
+      "modelHost": "phys_general_ii_iii_bench"
+    },
+    {
+      "course": "FI2103",
+      "family": "physics_bench",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "FI2103",
+      "family": "em_physics",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "alias",
+      "reason": "El banco de física incluye electrostática y magnetismo. Es una asociación curricular, no una práctica validada."
+    },
+    {
+      "course": "FI2103",
+      "family": "materials_thermal",
+      "entries": [
+        "phys_general_ii_iii_bench"
+      ],
+      "status": "material",
+      "reason": "Los materiales de interfaz y de transporte de calor se evalúan como muestras 1D; no modelan las resistencias de contacto del montaje.",
+      "modelHost": "phys_general_ii_iii_bench"
+    },
+    {
+      "course": "EL1100",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param",
+        "res_power_wirewound"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL1100",
+      "family": "breadboards_cables",
+      "entries": [
+        "conn_breadboard_cables_probes"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL1100",
+      "family": "instruments_scope",
+      "entries": [
+        "inst_gds1202b_gdm8341_gpe2323_hantek"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL1200",
+      "family": "passive_resistors",
+      "entries": [
+        "res_metal_film_param",
+        "res_power_wirewound"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL1200",
+      "family": "passive_capacitors",
+      "entries": [
+        "cap_ceramic_film_mica",
+        "cap_electrolytic_super_x2"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL1200",
+      "family": "diodes",
+      "entries": [
+        "diode_1n4004_rectifier",
+        "diode_1n4148_fast",
+        "diode_schottky_1n5819",
+        "diode_zener_1n4733a_tvs",
+        "diode_special_rf_opto",
+        "led_rgb_uv_ir"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4702",
+      "family": "analog_adc_dac",
+      "entries": [
+        "ic_adc_dac_ads1115_mcp4725"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4702",
+      "family": "rf_telecom",
+      "entries": [
+        "rf_telecom_em_2d"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4607",
+      "family": "pcb_fabrication",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL4607",
+      "family": "switches_protection",
+      "entries": [
+        "prot_switches_relays_opto"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5609",
+      "family": "pcb_fabrication",
+      "entries": [
+        "pcb_fab_repair_tools"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    },
+    {
+      "course": "EL5609",
+      "family": "cad_mechanical",
+      "entries": [
+        "cad_enclosure_f3d_stl"
+      ],
+      "status": "direct",
+      "reason": "Coincidencia literal de family y plan809Courses en el catálogo v4."
+    }
+  ]
+}

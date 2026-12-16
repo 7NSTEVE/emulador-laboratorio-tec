@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "1N4001",
+  "expansionItemId": "electronics-3-diodos-rectificadores",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "Axial-Lead Glass Passivated Standard Recovery Rectifiers 1N4001-1N4007",
+    "documentId": "1N4001/D",
+    "revision": "Rev. 18 (June 2024)",
+    "url": "https://www.onsemi.com/pdf/datasheet/1n4001-d.pdf",
+    "localFilename": "1N4001-D.pdf",
+    "sha256": "a587d6e3099c22f7211f19fc767921f6a1dbd90ec9278807f04d704d94cc2824"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "D",
+    "subtype": "1N4001",
+    "psuV": 10.9,
+    "seriesR": 10.0,
+    "secondaryPsuV": 1.8,
+    "secondarySeriesR": 10.0,
+    "package3dClass": "DO-41",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "catalogEntryId": "diode_1n4004_rectifier",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-41 body diameter",
+      "unit": "mm",
+      "expected": 2.35,
+      "tolerance": 0.36,
+      "page": 6,
+      "condition": "CASE 59-10 DIM B: 2.00-2.70 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-41 body length",
+      "unit": "mm",
+      "expected": 4.65,
+      "tolerance": 0.55,
+      "page": 6,
+      "condition": "CASE 59-10 DIM A: 4.10-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-41 axial lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 6,
+      "condition": "CASE 59-10 2-lead axial",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Diode schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 6,
+      "condition": "Style 1: Pin 1 K, Pin 2 A",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-41 horizontal pad pitch",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.1,
+      "page": 6,
+      "condition": "JEDEC DO-41 0.400 in pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "Pad 1 Cathode / Pad 2 Anode connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 6,
+      "condition": "Style 1 polarity band",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Forward voltage VF at IF~1.0 A",
+      "unit": "V",
+      "expected": 0.93,
+      "tolerance": 0.17,
+      "page": 2,
+      "condition": "IF=1.0 A, TJ=25 C (typ 0.93 V, max 1.1 V)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Forward voltage VF at IF~0.1 A",
+      "unit": "V",
+      "expected": 0.78,
+      "tolerance": 0.12,
+      "page": 3,
+      "condition": "Fig. 1 Typical Forward Voltage at 0.1 A, 25 C",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA (Method 3)",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 5.0,
+      "page": 4,
+      "condition": "Note 1 Mounting Method 3 still air: 50 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Zero-bias junction capacitance Cj0",
+      "unit": "F",
+      "expected": 2.6e-11,
+      "tolerance": 1.5e-11,
+      "page": 3,
+      "condition": "Fig. 3 Typical Capacitance near 0 V (~15-30 pF)",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair verification",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Open junction fault detection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi 1N4001/D Rev. 18",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

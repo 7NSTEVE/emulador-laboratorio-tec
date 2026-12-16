@@ -1,6 +1,7 @@
 #include "ScreenRenderer.h"
 #include "LabBridge.h"
 #include "ManifestLoader.h"
+#include "PackageGeometry.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QFont>
@@ -55,10 +56,47 @@ void drawSevenSegChar(QPainter& p, qreal x, qreal y, qreal w, qreal h, QChar ch,
                {x + w - t, y + hw}, {x + w - t * 1.4, y + hw + t * 0.55}, {x + t * 1.4, y + hw + t * 0.55}});
 }
 
+QString cleanAtlasLabel(const std::string& raw) {
+    QString s = QString::fromStdString(raw).simplified();
+    if (s.isEmpty() || s == "a" || s == "ds" || s == "oo" || s == "A" || s == "=" || s == "e") return {};
+    s.replace("AM&2", "1MΩ");
+    s.replace("} AM&2", "1MΩ");
+    s.replace("Impedance }", "Impedance");
+    s.replace("GNI", "GND");
+    s.replace("SettoO", "Set to 0");
+    s.replace("Setto Defaults", "Set to Defaults");
+    s.replace("Set to Os", "Set to 0s");
+    s.replace("Vil kek", "V/I");
+    s.replace("Measuremen", "Measurement");
+    s.replace("Measurementt", "Measurement");
+    s.replace("t} Measurement", "Measurement");
+    s.replace("CH?", "CH2");
+    s.replace("Pesiene", "Position");
+    s.replace("Bus Bs", "Bus B1");
+    s.replace("68Ans", "4.000ns");
+    s.replace("108nU", "100mV");
+    s.replace("188A", "100mV");
+    s.replace("18us-diyv", "10us/div");
+    s.replace("a.acau", "0.00V");
+    s.replace("a.aaau", "0.00V");
+    s.replace("#4) ", "");
+    s.replace("A. 888", "0.00V");
+    s.replace("Ss ", "");
+    s.replace("SS) ", "");
+    s.replace("1.4", "1.4V");
+    s.replace("1.4VV", "1.4V");
+    s.replace("-1.3U", "-1.3V");
+    s.replace("5O.0x f/f 58.8%", "50.0%");
+    s.replace("18.8%", "10.0%");
+    if (s.size() > 26) {
+        int mid = s.indexOf(' ', s.size() / 2 - 4);
+        if (mid > 3 && mid < s.size() - 2) s[mid] = '\n';
+    }
+    return s;
+}
+
 } // namespace
 
-// Soft contact darkening for the static GLB bench only. Top view: one px/mm,
-// +x right, +z down. Keep footprints in sync if moving the chassis in Blender.
 // IMG_0071: typeset the silver inset, keypad and silk rather than embedding
 // the photo, its reflections or the real display state into the scene.
 QImage paintGeneratorLegends() {
@@ -96,18 +134,19 @@ QImage paintGeneratorLegends() {
     glyph(8,101.5,15,6,"FoX",5.3,QColor("#DDDCD6"),true);
 
     // Local panel plane, measured from the R7 GLB, labels verified in TEC IMG_0071.
-    const QColor ivory("#E4E2D9"), ink("#181C20"), graphite("#34353B");
-    // The old atlas also has tiny captions. Mask just their ink before the
-    // re-lettered, larger panel plane; leave printed lines and controls clear.
-    p.fillRect(box(30.4,39.3,15.,3.4),graphite);
-    p.fillRect(box(74.9,58.,5.4,4.4),graphite);
-    p.fillRect(box(105.2,26.2,15.,4.6),graphite);
+    const QColor ivory("#DFDDD3"), ink("#181C20");
+    // HDG_FRONT_RELIEF already covers the tiny atlas type. Painting opaque
+    // masks a second time here left graphite blocks across the output keys.
     p.setPen(QPen(ivory,5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); p.setBrush(Qt::NoBrush);
     p.drawPolyline(QPolygonF{{547,-966},{716,-966},{773,-904},{773,-463}});
     p.drawPolyline(QPolygonF{{168,-287},{168,-363},{202,-392},{343,-392},{378,-359},{511,-359},
                              {554,-392},{722,-392},{764,-353},{764,-273}});
-    p.drawPolyline(QPolygonF{{894,-520},{936,-520},{994,-486},{1240,-486},{1292,-520},{1386,-520},
-                             {1386,-422},{1302,-401},{1188,-401},{1122,-366},{1064,-401},{940,-401},{894,-428},{894,-520}});
+    // The arrow caps occupy X=90..106 / 122..138 and Y=41..51 mm.
+    // Keep the whole broken outline on the insert, outside their wells.
+    p.drawPolyline(QPolygonF{{883,-525},{1058,-525},{1112,-484},{1168,-484},
+                             {1222,-525},{1397,-525},{1397,-430},{1363,-394},
+                             {1205,-394},{1140,-362},{1075,-394},{917,-394},
+                             {883,-430},{883,-525}});
     p.setBrush(ivory); p.setPen(Qt::NoPen);
     p.drawPolygon(QPolygonF{{346,-393},{551,-393},{511,-358},{378,-358}});
     glyph(44.7,37.6,17,4,"Function",3.4,ink);
@@ -117,55 +156,54 @@ QImage paintGeneratorLegends() {
     p.save(); p.translate(437,-60); p.rotate(28);
     p.fillRect(QRectF(-94,-20,188,40),ivory);
     glyph(0,0,18,4,"CH1/2",3.8,ink); p.restore();
-    auto capButton = [&](double x,double y,double w,double h,const QString& label,bool dark,bool green) {
-        const QColor bright(green?"#82DF80":dark?"#47474B":"#FFFFF9");
-        const QColor bottom(green?"#37AB52":dark?"#242427":"#D6D4CB");
-        QLinearGradient gradient(0,(-y-h*.5)*px,0,(-y+h*.5)*px);
-        gradient.setColorAt(0,bright); gradient.setColorAt(1,bottom);
-        p.setBrush(gradient); p.setPen(QPen(bottom.darker(135),3));
-        p.drawRoundedRect(box(x,y,w,h),19,19);
-        if (!label.isEmpty()) {
-            double size=label.size()<=2 ? 5.3 : label.size()>5 ? 3.55 : 4.05;
-            glyph(x,y,w,h,label,size,dark?ivory:ink);
-        }
-    };
-    capButton(26,6,15,8,"",true,false);
-    capButton(-138,84,11.7,8,"P",false,false);
-    capButton(-138,66,11.7,8,"?",false,false);
-    capButton(98,46,14,8,"◀",true,false);
-    capButton(130,46,14,8,"▶",true,false);
-    capButton(26,31,14.8,8.1,"Wave",false,true);
-    capButton(26,18,14.8,8.1,"Setting",false,true);
-    capButton(45.5,28,14.8,8.1,"Sweep",false,true);
-    capButton(45.5,15,14.8,8.1,"Utility",false,true);
-    capButton(65,31,14.8,8.1,"Mod",false,true);
-    capButton(65,18,14.8,8.1,"Burst",false,true);
-    capButton(65,6,14.8,8.1,"Trigger",false,true);
-    glyph(113,24.7,16,5,"Output",4.0,ivory);
-    for (int i=0;i<12;++i) {
-        const double x=26+19.5*(i%3), y=86-13.5*(i/3);
-        const QString key=i==9 ? "." : i==11 ? "+/-" : QString::number(i==10 ? 0 : i+1);
-        QRadialGradient cap((x-1)*px,(-y-1)*px,6.6*px);
-        cap.setColorAt(0,QColor("#3E3E40")); cap.setColorAt(.76,QColor("#28282A"));
-        cap.setColorAt(1,QColor("#141518"));
-        p.setBrush(cap); p.setPen(Qt::NoPen); p.drawEllipse(box(x,y,12.7,9.4));
-        glyph(x,y,13,9,key,i==11 ? 4.1 : 5.5,QColor("#FAF9F2"));
-    }
+    // The CH1/2 key has its own body in Main.qml, not painted furniture.
+    // TEC IMG_0071: the right-hand outlet is a mirror, with the white "2"
+    // outside its key. Both coloured trails return towards their BNC ring.
+    glyph(113,24.0,13.2,3.6,"Output",3.45,ivory);
     for (int i=0;i<2;++i) {
-        const QColor color(i?"#81D657":"#F3D967");
-        const double x=i?128:98;
-        const double e=x*10;
-        p.setBrush(Qt::NoBrush); p.setPen(QPen(color,6));
-        p.drawPolyline(QPolygonF{{e-108,-365},{e+38,-365},{e+90,-339},{e+90,-267},{e+57,-247}});
-        glyph(x-11.3,31,6,7,QString::number(i+1),4.25,color);
+        const QColor color(i?"#91C553":"#E6CB54");
+        const double x=i?128.:98.;
+        const double e=x*10, sign=i?-1.:1.;
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(color,8,Qt::SolidLine,Qt::SquareCap,Qt::RoundJoin));
+        p.drawPolyline(QPolygonF{{e-96*sign,-369},{e+65*sign,-369},
+                                 {e+97*sign,-343},{e+97*sign,-279},
+                                 {e+63*sign,-256},{e+22*sign,-256},
+                                 {e+22*sign,-245}});
+        glyph(x-11.2*sign,30.6,5.,6.0,QString::number(i+1),4.0,ivory);
     }
     p.end();
     return image;
 }
 
+namespace {
+// Local deterministic sequence: static surface finishes never consume the
+// simulation's RNG. Values are used only when textures are built at startup.
+struct FinishGrain {
+    quint32 seed;
+    int next() {
+        seed = 1664525u * seed + 1013904223u;
+        return int(seed >> 24);
+    }
+};
+}
+
+// Soft contact darkening for the static GLB bench. One px/mm; +x right, +z down.
+// This layer retains the original laminated top's albedo and specular response.
 QImage paintBenchShadows() {
     QImage image(2400, 1200, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
+    // Sparse stipple of the navy laminate (IMG_0090..0092), not a flat wash.
+    // Inset from the rolled edge of MESA: do not extend over the bevel.
+    FinishGrain grain{101};
+    for (int y=8; y<image.height()-8; ++y) {
+        auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+        for (int x=8; x<image.width()-8; ++x) {
+            const int n = grain.next();
+            if (n<53) row[x] = qPremultiply(qRgba(9,14,33,8+(53-n)/2));
+            else if (n>201) row[x] = qPremultiply(qRgba(123,136,170,5+(n-201)/3));
+        }
+    }
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
@@ -190,11 +228,187 @@ QImage paintBenchShadows() {
     footprint(500, -44, 244, 255, 9.17, 75, .37);      // raised GDM
     footprint(474, 116, 271, 13, 9.17, 10, .68);       // stand
     footprint(-245, -112, 20, 21, 0, 7, .63);
-      footprint(45, -112, 20, 21, 0, 7, .63);
-      footprint(827, -30, 203, 306, 19.48, 34, .59);     // PSU
-    footprint(-180, 239, 210, 142, 6, 12, .66);        // breadboard
+    footprint(45, -112, 20, 21, 0, 7, .63);
+    footprint(827, -30, 203, 306, 19.48, 34, .59);     // PSU
+    // Broad diffuse contact and a thin grounding edge follow the green deck.
+    footprint(-179.95,238.95,210,142,6,14,.59);
+    footprint(-179.95,238.95,214.7,144.7,6,3.4,.62);
+    // PAPEL: 210 x 280 mm, rotation +0.24 rad about Y. Top view reverses Y.
+    footprint(-544.4, 355.7, 210, 280, -13.751, 3.4, .41);
     p.end();
     return image;
+}
+
+// Local coordinates on the flat part of the 215 x 145 mm carrier. Its 1.5 mm
+// edge is left to the bevel in PB_PLACA_VERDE. No opaque patch over the sockets.
+QImage paintBoardCarrier() {
+    QImage img(848, 568, QImage::Format_RGB32);
+    FinishGrain g{9091};
+    for (int y=0; y<img.height(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+        for (int x=0; x<img.width(); ++x) {
+            const int v = (g.next() + g.next() - 256) / 32;
+            const int edge = std::min({x, img.width()-1-x, y, img.height()-1-y});
+            const int roll = std::max(0, 9-edge);
+            row[x] = qRgb(21+v-roll, 123+v-roll*2, 77+v-roll);
+        }
+    }
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.scale(4,4);
+    p.setBrush(Qt::NoBrush);
+    // Subtle mould witness line and occlusion along the edges of the white body.
+    p.setPen(QPen(QColor(173,218,188,76),.23));
+    p.drawRoundedRect(QRectF(35.3,14.3,175.7,113.4),2.4,2.4);
+    p.setPen(QPen(QColor(5,43,31,86),.28));
+    p.drawRoundedRect(QRectF(35.6,14.6,175.1,112.8),2.2,2.2);
+    p.setPen(Qt::NoPen);
+    for (int i=0; i<10; ++i) {
+        const double pad = .22 + i*.39;
+        p.setBrush(QColor(0,18,12,26-2*i));
+        p.drawRoundedRect(QRectF(38-pad,17-pad,172+2*pad,108+2*pad),1.6+pad,1.6+pad);
+    }
+    for (double cy : {35.,71.,107.}) {
+        // Actual post axis x = -102 mm, in the carrier frame x = -92 mm.
+        QRadialGradient contact(14,cy,13);
+        contact.setColorAt(0., QColor(0,16,12,210));
+        contact.setColorAt(.65, QColor(0,16,12,164));
+        contact.setColorAt(1., QColor(0,16,12,0));
+        p.setBrush(contact);
+        p.drawEllipse(QPointF(14,cy),13,13);
+    }
+    p.end();
+    return img;
+}
+
+// The room mesh and its supports are built by tools/scene_mechanics.py. Keep
+// the old tile grout visible: this local mask only attenuates under the table.
+QImage paintBenchFloorContact() {
+    QImage img(800,560,QImage::Format_ARGB32_Premultiplied);
+    img.fill(Qt::transparent);
+    QPainter p(&img);
+    p.setPen(Qt::NoPen);
+    p.translate(400,280);
+    p.scale(.2,.2);  // mm relative to the tabletop centre
+    for (int i=0; i<16; ++i) {
+        const double pad = 42.*i;
+        p.setBrush(QColor(10,15,24,10-i/2));
+        p.drawRoundedRect(QRectF(-1030-pad,-450-pad,2060+pad*2,900+pad*2),200+pad,200+pad);
+    }
+    for (double x : {-1080.,1080.}) for (double z : {-495.,495.}) {
+        QRadialGradient foot(x,z,148);
+        foot.setColorAt(0.,QColor(4,8,13,228));
+        foot.setColorAt(.22,QColor(4,8,13,180));
+        foot.setColorAt(.5,QColor(4,8,13,53));
+        foot.setColorAt(1.,QColor(4,8,13,0));
+        p.setBrush(foot);
+        p.drawEllipse(QPointF(x,z),148,148);
+    }
+    p.end();
+    return img;
+}
+
+// Warm painted wall behind the bench, below the existing extruded window,
+// trunking and skirting. Only diffuse albedo and local recesses are painted.
+QImage paintWorkshopWall() {
+    QImage img(1344,630,QImage::Format_RGB32);
+    FinishGrain g{72};
+    for (int y=0; y<img.height(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+        for (int x=0; x<img.width(); ++x) {
+            const int v = (g.next()+g.next()-256)/45;
+            row[x] = qRgb(190+v,185+v,170+v);
+        }
+    }
+    QPainter p(&img);
+    p.scale(img.width()/8400.,img.height()/3940.);
+    p.translate(4200,3180);
+    p.setPen(Qt::NoPen);
+    // Millimetres from the lab origin with screen y increasing towards floor.
+    for (int i=0; i<12; ++i) {
+        const double d = 2.5+i*6.5;
+        p.setBrush(QColor(37,31,22,13-i));
+        p.drawRoundedRect(QRectF(533-d,-1822-d,3234+2*d,1707+2*d),d,d);
+        p.drawRect(QRectF(-4200,192-d,8400,104+2*d));
+        p.drawRect(QRectF(-4200,652-d,8400,110+d));
+    }
+    QLinearGradient toe(0,200,0,666);
+    toe.setColorAt(0,QColor(43,39,32,0));
+    toe.setColorAt(1,QColor(43,39,32,47));
+    p.fillRect(QRectF(-4200,200,8400,470),toe);
+    for (int s : {-1,1}) {
+        QLinearGradient corner(s*4160.,0,s*3710.,0);
+        corner.setColorAt(0,QColor(43,39,32,75));
+        corner.setColorAt(1,QColor(43,39,32,0));
+        p.fillRect(QRectF(s>0?3710.:-4200.,-3180,490,3940),corner);
+    }
+    p.end();
+    return img;
+}
+
+// Local +Z is normal to the legend. The registered GLB dark contact discs
+// are 80 micrometres below it. Add a short four-sided funnel, not a solid
+// pin or a second pick plane. Four sides x three quads per side x 1,764,
+// all drawn in one batch. The finish colours below are linear, not sRGB.
+QQuick3DGeometry* BoardRecesses::geometry() {
+    if (m_mesh) return m_mesh;
+    struct Section { float halfWidth, height, tilt, r, g, b; };
+    constexpr Section profile[] = {
+        {.955f,  .018f,  .17f, .54f, .532f, .505f}, // outer roll
+        {.810f,  .160f,  .00f, .62f, .612f, .582f}, // crown
+        {.543f,  .036f, -.59f, .20f, .192f, .175f}, // countersink
+        {.414f, -.055f, -.83f, .035f,.034f, .031f}  // throat, 25 um above contact
+    };
+    struct Vertex { float x,y,z,nx,ny,nz,r,g,b,a; };
+    constexpr int count = 28*63;
+    static_assert(count*32 < 65536);
+    std::vector<Vertex> verts;
+    std::vector<quint16> indices;
+    verts.reserve(count*32);
+    indices.reserve(count*72);
+    float xMin=1.f, yMin=1.f, xMax=-1.f, yMax=-1.f;
+    for (int lane=0; lane<28; ++lane) {
+        const float cy = float(lane<20 ? m_frame.columnY(lane) : m_frame.railY[lane-20]);
+        for (int col=0; col<63; ++col) {
+            const float cx = float(m_frame.row0X + col*m_frame.pitch - .008);
+            for (int side=0; side<4; ++side) {
+                const float dx = side==0 ? 1.f : side==2 ? -1.f : 0.f;
+                const float dy = side==1 ? 1.f : side==3 ? -1.f : 0.f;
+                const auto base = quint16(verts.size());
+                for (auto s : profile) {
+                    const float h = s.halfWidth*.001f;
+                    for (float sign : {-1.f,1.f}) {
+                        const float x=cx+h*(dx-sign*dy), y=cy+h*(dy+sign*dx);
+                        xMin=std::min(xMin,x); yMin=std::min(yMin,y);
+                        xMax=std::max(xMax,x); yMax=std::max(yMax,y);
+                        verts.push_back({x,y,s.height*.001f,dx*s.tilt,dy*s.tilt,
+                                         std::sqrt(1.f-s.tilt*s.tilt),s.r,s.g,s.b,1.f});
+                    }
+                }
+                for (int k=0; k<6; k+=2) {
+                    const auto a=quint16(base+k), b=quint16(a+1), c=quint16(a+2), d=quint16(a+3);
+                    indices.insert(indices.end(),{a,b,d,a,d,c});
+                }
+            }
+        }
+    }
+    // Reconnecting the mesh after switching view/quality reuses the same
+    // buffers with the existing Quick 3D upload-rearm path.
+    auto* mesh = new package::ReusableGeometry;
+    mesh->QObject::setParent(this);
+    QQmlEngine::setObjectOwnership(mesh,QQmlEngine::CppOwnership);
+    using A = QQuick3DGeometry::Attribute;
+    mesh->setPrimitiveType(QQuick3DGeometry::PrimitiveType::Triangles);
+    mesh->setStride(sizeof(Vertex));
+    mesh->setVertexData(QByteArray(reinterpret_cast<const char*>(verts.data()),qsizetype(verts.size()*sizeof(Vertex))));
+    mesh->setIndexData(QByteArray(reinterpret_cast<const char*>(indices.data()),qsizetype(indices.size()*sizeof(quint16))));
+    mesh->addAttribute(A::PositionSemantic,0,A::F32Type);
+    mesh->addAttribute(A::NormalSemantic,3*sizeof(float),A::F32Type);
+    mesh->addAttribute(A::ColorSemantic,6*sizeof(float),A::F32Type);
+    mesh->addAttribute(A::IndexSemantic,0,A::U16Type);
+    mesh->setBounds(QVector3D(xMin,yMin,-.000056f),QVector3D(xMax,yMax,.000161f));
+    m_mesh=mesh;
+    return mesh;
 }
 
 // Registration overlay for the GLB. Transparent apertures leave the actual
@@ -208,7 +422,17 @@ QImage paintBoardLegend(const BreadboardFrame& bb) {
     p.setRenderHint(QPainter::TextAntialiasing);
     p.scale(px, px);
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor("#C4C1B6"));
+    // IMG_0090/0091: warm injection-moulded ABS, separate bus strips and a
+    // bevel at the rim. Keep every printed coordinate in the manifest frame.
+    QLinearGradient shell(0,0,0,108);
+    shell.setColorAt(0., QColor("#9C9992"));
+    shell.setColorAt(.007, QColor("#D7D4CB"));
+    shell.setColorAt(.019, QColor("#BFBEBA"));
+    shell.setColorAt(.50, QColor("#C8C6C0"));
+    shell.setColorAt(.981, QColor("#C1BFB8"));
+    shell.setColorAt(.994, QColor("#DAD7D1"));
+    shell.setColorAt(1., QColor("#9F9E99"));
+    p.setBrush(shell);
     p.drawRoundedRect(QRectF(.28,.28,171.44,107.44),1.45,1.45);
     const auto x = [&](int i) { return 78.0 + 1000 * (bb.row0X + i * bb.pitch); };
     const auto y = [](double ordinate) { return 54.0 - ordinate * 1000.0; };
@@ -221,55 +445,111 @@ QImage paintBoardLegend(const BreadboardFrame& bb) {
         p.drawText(QRectF((cx-2)*px,(cy-1.3)*px,4*px,2.6*px), Qt::AlignCenter, text);
         p.restore();
     };
-    const QColor legend("#292929");
+    auto seam = [&](double cy) {
+        QLinearGradient joint(0,cy-.44,0,cy+.44);
+        joint.setColorAt(0., QColor(63,55,42,0));
+        joint.setColorAt(.36, QColor(69,61,47,94));
+        joint.setColorAt(.52, QColor(42,34,21,151));
+        joint.setColorAt(.72, QColor(253,240,217,178));
+        joint.setColorAt(1., QColor(253,240,217,0));
+        p.fillRect(QRectF(.35,cy-.44,171.3,.88),joint);
+    };
+    // The two inner positive and negative rails are not stored consecutively.
+    // Locate mould seams in the gaps left by their printed polarity lines.
+    seam(.5*(y(bb.railY[1])+1.72+y(bb.columnY(0))));
+    seam(.5*(y(bb.columnY(9))+y(bb.railY[4])-1.72));
+    seam(.5*(y(bb.railY[2])+y(bb.railY[5])));
+    seam(.5*(y(bb.railY[6])+1.72+y(bb.columnY(10))));
+    seam(.5*(y(bb.columnY(19))+y(bb.railY[7])-1.72));
+    const QColor legend("#272A2F");
     for (int strip : {0, 10}) {
         const double center = .5*(y(bb.columnY(strip+4)) + y(bb.columnY(strip+5)));
         QLinearGradient groove(0,center-1.3,0,center+1.3);
-        groove.setColorAt(0.,QColor("#7E7D76"));
-        groove.setColorAt(.36,QColor("#A29F97"));
-        groove.setColorAt(1.,QColor("#D9D5CA"));
+        groove.setColorAt(0.,QColor("#DFDCD3"));
+        groove.setColorAt(.08,QColor("#646365"));
+        groove.setColorAt(.20,QColor("#A5A3A1"));
+        groove.setColorAt(.76,QColor("#BFBEB9"));
+        groove.setColorAt(.90,QColor("#DBDAD4"));
+        groove.setColorAt(1.,QColor("#ACA9A2"));
         p.fillRect(QRectF(1.6,center-1.3,168.8,2.6),groove);
         for (int c=0; c<10; ++c) {
             for (double edge : {x(0)-3.3,x(62)+2.7})
-                label(edge, y(bb.columnY(strip+c)), QString(QChar('A'+c)), legend, 1.95);
+                label(edge, y(bb.columnY(strip+c)), QString(QChar('A'+c)), legend, 2.08);
         }
         for (int i=0; i<63; ++i) {
-            if (i==0 || i==62 || (i+1)%5==0)
-                label(x(i), center, QString::number(i+1), legend, 1.9);
+            if (i==0 || i==62 || (i+1)%5==0) {
+                label(x(i), center, QString::number(i+1), legend, 2.04);
+                // Short ink ticks align the number with the column, without
+                // drawing through contacts or implying an electrical bridge.
+                for (double direction : {-1.,1.})
+                    p.fillRect(QRectF(x(i)-.095,center+1.79*direction-.22,.19,.44),
+                               QColor(52,54,57,154));
+            }
         }
     }
     for (int ri=0;ri<8;++ri) {
         // Positive above negative within each pair, even for legacy rail IDs.
         const bool positive = ri==0 || ri==4 || ri==5 || ri==7;
-        const QColor color(positive ? "#B11E20" : "#124784");
+        const QColor color(positive ? "#B5232A" : "#154F93");
         const double pos = y(bb.railY[ri]) + (positive ? -1.72 : 1.72);
         for (int block : {0,21,42})
-            p.fillRect(QRectF(x(block)-.44,pos-.17,x(block+20)-x(block)+.88,.34),color);
+            p.fillRect(QRectF(x(block)-.51,pos-.22,x(block+20)-x(block)+1.02,.44),color);
         for (double edge : {x(0)-3.3,x(62)+2.7})
             label(edge,y(bb.railY[ri]),positive ? "+" : "-",color,2.6);
     }
-    // A shallow lip around each aperture. Do not paint over the GLB centres.
+    // Square lead-ins and a small nickel glint inside the recess. The open
+    // centre stays within the octagonal disc (0.83 mm inradius) even at the
+    // corners. Only the existing PB_SURFACE receives pointer events.
+    QLinearGradient lip(-.37,-.90,.37,.90);
+    lip.setColorAt(0.,QColor("#888785"));
+    lip.setColorAt(.36,QColor("#ADACA7"));
+    lip.setColorAt(.73,QColor("#C7C4BC"));
+    lip.setColorAt(1.,QColor("#E6E3DC"));
+    QLinearGradient insert(0,-.66,0,.66);
+    insert.setColorAt(0.,QColor("#302E2B"));
+    insert.setColorAt(.67,QColor("#4C4943"));
+    insert.setColorAt(.85,QColor("#847A66"));
+    insert.setColorAt(1.,QColor("#BBB29F"));
     for (int lane=0; lane<28; ++lane) {
         const double cy = y(lane<20 ? bb.columnY(lane) : bb.railY[lane-20]);
         for (int i=0; i<63; ++i) {
-            const QPointF at(x(i),cy);
-            p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-            p.setBrush(QColor("#D9D5CB")); p.drawEllipse(at+QPointF(0,.09),.98,.98);
-            p.setBrush(QColor("#847E74")); p.drawEllipse(at,.91,.91);
+            p.save();
+            p.translate(x(i),cy);
+            p.setBrush(lip);
+            p.drawRoundedRect(QRectF(-.89,-.89,1.78,1.78),.21,.21);
+            p.setBrush(insert);
+            p.drawRoundedRect(QRectF(-.65,-.66,1.30,1.32),.14,.14);
             p.setCompositionMode(QPainter::CompositionMode_Clear);
-            p.drawEllipse(at,.71,.71);
+            p.drawRoundedRect(QRectF(-.49,-.50,.98,1.),.11,.11);
+            p.restore();
         }
     }
     p.end();
+    // Subtle nonperiodic resin grain. Restrict to fully opaque white resin:
+    // untouched transparent centres, dark printing and rail pigments.
+    FinishGrain grain{9192};
+    for (int iy=0; iy<img.height(); ++iy) {
+        auto* row = reinterpret_cast<QRgb*>(img.scanLine(iy));
+        for (int ix=0; ix<img.width(); ++ix) {
+            const QRgb c=row[ix];
+            if (qAlpha(c)!=255 || qGreen(c)<146) continue;
+            const int delta=(grain.next()+grain.next()-255)/51;
+            row[ix]=qRgb(qRed(c)+delta,qGreen(c)+delta,qBlue(c)+delta);
+        }
+    }
     return img;
 }
 
 QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& out, const LabBridge* panel) {
     const int W = 1600, H = 960;
-    QImage img(W, H, QImage::Format_RGBA8888);
-    img.fill(QColor(3, 5, 11));
-    QPainter p(&img);
-    p.setRenderHint(QPainter::Antialiasing, true);
+    if (panel && !panel->gdsPower()) {
+        QImage img(W, H, QImage::Format_ARGB32_Premultiplied);
+        img.fill(QColor(7, 9, 13));
+        QPainter pOff(&img);
+        pOff.setPen(QPen(QColor(22, 26, 34), 2));
+        pOff.drawRect(10, 8, W - 20, H - 16);
+        return img;
+    }
 
     QFont fLogo("Segoe UI", 19, QFont::Bold);
     QFont fMd("Segoe UI", 17, QFont::Bold);
@@ -282,43 +562,68 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     fXs.setPixelSize(24);
     fXs.setWeight(QFont::DemiBold);
     const bool mathMenu = panel && panel->mathMenu();
+    const bool product = st.scope.mathMode == 3;
+    const auto mathSign = product ? "×" : (st.scope.mathMode == 1 ? "-" : "+");
+    const auto mathScale = product ? QString::number(st.scope.mathVdiv, 'g', 4) + " V²"
+                                   : fmtSi(st.scope.mathVdiv, "V");
     using Measures = GdsMeasurements;
     const auto* measure = panel ? &panel->measures() : nullptr;
     const bool measuring = st.scope.measureMenu;
-    const bool showMenu = (measuring && measure && measure->page != Measures::Page::None) || (mathMenu && st.scope.mathMode);
+    const bool trigMenu = panel && panel->triggerMenu();
+    const bool atlasOverlay = panel && panel->gdsAtlasOverlayActive() && panel->gdsMenuModel().isMenuOpen()
+                              && !measuring && !mathMenu && !trigMenu;
+    const bool atlasHelp = atlasOverlay && panel->gdsMenuModel().currentRoot() == "help";
+    const bool atlasSide = atlasOverlay && !atlasHelp && panel->gdsMenuModel().isSideMenuOpen();
+    const bool showMenu = (measuring && measure && measure->page != Measures::Page::None)
+                          || (mathMenu && st.scope.mathMode) || atlasSide;
     const bool showMeasurements = measuring || (measure && measure->custom);
     const bool twoRows = measure && measure->readings.size() > 4;
-    p.setBrush(QColor(10, 18, 42));
-    p.setPen(QPen(QColor(42, 74, 150), 2));
-    p.drawRect(10, 8, W - 20, H - 104);
 
     const int gx0 = 110, gy0 = 62, gx1 = showMenu ? 1280 : 1576, gy1 = twoRows ? 736 : 774;
     const int gw = gx1 - gx0, gh = gy1 - gy0;
     const qreal cx = (gx0 + gx1) * 0.5, cy = (gy0 + gy1) * 0.5;
-    p.setBrush(QColor(1, 4, 9));
-    p.setPen(QPen(QColor(92, 134, 215), 2));
-    p.drawRect(gx0, gy0, gw, gh);
 
-    // Retícula punteada 10x8
-    p.setPen(Qt::NoPen);
-    p.setBrush(QColor(118, 153, 189));
-    for (int i = 1; i < 10; ++i) {
-        qreal x = gx0 + gw * i / 10.0;
-        for (int y = gy0 + 8; y < gy1; y += 18) p.drawEllipse(QPointF(x, y), 1.8, 1.8);
+    // Cache the static dark chassis, border and 10x8 dotted graticule per (showMenu, twoRows)
+    // layout so live recomputes avoid re-rasterizing ~927 antialiased ellipses every tick.
+    const int cacheIdx = (showMenu ? 2 : 0) | (twoRows ? 1 : 0);
+    static QImage s_gratCache[4];
+    if (s_gratCache[cacheIdx].isNull()) {
+        QImage bg(W, H, QImage::Format_ARGB32_Premultiplied);
+        bg.fill(QColor(3, 5, 11));
+        QPainter pg(&bg);
+        pg.setRenderHint(QPainter::Antialiasing, true);
+        pg.setBrush(QColor(10, 18, 42));
+        pg.setPen(QPen(QColor(42, 74, 150), 2));
+        pg.drawRect(10, 8, W - 20, H - 104);
+        pg.setBrush(QColor(1, 4, 9));
+        pg.setPen(QPen(QColor(92, 134, 215), 2));
+        pg.drawRect(gx0, gy0, gw, gh);
+        pg.setPen(Qt::NoPen);
+        pg.setBrush(QColor(118, 153, 189));
+        for (int i = 1; i < 10; ++i) {
+            qreal x = gx0 + gw * i / 10.0;
+            for (int y = gy0 + 8; y < gy1; y += 18) pg.drawEllipse(QPointF(x, y), 1.8, 1.8);
+        }
+        for (int i = 1; i < 8; ++i) {
+            qreal y = gy0 + gh * i / 8.0;
+            for (int x = gx0 + 8; x < gx1; x += 18) pg.drawEllipse(QPointF(x, y), 1.8, 1.8);
+        }
+        pg.setPen(QPen(QColor(149, 180, 211), 2));
+        for (int i = 1; i < 50; ++i) {
+            qreal x = gx0 + gw * i / 50.0;
+            pg.drawLine(QPointF(x, cy - 4), QPointF(x, cy + 4));
+        }
+        for (int i = 1; i < 40; ++i) {
+            qreal y = gy0 + gh * i / 40.0;
+            pg.drawLine(QPointF(cx - 4, y), QPointF(cx + 4, y));
+        }
+        pg.end();
+        s_gratCache[cacheIdx] = std::move(bg);
     }
-    for (int i = 1; i < 8; ++i) {
-        qreal y = gy0 + gh * i / 8.0;
-        for (int x = gx0 + 8; x < gx1; x += 18) p.drawEllipse(QPointF(x, y), 1.8, 1.8);
-    }
-    p.setPen(QPen(QColor(149, 180, 211), 2));
-    for (int i = 1; i < 50; ++i) {
-        qreal x = gx0 + gw * i / 50.0;
-        p.drawLine(QPointF(x, cy - 4), QPointF(x, cy + 4));
-    }
-    for (int i = 1; i < 40; ++i) {
-        qreal y = gy0 + gh * i / 40.0;
-        p.drawLine(QPointF(cx - 4, y), QPointF(cx + 4, y));
-    }
+
+    QImage img = s_gratCache[cacheIdx];
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing, true);
 
     auto yOf = [&](double v, double vd) {
         double vc = std::max(-4.0 * vd, std::min(4.0 * vd, v));
@@ -328,22 +633,39 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     auto drawVpo = [&](const std::vector<double>& samples, double vd, double position,
                        const QColor& core, const QColor& mid, const QColor& glow) {
         if (samples.size() < 2) return;
-        QPainterPath path;
-        for (size_t i = 0; i < samples.size(); ++i) {
-            qreal x = gx0 + gw * qreal(i) / qreal(samples.size() - 1);
-            qreal y = yOf(samples[i] + position*vd, vd);
-            if (i == 0) path.moveTo(x, y);
-            else path.lineTo(x, y);
+        QPolygonF poly;
+        poly.reserve(static_cast<qsizetype>(std::min<size_t>(samples.size(), 2048)));
+        const qreal invN = qreal(gw) / qreal(samples.size() - 1);
+        qreal lastY = yOf(samples[0] + position * vd, vd);
+        poly.append(QPointF(gx0, lastY));
+        bool flatRun = false;
+        qreal flatEndX = gx0, flatEndY = lastY;
+        for (size_t i = 1; i < samples.size(); ++i) {
+            const qreal x = gx0 + invN * qreal(i);
+            const qreal y = yOf(samples[i] + position * vd, vd);
+            if (std::abs(y - lastY) < 0.05) {
+                flatRun = true;
+                flatEndX = x;
+                flatEndY = y;
+            } else {
+                if (flatRun) {
+                    poly.append(QPointF(flatEndX, flatEndY));
+                    flatRun = false;
+                }
+                poly.append(QPointF(x, y));
+                lastY = y;
+            }
         }
+        if (flatRun) poly.append(QPointF(flatEndX, flatEndY));
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(glow, 10, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.drawPath(path);
+        p.drawPolyline(poly);
         p.setPen(QPen(mid, 6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.drawPath(path);
+        p.drawPolyline(poly);
         p.setPen(QPen(core, 3.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.drawPath(path);
+        p.drawPolyline(poly);
         p.setPen(QPen(QColor(238, 255, 255), 1.6));
-        p.drawPath(path);
+        p.drawPolyline(poly);
     };
 
     if (st.scope.xyMode && st.scope.ch1On && st.scope.ch2On && out.xyPoints.size() >= 2) {
@@ -377,13 +699,34 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
             drawVpo(out.ch2Acq.samples, st.scope.vdiv2, st.scope.offset2Div,
                     QColor(74, 208, 255), QColor(28, 125, 188), QColor(10, 56, 98, 160));
         }
-        if (st.scope.ch1On && !out.ch1Acq.samples.empty()) {
+        if (st.scope.ch1On && panel && panel->gdsProbeCompConnected()) {
+            std::vector<double> cal(500);
+            const double freq = std::max(1000.0, panel->gdsMenuModel().settings().utility.probeCompFreqHz);
+            const double span = std::max(1e-7, st.scope.sdiv * 10.0);
+            for (size_t i = 0; i < cal.size(); ++i) {
+                const double t = (static_cast<double>(i) / 499.0) * span;
+                cal[i] = (std::fmod(t * freq, 1.0) < 0.5) ? 2.0 : 0.0;
+            }
+            drawVpo(cal, st.scope.vdiv1, st.scope.offset1Div,
+                    QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
+        } else if (st.scope.ch1On && !out.ch1Acq.samples.empty()) {
             drawVpo(out.ch1Acq.samples, st.scope.vdiv1, st.scope.offset1Div,
                     QColor(255, 224, 62), QColor(168, 142, 24), QColor(72, 60, 12, 160));
         }
         if (!out.mathSamples.empty()) {
             drawVpo(out.mathSamples,st.scope.mathVdiv,st.scope.mathY,
                     QColor(255,127,209),QColor(185,75,145),QColor(100,25,83,160));
+        }
+        if (panel) {
+            const auto drawRefTrace = [&](int slot, const QColor& core, const QColor& mid, const QColor& halo) {
+                const auto& r = panel->scopeRef(slot);
+                if (!r.valid || !r.visible || r.samples.empty()) return;
+                const double vd = (r.sourceChannel == 1) ? st.scope.vdiv1 : st.scope.vdiv2;
+                const double off = (r.sourceChannel == 1) ? st.scope.offset1Div : st.scope.offset2Div;
+                drawVpo(r.samples, vd, off, core, mid, halo);
+            };
+            drawRefTrace(1, QColor(232, 240, 250), QColor(150, 174, 204), QColor(68, 92, 122, 145));
+            drawRefTrace(2, QColor(255, 224, 162), QColor(188, 152, 92), QColor(96, 72, 34, 145));
         }
     }
     // GDS-1000B manual pp. 24-25, 38; TEC display detail 05.
@@ -394,11 +737,17 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     const Ref refs[] = {
         {st.scope.ch1On, st.scope.offset1Div, ch1Color, "1"},
         {st.scope.ch2On, st.scope.offset2Div, ch2Color, "2"},
-        {!out.mathSamples.empty(), st.scope.mathY, mathColor, "M"}
+        {!out.mathSamples.empty(), st.scope.mathY, mathColor, "M"},
+        {panel && panel->scopeRef1Active(),
+         (panel && panel->scopeRef(1).sourceChannel == 1) ? st.scope.offset1Div : st.scope.offset2Div,
+         QColor("#e6eef8"), "R1"},
+        {panel && panel->scopeRef2Active(),
+         (panel && panel->scopeRef(2).sourceChannel == 1) ? st.scope.offset1Div : st.scope.offset2Div,
+         QColor("#ffe0a6"), "R2"}
     };
     p.save();
     p.setFont(fSm);
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 5; ++i) {
         const auto& ref = refs[i];
         if (!ref.visible || !(std::abs(ref.div) <= 4.0)) continue;
         const qreal y = cy - ref.div * gh / 8.0;
@@ -412,26 +761,68 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         p.setPen(QColor("#07111b"));
         p.drawText(QRectF(x,top,28,38),Qt::AlignCenter,ref.name);
     }
+    if (panel && (panel->scopeRef1Active() || panel->scopeRef2Active())) {
+        const QString summary = panel->scopeRefCompareSummary();
+        if (!summary.isEmpty()) {
+            p.setFont(fXs);
+            const QFontMetrics fm(fXs);
+            const int bw = std::min(gw - 24, fm.horizontalAdvance(summary) + 24);
+            const int bx = gx1 - bw - 10;
+            const int by = gy0 + 10;
+            p.setBrush(QColor(12, 24, 44, 224));
+            p.setPen(QPen(QColor(210, 226, 248), 1.5));
+            p.drawRoundedRect(bx, by, bw, 32, 6, 6);
+            p.setPen(QColor(235, 244, 255));
+            p.drawText(QRect(bx + 10, by, bw - 20, 32), Qt::AlignVCenter | Qt::AlignLeft, summary);
+        }
+    }
     p.restore();
     if (st.scope.cursorsOn) {
         qreal x1 = gx0 + (st.scope.cx1Div + 5.0) / 10.0 * gw;
         qreal x2 = gx0 + (st.scope.cx2Div + 5.0) / 10.0 * gw;
         qreal y1 = cy - st.scope.cy1Div * (gh / 8.0);
         qreal y2 = cy - st.scope.cy2Div * (gh / 8.0);
-        p.setPen(QPen(QColor(255, 195, 72), 2, Qt::DashLine));
-        p.drawLine(QPointF(x1, gy0), QPointF(x1, gy1));
-        p.drawLine(QPointF(x2, gy0), QPointF(x2, gy1));
-        p.setPen(QPen(QColor(120, 235, 190), 2, Qt::DashLine));
-        p.drawLine(QPointF(gx0, y1), QPointF(gx1, y1));
-        p.drawLine(QPointF(gx0, y2), QPointF(gx1, y2));
+        const auto* cur=panel ? &panel->gdsMenuModel().settings().cursor : nullptr;
+        const bool selecting=atlasOverlay && panel->gdsMenuModel().currentRoot()=="cursor";
+        const auto bar=[&](bool vertical, int mask, qreal pos) {
+            const bool active=selecting && vertical==cur->verticalTarget() && (cur->selection & mask);
+            const auto color=vertical ? QColor(120,235,190) : QColor(255,195,72);
+            p.setPen(QPen(color,active ? 3. : 2.,active ? Qt::SolidLine : Qt::DashLine));
+            if (vertical) p.drawLine(QPointF(gx0,pos),QPointF(gx1,pos));
+            else p.drawLine(QPointF(pos,gy0),QPointF(pos,gy1));
+        };
+        if (lab::cursorHasX(st.scope)) { bar(false,1,x1); bar(false,2,x2); }
+        if (lab::cursorHasY(st.scope)) { bar(true,1,y1); bar(true,2,y2); }
         p.setBrush(QColor(12, 22, 46, 220));
         p.setPen(QPen(QColor(120, 180, 240), 1));
         p.drawRect(gx0 + 14, gy0 + 12, 450, 52);
         p.setFont(fXs);
         p.setPen(QColor(255, 224, 130));
-        p.drawText(gx0 + 22, gy0 + 34, QString("dT=%1  1/dT=%2").arg(fmtSi(out.cursorDeltaT, "s")).arg(fmtSi(out.cursorFreqHz, "Hz")));
-        p.setPen(QColor(150, 245, 200));
-        p.drawText(gx0 + 22, gy0 + 56, QString("dV=%1 V").arg(out.cursorDeltaV, 0, 'f', 3));
+        if (lab::cursorHasX(st.scope)) {
+            const QString time=out.cursorTimeValid ? fmtSi(out.cursorDeltaT,"s") : QStringLiteral("---");
+            const QString hz=out.cursorFreqValid ? fmtSi(out.cursorFreqHz,"Hz") : QStringLiteral("---");
+            QString text=QStringLiteral("dT=%1  1/dT=%2").arg(time,hz);
+            if (cur && cur->hUnit=="HZ") text=QStringLiteral("1/dT=%1  dT=%2").arg(hz,time);
+            if (cur && (cur->hUnit=="RATIO" || cur->hUnit=="PHASE")) {
+                const bool phase=cur->hUnit=="PHASE";
+                const double span=st.scope.cx2Div-st.scope.cx1Div;
+                text=QStringLiteral("dX=")+(out.cursorTimeValid && cur->refH!=0.
+                    ? QString::number(span/cur->refH*(phase ? 360. : 100.),'g',6)+(phase ? "°" : "%")
+                    : QStringLiteral("---"));
+            }
+            p.drawText(gx0+22,gy0+34,text);
+        }
+        if (lab::cursorHasY(st.scope)) {
+            p.setPen(QColor(150,245,200));
+            QString value=out.cursorYValid ?
+                QString::number(out.cursorDeltaY,'g',6)+(out.cursorSquared ? QStringLiteral(" V²") : QStringLiteral(" V")) :
+                QStringLiteral("--- (%1)").arg(QString::fromStdString(out.cursorStatus));
+            if (out.cursorYValid && cur && cur->vUnit=="PERCENT")
+                value=cur->refV!=0. ? QString::number((st.scope.cy2Div-st.scope.cy1Div)/cur->refV*100.,'g',6)+"%"
+                                    : QStringLiteral("---");
+            p.drawText(gx0+22,gy0+56,QStringLiteral("%1  dY=%2")
+                .arg(QString::fromStdString(st.scope.cursorSource)).arg(value));
+        }
     }
 
     // FFT overlay cuando fftOn está activo
@@ -446,6 +837,50 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         }
         p.setPen(QPen(QColor(246, 130, 198), 2.5));
         p.drawPath(fp);
+    }
+
+    // Superposición opcional de diagrama de Bode (magnitud dB + fase °) cuando el usuario activa Mostrar en GDS-1202B
+    if (panel && panel->scopeBodeOverlay() && panel->lastAcSweep().ok && panel->lastAcSweep().points.size() >= 2) {
+        const auto& ac = panel->lastAcSweep();
+        p.save();
+        p.setClipRect(QRectF(gx0, gy0, gw, gh));
+        p.fillRect(QRectF(gx0, gy0, gw, gh), QColor(5, 11, 22, 232));
+        // Rejilla logarítmica ligera
+        p.setPen(QPen(QColor(35, 58, 86), 1));
+        for (int i = 1; i < 10; ++i) p.drawLine(gx0 + gw * i / 10, gy0, gx0 + gw * i / 10, gy1);
+        for (int i = 1; i < 8; ++i) p.drawLine(gx0, gy0 + gh * i / 8, gx1, gy0 + gh * i / 8);
+
+        const double logMin = std::log10(std::max(1e-3, ac.points.front().freqHz));
+        const double logMax = std::log10(std::max(ac.points.front().freqHz * 1.1, ac.points.back().freqHz));
+        double dbMin = -60.0, dbMax = 20.0;
+        for (const auto& pt : ac.points) {
+            if (std::isfinite(pt.magDb)) { dbMin = std::min(dbMin, pt.magDb - 5.0); dbMax = std::max(dbMax, pt.magDb + 5.0); }
+        }
+        QPainterPath magPath, phPath;
+        for (std::size_t i = 0; i < ac.points.size(); ++i) {
+            const auto& pt = ac.points[i];
+            const double fx = (std::log10(std::max(1e-3, pt.freqHz)) - logMin) / std::max(1e-9, logMax - logMin);
+            const double x = gx0 + fx * gw;
+            const double fyM = 1.0 - (std::clamp(pt.magDb, dbMin, dbMax) - dbMin) / std::max(1.0, dbMax - dbMin);
+            const double yM = gy0 + fyM * gh;
+            const double fyP = 1.0 - (std::clamp(pt.phaseDeg, -180.0, 180.0) + 180.0) / 360.0;
+            const double yP = gy0 + fyP * gh;
+            if (i == 0) { magPath.moveTo(x, yM); phPath.moveTo(x, yP); }
+            else { magPath.lineTo(x, yM); phPath.lineTo(x, yP); }
+        }
+        p.setPen(QPen(QColor("#FFE030"), 3.0));
+        p.drawPath(magPath);
+        p.setPen(QPen(QColor("#40E0FF"), 2.2, Qt::DashLine));
+        p.drawPath(phPath);
+
+        p.setFont(fSm);
+        p.setPen(QColor("#FFE030"));
+        p.drawText(gx0 + 18, gy0 + 34, QString("BODE AC  |H(jf)| dB  (fc -3dB: %1)")
+            .arg(ac.cutoffMinus3DbHz > 0.0 ? fmtSi(ac.cutoffMinus3DbHz, "Hz") : QString("--")));
+        p.setPen(QColor("#40E0FF"));
+        p.drawText(gx0 + 18, gy0 + 66, QString("Fase deg  (-180..+180)   f0: %1")
+            .arg(ac.resonanceHz > 0.0 ? fmtSi(ac.resonanceHz, "Hz") : QString("--")));
+        p.restore();
     }
 
     // Barra superior GW INSTEK (H07: puntos reales + frecuencia de muestreo real + estado de disparo)
@@ -469,7 +904,8 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
     p.setPen(!out.ch1Connected ? QColor(255, 175, 95) : QColor(255, 224, 80));
     const QString rinTxt = (st.scope.probe1 == "off") ? "OPEN"
         : (st.scope.probe1 == "10x" ? "10MOhm//10pF" : (st.scope.probe1 == "bnc" ? "1MOhm//14pF" : "1MOhm//46pF"));
-    p.drawText(1040, 42, QString("%1 / %2 | Scr %3x").arg(QString::fromStdString(st.scope.probe1)).arg(rinTxt).arg(st.scope.screenAttn1));
+    p.drawText(1040, 42, QString("%1 / %2 | Scr %3x%4").arg(QString::fromStdString(st.scope.probe1)).arg(rinTxt).arg(st.scope.screenAttn1)
+        .arg(panel && panel->gdsProbeCompConnected() ? " | CAL 2Vpp" : ""));
 
     // Insignias de estado inferiores (CH1 amarillo, CH2 cian)
     p.setFont(fSm);
@@ -483,7 +919,10 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
             for (auto entry : measure->readings) {
                 const QString label = entry.source == 3 ? "M" : QString::number(entry.source);
                 const auto value = Measures::read(entry,st.scope,out);
-                const auto reading = value ? fmtSi(*value,Measures::unit(entry.metric)) : QString("--");
+                const auto unit = Measures::unit(entry.metric);
+                const bool squared = entry.source == 3 && product && unit == "V";
+                const auto reading = !value ? QString("--") : (squared
+                    ? QString::number(*value, 'g', 4) + " V²" : fmtSi(*value, unit));
                 const auto name = Measures::name(entry.metric);
                 const QRect area(20 + (n%4)*390,gy1 + 2 + (n/4)*38,385,38);
                 p.setPen(refs[entry.source-1].color);
@@ -498,23 +937,40 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         p.drawText(384,808,st.scope.ch2On && out.ch2Connected?QString("CH2  %1 Vpp").arg(out.ch2Acq.stats.vpp,0,'f',3):QString("CH2  --"));
         p.setPen(QColor(255,145,207));
         QString reading = out.mathSamples.empty()
-            ? QString("M: CH1 + CH2 required")
-            : QString("M  CH%1 %2 CH%3   %4 Vpp    %5/div").arg(st.scope.mathA)
-                .arg(st.scope.mathMode==1?"-":(st.scope.mathMode==2?"+":"×")).arg(st.scope.mathB)
-                .arg(out.mathStats.vpp,0,'f',3).arg(fmtSi(st.scope.mathVdiv,"V"));
+            ? QString("M: CH1 / CH2 --")
+            : QString("M  CH%1 %2 CH%3   %4 %5    %6/div").arg(st.scope.mathA)
+                .arg(mathSign).arg(st.scope.mathB)
+                .arg(out.mathStats.vpp,0,'g',4).arg(product ? "V²pp" : "Vpp").arg(mathScale);
         p.drawText(700,808,reading);
         if (out.phaseValid) {
             p.setPen(QColor(180,225,243));
             p.drawText(1290,808,QString("2/1  %1%2").arg(out.phase21Deg,0,'f',2).arg(QChar(0xb0)));
         }
         p.setPen(QColor(255,224,80));
-    } else p.drawText(76, 808, out.ch1Connected
-        ? QString("1 Mean %1V   1 Vpp %2V   1 RMS %3V   f %4")
-              .arg(out.ch1Acq.stats.mean, 0, 'f', 3)
-              .arg(out.ch1Acq.stats.vpp, 0, 'f', 3)
-              .arg(out.ch1Acq.stats.rms, 0, 'f', 3)
-              .arg(out.ch1Acq.stats.freq > 0 ? QString::number(out.ch1Acq.stats.freq, 'f', 1) + "Hz" : QString("--"))
-        : QString("1 DESCONECTADO (0.000V entrada)"));
+    } else {
+        // A disconnected input has no measured voltage. Do not show a synthetic
+        // zero or keep CH1 statistics on screen after the channel is turned off.
+        const auto showStats = [&](int ch, const lab::ScopeAcqResult& acq,
+                                   bool enabled, bool connected, const QRect& area) {
+            p.setPen(ch == 1 ? ch1Color : ch2Color);
+            QString reading = QString("CH%1  ").arg(ch);
+            if (!enabled) reading += "Off";
+            else if (!connected || acq.samples.empty()) reading += "--";
+            else {
+                reading += QString("%1 Vpp   %2 Vrms   %3")
+                    .arg(acq.stats.vpp, 0, 'g', 4).arg(acq.stats.rms, 0, 'g', 4)
+                    .arg(acq.stats.freq > 0. ? fmtSi(acq.stats.freq, "Hz") : "--");
+                if (area.width() > 1000)
+                    reading += QString("   Mean %1 V").arg(acq.stats.mean, 0, 'g', 5);
+            }
+            p.drawText(area, Qt::AlignLeft | Qt::AlignVCenter, reading);
+        };
+        const bool dual = st.scope.ch1On && st.scope.ch2On;
+        if (st.scope.ch1On || !st.scope.ch2On)
+            showStats(1,out.ch1Acq,st.scope.ch1On,out.ch1Connected,{76,776,dual ? 720 : 1490,38});
+        if (st.scope.ch2On)
+            showStats(2,out.ch2Acq,true,out.ch2Connected,{dual ? 810 : 76,776,dual ? 760 : 1490,38});
+    }
     // Separate channel scale readouts from the timebase and trigger settings.
     auto scaleTag = [&](int x, const Ref& ref, double vdiv) {
         p.setPen(Qt::NoPen);
@@ -526,14 +982,24 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         p.drawText(x+48,845,ref.visible ? fmtSi(vdiv,"V")+"/div" : QString("Off"));
     };
     scaleTag(76,refs[0],st.scope.vdiv1);
-    scaleTag(384,refs[1],st.scope.vdiv2);
+    scaleTag(336,refs[1],st.scope.vdiv2);
+    p.save();
+    p.setFont(fXs);
     p.setPen(QColor("#e5efff"));
-    p.drawText(700,845,QString("Time %1/div    HPos %2d")
-                   .arg(fmtSi(st.scope.sdiv,"s")).arg(st.scope.hPosDiv,0,'f',2));
-    p.setPen(st.scope.trigSource == 2 ? ch2Color : ch1Color);
-    p.drawText(1210,845,QString("Trig %1 %2 %3V").arg(st.scope.trigSource)
-                  .arg(st.scope.trigSlope ? QChar(0x2193) : QChar(0x2191))
-                  .arg(st.scope.trigLevel,0,'f',2));
+    p.drawText(QRect(592,815,420,40), Qt::AlignLeft | Qt::AlignVCenter,
+               QString("Time %1/div   HPos %2d").arg(fmtSi(st.scope.sdiv,"s")).arg(st.scope.hPosDiv,0,'f',2));
+    p.setPen(st.scope.trigSource==2 ? ch2Color : ch1Color);
+    const QString source=panel ? QString::fromStdString(panel->gdsMenuModel().settings().trigger.source)
+                               : st.scope.trigSource==3 ? QStringLiteral("EXT") : QString("CH%1").arg(st.scope.trigSource);
+    p.drawText(QRect(1016,815,290,40), Qt::AlignLeft | Qt::AlignVCenter,
+               QString("Trig %1 %2 %3V").arg(source)
+                   .arg(st.scope.trigSlope ? QChar(0x2193) : QChar(0x2191)).arg(st.scope.trigLevel,0,'f',2));
+    // F Counter is independent from the frequency measurement rows above.
+    const auto counter=panel ? panel->gdsMenuModel().scpi().triggerCounter() : out.triggerCounter;
+    p.setPen(counter.valid() ? QColor("#e5efff") : QColor("#a2b0bc"));
+    p.drawText(QRect(1310,815,256,40), Qt::AlignRight | Qt::AlignVCenter,
+               QString("F  %1").arg(QString::fromStdString(gds1202b::formatTriggerCounter(counter))));
+    p.restore();
 
     if (showMenu) {
         p.setBrush(QColor(14, 28, 62));
@@ -559,24 +1025,43 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         }
         if (mathMenu) {
             items[0]=QString("Source 1\nCH%1").arg(st.scope.mathA);
-            items[1]=QString("Operator\n%1").arg(st.scope.mathMode==1?"-":"+");
+            items[1]=QString("Operator\n%1").arg(mathSign);
             items[2]=QString("Source 2\nCH%1").arg(st.scope.mathB);
             items[3]=QString("Position\n%1 div").arg(st.scope.mathY,0,'f',2);
-            items[4]=QString("Unit/div\n%1").arg(fmtSi(st.scope.mathVdiv,"V"));
+            items[4]=QString("Unit/div\n%1").arg(mathScale);
+        }
+        if (atlasSide) {
+            const auto sSlots = panel->gdsMenuModel().sideSlots();
+            const QString hdr = cleanAtlasLabel(panel->gdsMenuModel().sideHeader());
+            if (!hdr.isEmpty()) {
+                p.setBrush(QColor(32, 68, 138));
+                p.setPen(Qt::NoPen);
+                p.drawRoundedRect(1300, gy0 + 4, 272, 36, 6, 6);
+                p.setPen(QColor(235, 245, 255));
+                p.setFont(fXs);
+                p.drawText(QRectF(1304, gy0 + 4, 264, 36), Qt::AlignCenter, hdr);
+            }
+            for (const auto& sl : sSlots) {
+                if (sl.slot >= 1 && sl.slot <= 5) {
+                    items[sl.slot - 1] = cleanAtlasLabel(sl.label);
+                    if (sl.active) selectedRow = sl.slot - 1;
+                }
+            }
         }
         for (int i = 0; i < 5; ++i) {
-            int y0 = twoRows ? 72+i*132 : (mathMenu ? 65+i*147 : 76+i*138);
+            int y0 = atlasSide ? (gy0 + 46 + i * 130) : (twoRows ? 72+i*132 : (mathMenu ? 65+i*147 : 76+i*138));
+            int bh = atlasSide ? 114 : 118;
 
             const bool selected=mathMenu?(panel->mathAdjust()>0 && i==panel->mathAdjust()+2):i==selectedRow;
             if (items[i].isEmpty()) continue;
             p.setBrush(selected ? QColor(34,92,188) : QColor(20,44,92));
             p.setPen(QPen(QColor(96, 152, 238), 2));
-            p.drawRoundedRect(1310, y0, 252, 118, 6, 6);
+            p.drawRoundedRect(1310, y0, 252, bh, 6, 6);
             p.setPen(items[i].endsWith("--") ? QColor("#a2b0bc") : QColor(Qt::white));
-            p.setFont(fSm);
-            p.drawText(QRectF(1310,y0,252,118),Qt::AlignCenter,items[i]);
+            p.setFont(atlasSide ? fXs : fSm);
+            p.drawText(QRectF(1316, y0 + 4, 240, bh - 8), Qt::AlignCenter | Qt::TextWordWrap, items[i]);
         }
-        if (selectedRow >= 0) {
+        if (selectedRow >= 0 && measuring && measure) {
             const auto choices = measure->choices();
             const int rowH = 50;
             const int firstY = std::clamp(76 + selectedRow*138, gy0, gy1 - rowH*int(choices.size()));
@@ -591,60 +1076,227 @@ QImage paintScopeScreen(const lab::LabBenchState& st, const lab::LabBenchOutput&
         }
     }
 
-    // 7 Softkeys inferiores
+    // 7 Softkeys inferiores (inglés por defecto como en el equipo del TEC; opción en español vía Utility->Language o :SYST:LANG)
+    const bool esLang = panel && panel->gdsMenuModel().isSpanish();
     const char* cplNames[] = {"DC", "AC", "GND"};
+    const QString bwTxt = panel ? QString::fromStdString(panel->gdsMenuModel().settings().ch[0].bwLimit) : (st.scope.bwLimit ? QString("20MHz") : QString("Full"));
+    const QString expTxt = (panel && panel->gdsMenuModel().settings().ch[0].expand == "CENTER")
+        ? (esLang ? QString("Por Centro") : QString("By Center"))
+        : (esLang ? QString("Por Tierra") : QString("By Ground"));
     QString sks[7] = {
-        QString("Coupling\n%1").arg(cplNames[std::max(0, std::min(2, st.scope.coupling1))]),
-        "Impedance\n1MOhm",
-        QString("Invert\n%1").arg(st.scope.invert1 ? "On" : "Off"),
-        QString("Bandwidth\n%1").arg(st.scope.bwLimit ? "20MHz" : "Full"),
-        "Expand\nBy Ground",
-        QString("Position\n%1V").arg(st.scope.offset1Div * st.scope.vdiv1, 0, 'f', 2),
-        QString("Probe\nVoltage %1x").arg(st.scope.screenAttn1),
+        QString(esLang ? "Acoplamiento\n%1" : "Coupling\n%1").arg(cplNames[std::max(0, std::min(2, st.scope.coupling1))]),
+        esLang ? "Impedancia\n1MΩ" : "Impedance\n1MΩ",
+        QString(esLang ? "Invertir\n%1" : "Invert\n%1").arg(st.scope.invert1 ? "On" : "Off"),
+        QString(esLang ? "Ancho Banda\n%1" : "Bandwidth\n%1").arg(bwTxt == "FULL" ? QString("Full") : bwTxt),
+        QString(esLang ? "Expandir\n%1" : "Expand\n%1").arg(expTxt),
+        QString(esLang ? "Posición\n%1V" : "Position\n%1V").arg(st.scope.offset1Div * st.scope.vdiv1, 0, 'f', 2),
+        QString(esLang ? "Sonda\nVoltaje %1x" : "Probe\nVoltage %1x").arg(st.scope.screenAttn1),
     };
+    bool skActive[7] = {false, false, false, false, false, false, false};
+    if (atlasOverlay) {
+        for (int i = 0; i < 7; ++i) sks[i].clear();
+        const auto bSlots = panel->gdsMenuModel().bottomSlots();
+        for (const auto& sl : bSlots) {
+            if (sl.slot >= 1 && sl.slot <= 7) {
+                sks[sl.slot - 1] = cleanAtlasLabel(sl.label);
+                skActive[sl.slot - 1] = sl.active;
+            }
+        }
+    }
     if (mathMenu) {
         sks[0]=st.scope.mathMode?"Math\nOn":"Math";
         sks[1]=st.scope.fftOn?"FFT\nCH1":"FFT";
         for (int i=2;i<7;++i) sks[i].clear();
     }
-    if (panel && panel->triggerMenu()) {
-        sks[0] = QString("Source\nCH%1").arg(st.scope.trigSource);
-        sks[1] = "Edge";
-        sks[2] = QString("Slope\n%1").arg(st.scope.trigSlope == 0 ? "Rising" : "Falling");
-        sks[3] = QString("Mode\n%1").arg(st.scope.trigMode == 0 ? "Auto" : "Normal");
-        sks[4] = ""; sks[5] = ""; sks[6] = "Return";
+    if (trigMenu) {
+        sks[0] = QString(esLang ? "Fuente\nCH%1" : "Source\nCH%1").arg(st.scope.trigSource);
+        sks[1] = esLang ? "Flanco" : "Edge";
+        sks[2] = QString(esLang ? "Pendiente\n%1" : "Slope\n%1").arg(st.scope.trigSlope == 0 ? (esLang ? "Subida" : "Rising") : (esLang ? "Bajada" : "Falling"));
+        sks[3] = QString(esLang ? "Modo\n%1" : "Mode\n%1").arg(st.scope.trigMode == 0 ? "Auto" : "Normal");
+        sks[4] = ""; sks[5] = ""; sks[6] = esLang ? "Volver" : "Return";
     }
     if (measuring) {
-        sks[0] = "Add\nMeasurement"; sks[1] = "Remove\nMeasurement";
-        sks[2] = "Gating\nScreen"; sks[3] = "Display All\n--"; sks[4] = "High-Low\n--";
-        sks[5] = "Statistics\n--"; sks[6] = "Reference\nLevels --";
+        sks[0] = esLang ? "Añadir\nMedida" : "Add\nMeasurement";
+        sks[1] = esLang ? "Quitar\nMedida" : "Remove\nMeasurement";
+        sks[2] = esLang ? "Compuerta\nPantalla" : "Gating\nScreen";
+        sks[3] = esLang ? "Mostrar Todo\n--" : "Display All\n--";
+        sks[4] = esLang ? "Alto-Bajo\n--" : "High-Low\n--";
+        sks[5] = esLang ? "Estadísticas\n--" : "Statistics\n--";
+        sks[6] = esLang ? "Niveles\nRef. --" : "Reference\nLevels --";
     }
     const qreal sw = (W - 24.0) / 7.0;
     for (int i = 0; i < 7; ++i) {
         qreal sx0 = 12 + i * sw + 4;
-        const bool selected = measuring && measure &&
-            ((i == 0 && measure->page == Measures::Page::Add) || (i == 1 && measure->page == Measures::Page::Remove));
-        const bool disabled = measuring && i >= 2;
+        const bool selected = (measuring && measure &&
+            ((i == 0 && measure->page == Measures::Page::Add) || (i == 1 && measure->page == Measures::Page::Remove)))
+            || (atlasOverlay && skActive[i]);
+        const bool disabled = (measuring && i >= 2) || (atlasOverlay && sks[i].isEmpty());
         p.setBrush(disabled ? QColor(20,44,92) : selected ? QColor(232,240,255) : QColor(36,76,155));
         p.setPen(QPen(QColor(84, 136, 225), 2));
         p.drawRoundedRect(QRectF(sx0, 868, sw - 8, 82), 8, 8);
         p.setPen(disabled ? QColor("#a2b0bc") : selected ? QColor("#07111b") : QColor(232,240,255));
+        p.setFont(atlasOverlay ? fXs : fSm);
+        p.drawText(QRectF(sx0 + 6, 872, sw - 20, 74), Qt::AlignCenter | Qt::TextWordWrap, sks[i]);
+    }
+
+    // Pantalla completa de Help GDS-1202B (V1.32: se sale únicamente volviendo a pulsar Help)
+    if (atlasHelp) {
+        p.setBrush(QColor(12, 24, 52, 238));
+        p.setPen(QPen(QColor(110, 175, 255), 3));
+        p.drawRoundedRect(QRectF(140, 88, 1320, 640), 12, 12);
+        p.setFont(fLogo);
+        p.setPen(QColor(255, 224, 80));
+        p.drawText(QRectF(180, 110, 1240, 48), Qt::AlignLeft | Qt::AlignVCenter,
+                   esLang ? "GW Instek GDS-1202B — Sistema de Ayuda Interactiva (V1.32)"
+                          : "GW Instek GDS-1202B — Interactive Help System (V1.32)");
         p.setFont(fSm);
-        p.drawText(QRectF(sx0 + 6, 874, sw - 20, 72), Qt::AlignCenter, sks[i]);
+        p.setPen(QColor(232, 242, 255));
+        p.drawText(QRectF(180, 180, 1240, 420), Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
+                   esLang
+                       ? "Pulse cualquier tecla del panel frontal para ver su descripción.\n\n"
+                         "• Vertical: CH1 / CH2, V/div, Posición (pulsar para cero), Acoplamiento, Ancho Banda (Full/20M/100M)\n"
+                         "• Horizontal: Time/div, HPos (pulsar para cero), Zoom, Play/Pause\n"
+                         "• Disparo: Menú (Edge/Delay/Pulse/Video), 50%, Force-Trig, EXT (no disponible con CH1 y CH2 activos)\n"
+                         "• Medida (36 ítems), Cursor, Math/FFT, Adquisición, Pantalla, Ref (R1-R4), Bus (UART/I2C/SPI/CAN/LIN)\n"
+                         "• Guardar/Cargar (S1-S20 / CSV / PNG), Utilidad (Idioma EN/ES, USB-CDC, Comp. Sonda 2 Vpp), APP\n\n"
+                         "Pulse Help nuevamente para salir de la ayuda."
+                       : "Press any front-panel key to view its description.\n\n"
+                         "• Vertical: CH1 / CH2, V/div, Position (Push-to-Zero), Coupling, BW Limit (Full/20M/100M)\n"
+                         "• Horizontal: Time/div, HPos (Push-to-Zero), Zoom, Play/Pause\n"
+                         "• Trigger: Menu (Edge/Delay/Pulse/Video), 50%, Force-Trig, EXT (unavailable when CH1 & CH2 both ON)\n"
+                         "• Measure (36 items), Cursor, Math/FFT, Acquire, Display, Ref (R1-R4), Bus (UART/I2C/SPI/CAN/LIN)\n"
+                         "• Save/Recall (S1-S20 / CSV / PNG), Utility (Language EN/ES, USB-CDC, Probe Comp 2 Vpp), APP\n\n"
+                         "Press Help again to exit Help mode.");
+    }
+
+    // Aviso emergente GDS-1202B (ej. "Not supported for this model!", EXT Trigger constraint, Hardcopy)
+    if (panel && !panel->gdsPopup().isEmpty()) {
+        const QRectF box(320, 385, 960, 120);
+        p.setBrush(QColor(18, 30, 62, 244));
+        p.setPen(QPen(QColor(255, 198, 66), 3));
+        p.drawRoundedRect(box, 12, 12);
+        p.setFont(fSm);
+        p.setPen(QColor(255, 244, 210));
+        p.drawText(box.adjusted(24, 12, -24, -12), Qt::AlignCenter | Qt::TextWordWrap, panel->gdsPopup());
     }
     return img;
 }
 
+// GDM-834X pp. 66–68: the auxiliary VFD spells out the mode during
+// readback. Draw the diagonals as phosphor bars rather than using a font
+// dependent on screen DPI; plain seven-segment cells cannot draw M/X/N/R.
+static void drawGdmReadback(QPainter& p, QString word, bool arrow, QColor on, QColor off) {
+    const auto stroke=[&](double x,double y,double x1,double y1,bool lit) {
+        p.setPen(QPen(lit ? on : off,4.6,Qt::SolidLine,Qt::FlatCap));
+        p.drawLine(QLineF(x,y,x1,y1));
+    };
+    // Right-align three- and four-letter words in the same auxiliary cells.
+    // The split center bar matters for the G of HIGH and the W of LOW.
+    const int count=int(word.size());
+    for (int i=0;i<count;++i) {
+        const QChar ch=word.at(i);
+        const qreal x=1012.+54.*(i+1-count);
+        const auto lit=[&](const char* chars) { return QLatin1StringView(chars).contains(ch); };
+        stroke(x+4,101,x+34,101,lit("AERGOPS"));
+        const bool mid=lit("AERHPS-");
+        if (ch=='G') {
+            stroke(x+4,138,x+18,138,false);
+            stroke(x+20,138,x+34,138,true);
+        } else stroke(x+4,138,x+34,138,mid);
+        stroke(x+4,175,x+34,175,lit("ELGOS"));
+        stroke(x,104,x,136,lit("MNAERLHGOWPS"));
+        stroke(x,140,x,172,lit("MNAERLHGOWP"));
+        stroke(x+38,104,x+38,136,lit("MNARHOWP"));
+        stroke(x+38,140,x+38,172,lit("MNAHGOWS"));
+        stroke(x+4,104,x+18,136,lit("MNX"));
+        stroke(x+34,104,x+20,136,lit("MX"));
+        stroke(x+4,172,x+18,140,lit("XW"));
+        stroke(x+34,172,x+20,140,lit("NXWR"));
+        stroke(x+19,103,x+19,136,ch=='I');
+        stroke(x+19,140,x+19,173,ch=='I');
+    }
+    if (arrow) {
+        stroke(804,138,829,105,true); stroke(804,138,829,171,true);
+        stroke(804,138,838,138,true); stroke(849,138,884,138,true);
+        for (int i=0;i<3;++i) {
+            const double a=1.0471975511965976*i;
+            const double dx=9.*std::cos(a),dy=9.*std::sin(a);
+            stroke(562.-dx,182.-dy,562.+dx,182.+dy,true);
+        }
+    }
+}
+
+static void drawGdmUnderline(QPainter& p,const lab::GdmReferencePanel& editor,QColor on) {
+    const bool dot=editor.selected()==5;
+    const double width=dot ? 16. : 56.;
+    const double x=dot ? 68.+82.*editor.decimalAfter()+66. : 68.+82.*(1+editor.selected())+29.;
+    p.setPen(QPen(on,5.,Qt::SolidLine,Qt::FlatCap));
+    p.drawLine(QLineF(x-width/2.,209.,x+width/2.,209.));
+}
+
+// GDM-834X Rev D, p. 20; TEC IMG_0169: unlit anodes remain barely
+// visible through the smoked red-purple cover. Static details never
+// change a reading or light unsupported status icons.
+static void drawGdmCell(QPainter& p,qreal x,qreal y,qreal w,qreal h,QChar ch,
+                        const QColor& on,const QColor& off) {
+    p.save();
+    p.setPen(QPen(QColor(55,28,51),w*.054,Qt::SolidLine,Qt::FlatCap));
+    for (int dy : {-1,1}) {
+        const qreal edge=y+h*(dy<0 ? .122 : .878), inner=y+h*(dy<0 ? .434 : .566);
+        p.drawLine(QLineF(x+w*.5,edge,x+w*.5,inner));
+        for (int dx : {-1,1})
+            p.drawLine(QLineF(x+w*(.5+.277*dx),edge,x+w*(.5+.05*dx),inner));
+    }
+    p.setBrush(off);
+    p.setPen(Qt::NoPen);
+    const qreal dot=w>45. ? 5.5 : 4.;
+    p.drawEllipse(QPointF(x+w+(w>45. ? 8. : 7.),y+h-(w>45. ? 2. : 1.)),dot,dot);
+    if (!ch.isSpace()) {
+        // One local translucent halo. No full-frame blur, extra scene
+        // pass or resident texture. Match the existing seven-segment mask.
+        p.save();
+        p.translate(x+w*.5,y+h*.5);
+        p.scale(1.073,1.041);
+        drawSevenSegChar(p,-w*.5,-h*.5,w,h,ch,QColor(58,174,215,32),Qt::transparent);
+        p.restore();
+    }
+    drawSevenSegChar(p,x,y,w,h,ch,on,off);
+    p.restore();
+}
+
 QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& out, const LabBridge* panel) {
     const int W = 1200, H = 280;
-    QImage img(W, H, QImage::Format_RGBA8888);
-    img.fill(QColor(22, 14, 26));
+    // Cache the static smoked-glass well and linear gradients once so recomputes avoid
+    // repainting two full-width gradients on every tick.
+    static QImage s_dmmBg;
+    if (s_dmmBg.isNull()) {
+        QImage bg(W, H, QImage::Format_ARGB32_Premultiplied);
+        bg.fill(QColor(22, 14, 26));
+        QPainter pb(&bg);
+        pb.setRenderHint(QPainter::Antialiasing, true);
+        // The subtle edge rolloff belongs to the well; room reflections
+        // remain view-dependent on the actual QML glass material.
+        QLinearGradient cavity(0,8,0,H-8);
+        cavity.setColorAt(0.,QColor(20,10,23));
+        cavity.setColorAt(.08,QColor(40,21,34));
+        cavity.setColorAt(.47,QColor(30,12,26));
+        cavity.setColorAt(.90,QColor(27,11,28));
+        cavity.setColorAt(1.,QColor(13,6,17));
+        pb.setBrush(cavity);
+        pb.setPen(QPen(QColor(18,10,19),4));
+        pb.drawRoundedRect(8,8,W-16,H-16,12,12);
+        QLinearGradient edge(14,0,W-14,0);
+        edge.setColorAt(0.,QColor(3,1,5,145));
+        edge.setColorAt(.085,QColor(11,2,10,0));
+        edge.setColorAt(.86,QColor(11,2,10,0));
+        edge.setColorAt(1.,QColor(3,1,5,163));
+        pb.fillRect(QRect(14,14,W-28,H-28),edge);
+        pb.end();
+        s_dmmBg = std::move(bg);
+    }
+    QImage img = s_dmmBg;
     QPainter p(&img);
     p.setRenderHint(QPainter::Antialiasing, true);
-
-    p.setBrush(QColor(34, 24, 42));
-    p.setPen(QPen(QColor(18, 12, 22), 4));
-    p.drawRoundedRect(8, 8, W - 16, H - 16, 12, 12);
 
     const auto& reading = panel ? panel->displayedReading() : out.dmmMain;
     QString numTxt = out.dmmConnected ? QString::fromStdString(reading.formatted) : QString("-----");
@@ -662,10 +1314,10 @@ QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
     if (cleanNum.size() > 6) { cleanNum="  -OL-"; dotsAfter.clear(); } // never truncate the most significant digit
     unitTxt.replace("uA","μA").replace("uF","μF").replace("us","μs");
 
-    const QColor onC(124, 218, 255), offC(52, 28, 54);
+    const QColor onC(95,196,237), offC(55,27,54);
     for (int idx = 0; idx < 6; ++idx) {
         qreal x = 68 + idx * 82.0;
-        drawSevenSegChar(p, x, 74, 58, 118, cleanNum[idx], onC, offC);
+        drawGdmCell(p,x,74,58,118,cleanNum[idx],onC,offC);
     }
     int shift = 6 - static_cast<int>(numTxt.size() - dotsAfter.size());
     for (int dpos : dotsAfter) {
@@ -677,22 +1329,67 @@ QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
     }
 
     p.setPen(onC);
-    p.setFont(QFont("Segoe UI", 34, QFont::Bold));
-    p.drawText(585, 185, unitTxt);
+    QFont legend("Segoe UI"); legend.setWeight(QFont::DemiBold); legend.setPixelSize(37);
+    p.setFont(legend);
+    p.drawText(585,185,unitTxt);
 
-    p.setFont(QFont("Segoe UI", 16, QFont::Bold));
-    p.setPen(QColor(186, 228, 242));
+    legend.setPixelSize(22); p.setFont(legend);
+    p.setPen(onC);
     p.drawText(86, 46, QString::fromStdString(st.dmm.mode));
     p.drawText(485, 46, st.dmm.manualFullScale <= 0.0 ? "AUTO" : "MAN");
     if (panel && panel->dmmShift()) p.drawText(300, 46, "SHIFT");
-    if (st.dmm.hold) p.drawText(610, 46, "HOLD");
-    if (st.dmm.rel) p.drawText(720, 46, "REL");
+    // The off segments are the very same electrodes as the active ones.
+    // Keep the lower annunciators clear of REL#'s decimal underline (209).
+    const auto annunciator=[&](int x,int y,const QString& label,bool lit) {
+        p.setPen(lit ? onC : offC);
+        p.drawText(x,y,label);
+    };
+    const bool record=panel && st.dmm.minMaxActive;
+    annunciator(610,46,"HOLD",st.dmm.hold);
+    annunciator(708,46,"2ND",record && panel->dmmPeak().showing());
+    annunciator(80,244,"RATIO",false);
+    annunciator(244,244,"MATH",false);
+    annunciator(354,244,"MAX",record && !panel->dmmPeak().minimum());
+    annunciator(432,244,"MIN",record && panel->dmmPeak().minimum());
+    annunciator(509,244,"REL",st.dmm.rel);
+    annunciator(635,244,"COMP",panel && panel->dmmCompare().active());
+    annunciator(758,244,"FILT",false);
+    p.setPen(onC);
 
     // Numeric auxiliary VFD, not a screenshot: range or dual reading.
     QString digits, units, title;
     const QString mode=QString::fromStdString(st.dmm.mode);
     const bool counter = mode=="FREQ" || mode=="PERIOD";
-    if (st.dmm.hold) { digits=QString::number(st.dmm.holdPct,'g',3); units="%"; }
+    if (panel && out.dmmConnected && panel->dmmCompare().active()) {
+        using Compare=lab::GdmComparePanel;
+        const auto& cmp=panel->dmmCompare();
+        if (cmp.editing() && lab::gdmRecordSample(out.dmmMain,out.dmmConnected)) {
+            drawGdmReadback(p,cmp.stage()==Compare::Stage::Upper ? "HIGH" : "LOW",false,onC,offC);
+            drawGdmUnderline(p,cmp.editor(),onC);
+        } else {
+            const auto result=cmp.classify(st.dmm,out.dmmMain,out.dmmConnected);
+            drawGdmReadback(p,QString::fromLatin1(Compare::resultName(result)),false,onC,offC);
+        }
+        return img;
+    }
+    if (panel && out.dmmConnected && (panel->dmmReference().editing() || panel->dmmReference().showing())) {
+        const auto& relative=panel->dmmReference();
+        drawGdmReadback(p,"REL",relative.showing(),onC,offC);
+        if (relative.editing()) drawGdmUnderline(p,relative,onC);
+        return img;
+    }
+    if (panel && st.dmm.minMaxActive && panel->dmmPeak().showing() &&
+        lab::gdmRecordSample(out.dmmMain,out.dmmConnected)) {
+        drawGdmReadback(p,panel->dmmPeak().minimum() ? "MIN" : "MAX",true,onC,offC);
+        return img;
+    }
+    if (panel && panel->dmmLevel().active() && out.dmmConnected) {
+        const auto& level=panel->dmmLevel();
+        const auto& aux=level.secondary();
+        title=level.showingRef() ? "dBm REF" : level.relative() ? mode : QStringLiteral("REF");
+        digits=QString::fromStdString(aux.formatted);
+        units=QString::fromStdString(aux.unit);
+    } else if (st.dmm.hold) { digits=QString::number(st.dmm.holdPct,'g',3); units="%"; }
     else if (!st.dmm.secondary.empty() && out.dmmConnected) {
         title=QString("%1%2").arg(panel && panel->dmmSecond() ? "2ND " : "",QString::fromStdString(st.dmm.secondary));
         digits=QString::fromStdString(out.dmmSub.formatted);
@@ -712,7 +1409,7 @@ QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
     } else if (!out.dmmConnected) title=out.jackMismatch ? "JACK" : st.dmm.fuseOpen && st.dmm.lowJack ? "FUSE" : "OPEN";
     units.replace("us","μs");
     p.setPen(onC);
-    p.setFont(QFont("Segoe UI",20,QFont::Bold));
+    legend.setPixelSize(24); p.setFont(legend);
     p.drawText(832,50,title);
     p.drawText(QRect(1080,110,116,85), Qt::AlignVCenter|Qt::AlignLeft, units);
     const int point=digits.indexOf('.');
@@ -722,7 +1419,7 @@ QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
     digits=digits.rightJustified(6,' ');
     for (int i=0;i<6;++i) {
         const qreal x=750.+54.*i;
-        drawSevenSegChar(p,x,99,38,78,digits[i],onC,offC);
+        drawGdmCell(p,x,99,38,78,digits[i],onC,offC);
         if(point>0 && i==pad+point-1) {
             p.setBrush(onC); p.setPen(Qt::NoPen);
             p.drawEllipse(QPointF(x+45.,176.),4.,4.);
@@ -733,9 +1430,22 @@ QImage paintDmmScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
 
 QImage paintHantekScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& out, const QString& selected, const LabBridge* panel) {
     const int W = 1200, H = 720;
-    QImage img(W, H, QImage::Format_RGBA8888);
-    img.fill(QColor(22, 26, 36));
-    if (!st.genPower) { img.fill(QColor(23, 24, 26)); return img; }
+    if (!st.genPower) {
+        QImage img(W, H, QImage::Format_ARGB32_Premultiplied);
+        img.fill(QColor(23, 24, 26));
+        return img;
+    }
+    static QImage s_hanBg;
+    if (s_hanBg.isNull()) {
+        QImage bg(W, H, QImage::Format_ARGB32_Premultiplied);
+        QPainter pb(&bg);
+        QLinearGradient panelTone(0,0,0,H);
+        panelTone.setColorAt(0,QColor("#141621")); panelTone.setColorAt(1,QColor("#30354F"));
+        pb.fillRect(bg.rect(),panelTone);
+        pb.end();
+        s_hanBg = std::move(bg);
+    }
+    QImage img = s_hanBg;
     const bool second = panel && panel->hanChannel() == 2;
     const auto& channel = second ? st.gen2 : st.gen;
     const auto& preview = second ? out.genPreview2 : out.genPreview;
@@ -762,9 +1472,6 @@ QImage paintHantekScreen(const lab::LabBenchState& st, const lab::LabBenchOutput
             font(--size,bold);
         p.setPen(c); p.drawText(r,Qt::AlignLeft|Qt::AlignVCenter,s);
     };
-    QLinearGradient panelTone(0,0,0,H);
-    panelTone.setColorAt(0,QColor("#141621")); panelTone.setColorAt(1,QColor("#30354F"));
-    p.fillRect(img.rect(),panelTone);
     p.setPen(Qt::NoPen);
     p.setBrush(second ? QColor("#878462") : yellow);
     p.drawRoundedRect(10,10,333,109,19,19);
@@ -836,9 +1543,14 @@ QImage paintHantekScreen(const lab::LabBenchState& st, const lab::LabBenchOutput
     } else text({x0+80,y0,400,y1-y0},"Output OFF",56,QColor("#AAB2BF"));
     QString wave=QString::fromStdString(channel.wave);
     if (!wave.isEmpty()) wave[0]=wave[0].toUpper();
+    QString runTag = "Conti";
+    if (channel.burstOn) runTag = QString("Burst(%1)").arg(channel.burstCycles);
+    else if (channel.sweepOn) runTag = channel.sweepLog ? "Sweep-Log" : "Sweep-Lin";
+    else if (channel.modMode != "none" && !channel.modMode.empty())
+        runTag = QString::fromStdString(channel.modMode).toUpper();
     p.fillRect(10,542,W-20,65,accent);
-    text({20,542,W-40,65},QString("%1,%2,%3,Conti").arg(wave,channel.on?"ON":"OFF",
-         channel.load50?"50 Ω":"HighZ"),48,ink,false);
+    text({20,542,W-40,65},QString("%1, %2, Ref: %3, %4").arg(wave,channel.on?"ON":"OFF",
+         channel.load50?"50 Ω":"HighZ",runTag),48,ink,false);
     const auto keys=panel?panel->hanSoftkeys():QStringList{"Return","Frequency","Amplitude","Offset","Phase",""};
     for (int i=0;i<6;++i) {
         const int x=10+i*197;
@@ -856,7 +1568,7 @@ QImage paintHantekScreen(const lab::LabBenchState& st, const lab::LabBenchOutput
 }
 QImage paintPsuScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& out, const LabBridge* panel) {
     const int W = 1200, H = 760;
-    QImage img(W, H, QImage::Format_RGBA8888);
+    QImage img(W, H, QImage::Format_ARGB32_Premultiplied);
     img.fill(QColor(8, 10, 14));
     if (panel && !panel->psuPower()) { img.fill(QColor(23, 24, 26)); return img; }
     const bool viewSet = panel && panel->psuSetView();
@@ -937,6 +1649,45 @@ QImage paintPsuScreen(const lab::LabBenchState& st, const lab::LabBenchOutput& o
         caption({995,602,194,146},83,indicator ? "ON" : "OFF",segOn);
     }
     return img;
+}
+
+QString cleanAtlasLabel(const std::string& raw) {
+    QString s = QString::fromStdString(raw).simplified();
+    if (s.isEmpty() || s == "a" || s == "ds" || s == "oo" || s == "A" || s == "=" || s == "e") return {};
+    s.replace("AM&2", "1MΩ");
+    s.replace("} AM&2", "1MΩ");
+    s.replace("Impedance }", "Impedance");
+    s.replace("GNI", "GND");
+    s.replace("SettoO", "Set to 0");
+    s.replace("Setto Defaults", "Set to Defaults");
+    s.replace("Set to Os", "Set to 0s");
+    s.replace("Vil kek", "V/I");
+    s.replace("Measuremen", "Measurement");
+    s.replace("Measurementt", "Measurement");
+    s.replace("t} Measurement", "Measurement");
+    s.replace("CH?", "CH2");
+    s.replace("Pesiene", "Position");
+    s.replace("Bus Bs", "Bus B1");
+    s.replace("68Ans", "4.000ns");
+    s.replace("108nU", "100mV");
+    s.replace("188A", "100mV");
+    s.replace("18us-diyv", "10us/div");
+    s.replace("a.acau", "0.00V");
+    s.replace("a.aaau", "0.00V");
+    s.replace("#4) ", "");
+    s.replace("A. 888", "0.00V");
+    s.replace("Ss ", "");
+    s.replace("SS) ", "");
+    s.replace("1.4", "1.4V");
+    s.replace("1.4VV", "1.4V");
+    s.replace("-1.3U", "-1.3V");
+    s.replace("5O.0x f/f 58.8%", "50.0%");
+    s.replace("18.8%", "10.0%");
+    if (s.size() > 26) {
+        int mid = s.indexOf(' ', s.size() / 2 - 4);
+        if (mid > 3 && mid < s.size() - 2) s[mid] = '\n';
+    }
+    return s;
 }
 
 } // namespace lab3d

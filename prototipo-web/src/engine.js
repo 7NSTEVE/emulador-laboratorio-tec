@@ -61,7 +61,12 @@
       if (!nodes.has(n)) nodes.set(n, nodes.size);
       return nodes.get(n);
     };
-    for (const e of elements) { idx(e.a); idx(e.b); if (e.kind === 'vsource') vsrc.push(e); }
+    for (const e of elements) {
+      idx(e.a); idx(e.b);
+      if (e.c != null) idx(e.c);
+      if (e.kind === 'triac') { idx(e.id + '_TRG'); idx(e.id + '_TRA'); }
+      if (e.kind === 'vsource') vsrc.push(e);
+    }
     return { nodes, vsrc, n: nodes.size };
   }
 
@@ -83,9 +88,70 @@
       if (ia && ib) { A[ia][ib] -= G; A[ib][ia] -= G; }
     };
 
+    const stampEntry = (row, col, val) => { if (row > 0 && col > 0) A[row][col] += val; };
+    const evalIgbtJs = (e, vge, vce) => {
+      const vth = Math.max(0.5, e.vth != null ? e.vth : 4.0);
+      const kp = Math.max(1e-4, e.kp != null ? e.kp : 1.0);
+      const vKnee = Math.max(0.3, Math.min(3.0, e.vDrop > 0 ? e.vDrop : 1.2));
+      const lam = Math.max(0.0, e.lambda || 0.0);
+      if (vge <= vth || vce <= 0.0) return { ic: 0.0, gm: 0.0, gce: 0.0 };
+      const vov = vge - vth, imos = 0.5 * kp * vov * vov, dimos = kp * vov;
+      const kVon = 0.75, kDv = 0.05, z = (vce - kVon) / kDv;
+      let vEff = 0.0, dvEff = 0.0;
+      if (z > 30.0) { vEff = vce - kVon; dvEff = 1.0; }
+      else if (z < -30.0) { const ez = Math.exp(z); vEff = kDv * ez; dvEff = ez; }
+      else { const ez = Math.exp(z); vEff = kDv * Math.log1p(ez); dvEff = ez / (1.0 + ez); }
+      const th = Math.tanh(Math.max(0.0, Math.min(25.0, vEff / vKnee)));
+      const dth = ((1.0 - th * th) / vKnee) * dvEff;
+      const early = 1.0 + lam * vce;
+      const f = th * early, df = dth * early + th * lam;
+      return { ic: imos * f, gm: dimos * f, gce: Math.max(imos * df, 0.0) };
+    };
+    const softMinJs = (a, b, k = 0.04) => {
+      const m = Math.min(a, b);
+      const ea = Math.exp(Math.max(-60.0, Math.min(0.0, -(a - m) / k)));
+      const eb = Math.exp(Math.max(-60.0, Math.min(0.0, -(b - m) / k)));
+      return m - k * Math.log(ea + eb);
+    };
+    const softMinDerivBJs = (a, b, k = 0.04) => 1.0 / (1.0 + Math.exp(Math.max(-60.0, Math.min(60.0, (b - a) / k))));
+    const evalRegulatorJs = (e, vin) => {
+      const vDrop = Math.max(0.05, e.vDrop != null ? e.vDrop : 1.7);
+      const vReg = Math.max(0.5, e.vReg != null ? e.vReg : 5.0);
+      const kS = 0.04, z = (vin - vDrop) / kS;
+      let avail = 0.0, dAvail = 0.0;
+      if (z > 30.0) { avail = vin - vDrop; dAvail = 1.0; }
+      else if (z >= -30.0) { const ez = Math.exp(z); avail = kS * Math.log1p(ez); dAvail = ez / (1.0 + ez); }
+      const vOutRel = Math.max(0.0, softMinJs(vReg, avail, kS));
+      const dVoutDvin = softMinDerivBJs(vReg, avail, kS) * dAvail;
+      let iQ = 0.0, gQ = 0.0;
+      if (vin > 0.0) {
+        const v2 = vin * vin, den = v2 + 1.0;
+        iQ = 0.005 * (v2 / den);
+        gQ = 0.005 * (2.0 * vin) / (den * den);
+      }
+      return { vOutRel, dVoutDvin, iQ, gQ };
+    };
+
     let iter = 0;
     const diodeV = new Map(); // id -> Vd de la iteración anterior
-    for (const e of elements) if (e.kind === 'diode') diodeV.set(e.id, opts.diodeGuess && opts.diodeGuess.has(e.id) ? opts.diodeGuess.get(e.id) : 0);
+    const igbtV = new Map();
+    const regVinV = new Map();
+    const regVoutV = new Map();
+    const triacLatched = new Map();
+    const triacGateV = new Map();
+    const triacAnodeV = new Map();
+    for (const e of elements) {
+      if (e.kind === 'diode' || e.kind === 'schottky') diodeV.set(e.id, opts.diodeGuess && opts.diodeGuess.has(e.id) ? opts.diodeGuess.get(e.id) : 0);
+      if (e.kind === 'igbt') igbtV.set(e.id, [e.vth != null ? e.vth : 4.0, 2.0]);
+      if (e.kind === 'regulator') { regVinV.set(e.id, 0.0); regVoutV.set(e.id, 0.0); }
+      if (e.kind === 'triac') {
+        const latched = !!(opts.triacState && opts.triacState.get(e.id));
+        triacLatched.set(e.id, latched);
+        triacGateV.set(e.id, 0.0);
+        const traKey = e.id + '_TRA';
+        triacAnodeV.set(e.id, (latched && opts.diodeGuess && opts.diodeGuess.has(traKey)) ? opts.diodeGuess.get(traKey) : (latched ? 0.75 : 0.0));
+      }
+    }
 
     let sol = null, converged = true, iterations = 0;
     const maxIter = opts.dc ? 100 : 50;
@@ -123,8 +189,10 @@
             rhs[k] = sourceValue(e, t);
             break;
           }
-          case 'diode': {
-            const Is = e.Is || 2.52e-9, nVt = (e.n || 1.752) * VT;
+          case 'diode':
+          case 'schottky': {
+            const isSch = e.kind === 'schottky';
+            const Is = e.Is || (isSch ? 2e-5 : 2.52e-9), nVt = (e.n || (isSch ? 1.08 : 1.752)) * VT;
             let Vd = diodeV.get(e.id) || 0;
             Vd = Math.max(-50.0, Math.min(Vd, 5.0)); // rango amplio compatible con LEDs y PIV
             const arg = Math.max(-100, Math.min(100, Vd / nVt));
@@ -135,36 +203,146 @@
             stampI(e.a, e.b, Ieq);
             break;
           }
+          case 'igbt': {
+            const [vge0, vce0] = igbtV.get(e.id);
+            const ig = evalIgbtJs(e, vge0, vce0);
+            const iC = ni(e.a), iG = ni(e.b), iE = ni(e.c);
+            stampEntry(iC, iC, ig.gce); stampEntry(iC, iG, ig.gm); stampEntry(iC, iE, -(ig.gce + ig.gm));
+            stampEntry(iE, iC, -ig.gce); stampEntry(iE, iG, -ig.gm); stampEntry(iE, iE, ig.gce + ig.gm);
+            const ieq = ig.ic - ig.gm * vge0 - ig.gce * vce0;
+            if (iC) rhs[iC] -= ieq;
+            if (iE) rhs[iE] += ieq;
+            stampG(e.a, e.c, 1e-11);
+            stampG(e.b, e.c, 1e-11);
+            break;
+          }
+          case 'regulator': {
+            const vin0 = regVinV.get(e.id) || 0.0;
+            const vout0 = regVoutV.get(e.id) || 0.0;
+            const reg = evalRegulatorJs(e, vin0);
+            const rOut = Math.max(0.01, (e.rout > 0 && e.rout < 5.0) ? e.rout : 0.02);
+            const gOut = 1.0 / rOut;
+            const vErr0 = reg.vOutRel - vout0;
+            let iPass0 = 0.0, gEff = 0.0;
+            if (vErr0 > 0.0) {
+              const kE = 0.002, den = vErr0 + kE;
+              iPass0 = gOut * (vErr0 * vErr0) / den;
+              gEff = gOut * ((vErr0 * vErr0 + 2.0 * kE * vErr0) / (den * den));
+            }
+            const iIn = ni(e.a), iGnd = ni(e.b), iOut = ni(e.c);
+            const iEq = iPass0 - gEff * (reg.dVoutDvin * vin0 + vErr0 - reg.vOutRel);
+            stampEntry(iOut, iOut, gEff);
+            stampEntry(iOut, iGnd, -gEff * (1.0 - reg.dVoutDvin));
+            stampEntry(iOut, iIn, -gEff * reg.dVoutDvin);
+            if (iOut) rhs[iOut] += iEq;
+            stampEntry(iIn, iOut, -gEff);
+            stampEntry(iIn, iGnd, gEff * (1.0 - reg.dVoutDvin));
+            stampEntry(iIn, iIn, gEff * reg.dVoutDvin);
+            if (iIn) rhs[iIn] -= iEq;
+            stampG(e.c, e.b, 2e-4);
+            stampG(e.a, e.b, 1e-4 + reg.gQ);
+            stampI(e.a, e.b, reg.iQ - reg.gQ * vin0);
+            break;
+          }
+        case 'triac': {
+            const gInt = e.id + '_TRG', aInt = e.id + '_TRA';
+            if (e.c) stampG(e.c, gInt, 1.0 / 20.0);
+            else stampG(gInt, e.b, 1e-4);
+            const nVtG = 1.8 * VT, vG = Math.max(-15, Math.min(15, triacGateV.get(e.id) || 0));
+            const ePosG = Math.exp(Math.max(-80, Math.min(40, vG / nVtG)));
+            const eNegG = Math.exp(Math.max(-80, Math.min(40, -vG / nVtG)));
+            const iDg = 1e-11 * (ePosG - eNegG), gDg = Math.max(1e-11 * (ePosG + eNegG) / nVtG, 1e-9);
+            stampG(gInt, e.b, gDg + 1e-5);
+            stampI(gInt, e.b, iDg - gDg * vG);
+            stampG(e.a, e.b, 1e-7);
+            if (triacLatched.get(e.id)) {
+              const rOn = Math.max(0.05, (e.rOn > 0 && e.rOn < 10) ? e.rOn : 0.5);
+              stampG(e.a, aInt, 1.0 / rOn);
+              const nVtA = 1.6 * VT, vA = Math.max(-10, Math.min(10, triacAnodeV.get(e.id) || 0));
+              const ePosA = Math.exp(Math.max(-80, Math.min(40, vA / nVtA)));
+              const eNegA = Math.exp(Math.max(-80, Math.min(40, -vA / nVtA)));
+              const iDa = 1e-12 * (ePosA - eNegA), gDa = Math.max(1e-12 * (ePosA + eNegA) / nVtA, 1e-9);
+              stampG(aInt, e.b, gDa);
+              stampI(aInt, e.b, iDa - gDa * vA);
+            } else {
+              stampG(e.a, aInt, 1.0);
+            }
+            break;
+          }
         }
       }
       sol = gauss(A, rhs, N);
       if (!sol) { converged = false; break; }
-      // ¿convergen los diodos?
+      // ¿convergen los semiconductores no lineales?
       let done = true; iterations = iter + 1;
       for (const e of elements) {
-        if (e.kind !== 'diode') continue;
-        const vnew = (sol[ni(e.a)] || 0) - (sol[ni(e.b)] || 0);
-        const vold = diodeV.get(e.id) || 0;
-        // paso amortiguado cuando el cambio es grande (estabilidad NR)
-        let step = vnew - vold;
-        const lim = 0.5;
-        if (step > lim) step = lim; else if (step < -lim) step = -lim;
-        const vnext = vold + step;
-        diodeV.set(e.id, vnext);
-        if (Math.abs(vnew - vold) > 1e-7 && Math.abs(vnext - vold) > 1e-10) done = false;
+        if (e.kind === 'diode' || e.kind === 'schottky') {
+          const vnew = (sol[ni(e.a)] || 0) - (sol[ni(e.b)] || 0);
+          const vold = diodeV.get(e.id) || 0;
+          let step = Math.max(-0.5, Math.min(0.5, vnew - vold));
+          const vnext = vold + step;
+          diodeV.set(e.id, vnext);
+          if (Math.abs(vnew - vold) > 1e-7 && Math.abs(vnext - vold) > 1e-10) done = false;
+        } else if (e.kind === 'igbt') {
+          const vgeNew = (sol[ni(e.b)] || 0) - (sol[ni(e.c)] || 0);
+          const vceNew = (sol[ni(e.a)] || 0) - (sol[ni(e.c)] || 0);
+          const cur = igbtV.get(e.id);
+          const d1 = vgeNew - cur[0], d2 = vceNew - cur[1];
+          cur[0] += Math.max(-0.6, Math.min(0.6, d1));
+          cur[1] += Math.max(-0.8, Math.min(0.8, d2));
+          if (Math.abs(d1) > 1e-7 || Math.abs(d2) > 1e-7) done = false;
+        } else if (e.kind === 'regulator') {
+          const vinNew = (sol[ni(e.a)] || 0) - (sol[ni(e.b)] || 0);
+          const voutNew = (sol[ni(e.c)] || 0) - (sol[ni(e.b)] || 0);
+          const curIn = regVinV.get(e.id) || 0;
+          const curOut = regVoutV.get(e.id) || 0;
+          const dvIn = vinNew - curIn, dvOut = voutNew - curOut;
+          regVinV.set(e.id, curIn + Math.max(-3.0, Math.min(3.0, dvIn)));
+          regVoutV.set(e.id, curOut + Math.max(-3.0, Math.min(3.0, dvOut)));
+          if (Math.abs(dvIn) > 1e-7 || Math.abs(dvOut) > 1e-7) done = false;
+        } else if (e.kind === 'triac') {
+          const gInt = e.id + '_TRG', aInt = e.id + '_TRA';
+          const vgNew = (sol[ni(gInt)] || 0) - (sol[ni(e.b)] || 0);
+          const dvg = vgNew - (triacGateV.get(e.id) || 0);
+          triacGateV.set(e.id, (triacGateV.get(e.id) || 0) + Math.max(-0.35, Math.min(0.35, dvg)));
+          if (Math.abs(dvg) > 1e-7) done = false;
+          const vmt = (sol[ni(e.a)] || 0) - (sol[ni(e.b)] || 0);
+          const iGate = e.c ? (((sol[ni(e.c)] || 0) - (sol[ni(gInt)] || 0)) / 20.0) : 0.0;
+          const iGt = Math.max(1e-6, e.iGateTrig || 5e-4), iH = Math.max(1e-6, e.iHold || 5e-3);
+          const rOn = Math.max(0.05, (e.rOn > 0 && e.rOn < 10) ? e.rOn : 0.5);
+          if (triacLatched.get(e.id)) {
+            const vaNew = (sol[ni(aInt)] || 0) - (sol[ni(e.b)] || 0);
+            const dva = vaNew - (triacAnodeV.get(e.id) || 0);
+            triacAnodeV.set(e.id, (triacAnodeV.get(e.id) || 0) + Math.max(-0.35, Math.min(0.35, dva)));
+            if (Math.abs(dva) > 1e-7) done = false;
+            const iMt = ((sol[ni(e.a)] || 0) - (sol[ni(aInt)] || 0)) / rOn;
+            const prevPol = (opts.diodeGuess && opts.diodeGuess.get(e.id + '_TRA')) || 0;
+            const crossedZero = (prevPol * vmt < -1e-4) && (Math.abs(iGate) < iGt);
+            if (crossedZero || (iter >= 6 && Math.abs(dva) < 1e-3 && Math.abs(iMt) < iH && Math.abs(iGate) < iGt)) {
+              triacLatched.set(e.id, false); triacAnodeV.set(e.id, 0.0); done = false;
+            }
+          } else if (Math.abs(vmt) > 0.9 && (Math.abs(iGate) >= iGt || Math.abs(vmt) > 400.0)) {
+            triacLatched.set(e.id, true);
+            triacAnodeV.set(e.id, vmt >= 0 ? 0.85 : -0.85);
+            done = false;
+          }
+        }
       }
-      const hasDiode = elements.some(e => e.kind === 'diode');
-      if (!hasDiode) { iterations = 1; break; }
-      if (done) break;
+      const hasNonlin = elements.some(e => e.kind === 'diode' || e.kind === 'schottky' || e.kind === 'igbt' || e.kind === 'triac' || e.kind === 'regulator');
+      if (!hasNonlin) { iterations = 1; break; }
+      if (done && iter >= 1) break;
       if (iter === maxIter - 1) converged = false;
     }
     if (!sol) return { ok: false, reason: 'singular' };
 
+    for (const e of elements) {
+      if (e.kind === 'triac') diodeV.set(e.id + '_TRA', triacLatched.get(e.id) ? (triacAnodeV.get(e.id) || 0) : 0);
+    }
     const nodeV = {};
     for (const [name, i] of nodes) nodeV[name] = sol[i] || 0;
     const branch = {};
     vsrc.forEach((e, j) => { branch[e.id] = sol[n + j] || 0; });
-    return { ok: true, nodeV, branch, converged, iterations, diodeV };
+    return { ok: true, nodeV, branch, converged, iterations, diodeV, triacLatched };
   }
 
   function gauss(A, b, N) {
@@ -227,7 +405,42 @@
         case 'resistor': out[e.id] = (va - vb) / e.R; break;
         case 'capacitor': out[e.id] = dt ? e.C * ((va - vb) - ((prev && prev.capV && prev.capV.get(e.id)) || 0)) / dt : 0; break;
         case 'inductor': out[e.id] = dt ? ((prev && prev.indI && prev.indI.get(e.id)) || 0) + (dt / e.L) * (va - vb) : (va - vb) * 1e5; break;
-        case 'diode': { const Is = e.Is || 1e-14, nVt = (e.n || 1) * VT; out[e.id] = Is * (Math.exp(Math.max(-100, Math.min(100, (va - vb) / nVt))) - 1); break; }
+        case 'diode': { const Is = e.Is || 2.52e-9, nVt = (e.n || 1.752) * VT; out[e.id] = Is * (Math.exp(Math.max(-100, Math.min(100, (va - vb) / nVt))) - 1); break; }
+        case 'schottky': { const Is = e.Is || 2e-5, nVt = (e.n || 1.08) * VT; out[e.id] = Is * (Math.exp(Math.max(-100, Math.min(100, (va - vb) / nVt))) - 1); break; }
+        case 'igbt': {
+          const vge = V(e.b) - V(e.c), vce = V(e.a) - V(e.c);
+          const vth = Math.max(0.5, e.vth != null ? e.vth : 4.0);
+          const kp = Math.max(1e-4, e.kp != null ? e.kp : 1.0);
+          const vKnee = Math.max(0.3, Math.min(3.0, e.vDrop > 0 ? e.vDrop : 1.2));
+          const lam = Math.max(0.0, e.lambda || 0.0);
+          if (vge <= vth || vce <= 0) { out[e.id] = 0; break; }
+          const z = (vce - 0.75) / 0.05;
+          const vEff = z > 30 ? (vce - 0.75) : (z < -30 ? 0.05 * Math.exp(z) : 0.05 * Math.log1p(Math.exp(z)));
+          out[e.id] = 0.5 * kp * (vge - vth) * (vge - vth) * Math.tanh(Math.min(25, vEff / vKnee)) * (1 + lam * vce);
+          break;
+        }
+        case 'regulator': {
+          const vin = va - vb;
+          const vout = V(e.c) - vb;
+          const vDrop = Math.max(0.05, e.vDrop != null ? e.vDrop : 1.7);
+          const vReg = Math.max(0.5, e.vReg != null ? e.vReg : 5.0);
+          const kS = 0.04, z = (vin - vDrop) / kS;
+          const avail = z > 30 ? (vin - vDrop) : (z < -30 ? 0 : kS * Math.log1p(Math.exp(z)));
+          const m = Math.min(vReg, avail);
+          const sm = m - kS * Math.log(Math.exp(Math.max(-60, -(vReg - m) / kS)) + Math.exp(Math.max(-60, -(avail - m) / kS)));
+          const vOutRel = Math.max(0, sm);
+          const rOut = Math.max(0.01, (e.rout > 0 && e.rout < 5.0) ? e.rout : 0.02);
+          const vErr = vOutRel - vout;
+          const iPass = vErr > 0 ? ((vErr * vErr) / ((vErr + 0.002) * rOut)) : 0.0;
+          out[e.id] = iPass - vout * 2e-4;
+          break;
+        }
+        case 'triac': {
+          const on = !!(sol.triacLatched && sol.triacLatched.get(e.id));
+          const rOn = Math.max(0.05, (e.rOn > 0 && e.rOn < 10) ? e.rOn : 0.5);
+          out[e.id] = on ? ((va - V(e.id + '_TRA')) / rOn) : ((va - vb) * 1e-7);
+          break;
+        }
         case 'isource': out[e.id] = e.I; break;
         case 'vsource': out[e.id] = -(sol.branch[e.id] || 0); break;
       }
@@ -260,14 +473,16 @@
     for (const e of elements) if (e.kind === 'vsource' || e.kind === 'isource') srcTraces[e.id] = new Float64Array(steps + 1);
     const elemTraces = {};
     if (opts.watchElements) for (const id of opts.watchElements) elemTraces[id] = new Float64Array(steps + 1);
-    let diodeGuess = new Map(), lastSol = null, limitedSet = new Set();
+    let diodeGuess = new Map(), triacState = new Map(), lastSol = null, limitedSet = new Set();
+    for (const e of elements) if (e.kind === 'triac') triacState.set(e.id, false);
     for (let s = 0; s <= steps; s++) {
       const t = s * dt;
-      const sol = solveWithLimits(elements, t, { dt, capState: capV, indState: indI, diodeGuess });
+      const sol = solveWithLimits(elements, t, { dt, capState: capV, indState: indI, diodeGuess, triacState });
       if (!sol.ok) return { ok: false, reason: 'singular en t=' + t };
       lastSol = sol;
       (sol.limited || []).forEach(id => limitedSet.add(id));
       if (sol.diodeV) diodeGuess = sol.diodeV;
+      if (sol.triacLatched) triacState = sol.triacLatched;
       const V = (n) => sol.nodeV[n == null ? '0' : n] || 0;
       for (const w of watch) traces[w][s] = V(w);
       for (const id in srcTraces) {
@@ -341,8 +556,9 @@
       if (invert) v = -v;
       samples[i] = v;
     }
-    if (cfg.bwLimit20MHz && dt > 0) {
-      const rc = 1 / (2 * Math.PI * 20e6);
+    const fc = (cfg.bwLimitHz > 0) ? cfg.bwLimitHz : (cfg.bwLimit20MHz ? 20e6 : 0);
+    if (fc > 0 && dt > 0) {
+      const rc = 1 / (2 * Math.PI * fc);
       const alpha = dt / (rc + dt);
       for (let i = 1; i < n; i++) samples[i] = samples[i - 1] + alpha * (samples[i] - samples[i - 1]);
     }

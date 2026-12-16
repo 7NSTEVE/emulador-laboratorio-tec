@@ -5,8 +5,11 @@ BENCHMARK_REPORT.md directamente desde los JSON medidos por build/lab_3d.exe.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,13 +36,80 @@ def find_line_no(lines: list[str], needle: str, default: int = 0) -> int:
     return default
 
 
-def generate_control_audit():
-    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+def _control_proof(path: Path, manifest: bytes) -> tuple[str, dict[str, str]]:
+    """Vincula los gestos al ejecutable medido, no al código abierto hoy."""
+    missing = "No verificado: falta una traza Qt íntegra con huellas de la misma ejecución.", {}
+    try:
+        if path.name != "ui_test_report.json" or not path.resolve().is_relative_to(ROOT / "evidencias"):
+            return missing
+        raw = path.read_bytes()
+        trace = json.loads(raw)
+        before = json.loads(path.with_name("huellas-antes.json").read_bytes())
+        after = json.loads(path.with_name("huellas-despues.json").read_bytes())
+        exe = before["checks"]["build/lab_3d.exe"]["sha256"]
+        scene = "build/assets/scene_manifest.json"
+        digest = hashlib.sha256(raw).hexdigest()
+        if (not re.fullmatch(r"[0-9a-f]{64}", exe) or int(exe, 16) == 0
+                or after["checks"]["build/lab_3d.exe"]["sha256"] != exe
+                or before["checks"][scene]["sha256"] != hashlib.sha256(manifest).hexdigest()
+                or after["checks"][scene]["sha256"] != before["checks"][scene]["sha256"]
+                or after["report"]["sha256"] != digest or after["report"]["bytes"] != len(raw)
+                or before["arguments"] != ["--capture-session", "--ui-test", str(path.parent.resolve())]
+                or trace["input_source"] != "QCoreApplication::sendEvent (Qt window; no OS mouse automation)"
+                or after["input_source"] != trace["input_source"] or trace["isolated_capture"] is not True):
+            return missing
+        if (type(after["code"]) is not int or after["code"] != 0
+                or after["timed_out"] is not False or after["failed"] != []
+                or trace["all_passed"] is not True or type(trace["fails"]) is not int or trace["fails"] != 0
+                or any(c["pass"] is not True for c in trace["checks"])):
+            return "No verificado: la ejecución Qt falló o no terminó.", {}
+        checks = {c["name"]: c["detail"] for c in trace["checks"]}
+        clicks = {p["id"] for p in trace["panel_clicks"]
+                  if p["qt_reached"] is True and p["id"] == p["picked"] == p["dispatched"]}
+        if (len(checks) != len(trace["checks"]) or len(checks) != after["count"]
+                or not clicks or len(clicks) != len(trace["panel_clicks"])
+                or checks.get("panel_3d_click_dispatch") != f"Qt dispatch: {len(clicks)}/{len(clicks)}, not parity"):
+            return missing
+    except (OSError, KeyError, TypeError, ValueError):
+        return missing
+
+    gestures = {
+        "GDS_JACK_CH1": ("mouse_click_GDS_JACK_CH1_off_to_1x", "mouse_click_GDS_JACK_CH1_1x_to_10x"),
+        "GDS_KNOB_CH1_VDIV": ("mouse_wheel_bidirectional_GDS_KNOB_CH1_VDIV",),
+        "GDS_KNOB_SDIV": ("mouse_drag_GDS_KNOB_SDIV",),
+        "GDS_BTN_RUNSTOP": ("mouse_click_GDS_BTN_RUNSTOP_freeze",),
+        "GDS_KNOB_HPOS GDS_BTN_ACQUIRE GDS_JACK_CH2": ("mouse_GDS_hpos_acquire_and_ch2_jack",),
+        "GPE_KNOB_CH1_V": ("mouse_GPE2323_knob_and_series_button",),
+        "GPE_BTN_SERIES": ("gpe_both_tracking_switches",),
+        "GDM_BTN_ACV GDM_BTN_DCV": ("mouse_click_GDM_BTN_ACV_DCV",),
+        "GDM_JACK_V": ("mouse_click_GDM_JACK_V_probes",),
+        "HAN_BTN_WAVE HAN_KNOB_MAIN": ("mouse_Hantek_wave_and_knob",),
+        "PB_SURFACE": ("mouse_click_breadboard_place_R1M_and_reject_same_hole",
+                       "mouse_click_breadboard_move_and_remove_R3", "mouse_click_breadboard_place_wire"),
+    }
+    verified = {}
+    for ids, names in gestures.items():
+        if not all(isinstance(checks.get(n), str) and checks[n].strip() for n in names):
+            continue
+        for cid in ids.split():
+            reached = "pick=PB_SURFACE " in checks[names[0]] if cid == "PB_SURFACE" else cid in clicks
+            if reached:
+                verified[cid] = "PASS Qt: " + ", ".join(names)
+    note = (f"Traza histórica de gestos Qt, no paridad física ni validación del código actual. "
+            f"Informe: {path.resolve().relative_to(ROOT).as_posix()}. "
+            f"SHA-256 lab_3d.exe: {exe} · ui_test_report.json: {digest}.")
+    if after.get("drift"):
+        note += " Cambiaron otros archivos durante la prueba."
+    return note, verified
+
+
+def generate_control_audit(report_path: Path | None = None):
+    manifest_raw = MANIFEST_PATH.read_bytes()
+    manifest = json.loads(manifest_raw)
     controls = manifest["controls"]
     bridge_lines = BRIDGE_PATH.read_text(encoding="utf-8").splitlines()
     qml_lines = QML_PATH.read_text(encoding="utf-8").splitlines()
-    ui_rep = json.loads(UI_REPORT.read_text(encoding="utf-8")) if UI_REPORT.exists() else {"checks": []}
-    ui_check_names = [c["name"] for c in ui_rep.get("checks", [])]
+    note, verified = _control_proof(report_path or UI_REPORT, manifest_raw)
 
     qml_press_line = find_line_no(qml_lines, "onPressed:")
     qml_wheel_line = find_line_no(qml_lines, "onWheel:")
@@ -108,6 +178,7 @@ def generate_control_audit():
     out = [
         "# Trazabilidad Control-a-Control (Sección 8 · `CONTROL_TRACE_AUDIT.md`)\n",
         f"Commit base: `{git_head_short()}` · Controles exportados en `scene_manifest.json`: `{len(controls)}` + `PB_SURFACE`.\n",
+        note + "\n",
         "| ID 3D | Equipo | Tipo | Archivo y línea | Evento QML | Función C++ | Estado modificado | Consecuencia eléctrica / instrumental | Prueba automatizada |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -124,15 +195,7 @@ def generate_control_audit():
               else f"`Main.qml:L{qml_press_line}` (onPressed)")
         fn = "LabBridge::activateControl" if br_line else "— (sin rama específica)"
         var_mod, cons = consequences.get(cid, ("—", "Detectado 3D"))
-        matched_test = next((n for n in ui_check_names if cid in n or cid.replace("HAN_BTN_WAVE", "Hantek") in n or cid.replace("HAN_KNOB_MAIN", "Hantek") in n or ("GPE" in cid and "GPE2323" in n)), "Pickable 3D (via UI manual/QML)")
-        if cid in (
-            "GDS_JACK_CH1", "GDS_JACK_CH2", "GDS_KNOB_CH1_VDIV", "GDS_KNOB_SDIV",
-            "GDS_KNOB_HPOS", "GDS_BTN_RUNSTOP", "GDS_BTN_ACQUIRE",
-            "GPE_KNOB_CH1_V", "GPE_BTN_SERIES",
-            "GDM_BTN_ACV", "GDM_BTN_DCV", "GDM_JACK_V",
-            "HAN_BTN_WAVE", "HAN_KNOB_MAIN",
-        ):
-            matched_test = "`--ui-test` QMouseEvent/QWheelEvent REAL PASS"
+        matched_test = verified.get(cid, "No verificado")
         out.append(f"| `{cid}` | `{dev}` | `{kind}` | {src_ref} | {ev} | `{fn}` | `{var_mod}` | {cons} | {matched_test} |")
 
     pb_line = find_line_no(bridge_lines, "LabBridge::clickBreadboardPoint")
@@ -140,7 +203,7 @@ def generate_control_audit():
         f"| `PB_SURFACE` | `breadboard` | `surface` | `LabBridge.cpp:L{pb_line}` | "
         f"`Main.qml:L{qml_press_line}` (`view3d.pick`) | `LabBridge::clickBreadboardPoint` | "
         f"`m_state.comps / wires / scope.tip1 / dmm.probeR` | Inserta/mueve/retira componentes/cables/puntas en `H:c:r` reales y recalcula MNA+BE | "
-        f"`place_R1M`, `move_and_remove_R3`, `place_wire` (`--ui-test` PASS) |"
+        f"{verified.get('PB_SURFACE', 'No verificado')} |"
     )
 
     p_out = ROOT / "evidencias" / "auditorias" / "CONTROL_TRACE_AUDIT.md"
@@ -293,6 +356,13 @@ def generate_evidence_manifest():
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--control-report", type=Path, metavar="ui_test_report.json",
+                        help="Regenera solo CONTROL_TRACE_AUDIT.md desde una ejecución de evidencias/.")
+    args = parser.parse_args()
+    if args.control_report is not None:
+        generate_control_audit(args.control_report)
+        return 0
     generate_control_audit()
     update_benchmark_report()
     generate_evidence_manifest()

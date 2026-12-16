@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "1N4733A",
+  "expansionItemId": "electronics-3-zener-ref",
+  "manufacturer": "Vishay Semiconductors",
+  "document": {
+    "title": "Zener Diodes 1N4728A to 1N4761A",
+    "documentId": "Doc 85816",
+    "revision": "Rev. 2.7 (07-Nov-2024)",
+    "url": "https://www.vishay.com/docs/85816/1n4728a.pdf",
+    "localFilename": "1N4728A-vishay.pdf",
+    "sha256": "eb8913e493841b5d9e32c25ee452764810d6a2acb8f800203f8953df28203f79"
+  },
+  "probe": {
+    "circuitMode": "zener_reverse",
+    "kind": "ZENER",
+    "subtype": "1N4733A",
+    "nominal": 5.1,
+    "psuV": 12.0,
+    "seriesR": 150.0,
+    "secondaryPsuV": 15.0,
+    "package3dClass": "DO-41",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "catalogEntryId": "diode_zener_1n4733a_tvs",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_solder_bridge",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-41 body diameter",
+      "unit": "mm",
+      "expected": 2.35,
+      "tolerance": 0.36,
+      "page": 3,
+      "condition": "DO-41 outline diameter 2.0-2.7 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-41 body length",
+      "unit": "mm",
+      "expected": 4.65,
+      "tolerance": 0.55,
+      "page": 3,
+      "condition": "DO-41 outline length 4.1-5.2 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-41 axial lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "DO-41 2-lead axial",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Zener symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin Zener diode",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-41 horizontal pad pitch",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "DO-41 10.16 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "Pad 1 Cathode / Pad 2 Anode connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Cathode band polarity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Zener breakdown voltage VZ at IZ~45 mA",
+      "unit": "V",
+      "expected": 5.1,
+      "tolerance": 0.255,
+      "page": 2,
+      "condition": "1N4733A VZ=5.1 V +/-5% (4.845-5.355 V)",
+      "kind": "nominal"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Zener regulation VZ at higher bias (15 V source)",
+      "unit": "V",
+      "expected": 5.15,
+      "tolerance": 0.25,
+      "page": 2,
+      "condition": "Dynamic impedance ZZT<=7 Ohm line regulation",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 10.0,
+      "page": 1,
+      "condition": "RthJA=100 K/W (9.5 mm lead length)",
+      "kind": "max"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Junction capacitance Cj0",
+      "unit": "F",
+      "expected": 1.8e-10,
+      "tolerance": 4e-11,
+      "page": 2,
+      "condition": "5.1 V 1 W Zener junction capacitance ~180 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Short-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Shorted Zener fault detection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Vishay Doc 85816 Rev. 2.7",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

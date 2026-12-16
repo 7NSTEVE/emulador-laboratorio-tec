@@ -1,6 +1,6 @@
 # Laboratorio 3D de Electrónica del TEC (EL-2110) — Fases 0–9 Completas (P0–P5)
 
-Simulador didáctico independiente en **C++23 + Qt 6.8.3 Quick 3D + `ngspice-47` DLL + KiCad 10 + Arduino Uno AVR + MCP JSON-RPC 2.0**. No es software oficial del TEC ni ejecuta firmware propietario de los instrumentos reales.
+Simulador didáctico en **C++23 + Qt 6.8.3 Quick 3D + `ngspice-47` DLL + KiCad 10 + Arduino Uno AVR + MCP JSON-RPC 2.0** para el laboratorio EL-2110 del TEC.
 
 ## Qué incluye esta versión (Cierre P0–P5 / Fases 3–9)
 
@@ -18,9 +18,15 @@ Simulador didáctico independiente en **C++23 + Qt 6.8.3 Quick 3D + `ngspice-47`
   4. **Catálogo Oficial TEC EL-2110 (`src/electronics/tec_labs_catalog.*`):** las **14 prácticas oficiales** (Labs 1–10 incluyendo partes A/B + Proyecto 1 LM3914) con rúbrica de verificación en vivo (`80/80` tests).
 - **Consola 2D Unificada (`src/main.cpp` -> `lab_gui.exe`, Decisión `D2`):** refactorizada por completo sobre el motor canónico `lab_circuit.h` + `tec_labs_catalog.h` + `kicad_exporter.h` (eliminando el solver divergente, colores invertidos y etiquetas provisionales).
 - **Control 100 % MCP (Interno y Externo) + Rotador de API Keys estilo Servulus (`src/ai/`, `src/lab_3d/LiveControlServer.*`, `src/lab_3d/AiAgentManager.*`, `tools/lab_mcp_server.py`):**
-  - Servidor loopback `127.0.0.1:18421/mcp` con protección CSRF (`Origin`/`Host` -> `403`) y token por sesión (`401`), exponiendo **`69` herramientas MCP en vivo**.
+  - Servidor loopback `127.0.0.1:18421/mcp` con protección CSRF (`Origin`/`Host` -> `403`) y token por sesión (`401`), con **123 herramientas HTTP nativas**. El puente MCP por `stdio` anuncia **126** en vivo (las 123 nativas más 3 de gestión) y **70** con `--headless`.
   - `17` proveedores de IA configurables en bóveda Windows Credential Manager / DPAPI, formatos multi-turno nativos para OpenAI, Anthropic (`tool_use`/`tool_result`), Gemini (`functionCall`/`functionResponse`) y Azure (`?api-version=...`), worker asíncrono no bloqueante con cancelación y rotador `KeyRing` (`failover` / `round_robin`).
-- **Paquete Portable Autocontenido (`tools/package_release.py`):** genera `dist/Emulador-TEC-EL2110-portable/` con los 4 ejecutables, dependencias Qt6, `ngspice.dll` + DLLs hermanas (`sndfile.dll`, `samplerate.dll`, `libomp140.x86_64.dll`), escena 3D, puente MCP y manifiesto forense `SHA256SUMS.txt`; autoverificado fuera del repositorio con `PATH` aislado.
+## Usar el portable V4 en Windows
+
+La entrega V4 está en `dist/Emulador-TEC-EL2110-v4/`. El destino predeterminado de `tools/package_release.py` es `dist/Emulador-TEC-EL2110-portable/`. Conserve la carpeta completa: incluye cinco ejecutables (`lab_3d.exe`, `lab_gui.exe`, `lab_cli.exe`, `divisor_cli.exe` y `tec_ms14_native.exe`), Qt 6, ngspice, la escena 3D, el catálogo, el puente MCP y `SHA256SUMS.txt`.
+
+- **Sin Python:** abra `lab_3d.exe` para la mesa 3D o `lab_gui.exe` para la consola 2D. La CLI y el servidor MCP HTTP de la mesa 3D también son nativos.
+- **MCP por stdio:** el intérprete de Python es externo y no se incluye. Se verificó con Python 3.11 y su biblioteca estándar. Desde la carpeta del portable, configure el cliente para ejecutar `python tools/lab_mcp_server.py` con la mesa abierta, o `python tools/lab_mcp_server.py --headless` para trabajar solo con `lab_cli.exe`.
+- **Osciloscopio GDS-1202B:** por defecto usa el modelo simulado. Para el modo de firmware se necesita un servicio externo en ejecución. Conéctese con `lab_3d.exe --gds-firmware-live` o indique la dirección con `lab_3d.exe --gds-firmware-bridge host:puerto`. El portable no incluye ese servicio, QEMU ni la imagen del firmware.
 
 ## Compilar, probar y empaquetar
 
@@ -30,7 +36,7 @@ Verificado con **C++23**, CMake/Ninja, MSVC x64 (`19.44`) y Qt 6.8.3 (`Widgets`,
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLAB_REQUIRE_QT=ON "-DCMAKE_PREFIX_PATH=D:/DevTools/Qt/6.8.3/msvc2022_64"
 cmake --build build
 ctest --test-dir build --output-on-failure
-python tools/package_release.py --verify
+python tools/package_release.py --out dist/Emulador-TEC-EL2110-v4 --verify
 ```
 
 En la PC de desarrollo, `build.bat` configura, compila y ejecuta `windeployqt` automáticamente.
@@ -56,4 +62,4 @@ En la PC de desarrollo, `build.bat` configura, compila y ejecuta `windeployqt` a
 
 [Primer plano GDS-1202B](evidencias/auditoria_final/02_gds1202b_closeup.png) | [Primer plano GDM-8341](evidencias/auditoria_final/03_gdm8341_closeup.png) | [Primer plano GPE-2323](evidencias/auditoria_final/04_gpe2323_closeup.png) | [Primer plano Hantek](evidencias/auditoria_final/05_hantek_closeup.png) | [Consola 2D unificada lab_gui](evidencias/auditoria_final/11_lab_gui_2d_unified.png) | [Cotejo ngspice-47](evidencias/pruebas-electricas/rc_lab8_ngspice_crosscheck.png) | [Video interacción OS Win32 30 FPS](evidencias/interacciones/lab3d_external_interaction.mp4)
 
-Este repositorio público incluye únicamente código fuente, pruebas automatizadas, scripts de modelado, documentación técnica y evidencias verificadas. **No incluye firmware propietario, fotografías originales privadas del laboratorio (`references/fotos-originales-carátulas/`), perfiles de navegador, manuales PDF de terceros ni credenciales.**
+Este repositorio incluye código fuente, pruebas automatizadas, scripts de modelado, documentación técnica y evidencias verificadas; las fotografías pesadas del laboratorio (`references/fotos-originales-carátulas/`), perfiles locales de navegador, respaldos y credenciales quedan excluidos del índice Git mediante `.gitignore`.

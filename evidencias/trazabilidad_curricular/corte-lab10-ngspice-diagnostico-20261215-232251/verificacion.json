@@ -1,0 +1,34 @@
+{
+  "build_rc": 0,
+  "ctest_rc": 0,
+  "before": [
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\src\\ngspice_backend.cpp",
+      "Hash": "24DA55C797BCF232D7A75131F9CF7EEBE00CC8D1017CED16C7B78833F82460F0"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\el2110_empty_bench_guides_tests.cpp",
+      "Hash": "203FF8E492061521ED380AEAA2CA847BFA5754FB4CBC3A2423B1513FE5133A09"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\CMakeLists.txt",
+      "Hash": "CE5ACBC3AF90818BDC0EEF3C719715179FBCEAEFC742C25CB9AE830A9CBEFD0D"
+    }
+  ],
+  "after": [
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\src\\ngspice_backend.cpp",
+      "Hash": "24DA55C797BCF232D7A75131F9CF7EEBE00CC8D1017CED16C7B78833F82460F0"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\el2110_empty_bench_guides_tests.cpp",
+      "Hash": "203FF8E492061521ED380AEAA2CA847BFA5754FB4CBC3A2423B1513FE5133A09"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\CMakeLists.txt",
+      "Hash": "CE5ACBC3AF90818BDC0EEF3C719715179FBCEAEFC742C25CB9AE830A9CBEFD0D"
+    }
+  ],
+  "stable": true,
+  "exe": "B1018CF9A977EF329923C6EC722B59C0F872807EF040EFA5C56D0BEB95724639"
+}

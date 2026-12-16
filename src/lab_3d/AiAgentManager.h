@@ -105,7 +105,7 @@ private:
                              QString& errOut);
 
     std::unique_ptr<lab::ai::ISecretVault> m_vault;
-    std::unique_ptr<lab::ai::IHttpTransport> m_transport;
+    std::shared_ptr<lab::ai::IHttpTransport> m_transport;
     QString m_configPath;
     std::string m_activeProviderId = "google";
     std::map<std::string, ProviderConfig> m_providers;

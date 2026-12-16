@@ -12,7 +12,7 @@ Uso: python tools/build_reference_inventory.py [ruta/al/Equipos.zip]
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
-_rclone = Path(r"C:\Users\nelso\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.2-full_build\bin\ffmpeg.exe")
+_rclone = Path.home() / "AppData" / "Local" / "Microsoft" / "WinGet" / "Packages" / "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe" / "ffmpeg-8.1.2-full_build" / "bin" / "ffmpeg.exe"
 FFMPEG = os.environ.get("FFMPEG_BIN") or (str(_rclone) if _rclone.exists() else shutil.which("ffmpeg"))
 
 ROOT = Path(__file__).resolve().parent.parent

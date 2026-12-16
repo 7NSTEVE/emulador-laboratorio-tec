@@ -1,0 +1,530 @@
+﻿Test project D:/Proyectos/Emulador Electrónica/build
+      Start  1: engine_tests
+ 1/72 Test  #1: engine_tests ..........................   Passed    6.89 sec
+      Start  2: breadboard_plan_tests
+ 2/72 Test  #2: breadboard_plan_tests .................   Passed    1.46 sec
+      Start  3: breadboard_verify_tests
+ 3/72 Test  #3: breadboard_verify_tests ...............   Passed    0.54 sec
+      Start  4: breadboard_reception_tests
+ 4/72 Test  #4: breadboard_reception_tests ............   Passed    0.98 sec
+      Start  5: ai_key_rotation_tests
+ 5/72 Test  #5: ai_key_rotation_tests .................   Passed    0.67 sec
+      Start  6: lm3914_tests
+ 6/72 Test  #6: lm3914_tests ..........................   Passed    0.12 sec
+      Start  7: arduino_uno_tests
+ 7/72 Test  #7: arduino_uno_tests .....................   Passed    0.24 sec
+      Start  8: fases3_5_physics_tests
+ 8/72 Test  #8: fases3_5_physics_tests ................   Passed    0.56 sec
+      Start  9: kicad_exporter_tests
+ 9/72 Test  #9: kicad_exporter_tests ..................   Passed    3.09 sec
+      Start 10: tec_labs_catalog_tests
+10/72 Test #10: tec_labs_catalog_tests ................   Passed    3.45 sec
+      Start 11: gds_menu_model_tests
+11/72 Test #11: gds_menu_model_tests ..................   Passed    0.19 sec
+      Start 12: tec_curriculum_tests
+12/72 Test #12: tec_curriculum_tests ..................   Passed    6.98 sec
+      Start 13: importers_core_tests
+13/72 Test #13: importers_core_tests ..................   Passed    1.01 sec
+      Start 14: ac_bode_power_pv_tests
+14/72 Test #14: ac_bode_power_pv_tests ................   Passed    5.05 sec
+      Start 15: importers_ms14_pdsprj_tests
+15/72 Test #15: importers_ms14_pdsprj_tests ...........   Passed    9.88 sec
+      Start 16: digital_verilog_riscv_tests
+16/72 Test #16: digital_verilog_riscv_tests ...........   Passed    0.07 sec
+      Start 17: control_slx_matlab_tests
+17/72 Test #17: control_slx_matlab_tests ..............***Failed   33.04 sec
+[FAIL] Puente SymPy opt-in resuelve funcion_transferencia.m
+control_slx_matlab_tests: 107 passed, 1 failed
+
+      Start 18: signals_em_community_tests
+18/72 Test #18: signals_em_community_tests ............   Passed    0.89 sec
+      Start 19: universal_interoperability_v3_tests
+19/72 Test #19: universal_interoperability_v3_tests ...   Passed  623.62 sec
+      Start 20: master_catalog_multidomain_v4_tests
+20/72 Test #20: master_catalog_multidomain_v4_tests ...   Passed    1.30 sec
+      Start 21: advanced_multidomain_solvers_tests
+21/72 Test #21: advanced_multidomain_solvers_tests ....   Passed    1.15 sec
+      Start 22: multiarch_bom_v4_tests
+22/72 Test #22: multiarch_bom_v4_tests ................   Passed    0.22 sec
+      Start 23: qa_panel_instruments_tests
+23/72 Test #23: qa_panel_instruments_tests ............   Passed    2.55 sec
+      Start 24: labgui_qt_interactions
+24/72 Test #24: labgui_qt_interactions ................   Passed   10.65 sec
+      Start 25: carrier_geometry_tests
+25/72 Test #25: carrier_geometry_tests ................   Passed    1.29 sec
+      Start 26: gdsii_panel_export_tests
+26/72 Test #26: gdsii_panel_export_tests ..............   Passed    0.70 sec
+      Start 27: js_oracle_tests
+27/72 Test #27: js_oracle_tests .......................   Passed    0.63 sec
+      Start 28: divisor_cli_tests
+28/72 Test #28: divisor_cli_tests .....................   Passed    3.31 sec
+      Start 29: rc_step_export
+29/72 Test #29: rc_step_export ........................   Passed    8.31 sec
+      Start 30: rc_ntc_reference
+30/72 Test #30: rc_ntc_reference ......................   Passed    3.75 sec
+      Start 31: lab_cli_tests
+31/72 Test #31: lab_cli_tests .........................   Passed   22.79 sec
+      Start 32: mcp_server_tests
+32/72 Test #32: mcp_server_tests ......................   Passed   21.40 sec
+      Start 33: measurement_report_tests
+33/72 Test #33: measurement_report_tests ..............   Passed    1.07 sec
+      Start 34: lab3d_benchmark_contract
+34/72 Test #34: lab3d_benchmark_contract ..............   Passed    1.28 sec
+      Start 35: analytical_crosscheck
+35/72 Test #35: analytical_crosscheck .................   Passed    1.39 sec
+      Start 36: ngspice_crosscheck_tests
+36/72 Test #36: ngspice_crosscheck_tests ..............   Passed   21.65 sec
+      Start 37: ac_ngspice_crosscheck_tests
+37/72 Test #37: ac_ngspice_crosscheck_tests ...........   Passed    5.84 sec
+      Start 38: control_scipy_crosscheck_tests
+38/72 Test #38: control_scipy_crosscheck_tests ........   Passed   37.77 sec
+      Start 39: dsp_scipy_crosscheck_tests
+39/72 Test #39: dsp_scipy_crosscheck_tests ............   Passed    7.42 sec
+      Start 40: verilog_iverilog_crosscheck_tests
+40/72 Test #40: verilog_iverilog_crosscheck_tests .....   Passed    6.19 sec
+      Start 41: arduino_real_hex_tests
+41/72 Test #41: arduino_real_hex_tests ................   Passed   85.01 sec
+      Start 42: v3_roundtrip_and_parity_tests
+42/72 Test #42: v3_roundtrip_and_parity_tests .........   Passed   24.09 sec
+      Start 43: v4_spice_exports_tests
+43/72 Test #43: v4_spice_exports_tests ................   Passed    1.72 sec
+      Start 44: v4_physical_reference_tests
+44/72 Test #44: v4_physical_reference_tests ...........   Passed    2.22 sec
+      Start 45: v4_cad_occt
+45/72 Test #45: v4_cad_occt ...........................   Passed   42.54 sec
+      Start 46: catalog_v4_all_cli_filters
+46/72 Test #46: catalog_v4_all_cli_filters ............   Passed   83.95 sec
+      Start 47: catalog_v4_schema_validate
+47/72 Test #47: catalog_v4_schema_validate ............   Passed    1.53 sec
+      Start 48: kicad_cli_verify
+48/72 Test #48: kicad_cli_verify ......................   Passed   18.85 sec
+      Start 49: lab3d_support_contact
+49/72 Test #49: lab3d_support_contact .................   Passed    3.53 sec
+      Start 50: lab3d_anchors
+50/72 Test #50: lab3d_anchors .........................   Passed    4.03 sec
+      Start 51: lab3d_asset_inventory
+51/72 Test #51: lab3d_asset_inventory .................   Passed    2.47 sec
+      Start 52: lab3d_packaging_tests
+52/72 Test #52: lab3d_packaging_tests .................   Passed   32.27 sec
+      Start 53: mcp_live_bridge_tests
+53/72 Test #53: mcp_live_bridge_tests .................***Failed   43.95 sec
+OK  : lab_3d.exe /health activo en puerto 57443 (controls=58)
+OK  : Seguridad HTTP loopback: evil Origin=403, evil Host=403, bad token=401
+OK  : MCP externo conectado en vivo: http://127.0.0.1:57443/mcp
+OK  : tools/list en vivo expone 143 herramientas (>=99)
+OK  : list_3d_controls enumera 58/58 controles 3D
+OK  : Controles y áreas físicas con ID único: 117
+OK  : Ayuda sin identificadores internos: []
+OK  : Hantek: 10 dígitos identificados, punto y signo distintos
+OK  : activate_3d_control GDS_JACK_CH1 -> probe1=1x
+OK  : GDS: proyección y selección Qt tras conectar CH1: {'found': True, 'inside_window': True, 'picked_id': 'GDS_KNOB_CH1_VDIV', 'window_dpr': 2, 'window_height': 920, 'window_width': 1500, 'x': 698.14, 'y': 618.8}
+OK  : GDS: secuencia MCP CH1, V/div, Run/Stop, restitución (sin ratón del sistema): [('1x', 2, True), ('1x', 5, True), ('1x', 5, False), ('1x', 5, True), ('1x', 2, True)]
+OK  : Los 5 parametros MCP (manual_fs, phase, duty, ch1_on, ch2_on) se propagan al estado fisico
+OK  : GDM: referencia de la practica virtual 6 con 15.1 mA
+OK  : GDM: la practica virtual 7 abre el fusible de mA
+OK  : GDM: deshacer no repara el fusible
+OK  : GDM: reparacion bloqueada sin mutaciones (roja=True, COM=True)
+OK  : GDM: importar el divisor sintetico .ms14 cambia el circuito, no el fusible abierto
+OK  : GDM: rehacer, practica TEC y proyecto sano conservan el fusible abierto
+OK  : GDM: reparacion bloqueada sin mutaciones (roja=True, COM=False)
+OK  : GDM: reparacion bloqueada sin mutaciones (roja=False, COM=True)
+OK  : GDM: sin puntas solo cambia el fusible y se cuenta una reposicion
+OK  : GDM: reparar de nuevo sin averia es inocuo
+OK  : GDM: tras reponer y reconectar se recuperan 15.103 mA
+OK  : GDM: la historia no resucita la averia tras reponer el fusible
+OK  : clear_breadboard en vivo limpia la protoboard 3D
+OK  : undo/redo remotos por MCP sincronizan estado vivo 3D
+OK  : place_component en vivo publica limites y subtipo
+OK  : Alta sin potencia: 0.25 W
+OK  : Edicion y undo conservan la potencia y el subtipo del mismo componente
+OK  : place_component rechaza rated_power_w=0
+OK  : place_component rechaza rated_power_w=None
+OK  : place_component rechaza rated_power_w=True
+OK  : place_component rechaza rated_power_w='5'
+OK  : place_component rechaza rated_power_w=0.0009
+OK  : place_component rechaza rated_power_w=1001
+OK  : place_component rechaza subtype=None
+OK  : place_component rechaza subtype=42
+OK  : Errores no mutan el circuito ni eliminan redo
+OK  : Borrado explicito, limites inclusivos y sustitucion sin heredar ficha
+OK  : Proyecto 3D guardado recupera subtipo, valor y potencia
+OK  : list_tec_labs: 19 montajes; 14 originales y 5 ampliaciones EL-2110
+OK  : load_tec_lab(lab8_rc_math_b): Lab 8B (Fig. 2): referencia central y CH1 + CH2 invertido — APROBADO (6/6 criterios dentro de tolerancia).
+OK  : load_tec_lab(lab9_pot_resistance): Lab 9A (Fig. 1): barrido de resistencia, S1 abierto — APROBADO (2/2 criterios dentro de tolerancia).
+OK  : load_tec_lab(lab9_scope_divider): Lab 9B (Fig. 2a): divisor y cursor con referencia central — APROBADO (3/3 criterios dentro de tolerancia).
+OK  : load_tec_lab(lab9_scope_diode_xy): Lab 9B (Fig. 2b): diodo 1N4001G y XY — APROBADO (3/3 criterios dentro de tolerancia).
+OK  : load_tec_lab(lab10_bridge_rectifier_5k): Lab 10 (Fig. 1): segunda carga de 5 kΩ — APROBADO (5/5 criterios dentro de tolerancia).
+OK  : load_tec_lab(lab8_rc_math) rubrica PASS (6/6)
+OK  : load_tec_lab(lab10_bridge_rectifier) rubrica PASS (5/5)
+OK  : lm3914_evaluate(5V/10V) -> litCount=5
+OK  : export_kicad_schematic (23600 B) y export_schematic_svg (14035 B) OK
+OK  : Arduino Uno virtual via MCP HC-SR04 -> LCD='DIST:  14.0 cm   SRV: 17d WARN!'
+OK  : tec_list_areas en vivo: 9/9 areas
+OK  : tec_list_practices(02): 15 practicas
+OK  : tec_software_compat OK
+OK  : run_ac_bode_sweep en vivo OK
+OK  : control_analyze(trms_33942, pid) estable OK
+OK  : matlab_run_script inline OK
+OK  : dsp_analyze_signals(qpsk) OK
+OK  : em_analyze_line_smith + stub OK
+OK  : verilog_simulate(suma) OK
+OK  : riscv_load_and_run(fibonacci) -> 13 OK
+OK  : pv_sweep_curve OK
+OK  : ads1115_ppg_simulate(75) OK
+OK  : 15 rutas v4 y parametros anunciados
+OK  : contratos v4 cerrados y rho numerica
+OK  : v4_catalog_query: esquema live = headless
+OK  : v4_synthesize_passive: esquema live = headless
+OK  : v4_plan809_traceability: esquema live = headless
+OK  : v4_em2d_solve: esquema live = headless
+OK  : v4_electromechanical_sim: esquema live = headless
+OK  : v4_three_phase_analyze: esquema live = headless
+OK  : v4_fault_and_repair_tool: esquema live = headless
+OK  : v4_em3d_solve: esquema live = headless
+OK  : v4_plc_run: esquema live = headless
+OK  : v4_vlsi_tcad_gdsii: esquema live = headless
+OK  : v4_rf_ic_sim: esquema live = headless
+OK  : v4_cad_parametric_step: esquema live = headless
+OK  : arm_cortex_m_run: esquema live = headless
+OK  : memory_hierarchy_sim: esquema live = headless
+OK  : v4_advanced_device: esquema live = headless
+OK  : las 15 rutas tienen caso negativo
+OK  : v4_catalog_query: rechaza {'query': False}
+OK  : v4_synthesize_passive: rechaza {'kind': 'R'}
+OK  : v4_synthesize_passive: rechaza {'value': 1000, 'e_series': ''}
+OK  : v4_plan809_traceability: rechaza {'course_code': 'EL2110'}
+OK  : v4_em2d_solve: rechaza {'mode': 'parallel_plate', 'rho_c_m3': '1e-10'}
+OK  : v4_em2d_solve: rechaza {'mode': 'coax', 'rho_c_m3': 0}
+OK  : v4_em2d_solve: rechaza {'mode': 'loop', 'rho_c_m3': 1e-10}
+OK  : v4_em2d_solve: rechaza {'mode': 'coax', 'p2': 0.5}
+OK  : v4_em2d_solve: rechaza {'mode': 'parallel_plate', 'p2': 0}
+OK  : v4_em2d_solve: rechaza {'mode': 'loop', 'p2': 0}
+OK  : v4_em2d_solve: rechaza {'mode': 'helmholtz', 'p2': -0.01}
+OK  : v4_em2d_solve: rechaza {'mode': 'parallel_plate', 'p2': 0.5, 'rho_c_m3': 1e-10}
+OK  : v4_electromechanical_sim: rechaza {'kind': 'dc_motor', 'locked_rotor': 'false'}
+OK  : v4_three_phase_analyze: rechaza {'connection': 'Y'}
+OK  : v4_fault_and_repair_tool: rechaza {'repair_actions': None}
+OK  : v4_fault_and_repair_tool: rechaza {'repair_actions': ['apply_flux,solder_joint']}
+OK  : v4_fault_and_repair_tool: rechaza {'expand_ic': 'LM741', 'fault_id': 'fault_cold_solder'}
+OK  : v4_em3d_solve: rechaza {'mode': 'sphere', 'er': True}
+OK  : v4_em3d_solve: rechaza {'mode': 'sphere', 'er': 0.5}
+OK  : v4_em3d_solve: rechaza {'mode': 'fdtd', 'er': 0}
+OK  : v4_em3d_solve: rechaza {'mode': 'waveguide', 'er': -1}
+OK  : v4_em3d_solve: rechaza {'mode': 'fem_coax', 'er': 0}
+OK  : v4_em3d_solve: rechaza {'mode': 'pml', 'er': 0.75}
+OK  : v4_plc_run: rechaza {'program_or_scenario': 'motor_starter', 'num_scans': 4.5}
+OK  : v4_vlsi_tcad_gdsii: rechaza {'mode': 'tcad_wet', 'na': '1.4'}
+OK  : v4_vlsi_tcad_gdsii: rechaza {'mode': 'gdsii', 'cell_name': ''}
+OK  : GDSII: mismo rechazo explícito de nombre vacío
+OK  : v4_vlsi_tcad_gdsii: rechaza {'mode': 'gdsii', 'path': 'not-used.gds'}
+OK  : v4_rf_ic_sim: rechaza {'kind': 'not_a_mode'}
+OK  : v4_rf_ic_sim: rechaza {'kind': 'dds', 'p1': -1, 'p2': 0}
+OK  : v4_rf_ic_sim: rechaza {'kind': 'pll', 'p1': 0}
+OK  : v4_rf_ic_sim: rechaza {'kind': 'ad633_am', 'p2': -0.2}
+OK  : v4_cad_parametric_step: rechaza {'mode': 'heatsink', 'fin_count': 10.1}
+OK  : v4_cad_parametric_step: rechaza {'mode': 'enclosure', 'material': ''}
+OK  : arm_cortex_m_run: rechaza {'n_max': True}
+OK  : memory_hierarchy_sim: rechaza {'pattern': 'unknown'}
+OK  : v4_advanced_device: rechaza {'p1': 500, 'p2': 0}
+OK  : v4_advanced_device: mensaje de validacion Falta el argumento: kind
+OK  : v4_advanced_device: rechaza {'kind': 'unknown'}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: kind
+OK  : v4_advanced_device: rechaza {'kind': 'ina128', 'p1': '500'}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: p1
+OK  : v4_advanced_device: rechaza {'kind': 'ina128', 'p2': '0'}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: p2
+OK  : v4_advanced_device: rechaza {'kind': 'ina128', 'p2': None}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: p2
+OK  : v4_advanced_device: rechaza {'kind': 'ina128', 'p2': False}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: p2
+OK  : v4_advanced_device: rechaza {'kind': 'ina128', 'p2': 0, 'p3': 1}
+OK  : v4_advanced_device: mensaje de validacion Argumento no válido: p3
+OK  : v4_catalog_query: respuesta live = headless, diferencias: []
+OK  : v4_plan809_traceability: respuesta live = headless, diferencias: []
+OK  : Plan 809 vs inventario
+OK  : v4_catalog_query: respuesta live = headless, diferencias: []
+OK  : v4_catalog_query: respuesta live = headless, diferencias: []
+OK  : interseccion curso + laboratorio + estado
+OK  : v4_catalog_query: respuesta live = headless, diferencias: []
+OK  : Sin relacion en Plan 809 aunque una ficha comparta las dos etiquetas
+OK  : v4_synthesize_passive: respuesta live = headless, diferencias: []
+OK  : resistencia 1k, 20 V / 0.25 W
+OK  : v4_synthesize_passive: respuesta live = headless, diferencias: []
+OK  : resistencia 1k, 20 V / 10 W
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D: energia proporcional a er V^2
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D: carga omitida y cero conservan Laplace
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D: Poisson en placas con rho=1.416670050048e-10 C/m^3, campo, energia y capacitancia diferencial
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D: Poisson en placas con rho=-1.416670050048e-10 C/m^3, campo, energia y capacitancia diferencial
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D wire: I por defecto 2 A, inversion y desconexion
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D loop: I por defecto 2 A, inversion y desconexion
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D helmholtz: I por defecto 2 A, inversion y desconexion
+OK  : v4_em2d_solve: respuesta live = headless, diferencias: []
+OK  : EM2D: hilo a 50 micrometros y -2 A
+OK  : Trifasico: rechazar {'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30}
+OK  : Trifasico: rechazar {'connection': 'delta_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'delta', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0, 'floating': True}
+OK  : Trifasico: rechazar {'connection': '', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': '208', 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': False, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': None, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 0, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': -1, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 30, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 10, 'xa_ohm': 0, 'rb_ohm': 20, 'xb_ohm': 0, 'rc_ohm': 0, 'xc_ohm': 0}
+OK  : Trifasico: rechazar {'connection': 'Y_floating', 'v_line_rms_v': 208, 'ra_ohm': 0, 'xa_ohm': 10, 'rb_ohm': 0, 'xb_ohm': 10, 'rc_ohm': 0, 'xc_ohm': -5}
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: balanced/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: balanced/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: balanced/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: resistive/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: resistive/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: resistive/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: inductive/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: inductive/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: inductive/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: reactive/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: reactive/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: reactive/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: mixed/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: mixed/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: mixed/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: unequal/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: unequal/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: unequal/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: small_currents/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: small_currents/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : Trifasico: small_currents/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: cancelled/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: below_resolution/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: near_resolved/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_zero/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_tiny/Y []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: cancelled/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: below_resolution/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: near_resolved/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_zero/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_tiny/Y_floating []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: cancelled/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: below_resolution/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: near_resolved/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_zero/delta []
+OK  : v4_three_phase_analyze: respuesta live = headless, diferencias: []
+OK  : FP neto: balanced_tiny/delta []
+OK  : Trifasico: el calculo no cambia componentes ni cables del banco
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : EM3D: C proporcional a er
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : EM3D PML: er=4 duplica el paso temporal sin modificar Courant
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : EM3D fem_parallel_plate: misma malla en CLI y Qt, 216 nodos, 625 tetraedros
+OK  : v4_em3d_solve: respuesta live = headless, diferencias: []
+OK  : EM3D fem_coax: misma malla en CLI y Qt, 672 nodos, 2160 tetraedros
+OK  : v4_electromechanical_sim: respuesta live = headless, diferencias: []
+OK  : motor bloqueado
+OK  : v4_electromechanical_sim: respuesta live = headless, diferencias: []
+OK  : convertidor boost a 16 V, 35%, 22 ohm
+OK  : v4_fault_and_repair_tool: respuesta live = headless, diferencias: []
+OK  : reparacion omitida aplica la receta de la averia
+OK  : v4_fault_and_repair_tool: respuesta live = headless, diferencias: []
+OK  : reparacion por secuencia explicita
+OK  : reparacion vacia no ejecuta receta por defecto
+OK  : v4_plc_run: respuesta live = headless, diferencias: []
+OK  : PLC: ventana corta previa a transicion
+OK  : v4_plc_run: respuesta live = headless, diferencias: []
+OK  : PLC Ladder: lote en curso a 15 ms
+OK  : v4_vlsi_tcad_gdsii: respuesta live = headless, diferencias: []
+OK  : v4_vlsi_tcad_gdsii: respuesta live = headless, diferencias: []
+OK  : GDSII: omisión usa ejemplo y análisis remoto no entrega ticket de exportación
+OK  : v4_vlsi_tcad_gdsii: respuesta live = headless, diferencias: []
+OK  : litografia: 0.35 x 248 nm / NA
+OK  : TCAD dry: el pico subsuperficial no representa C(0)
+OK  : v4_advanced_device: respuesta live = headless, diferencias: []
+OK  : INA128: entrada diferencial None mV con Rg=500 ohm
+OK  : v4_advanced_device: respuesta live = headless, diferencias: []
+OK  : INA128: entrada diferencial 0 mV con Rg=500 ohm
+OK  : v4_advanced_device: respuesta live = headless, diferencias: []
+OK  : INA128: entrada diferencial -0.0 mV con Rg=500 ohm
+OK  : v4_advanced_device: respuesta live = headless, diferencias: []
+OK  : INA128: entrada diferencial -0.001 mV con Rg=500 ohm
+OK  : v4_advanced_device: respuesta live = headless, diferencias: []
+OK  : INA128: entrada diferencial 0.001 mV con Rg=500 ohm
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : DDS: frecuencia omitida conserva 100 kHz
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : AD633: salida con Y1=-4 V
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : AD633: salida con Y1=0 V
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : AD633: salida con Y1=4 V
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : AD633: indice cero suprime ambas bandas en DSB-SC
+OK  : v4_rf_ic_sim: respuesta live = headless, diferencias: []
+OK  : AD633 DSB-SC: portadora suprimida, USB y LSB de 1 V
+OK  : v4_cad_parametric_step: respuesta live = headless, diferencias: []
+OK  : disipador STEP y potencia de 9 W
+OK  : arm_cortex_m_run: respuesta live = headless, diferencias: []
+OK  : ARM suma hasta 7
+OK  : memory_hierarchy_sim: respuesta live = headless, diferencias: []
+OK  : traza de memoria strided
+OK  : v4_em3d_solve(fdtd) err=0.05108662553457193% OK
+OK  : v4_plc_run(motor_starter) OK
+OK  : v4_vlsi_tcad_gdsii(gdsii) DRC+LVS OK
+OK  : v4_rf_ic_sim(pll) locked OK
+OK  : v4_cad_parametric_step(heatsink) R_th=1.8502538932200385 C/W OK
+OK  : arm_cortex_m_run(10) r0=55 uart='OK\n' OK
+OK  : memory_hierarchy_sim(sequential) L1=96.875% OK
+OK  : v4_fault_and_repair_tool(expand_ic=LM741) 20 BJT OK
+OK  : list_kicad_footprints expone 22 huellas
+OK  : set_kicad_footprint asigna huella explicita a CP1 en vivo
+OK  : set_kicad_footprint rechaza huella invalida
+OK  : export_kicad_pcb genero 11433 B
+OK  : Cambio de preset purga huellas obsoletas y export_kicad_schematic/pcb siguen funcionando
+OK  : v4_em3d_solve waveguide (0.17369132336637244 dB) & cutoff (26.6936097484029 dB) OK
+OK  : v4_em3d_solve PML (-76.79815499860422 dB) & FEM 3D tet (err=2.851029309608635e-13%) OK
+OK  : v4_sensor_sim / v4_robot_6dof / v4_display_sim / v4_virtual_instrument / v4_advanced_device / set_transistor_level_ics OK
+FAIL: v4_mcu_multiarch_run / v4_vhdl_fpga_run / BOM instruments, sensors & subsystems en vivo OK
+OK  : v4_mcu_multiarch_run y v4_vhdl_fpga_run rechazan modos desconocidos en vivo
+OK  : arduino_configure_io aplica AREF 3.3 V y LCD 0x3f y conserva su estado en vivo
+OK  : ai_list_providers expone 17 proveedores
+OK  : ai_add_api_key enmascara la llave y nunca devuelve el secreto en claro
+OK  : ai_providers.json no almacena ningun secreto en texto plano
+OK  : Agente IA OpenAI-compat roto a key-3 y ejecuto 2 herramientas
+OK  : Secuencia real de rotacion HTTP k1(429)->k2(401)->k3(200)
+OK  : KeyRing mantiene k1 y k2 en cooldown y k3 sana tras rotacion
+OK  : Agente interno cambio realmente lab_3d a Preset 13 + ngspice-47 (0.412%)
+OK  : Protocolo Anthropic Messages multi-turno tool_use/tool_result OK: 
+OK  : Protocolo Gemini generateContent multi-turno functionCall/functionResponse OK: 
+OK  : Protocolo Azure OpenAI preserva ?api-version=2024-10-21 OK
+OK  : capture_3d_viewport genero D:\Proyectos\Emulador Electrónica\build\test-results\mcp-live\mcp_live_ai_panel.png (3333921 B)
+MCP LIVE BRIDGE FALLO: 1 fallo(s)
+
+      Start 54: firmware_bridge_tests
+54/72 Test #54: firmware_bridge_tests .................   Passed    9.98 sec
+      Start 55: gds_parity_tests
+55/72 Test #55: gds_parity_tests ......................***Failed   41.53 sec
+Traceback (most recent call last):
+  File "D:\Proyectos\Emulador Electrónica\tests\gds_parity\run_parity.py", line 868, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\Proyectos\Emulador Electrónica\tests\gds_parity\run_parity.py", line 341, in main
+    fw_status = wait_daemon_ready(fw_port, timeout_s=40.0)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Proyectos\Emulador Electrónica\tests\gds_parity\run_parity.py", line 208, in wait_daemon_ready
+    raise RuntimeError(f"Timeout waiting for GDS-1202B VM daemon on 127.0.0.1:{port} ({last_err})")
+RuntimeError: Timeout waiting for GDS-1202B VM daemon on 127.0.0.1:56847 ()
+
+      Start 56: lab3d_external_os_input_tests
+56/72 Test #56: lab3d_external_os_input_tests .........***Failed    8.27 sec
+OK  : external_window_found -> pid=16564 hwnd=120062044
+FAIL: win32_input_routing -> La ventana del ensayo perdió el foco: hwnd=120062044
+EXTERNAL OS INPUT FALLO: 1 fallo(s)
+
+      Start 57: lab3d_input_routing_tests
+57/72 Test #57: lab3d_input_routing_tests .............   Passed    1.38 sec
+      Start 58: lab3d_ui_qt_events
+58/72 Test #58: lab3d_ui_qt_events ....................   Passed  522.81 sec
+      Start 59: lab3d_workshop
+59/72 Test #59: lab3d_workshop ........................   Passed   48.86 sec
+      Start 60: lab3d_package
+60/72 Test #60: lab3d_package .........................   Passed   18.44 sec
+      Start 61: lab3d_schematic
+61/72 Test #61: lab3d_schematic .......................   Passed  119.86 sec
+      Start 62: lab3d_workshop_visual
+62/72 Test #62: lab3d_workshop_visual .................   Passed  104.07 sec
+      Start 63: lab3d_gdm_virtual_fuse
+63/72 Test #63: lab3d_gdm_virtual_fuse ................   Passed   41.87 sec
+      Start 64: lab3d_fitted_terminals
+64/72 Test #64: lab3d_fitted_terminals ................   Passed   44.18 sec
+      Start 65: lab3d_preferences_qml
+65/72 Test #65: lab3d_preferences_qml .................   Passed    2.74 sec
+      Start 66: lab3d_three_phase_qml
+66/72 Test #66: lab3d_three_phase_qml .................   Passed    1.29 sec
+      Start 67: lab3d_gdsii_qml
+67/72 Test #67: lab3d_gdsii_qml .......................   Passed    3.02 sec
+      Start 68: tec_v3_interoperability
+68/72 Test #68: tec_v3_interoperability ...............   Passed  175.01 sec
+      Start 69: waveform_stats_tests
+69/72 Test #69: waveform_stats_tests ..................   Passed    0.07 sec
+      Start 70: source_integration_gate
+70/72 Test #70: source_integration_gate ...............   Passed   11.77 sec
+      Start 71: source_integration_checks_tests
+71/72 Test #71: source_integration_checks_tests .......   Passed    1.38 sec
+      Start 72: ninja_header_deps_tests
+72/72 Test #72: ninja_header_deps_tests ...............   Passed   76.23 sec
+
+94% tests passed, 4 tests failed out of 72
+
+Total Test time (real) = 2439.29 sec
+
+The following tests FAILED:
+	 17 - control_slx_matlab_tests (Failed)
+	 53 - mcp_live_bridge_tests (Failed)
+	 55 - gds_parity_tests (Failed)
+	 56 - lab3d_external_os_input_tests (Failed)
+ctest.exe : Errors while running CTest
+En línea: 1 Carácter: 122
++ ... } catch {}; & 'D:\DevTools\CMake\bin\ctest.exe' --test-dir build --ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Errors while running CTest:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

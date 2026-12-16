@@ -1,0 +1,8 @@
+--- a/hw/arm/meson.build
++++ b/hw/arm/meson.build
+@@ -75,4 +75,5 @@
+ system_ss.add(when: 'CONFIG_VERSATILE', if_true: files('versatilepb.c'))
+ system_ss.add(when: 'CONFIG_VEXPRESS', if_true: files('vexpress.c'))
+ 
++arm_ss.add(when: 'CONFIG_NETDUINOPLUS2', if_true: files('tinysa_ultra_machine.c'))
+ hw_arch += {'arm': arm_ss}

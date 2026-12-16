@@ -1,0 +1,23 @@
+{
+  "domain": "em",
+  "ok": true,
+  "result": {
+    "analytic_impedance_ohm": 463.9743812579488,
+    "backend": "openEMS",
+    "cutoff_hz": 14008993364.485983,
+    "impedance_imag_ohm": 1.3736208243642305,
+    "impedance_real_ohm": 468.81329012210864,
+    "model": {
+      "frequency_hz": 24000000000.0,
+      "kind": "wr42_te10"
+    },
+    "ok": true,
+    "relative_impedance_error": 0.010429258725536503,
+    "s11_magnitude": 0.005392536459459847,
+    "s21_magnitude": 1.0000010433224553,
+    "scope": "ideal PEC WR42 TE10 FDTD reference; not live circuit or RF device parity",
+    "version": "0.37.0"
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

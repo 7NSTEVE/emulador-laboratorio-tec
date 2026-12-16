@@ -1,0 +1,2098 @@
+{
+  "schema": "tec.catalog-expansion.domain/1",
+  "domain": "workbench",
+  "items": [
+    {
+      "id": "workbench-11-multimetro-digital",
+      "section": 11,
+      "label": "Multímetro digital",
+      "references": [
+        "CC",
+        "CA",
+        "resistencia",
+        "continuidad",
+        "diodos",
+        "capacitancia",
+        "frecuencia",
+        "GW Instek GDM-8341"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py"
+      ],
+      "remaining": "El GDM-8341 cubre modos y carga de entrada; faltan contraste por rango con patrón físico, tiempos de estabilización y verificación entre modelos."
+    },
+    {
+      "id": "workbench-11-multimetro-analogico",
+      "section": 11,
+      "label": "Multímetro analógico",
+      "references": [
+        "Aguja física",
+        "escalas",
+        "paralaje",
+        "resistencia interna"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo d'Arsonval (20 kOhm/V, carga finita, paralaje) en C++23; falta carátula analógica interactiva en 3D."
+    },
+    {
+      "id": "workbench-11-osciloscopio-digital",
+      "section": 11,
+      "label": "Osciloscopio digital",
+      "references": [
+        "2 canales",
+        "4 canales",
+        "8 canales",
+        "trigger",
+        "cursores",
+        "matemáticas",
+        "FFT"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py",
+        "src/instruments/gds1202b/GdsScpi.cpp",
+        "src/instruments/gds1202b/GdsMenuModel.cpp",
+        "data/gds1202b/menu_atlas.json",
+        "data/gds1202b/keymap.json",
+        "tests/test_gds_menu_model.cpp",
+        "tests/gds_parity/run_parity.py",
+        "docs/GDS1202B_PARITY_MATRIX.md",
+        "src/lab_3d/LiveControlServer.cpp"
+      ],
+      "remaining": "El banco implementa dos canales. Para cuatro y ocho hacen falta estados, adquisición y disparo multicanal propios, sin activar entradas inexistentes en el GDS-1202B."
+    },
+    {
+      "id": "workbench-11-osciloscopio-analogico",
+      "section": 11,
+      "label": "Osciloscopio analógico",
+      "references": [
+        "Tubo CRT",
+        "persistencia",
+        "disparo",
+        "barrido"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo CRT (ancho de banda -3 dB, persistencia P31) en C++23; falta renderizado de fósforo CRT en 3D."
+    },
+    {
+      "id": "workbench-11-osciloscopio-de-senales-mixtas",
+      "section": 11,
+      "label": "Osciloscopio de señales mixtas",
+      "references": [
+        "Canales analógicos",
+        "canales digitales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Captura síncrona analógica + 8 canales digitales con umbral en C++23; falta panel MSO interactivo 3D."
+    },
+    {
+      "id": "workbench-11-fuente-dc",
+      "section": 11,
+      "label": "Fuente DC",
+      "references": [
+        "Regulación CV/CC",
+        "canales independientes",
+        "seguimiento",
+        "GW Instek GPE-2323"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py"
+      ],
+      "remaining": "La GPE-2323 tiene CV/CC, modos independiente, serie y paralelo. Contrastar límite de corriente, rizado y recuperación bajo cargas transitorias."
+    },
+    {
+      "id": "workbench-11-fuente-ac",
+      "section": 11,
+      "label": "Fuente AC",
+      "references": [
+        "Tensión configurable",
+        "frecuencia configurable",
+        "fase configurable"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Existe excitación CA programable; falta una fuente dedicada con salida referida a RMS, límites y respuesta a sobrecarga."
+    },
+    {
+      "id": "workbench-11-fuente-trifasica",
+      "section": 11,
+      "label": "Fuente trifásica",
+      "references": [
+        "Magnitud",
+        "frecuencia",
+        "secuencia",
+        "desequilibrio"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El cálculo trifásico admite cargas desequilibradas; faltan tres salidas conectables con secuencia, fase y desequilibrio ajustables."
+    },
+    {
+      "id": "workbench-11-generador-de-funciones",
+      "section": 11,
+      "label": "Generador de funciones",
+      "references": [
+        "Senoidal",
+        "triangular",
+        "cuadrada",
+        "pulso",
+        "ruido",
+        "DC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py"
+      ],
+      "remaining": "El generador de dos canales admite señales básicas con carga y fase; comprobar pulso y CC independientes en el panel y calibrar amplitud en carga real."
+    },
+    {
+      "id": "workbench-11-generador-arbitrario-awg",
+      "section": 11,
+      "label": "Generador arbitrario AWG",
+      "references": [
+        "Formas de onda personalizadas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Síntesis LUT arbitraria DAC 14 bits y SQNR en C++23; falta editor gráfico de forma de onda en UI."
+    },
+    {
+      "id": "workbench-11-generador-rf",
+      "section": 11,
+      "label": "Generador RF",
+      "references": [
+        "Portadora",
+        "modulación",
+        "frecuencia",
+        "potencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "Fuente de Thévenin CW/AM de un tono: potencia eficaz y espectro sobre carga resistiva, contrastados por integración de muestras. Faltan carga reactiva, ruido de fase y panel.",
+      "generic_tested_references": [
+        "Portadora",
+        "modulación",
+        "frecuencia",
+        "potencia"
+      ]
+    },
+    {
+      "id": "workbench-11-generador-de-patrones",
+      "section": 11,
+      "label": "Generador de patrones",
+      "references": [
+        "Tramas digitales",
+        "secuencias de prueba"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Generador digital PRBS-7 LFSR con temporización en C++23; falta secuenciador multicanal en vivo."
+    },
+    {
+      "id": "workbench-11-analizador-logico",
+      "section": 11,
+      "label": "Analizador lógico",
+      "references": [
+        "Captura multicanal",
+        "trigger",
+        "decodificación de buses"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Analizador lógico 8 canales (tasa de muestreo, sobremuestreo) en C++23; faltan decodificadores GUI adicionales."
+    },
+    {
+      "id": "workbench-11-analizador-de-espectro",
+      "section": 11,
+      "label": "Analizador de espectro",
+      "references": [
+        "Span",
+        "RBW",
+        "VBW",
+        "marcadores",
+        "nivel de referencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_3d/LabBridgeSuite.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Hay cálculo de espectro FFT, no analizador calibrado. Implementar barrido, filtros RBW/VBW, marcadores y nivel de referencia."
+    },
+    {
+      "id": "workbench-11-analizador-de-redes-vna",
+      "section": 11,
+      "label": "Analizador de redes VNA",
+      "references": [
+        "S11",
+        "S21",
+        "S12",
+        "S22",
+        "Carta de Smith"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_3d/LabBridgeSuite.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "tools/tec_v3/touchstone_subset.py",
+        "tests/tec_v3/test_touchstone_subset.py"
+      ],
+      "remaining": "La carta de Smith y el análisis de archivos S1P permiten estudiar la reflexión. Faltan excitación, calibración y medida bidireccional de dos puertos."
+    },
+    {
+      "id": "workbench-11-analizador-de-impedancia",
+      "section": 11,
+      "label": "Analizador de impedancia",
+      "references": [
+        "Magnitud",
+        "fase",
+        "ESR",
+        "factor Q"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "El modo lcr calcula magnitud, fase, ESR y Q de una impedancia dada. Faltan adquisición fasorial, barrido y compensación del montaje."
+    },
+    {
+      "id": "workbench-11-medidor-lcr",
+      "section": 11,
+      "label": "Medidor LCR",
+      "references": [
+        "Inductancia",
+        "capacitancia",
+        "resistencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "Equivalente serie a una frecuencia: no identifica una red RLC completa a partir de una sola muestra. Faltan excitación y bornes de medida."
+    },
+    {
+      "id": "workbench-11-medidor-esr",
+      "section": 11,
+      "label": "Medidor ESR",
+      "references": [
+        "Resistencia serie equivalente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "El modo lcr obtiene ESR de la parte real de Z. Falta medir en circuito con compensación de puntas y detección de caminos paralelos."
+    },
+    {
+      "id": "workbench-11-frecuencimetro",
+      "section": 11,
+      "label": "Frecuencímetro",
+      "references": [
+        "Frecuencia",
+        "período",
+        "intervalo temporal"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "El banco estima frecuencia y período; falta contador dedicado con compuerta, referencia temporal y medición de intervalos entre canales."
+    },
+    {
+      "id": "workbench-11-vatimetro",
+      "section": 11,
+      "label": "Vatímetro",
+      "references": [
+        "Potencia activa",
+        "potencia reactiva",
+        "potencia aparente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El análisis de red calcula potencias. Faltan bornes de tensión y corriente, carga del instrumento y lectura con señales no sinusoidales."
+    },
+    {
+      "id": "workbench-11-analizador-de-potencia",
+      "section": 11,
+      "label": "Analizador de potencia",
+      "references": [
+        "Factor de potencia",
+        "armónicos",
+        "eficiencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El análisis dispone de factor de potencia; faltan muestreo sincronizado, armónicos y balance de potencias entre puertos de entrada y salida."
+    },
+    {
+      "id": "workbench-11-carga-electronica",
+      "section": 11,
+      "label": "Carga electrónica",
+      "references": [
+        "CC",
+        "CV",
+        "CR",
+        "CP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Carga electrónica programable CC/CV/CR/CP con límite OPP en C++23; falta acoplamiento directo a fuente en 3D."
+    },
+    {
+      "id": "workbench-11-smu",
+      "section": 11,
+      "label": "SMU",
+      "references": [
+        "Fuente y medición simultánea de tensión y corriente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo SMU de 4 cuadrantes con fuente/medida simultánea y límite de compliance verificado en C++23/CLI/Qt/MCP; faltan panel 3D interactivo y conexión directa a la protoboard."
+    },
+    {
+      "id": "workbench-11-electrometro",
+      "section": 11,
+      "label": "Electrómetro",
+      "references": [
+        "Medición de corrientes extremadamente pequeñas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Electrómetro triaxial de alta impedancia (200 TOhm, corriente fA) en C++23; falta calibración frente a equipo físico."
+    },
+    {
+      "id": "workbench-11-picoamperimetro",
+      "section": 11,
+      "label": "Picoamperímetro",
+      "references": [
+        "Corrientes de muy baja magnitud"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Picoamperímetro TIA con tensión de carga uV y ruido Johnson en C++23; falta validación metrológica física."
+    },
+    {
+      "id": "workbench-11-trazador-de-curvas",
+      "section": 11,
+      "label": "Trazador de curvas",
+      "references": [
+        "Curvas I-V de transistores",
+        "Curvas I-V de diodos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "Barridos directos de diodo y NMOS de canal largo con límite y tensión efectiva. Faltan curvas BJT, ruptura inversa, autocalentamiento y menú de un equipo real.",
+      "generic_tested_references": [
+        "Curvas I-V de diodos"
+      ]
+    },
+    {
+      "id": "workbench-11-megohmetro",
+      "section": 11,
+      "label": "Megóhmetro",
+      "references": [
+        "Resistencia de aislamiento"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Megóhmetro de aislamiento (250-1000 V, índice de polarización IEEE 43) en C++23; falta banco físico de aislamiento."
+    },
+    {
+      "id": "workbench-11-pinza-amperimetrica",
+      "section": 11,
+      "label": "Pinza amperimétrica",
+      "references": [
+        "Corriente sin interrumpir el circuito"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "current_clamp: suma firmada y sonda Hall con tara y saturación; falta geometría de mordaza y respuesta en frecuencia."
+    },
+    {
+      "id": "workbench-11-gaussimetro",
+      "section": 11,
+      "label": "Gaussímetro",
+      "references": [
+        "Campo magnético"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "Sonda Hall escalar con proyección firmada, tara, sensibilidad y sobreescala. Faltan ruido, deriva de temperatura y calibración de un equipo físico.",
+      "generic_tested_references": [
+        "Campo magnético"
+      ]
+    },
+    {
+      "id": "workbench-11-luxometro",
+      "section": 11,
+      "label": "Luxómetro",
+      "references": [
+        "Intensidad luminosa"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "luxmeter: fuente puntual en candelas, distancia, coseno y respuesta relativa. Falta curva espectral calibrada."
+    },
+    {
+      "id": "workbench-11-sonometro",
+      "section": 11,
+      "label": "Sonómetro",
+      "references": [
+        "Nivel de presión sonora"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "sound_meter: presión eficaz y nivel equivalente plano Z en la ventana indicada. Faltan ponderaciones A/C y calibración del micrófono."
+    },
+    {
+      "id": "workbench-11-tacometro",
+      "section": 11,
+      "label": "Tacómetro",
+      "references": [
+        "Velocidad angular"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "tachometer: conteo en ventana, período y resolución del reloj. No se infiere la causa de un intervalo largo ni el sentido del giro."
+    },
+    {
+      "id": "workbench-11-camara-termica",
+      "section": 11,
+      "label": "Cámara térmica",
+      "references": [
+        "Distribución espacial de temperatura"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "thermal_camera: mapa espacial de cuerpos grises con mezcla radiométrica por bloque. Faltan transmisión atmosférica, óptica y respuesta espectral."
+    },
+    {
+      "id": "workbench-11-termometro-infrarrojo",
+      "section": 11,
+      "label": "Termómetro infrarrojo",
+      "references": [
+        "Temperatura superficial"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "ir_spot: disco centrado con relación distancia/diámetro, emisividad y reflexión del fondo. Falta respuesta óptica fuera del eje."
+    },
+    {
+      "id": "workbench-11-tdr",
+      "section": 11,
+      "label": "TDR",
+      "references": [
+        "Discontinuidades en líneas de transmisión"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "El modo tdr estima posición y terminación con el primer eco de una línea ideal. Faltan adquisición del escalón, pérdidas, dispersión y ecos múltiples."
+    },
+    {
+      "id": "workbench-11-otdr",
+      "section": 11,
+      "label": "OTDR",
+      "references": [
+        "Caracterización de fibra óptica"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "OTDR SMF 1550 nm (atenuación Rayleigh, pérdida de empalme, RTT) en C++23; falta trazador óptico multipulso."
+    },
+    {
+      "id": "workbench-11-probador-de-componentes",
+      "section": 11,
+      "label": "Probador de componentes",
+      "references": [
+        "Identificación de pines",
+        "parámetros"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Identificador automático de 3 terminales RLC/Diodo/BJT/MOSFET en C++23; falta interfaz 3D dedicada."
+    },
+    {
+      "id": "workbench-11-gw-instek-gds-1202b",
+      "section": 11,
+      "label": "GW Instek GDS-1202B",
+      "references": [
+        "GW Instek GDS-1202B"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py",
+        "src/instruments/gds1202b/GdsScpi.cpp",
+        "src/instruments/gds1202b/GdsMenuModel.cpp",
+        "data/gds1202b/menu_atlas.json",
+        "data/gds1202b/keymap.json",
+        "tests/test_gds_menu_model.cpp",
+        "tests/gds_parity/run_parity.py",
+        "docs/GDS1202B_PARITY_MATRIX.md",
+        "src/lab_3d/LiveControlServer.cpp"
+      ],
+      "remaining": "La interfaz, la adquisición y el subconjunto SCPI tienen pruebas. Pendiente comparar mandos, tiempos y lecturas con el equipo físico; la VM no lo reemplaza.",
+      "priority": "Máxima",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-familia-gw-instek-gds-1000b",
+      "section": 11,
+      "label": "Familia GW Instek GDS-1000B",
+      "references": [
+        "GW Instek GDS-1000B"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp",
+        "tests/test_gds_menu_model.cpp"
+      ],
+      "remaining": "Perfil paramétrico GDS-1000B y modelo completo GDS-1202B (atlas 439 aristas); faltan mediciones físicas en hardware real y otros submodelos.",
+      "priority": "Muy alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-hantek-hdg3000b",
+      "section": 11,
+      "label": "Hantek HDG3000B",
+      "references": [
+        "Hantek HDG3000B"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "src/lab_circuit.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/ScreenRenderer.cpp",
+        "src/lab_3d/PanelAreas.inc",
+        "tests/test_lab3d_external_os_input.py"
+      ],
+      "remaining": "Solo está identificada la serie. Confirmar etiqueta y firmware antes de fijar límites, menús, temporización y comandos de un submodelo.",
+      "priority": "Muy alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-rigol-ds1054z",
+      "section": 11,
+      "label": "Rigol DS1054Z",
+      "references": [
+        "Rigol DS1054Z"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico (50 MHz, 1 GSa/s, 4 ch, referenceParityVerified=false); sin paridad de panel ni firmware comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-siglent-sds1104x-e",
+      "section": 11,
+      "label": "Siglent SDS1104X-E",
+      "references": [
+        "Siglent SDS1104X-E"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico (100 MHz, 1 GSa/s, 4 ch, referenceParityVerified=false); sin paridad de panel ni firmware comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-tektronix-tbs-tds",
+      "section": 11,
+      "label": "Tektronix TBS/TDS",
+      "references": [
+        "Tektronix TBS",
+        "Tektronix TDS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico (100 MHz, 1 GSa/s, referenceParityVerified=false); sin paridad de panel ni firmware comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-keysight-infiniivision",
+      "section": 11,
+      "label": "Keysight InfiniiVision",
+      "references": [
+        "Keysight InfiniiVision"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico (200 MHz, 2 GSa/s, referenceParityVerified=false); sin paridad de panel ni firmware comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-fluke-87v-y-117",
+      "section": 11,
+      "label": "Fluke 87V y 117",
+      "references": [
+        "Fluke 87V",
+        "Fluke 117"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico DMM 4.5 dígitos (referenceParityVerified=false); sin calibración ni carcasa física comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-keysight-34461a",
+      "section": 11,
+      "label": "Keysight 34461A",
+      "references": [
+        "Keysight 34461A"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico DMM 6.5 dígitos (referenceParityVerified=false); sin calibración ni firmware comercial.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-saleae-logic",
+      "section": 11,
+      "label": "Saleae Logic",
+      "references": [
+        "Saleae Logic"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Analizador lógico virtual de 8 canales con conteo de flancos y frecuencia verificado en C++23/CLI/Qt/MCP; faltan captura sobre pines vivos de la protoboard y comparación contra hardware Saleae.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-analog-discovery-2-y-3",
+      "section": 11,
+      "label": "Analog Discovery 2 y 3",
+      "references": [
+        "Analog Discovery 2",
+        "Analog Discovery 3"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil educativo paramétrico USB 14 bits/100 MSa/s (referenceParityVerified=false); sin paridad con software propietario.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-nanovna",
+      "section": 11,
+      "label": "NanoVNA",
+      "references": [
+        "NanoVNA"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo NanoVNA (S11, pérdida de retorno, VSWR e impedancia compleja) verificado en C++23/CLI/Qt/MCP; faltan calibración SOLT completa, S21 en 2 puertos y panel 3D.",
+      "priority": "Alta",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-11-tinysa",
+      "section": 11,
+      "label": "tinySA",
+      "references": [
+        "tinySA"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo tinySA (piso de ruido por RBW, pico fundamental y espurios en dBm) verificado en C++23/CLI/Qt/MCP; faltan barrido heterodino real de hardware y panel 3D.",
+      "priority": "Media",
+      "acceptance": [
+        "panel frontal",
+        "pantalla",
+        "botones",
+        "conectores",
+        "perillas",
+        "menús",
+        "respuesta eléctrica",
+        "tiempos de actualización",
+        "comportamiento operativo"
+      ]
+    },
+    {
+      "id": "workbench-12-protoboards",
+      "section": 12,
+      "label": "Protoboards",
+      "references": [
+        "170 puntos",
+        "400 puntos",
+        "830 puntos",
+        "1.660 puntos",
+        "1660 puntos",
+        "configuraciones personalizadas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/qml/Main.qml",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "El montaje de protoboard doble resuelve tiras y rieles. Generar geometría y topología por tamaño, incluidos cortes de alimentación y diseños propios."
+    },
+    {
+      "id": "workbench-12-placas-universales",
+      "section": 12,
+      "label": "Placas universales",
+      "references": [
+        "Perfboard",
+        "stripboard",
+        "placas perforadas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Resistencia de contacto, ampacidad y calentamiento en C++23; falta enrutado manual punto a punto en perfboard 3D."
+    },
+    {
+      "id": "workbench-12-cables",
+      "section": 12,
+      "label": "Cables",
+      "references": [
+        "Rígidos",
+        "flexibles",
+        "trenzados",
+        "esmaltados",
+        "coaxiales",
+        "resistencia",
+        "inductancia",
+        "capacitancia",
+        "impedancia característica",
+        "falsos contactos",
+        "cortocircuitos",
+        "conexiones abiertas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/qml/Main.qml",
+        "tests/engine_tests.cpp",
+        "tools/tec_v3/workbench_measurements.py",
+        "tests/tec_v3/test_workbench_measurements.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tools/tec_v3/material_properties.py",
+        "data/catalog/materials_v4.json"
+      ],
+      "remaining": "El modo continuity calcula redes de CC por resistencia o material y geometría, con contactos, cortos, circuitos abiertos e interrupciones en intervalos explícitos. Aún falta acoplar RLC y Z₀ distribuidas al cable 3D por geometría, material y frecuencia."
+    },
+    {
+      "id": "workbench-12-jumpers",
+      "section": 12,
+      "label": "Jumpers",
+      "references": [
+        "Macho-macho",
+        "macho-hembra",
+        "hembra-hembra"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/qml/Main.qml",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Hay puentes entre terminales, sin comprobación del género, paso, ocupación y retención física de los extremos."
+    },
+    {
+      "id": "workbench-12-banana",
+      "section": 12,
+      "label": "Banana",
+      "references": [
+        "2 mm",
+        "4 mm",
+        "apilables"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo eléctrico de conector banana 2/4 mm en C++23; falta apilamiento libre en el entorno 3D."
+    },
+    {
+      "id": "workbench-12-pinzas",
+      "section": 12,
+      "label": "Pinzas",
+      "references": [
+        "Cocodrilo",
+        "gancho",
+        "microgancho",
+        "Kelvin"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo eléctrico de pinzas cocodrilo/microgancho en C++23; falta geometría articulada en 3D."
+    },
+    {
+      "id": "workbench-12-coaxiales",
+      "section": 12,
+      "label": "Coaxiales",
+      "references": [
+        "BNC",
+        "TNC",
+        "SMA",
+        "SMB",
+        "SMC",
+        "MCX",
+        "MMCX",
+        "tipo N"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/qml/Main.qml",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "El banco modela la entrada BNC del osciloscopio. Faltan los restantes conectores, su geometría, malla, impedancia y pérdidas."
+    },
+    {
+      "id": "workbench-12-conectores-de-pcb",
+      "section": 12,
+      "label": "Conectores de PCB",
+      "references": [
+        "Dupont",
+        "JST",
+        "Molex",
+        "IDC",
+        "FFC",
+        "FPC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo de contacto Dupont/JST/Molex en C++23; faltan mallas 3D multipin por serie."
+    },
+    {
+      "id": "workbench-12-alimentacion",
+      "section": 12,
+      "label": "Alimentación",
+      "references": [
+        "Barril DC",
+        "XT30",
+        "XT60",
+        "Anderson"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo de alta corriente barril DC/XT30/XT60 en C++23; faltan mallas 3D específicas."
+    },
+    {
+      "id": "workbench-12-terminales",
+      "section": 12,
+      "label": "Terminales",
+      "references": [
+        "Borneras",
+        "tornillo",
+        "resorte",
+        "faston",
+        "ojales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo de bornera de tornillo/resorte en C++23; falta sujeción mecánica 3D."
+    },
+    {
+      "id": "workbench-12-usb",
+      "section": 12,
+      "label": "USB",
+      "references": [
+        "USB-A",
+        "USB-B",
+        "Mini USB",
+        "Micro USB",
+        "USB-C"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Impedancia diferencial 90 Ohm y pérdida de inserción USB en C++23; falta negociación USB-PD."
+    },
+    {
+      "id": "workbench-12-redes",
+      "section": 12,
+      "label": "Redes",
+      "references": [
+        "RJ45",
+        "RJ11",
+        "fibra óptica LC",
+        "fibra óptica SC",
+        "fibra óptica ST"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Impedancia 100 Ohm RJ45/LC y atenuación en C++23; falta simulación de trama Ethernet completa."
+    },
+    {
+      "id": "workbench-12-audio",
+      "section": 12,
+      "label": "Audio",
+      "references": [
+        "Jack 3,5 mm",
+        "Jack 6,35 mm",
+        "RCA",
+        "XLR"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo eléctrico jack 3.5/6.35 mm y RCA en C++23; falta conmutación mecánica de inserción."
+    },
+    {
+      "id": "workbench-12-video",
+      "section": 12,
+      "label": "Video",
+      "references": [
+        "HDMI",
+        "DisplayPort",
+        "VGA"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Par diferencial TMDS 100 Ohm HDMI/DP en C++23; falta flujo de vídeo real."
+    },
+    {
+      "id": "workbench-12-industriales",
+      "section": 12,
+      "label": "Industriales",
+      "references": [
+        "DB9",
+        "DB25",
+        "M8",
+        "M12",
+        "conectores circulares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Impedancia y ampacidad DB9/DB25/M8 en C++23; falta conector físico multipin en 3D."
+    },
+    {
+      "id": "workbench-12-antenas",
+      "section": 12,
+      "label": "Antenas",
+      "references": [
+        "U.FL",
+        "IPEX",
+        "conectores RF"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Lanzador RF 50 Ohm U.FL/IPEX/SMA en C++23; falta validación VNA física por lote."
+    },
+    {
+      "id": "workbench-12-sockets",
+      "section": 12,
+      "label": "Sockets",
+      "references": [
+        "DIP",
+        "ZIF",
+        "PGA",
+        "LGA",
+        "BGA"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Resistencia de contacto y capacitancia parásita DIP/ZIF/PGA en C++23; falta inserción mecánica 3D."
+    },
+    {
+      "id": "workbench-12-sondas",
+      "section": 12,
+      "label": "Sondas",
+      "references": [
+        "1×",
+        "10×",
+        "100×",
+        "diferenciales",
+        "corriente",
+        "alta tensión"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "src/lab_3d/qml/Main.qml",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Hay BNC directo y sondas 1×/10× con carga y pinzas. Faltan 100×, modos diferencial, corriente y alta tensión, saturación y calibración por sonda."
+    },
+    {
+      "id": "workbench-13-interruptores",
+      "section": 13,
+      "label": "Interruptores",
+      "references": [
+        "SPST",
+        "SPDT",
+        "DPST",
+        "DPDT",
+        "rotativos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "tests/tec_labs_catalog_tests.cpp",
+        "tests/kicad_exporter_tests.cpp"
+      ],
+      "remaining": "El SPST tiene representación de banco. Generalizar polos y posiciones con transiciones y rebote, y verificar la tabla de continuidad por posición."
+    },
+    {
+      "id": "workbench-13-pulsadores",
+      "section": 13,
+      "label": "Pulsadores",
+      "references": [
+        "Normalmente abiertos",
+        "Normalmente cerrados"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Rebote mecánico y filtro RC antirrebote en C++23; falta fatiga mecánica por ciclos."
+    },
+    {
+      "id": "workbench-13-selectores",
+      "section": 13,
+      "label": "Selectores",
+      "references": [
+        "DIP",
+        "deslizantes",
+        "codificadores rotativos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Código binario DIP y codificación Gray rotativa en C++23; falta selector rotativo 3D interactivo."
+    },
+    {
+      "id": "workbench-13-reles",
+      "section": 13,
+      "label": "Relés",
+      "references": [
+        "Electromecánicos",
+        "reed",
+        "estado sólido SSR"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Bobina, energía inductiva flyback y rebote de contactos en C++23; falta arco eléctrico transitorio."
+    },
+    {
+      "id": "workbench-13-contactores",
+      "section": 13,
+      "label": "Contactores",
+      "references": [
+        "Monofásicos",
+        "trifásicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Corriente categoría AC-3 y potencia de llamada/retención en C++23; falta modelo de arco trifásico."
+    },
+    {
+      "id": "workbench-13-finales-de-carrera",
+      "section": 13,
+      "label": "Finales de carrera",
+      "references": [
+        "Mecánicos",
+        "ópticos",
+        "inductivos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Histéresis de disparo/reposición en C++23; falta acoplamiento a carrera mecánica 3D."
+    },
+    {
+      "id": "workbench-13-fusibles",
+      "section": 13,
+      "label": "Fusibles",
+      "references": [
+        "Rápidos",
+        "lentos",
+        "térmicos",
+        "SMD",
+        "vidrio",
+        "cerámicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "src/lab_3d/LabBridge.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "El fusible del banco abre por sobrecorriente; faltan curvas tiempo-corriente, energía pasante y variantes térmicas y constructivas."
+    },
+    {
+      "id": "workbench-13-fusibles-rearmables",
+      "section": 13,
+      "label": "Fusibles rearmables",
+      "references": [
+        "PTC resettable"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Curva de disparo I^2*t de fusible PTC rearmable en C++23; falta histéresis térmica por referencia."
+    },
+    {
+      "id": "workbench-13-disyuntores",
+      "section": 13,
+      "label": "Disyuntores",
+      "references": [
+        "Termomagnéticos",
+        "diferenciales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Curva termomagnética IEC 60898 y disparo diferencial 30 mA en C++23; faltan curvas B/C/D comerciales completas."
+    },
+    {
+      "id": "workbench-13-proteccion-electrica",
+      "section": 13,
+      "label": "Protección eléctrica",
+      "references": [
+        "MOV",
+        "TVS",
+        "GDT",
+        "limitadores de corriente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Varistor MOV por ley de potencia y descarga GDT en C++23; falta degradación tras múltiples impulsos."
+    },
+    {
+      "id": "workbench-13-aislamiento",
+      "section": 13,
+      "label": "Aislamiento",
+      "references": [
+        "PC817",
+        "4N25",
+        "6N137",
+        "aisladores digitales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "CTR y barrera galvánica de optoacoplador en C++23; faltan retardos de conmutación PC817/4N25/6N137."
+    },
+    {
+      "id": "workbench-13-optotriacs",
+      "section": 13,
+      "label": "Optotriacs",
+      "references": [
+        "MOC3021",
+        "MOC3063"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ventana de cruce por cero y disparo MOC3021/MOC3063 en C++23; falta red snubber acoplada en transitorio AC."
+    },
+    {
+      "id": "workbench-13-seguridad",
+      "section": 13,
+      "label": "Seguridad",
+      "references": [
+        "Paro de emergencia",
+        "enclavamientos",
+        "relés de seguridad"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Relé de seguridad redundante doble canal categoría 4 en C++23; falta certificación funcional industrial."
+    },
+    {
+      "id": "workbench-19-placas",
+      "section": 19,
+      "label": "Placas",
+      "references": [
+        "Una cara",
+        "doble cara",
+        "multicapa",
+        "flexible",
+        "rigid-flex"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/kicad_exporter_tests.cpp",
+        "tests/test_kicad_cli_verify.py"
+      ],
+      "remaining": "Exportación real KiCad 10 de 2 y 4 capas con stackup FR-4 y 0 errores/0 advertencias DRC --severity-all; faltan reglas HDI >4 capas."
+    },
+    {
+      "id": "workbench-19-pistas",
+      "section": 19,
+      "label": "Pistas",
+      "references": [
+        "Cobre",
+        "impedancia controlada",
+        "pares diferenciales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Existe cálculo de resistencia, capacidad de corriente e impedancia de microstrip. Faltan enrutado acoplado, impedancia diferencial y cotejo con el trazado."
+    },
+    {
+      "id": "workbench-19-vias",
+      "section": 19,
+      "label": "Vías",
+      "references": [
+        "Pasantes",
+        "ciegas",
+        "enterradas",
+        "microvías"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Inductancia, capacitancia y resistencia térmica de vía IPC-2152 en C++23; faltan vías ciegas/enterradas en exportador PCB."
+    },
+    {
+      "id": "workbench-19-mascaras",
+      "section": 19,
+      "label": "Máscaras",
+      "references": [
+        "Soldermask",
+        "serigrafía",
+        "pasta de soldadura"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Relación de área de esténcil IPC-7525 y volumen de pasta en C++23; falta inspección visual de soldermask 3D."
+    },
+    {
+      "id": "workbench-19-fabricacion",
+      "section": 19,
+      "label": "Fabricación",
+      "references": [
+        "Fresado CNC",
+        "taladrado",
+        "fotolitografía",
+        "grabado"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Carga por diente CNC y ancho mínimo de pista en C++23; falta generador G-code completo."
+    },
+    {
+      "id": "workbench-19-ensamblaje",
+      "section": 19,
+      "label": "Ensamblaje",
+      "references": [
+        "Stencil",
+        "dispensadores",
+        "pick-and-place"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Tiempo de ciclo pick-and-place CPH en C++23; falta simulación visual de colocación SMT."
+    },
+    {
+      "id": "workbench-19-soldadura",
+      "section": 19,
+      "label": "Soldadura",
+      "references": [
+        "Horno reflow",
+        "soldadura por ola",
+        "soldadura selectiva"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Perfil térmico reflow SAC305 IPC/JEDEC J-STD-020 en C++23; falta perfilado de ola y selectiva."
+    },
+    {
+      "id": "workbench-19-inspeccion",
+      "section": 19,
+      "label": "Inspección",
+      "references": [
+        "AOI",
+        "rayos X",
+        "inspección microscópica"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Resolución óptica AOI y criterio IPC-A-610 de vacíos BGA (<25%) en C++23; falta detector visual sobre imágenes reales."
+    },
+    {
+      "id": "workbench-19-pruebas",
+      "section": 19,
+      "label": "Pruebas",
+      "references": [
+        "Flying probe",
+        "bed of nails",
+        "ICT"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Cobertura de puntos de prueba y tiempo de flying-probe/ICT en C++23; falta exportación de lista de prueba IPC-D-356."
+    },
+    {
+      "id": "workbench-19-diseno",
+      "section": 19,
+      "label": "Diseño",
+      "references": [
+        "DRC",
+        "ERC",
+        "autorouter",
+        "análisis de integridad de señal"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/kicad_exporter_tests.cpp",
+        "tests/test_kicad_cli_verify.py",
+        "src/project/interoperability_matrix.cpp"
+      ],
+      "remaining": "El flujo KiCad verifica ERC del esquema. Faltan DRC de placa, enrutado y análisis de integridad de señal sobre geometría real. El DRC de celdas CMOS no es el de PCB."
+    },
+    {
+      "id": "workbench-19-integracion",
+      "section": 19,
+      "label": "Integración",
+      "references": [
+        "Esquemático 2D",
+        "PCB 2D",
+        "PCB 3D",
+        "netlist",
+        "BOM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/kicad_exporter_tests.cpp",
+        "tests/test_kicad_cli_verify.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py",
+        "src/project/interoperability_matrix.cpp"
+      ],
+      "remaining": "Esquema 2D y redes exportables; dos huellas explícitas por instancia verificadas en KiCad 10.0.3 sin alterar la conectividad. Falta enlazar las demás referencias, sincronizar con PCB 2D/3D y verificar la lista de materiales por revisión."
+    },
+    {
+      "id": "workbench-20-soldadura",
+      "section": 20,
+      "label": "Soldadura",
+      "references": [
+        "Cautín",
+        "estación digital",
+        "puntas intercambiables"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_soldering_iron) + transferencia térmica de punta cincel/cónica SAC305 en C++23; faltan soldaduras arbitrarias sobre la protoboard principal y puntas comerciales medidas.",
+      "workbenchToolIds": [
+        "tool_soldering_iron"
+      ]
+    },
+    {
+      "id": "workbench-20-aire-caliente",
+      "section": 20,
+      "label": "Aire caliente",
+      "references": [
+        "Estación de retrabajo",
+        "boquillas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_hot_air) + perfil convectivo distancia/caudal/vecinos en C++23; falta CFD térmico 3D de placas arbitrarias.",
+      "workbenchToolIds": [
+        "tool_hot_air"
+      ]
+    },
+    {
+      "id": "workbench-20-desoldadura",
+      "section": 20,
+      "label": "Desoldadura",
+      "references": [
+        "Bomba manual",
+        "pistola de vacío",
+        "malla de cobre"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_desolder_pump) + modelo residual de bomba, malla y pistola de vacío en C++23; falta desoldadura libre sobre redes arbitrarias.",
+      "workbenchToolIds": [
+        "tool_desolder_pump"
+      ]
+    },
+    {
+      "id": "workbench-20-soldadura-avanzada",
+      "section": 20,
+      "label": "Soldadura avanzada",
+      "references": [
+        "Estación infrarroja",
+        "estación BGA",
+        "precalentador"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_bga_rework) + perfil térmico IR/precalentador inferior IPC en C++23; falta simulación térmica 3D por esfera en placas arbitrarias.",
+      "workbenchToolIds": [
+        "tool_bga_rework"
+      ]
+    },
+    {
+      "id": "workbench-20-reballing",
+      "section": 20,
+      "label": "Reballing",
+      "references": [
+        "Stencils",
+        "esferas de soldadura",
+        "soportes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Relación de área IPC-7525 de stencil, diámetro de esfera y margen anti-puente verificados en C++23; falta escena 3D dedicada de stencil/reballing."
+    },
+    {
+      "id": "workbench-20-corte",
+      "section": 20,
+      "label": "Corte",
+      "references": [
+        "Alicates de corte",
+        "tijeras",
+        "bisturí",
+        "cortadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_flush_cutter) + geometría de corte AWG en C++23; falta corte geométrico arbitrario de pistas y cables 3D.",
+      "workbenchToolIds": [
+        "tool_flush_cutter"
+      ]
+    },
+    {
+      "id": "workbench-20-sujecion",
+      "section": 20,
+      "label": "Sujeción",
+      "references": [
+        "Pinzas",
+        "prensas",
+        "tercera mano",
+        "soportes PCB"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/fuse_cutaway_ui.inc",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Pinza ESD 3D verificada en corte de fusible GDM-8341 (13/13 Qt); faltan prensas, tercera mano y manipulación libre 3D de todos los encapsulados.",
+      "workbenchToolIds": [
+        "tool_tweezers"
+      ]
+    },
+    {
+      "id": "workbench-20-crimpado",
+      "section": 20,
+      "label": "Crimpado",
+      "references": [
+        "Crimpadoras JST",
+        "Crimpadoras Dupont",
+        "Crimpadoras de terminales",
+        "Crimpadoras de coaxiales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_crimper) + fuerza de extracción UL 486A para JST/Dupont/ferrule/coaxial en C++23; falta validación mecánica por dado comercial.",
+      "workbenchToolIds": [
+        "tool_crimper"
+      ]
+    },
+    {
+      "id": "workbench-20-cableado",
+      "section": 20,
+      "label": "Cableado",
+      "references": [
+        "Pelacables",
+        "enrolladores",
+        "herramientas de inserción"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Acción 3D verificada (wk_tool_wire_stripper) + sección AWG y daño por muesca del conductor en C++23; faltan enrolladores wire-wrap 3D.",
+      "workbenchToolIds": [
+        "tool_wire_stripper"
+      ]
+    },
+    {
+      "id": "workbench-20-inspeccion",
+      "section": 20,
+      "label": "Inspección",
+      "references": [
+        "Microscopio binocular",
+        "Microscopio trinocular",
+        "Microscopio digital"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Zoom 3D verificado (wk_tool_microscope) + resolución Rayleigh y profundidad de campo óptica en C++23; falta simulación de cámara trinocular por fabricante.",
+      "workbenchToolIds": [
+        "tool_microscope"
+      ]
+    },
+    {
+      "id": "workbench-20-medicion-mecanica",
+      "section": 20,
+      "label": "Medición mecánica",
+      "references": [
+        "Calibrador Vernier",
+        "micrómetro",
+        "regla",
+        "galgas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "src/lab_3d/main.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Calibre 3D verificado (caliper_centres_noninvasive) + resolución/error de Vernier 0.02 mm, micrómetro 0.01 mm y regla en C++23; faltan mordazas físicas con colisión 3D.",
+      "workbenchToolIds": [
+        "tool_caliper"
+      ]
+    },
+    {
+      "id": "workbench-20-montaje",
+      "section": 20,
+      "label": "Montaje",
+      "references": [
+        "Destornilladores Phillips",
+        "Destornilladores Torx",
+        "Destornilladores Pentalobe",
+        "Destornilladores Tri-point"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Destornillador 3D verificado (wk_tool_screwdriver_kit) + límite de cam-out Phillips/Torx/Pentalobe/Tri-point en C++23; faltan mallas 3D por cada cabeza de tornillo.",
+      "workbenchToolIds": [
+        "tool_screwdriver_kit"
+      ]
+    },
+    {
+      "id": "workbench-20-limpieza",
+      "section": 20,
+      "label": "Limpieza",
+      "references": [
+        "Cepillos",
+        "ultrasonido",
+        "extractor de humo"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Baño ultrasónico 3D verificado (wk_tool_ultrasonic_cleaner) + densidad de cavitación 40 kHz y velocidad de captura de extractor de humo en C++23; falta simulación fluida 3D.",
+      "workbenchToolIds": [
+        "tool_ultrasonic_cleaner"
+      ]
+    },
+    {
+      "id": "workbench-20-programacion",
+      "section": 20,
+      "label": "Programación",
+      "references": [
+        "PICkit",
+        "ST-Link",
+        "J-Link",
+        "USBasp",
+        "programadores EEPROM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Grabación Intel HEX 3D verificada (wk_tool_programmer) + tiempos ICSP/SWD/SPI/I2C para PICkit/ST-Link/J-Link/USBasp en C++23; falta emulación eléctrica de protocolos USB de cada programador físico.",
+      "workbenchToolIds": [
+        "tool_programmer"
+      ]
+    },
+    {
+      "id": "workbench-20-diagnostico",
+      "section": 20,
+      "label": "Diagnóstico",
+      "references": [
+        "Probadores USB",
+        "medidores de consumo",
+        "inyectores de señales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Cámara IR y continuidad 3D verificadas + medidor USB VBUS/I/W, consumo e inyector de señal en C++23; falta integración en vivo con USB-PD físico.",
+      "workbenchToolIds": [
+        "tool_thermal_cam",
+        "tool_continuity_probe"
+      ]
+    },
+    {
+      "id": "workbench-20-seguridad",
+      "section": 20,
+      "label": "Seguridad",
+      "references": [
+        "Tapete ESD",
+        "pulsera ESD",
+        "guantes",
+        "gafas",
+        "extracción de humo"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/fault_taxonomy_v4.json",
+        "CMakeLists.txt",
+        "tests/workshop_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Pulsera ESD 3D verificada (wk_tool_esd_kit) + descarga RC ANSI/ESD S20.20 (tapete/pulsera) en C++23; falta modelado geométrico de guantes y gafas.",
+      "workbenchToolIds": [
+        "tool_esd_kit"
+      ]
+    }
+  ]
+}

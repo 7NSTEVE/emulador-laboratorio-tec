@@ -1,0 +1,5 @@
+Divisor de referencia TEC
+V1 In 0 DC 5
+.include "resistencias.inc"
+.op
+.end

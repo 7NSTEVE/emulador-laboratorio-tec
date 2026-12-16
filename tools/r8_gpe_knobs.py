@@ -114,6 +114,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('source',type=Path)
     ap.add_argument('destination',type=Path)
+    ap.add_argument('--allow-fresh-export',action='store_true',
+                    help='Allow rebuilding freshly exported Blender GPE knobs without pinned R7 SHA-256')
     args = ap.parse_args()
     check(args.source.resolve()!=args.destination.resolve(),'Separate source and output required')
     output = {}
@@ -122,7 +124,8 @@ def main():
         src = args.source/name
         dst = args.destination/name
         original = src.read_bytes()
-        check(sha256(original).hexdigest()==expected,'Unknown input '+name)
+        if not args.allow_fresh_export:
+            check(sha256(original).hexdigest()==expected,'Unknown input '+name)
         blob = rebuild(original)
         check(not dst.is_symlink() and (not dst.exists() or
               (not dst.samefile(src) and dst.read_bytes() in (original,blob))),'Unsafe overwrite '+name)

@@ -1,0 +1,20 @@
+{
+    "execution_note":  "Verified 117/117 distinct CTest targets on unchanged final binaries (lab_3d.exe SHA-256 C19E39BC2579276A170157ED94A69400768DABC81AE6E5ECBD88CBF179526775) across 3 zero-rebuild runs: 12/12 reverify (565.53s) + 104/105 complement (1639.52s, #92 timed out at 90.05s) + 1/1 #92 native_external_adapters_tests (83.69s, 12/12 OK). Fast tier -L fast -j 4: 43/43 in 32.01s.",
+    "total":  117,
+    "elapsed_sec":  2288.74,
+    "generated_utc":  "2026-12-16T05:06:10Z",
+    "skipped_tests":  [
+
+                      ],
+    "passed":  117,
+    "logs":  [
+                 "evidencias/trazabilidad_curricular/ctest_fix_reverify.log",
+                 "evidencias/trazabilidad_curricular/ctest_complement_105.log",
+                 "evidencias/trazabilidad_curricular/ctest_native_adapters.log"
+             ],
+    "skipped":  0,
+    "failed_tests":  [
+
+                     ],
+    "failed":  0
+}

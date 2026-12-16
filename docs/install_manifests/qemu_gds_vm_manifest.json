@@ -1,0 +1,13 @@
+{
+  "Product": "QEMU ARM System Emulator (qemu-system-arm.exe + xilinx-zynq-gds1000b PL FPGA + nanovna-h4 STM32F303)",
+  "Version": "10.0.0 (native Windows x64 MSYS2 UCRT64 build + GDS-1000B PL FPGA & NanoVNA-H4 STM32F303 machines)",
+  "OfficialSource": "https://download.qemu.org/qemu-10.0.0.tar.xz",
+  "InstallerPath": "D:\\gds1000b-vm\\downloads\\qemu-10.0.0.tar.xz",
+  "InstallerSHA256": "22c075601fdcf8c7b2671a839ebdcef1d4f2973eb6735254fd2e1bd0f30b3896",
+  "SignatureStatus": "PGP signature verified via gpg --verify (ExitCode=0): Good signature from \"Michael Roth <michael.roth@amd.com>\" using RSA key CEACC9E15534EBABB82D3FA03353C9CEF108B584 on qemu-10.0.0.tar.xz + qemu-10.0.0.tar.xz.sig (310 B); compiled binary D:\\gds1000b-vm\\bin\\qemu-system-arm.exe (and build\\gds_vm\\qemu-system-arm.exe) SHA-256 697079feddcf9e7a4e563c3d914a8e2809264bc96f2bbda57751b21a3161ce6b (stripped + 40 UCRT64 runtime DLLs, patched from versioned tools/gds_vm/patches/0001..0004*.patch, including STM32F303 USB-FS SOF flush)",
+  "Publisher": "QEMU Project (compiled locally via tools/gds_vm/build_native_qemu.py using existing D:\\DevTools\\msys64\\ucrt64 toolchain)",
+  "InstallPath": "D:\\gds1000b-vm\\bin",
+  "PathChangeScope": "None (bundled inside build/gds_vm/ and dist/Emulador-Electronica-portable/gds_vm/; zero PATH or C: changes)",
+  "ExitCode": 0,
+  "VerificationCommand": "python tools/gds_vm/build_native_qemu.py && \"D:\\gds1000b-vm\\bin\\qemu-system-arm.exe\" -M help | findstr xilinx-zynq-gds1000b"
+}

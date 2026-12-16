@@ -4,7 +4,10 @@
 // instrumentos (GDS-1202B, GDM-8341, Hantek HDG3000B serie, GW Instek GPE-2323)
 // y diagnósticos térmicos entre lab_cli, lab_3d (Qt Quick 3D) y el servidor MCP.
 #include "engine.h"
+#include "instruments/gds1202b/GdsTriggerCounter.h"
 #include <expected>
+#include <cmath>
+#include <string_view>
 
 #if __cplusplus <= 202002L || !defined(__cpp_lib_expected) || __cpp_lib_expected < 202202L
 #error "labengine requires C++23 with std::expected; on MSVC also use /Zc:__cplusplus"
@@ -17,7 +20,7 @@ namespace lab {
 
 struct BenchComp {
     std::string id;
-    std::string kind;   // "R","C","CP","L","D","ZENER","LED","POT","NTC","LDR","FUSE","SW","BJT_NPN","BJT_PNP","NMOS","OPAMP","NE555","LM3914","GATE"
+    std::string kind;   // "R","C","CP","L","D","ZENER","LED","POT","NTC","LDR","FUSE","SW","BJT_NPN","BJT_PNP","NMOS","PMOS","OPAMP","NE555","LM3914","GATE","VCVS","VCCS","CCVS","CCCS","TRAFO","SCR","PV_PANEL"
     std::string a, b;   // "H:c:r" | "RAIL:idx:row" | "BP:0..2" | "ARD:D0..A5" | terminal
     double nominal = 1000.0;
     double tolPct = 1.0;
@@ -35,14 +38,19 @@ struct BenchComp {
     std::string c, d, e;        // 3er/4to/5to terminal (wiper POT, C/B/E, D/G/S, +/-/Out/Vcc/Vee)
     double ratedPowerW = 0.25;  // potencia nominal térmica (W); 0.01 W para LED Lab 9, 0.5 W para RL Lab 10
     double ratingA = 1.0;       // corriente máxima nominal (A); p. ej. 1.0 A fusible Lab 9, 0.03 A LED
-    double param2 = 0.0;        // parámetro secundario (Vz, betaF, Vth, SW cerrado=1/abierto=0, Av)
+    double param2 = 0.0;        // Vz, betaF, Vth, SW cerrado=1/abierto=0, Av, o fondo de escala A (R/GALVANOMETER)
     std::string subtype;        // p. ej. "1N4004","1N4733A","2N2222","2N3906","2N7000","LM741","NE555","AND","NAND"
+    // Optical threshold only, independent of the diode I-V and damage ratings.
+    // Zero keeps the legacy continuous brightness law.
+    double ledOnCurrentA = 0.0;
+    static bool validLedOnCurrent(double a) { return std::isfinite(a) && a >= 0.0 && a <= 1.0; }
 };
 
 struct BenchWire {
     std::string id;
     std::string a, b;
     int color = 0; // 0 rojo, 1 negro, 2 amarillo, 3 verde, 4 azul
+    std::string bendGuide{}; // optional board coordinate for the sleeve, never a third terminal
 };
 
 struct PsuState {
@@ -65,13 +73,30 @@ struct PsuState {
 
 struct GenState {
     bool on = true;
-    std::string wave = "sine"; // sine, square, triangle, ramp, noise
+    std::string wave = "sine"; // sine, square, triangle, ramp, pulse, noise
     double freq = 1000.0;
     double vpp = 5.0;
     double offset = 0.0;
     double phaseDeg = 0.0;
     double duty = 0.5;
     bool load50 = false;
+    // Modulación, barrido, ráfaga y disparo (Hantek HDG3000B)
+    std::string modMode = "none"; // "none", "am", "fm", "pm", "fsk", "pwm"
+    double modFreqHz = 100.0;
+    double modDepthPct = 50.0;
+    double fmDevHz = 100.0;
+    double pmDevDeg = 90.0;
+    double fskHopFreqHz = 2000.0;
+    double pwmDevDuty = 0.2;
+    bool sweepOn = false;
+    bool sweepLog = false;
+    double sweepStartHz = 100.0;
+    double sweepStopHz = 1000.0;
+    double sweepTimeS = 0.01;
+    bool burstOn = false;
+    int burstCycles = 3;
+    double burstPeriodS = 0.01;
+    std::string trigSource = "INT"; // "INT", "EXT", "BUS", "MAN"
 };
 
 struct ScopeState {
@@ -93,6 +118,8 @@ struct ScopeState {
     int coupling1 = 0;  // 0 DC, 1 AC, 2 GND
     int coupling2 = 0;
     bool bwLimit = false;
+    double bwLimit1Hz = 200e6; // GDS-1202B CH1 analog BW: 20e6, 100e6, 200e6 (FULL)
+    double bwLimit2Hz = 200e6; // GDS-1202B CH2 analog BW: 20e6, 100e6, 200e6 (FULL)
     bool invert1 = false;
     bool invert2 = false;
     double offset1Div = 0.0;
@@ -114,7 +141,57 @@ struct ScopeState {
     double cy2Div = 1.0;
     std::string tip1, gnd1;
     std::string tip2, gnd2;
+    // Old documents displayed both line pairs, using CH1 even with Math ON.
+    std::string cursorSource = "CH1"; // CH1, CH2, MATH; independent of trigSource
+    std::string cursorMode = "BOTH"; // axes to restore when cursorsOn is true
+    bool ch1CurrentProbe = false, ch2CurrentProbe = false;
 };
+
+inline bool isCursorSource(std::string_view id) {
+    return id=="CH1" || id=="CH2" || id=="MATH";
+}
+inline bool isCursorMode(std::string_view mode) {
+    return mode=="BOTH" || mode=="HORIZONTAL" || mode=="VERTICAL";
+}
+inline bool cursorHasX(const ScopeState& s) {
+    return s.cursorsOn && (s.cursorMode=="HORIZONTAL" || s.cursorMode=="BOTH");
+}
+inline bool cursorHasY(const ScopeState& s) {
+    return s.cursorsOn && (s.cursorMode=="VERTICAL" || s.cursorMode=="BOTH");
+}
+
+// Display positions are grid divisions; physical coordinates are relative
+// to this trace's zero. A common offset cancels in a signed difference.
+struct CursorAxis {
+    double scale=0., zeroDiv=0.;
+    bool squared=false;
+    const char* error="unsupported_axis";
+    explicit operator bool() const { return error==nullptr; }
+    double value(double div) const { return (div-zeroDiv)*scale; }
+    double position(double valueY) const { return valueY/scale+zeroDiv; }
+    double delta(double first, double second) const { return (second-first)*scale; }
+};
+
+inline CursorAxis cursorAxis(const ScopeState& s) {
+    auto invalid=[](const char* why){return CursorAxis{0.,0.,false,why};};
+    if (s.xyMode || s.fftOn) return invalid("unsupported_domain");
+    if (!isCursorSource(s.cursorSource)) return invalid("invalid_source");
+    const bool isMath=s.cursorSource=="MATH";
+    const bool first=s.cursorSource=="CH1";
+    if (isMath && (s.mathMode<1 || s.mathMode>3)) return invalid("math_off");
+    if (isMath && ((s.mathA!=1 && s.mathA!=2) || (s.mathB!=1 && s.mathB!=2)))
+        return invalid("invalid_math_inputs");
+    // evaluateScopeMath requires both displayed input channels.
+    if (((first || isMath) && !s.ch1On) || ((!first || isMath) && !s.ch2On))
+        return invalid("channel_off");
+    if (((first || isMath) && s.ch1CurrentProbe) || ((!first || isMath) && s.ch2CurrentProbe))
+        return invalid("unsupported_probe_unit");
+    const double scale=isMath?s.mathVdiv:(first?s.vdiv1:s.vdiv2);
+    const double origin=isMath?s.mathY:(first?s.offset1Div:s.offset2Div);
+    if (!(scale>0.) || !std::isfinite(scale) || !std::isfinite(origin) ||
+        !std::isfinite((std::abs(origin)+8.)*scale)) return invalid("invalid_scale");
+    return {scale,origin,isMath && s.mathMode==3,nullptr};
+}
 
 struct DmmState {
     std::string mode = "DCV"; // DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ
@@ -139,8 +216,10 @@ struct LabBenchState {
     int presetId = 0;
     double sensorC = 25.; // common imposed bead temperature, no thermal feedback
     double lightLux = 500.; // iluminación ambiente para LDR (lux)
+    double irradianceWm2 = 1000.; // irradiancia solar para PV_PANEL (W/m^2)
     int opMode = 1; // 0 Real, 1 Aprendizaje, 2 Diagnóstico
     std::string solverBackend = "mna"; // "mna" | "ngspice" | "crosscheck"
+    bool transistorLevelIcs = false;   // opt-in: expand OPAMP (20-BJT/16-T), GATE (CMOS), NE555 (23-BJT), LM3914 (24-BJT), REGULATOR & ANALOG_SWITCH to transistor netlist in MNA
     std::string tecLabId; // p. ej. "lab1".."lab10", "proyecto1_lm3914"
     std::vector<BenchComp> comps;
     std::vector<BenchWire> wires;
@@ -229,7 +308,10 @@ struct LabBenchOutput {
     double dt = 0.0;
     double cursorDeltaT = 0.0;
     double cursorFreqHz = 0.0;
-    double cursorDeltaV = 0.0;
+    double cursorDeltaV = 0.0; // legacy: only valid when cursorYValid && !cursorSquared
+    double cursorDeltaY = 0.0; // typed scalar: V or V^2
+    bool cursorTimeValid=false, cursorFreqValid=false, cursorYValid=false, cursorSquared=false;
+    std::string cursorStatus = "off";
     // Gen Hantek
     std::vector<double> genPreview, genPreview2;
     bool triggerCrossed = false; // real raw crossing, before ADC noise or auto-trigger
@@ -245,6 +327,7 @@ struct LabBenchOutput {
     std::vector<std::pair<double, double>> xyPoints;
     std::map<std::string, double> externalPinMeasuredV;
     std::map<std::string, double> externalPinMeasuredI;
+    gds1202b::TriggerCounterReading triggerCounter; // GDS F Counter, separado de MEASURE
 };
 
 std::string rawNetOfEndpoint(const std::string& key);
@@ -253,8 +336,52 @@ LabBenchState makePresetBench(int presetId);
 double ntcResistance(double r25, double celsius);
 double ldrResistance(double rAt10Lux, double lux);
 void evaluateScopeMath(const ScopeState& sc, LabBenchOutput& out);
+void evaluateScopeCursors(const ScopeState& sc, LabBenchOutput& out);
 LabBenchOutput solveBench(const LabBenchState& st); // pure snapshot without latching faults
 LabBenchOutput advanceBench(LabBenchState& st); // settle latched classroom faults, then re-solve
+// A simulated AC voltage trace must not silently use a current clamp,
+// a grounded input or a hidden channel. This only selects a measurement;
+// disabling display does not remove the probe load from the circuit.
+inline const char* acVoltageProbeError(const ScopeState& s, int channel) {
+    if (channel != 1 && channel != 2) return "Canal de tensión desconocido.";
+    const bool first = channel == 1;
+    if ((first ? s.tip1 : s.tip2).empty()) return "La punta elegida está desconectada. Conéctela o elija otra salida.";
+    if (first ? s.ch1CurrentProbe : s.ch2CurrentProbe) return "Elija una punta de tensión, no una pinza de corriente.";
+    if (!(first ? s.ch1On : s.ch2On)) return "El canal está apagado. Actívelo o elija otra salida.";
+    if ((first ? s.probe1 : s.probe2) == "off") return "La sonda está desactivada. Conecte una punta de tensión.";
+    if ((first ? s.coupling1 : s.coupling2) == 2) return "Acoplamiento GND. Elija DC o AC para medir tensión.";
+    return nullptr;
+}
+
+// Describes the solver that actually produced the samples. A requested
+// ngspice sweep can fall back to MNA; failed runs have no successful backend.
+struct BenchAcProvenance {
+    std::string backend;
+    std::string fallbackReason;
+    std::string sourceId;
+    std::string outputEndpoint;
+    std::string referenceNode;
+};
+AcSweepResult solveBenchAC(const LabBenchState& st,
+                           double fStartHz = 10.0,
+                           double fStopHz = 1e6,
+                           int pointsPerDecade = 20,
+                           const std::string& outputEndpoint = "",
+                           bool useNgspice = false,
+                           BenchAcProvenance* provenance = nullptr);
+struct BenchVnaPoint { double freqHz; std::complex<double> s11, s21; };
+struct BenchVnaSweep {
+    static constexpr const char* model = "bench.vna.passive50/1";
+    bool ok = false;
+    std::string error;
+    std::vector<BenchVnaPoint> points;
+};
+BenchVnaSweep solveBenchVnaPassive50(const LabBenchState& st,
+                                   const std::string& port1, const std::string& port2,
+                                   const std::string& common, double startHz, double stopHz);
+// A single loose end prevents a reading, but is not a fully detached meter.
+bool dmmProbesDetached(const LabBenchState& st);
+bool canReplaceVirtualFuse(const LabBenchState& st);
 bool replaceVirtualFuse(LabBenchState& st);
 bool replaceVirtualCap(LabBenchState& st, const std::string& id);
 bool repairComponent(LabBenchState& st, const std::string& id);
@@ -266,6 +393,8 @@ std::string benchOutputToJson(const LabBenchState& st, const LabBenchOutput& out
 bool loadBenchStateFromJson(const std::string& jsonText, LabBenchState& outState, std::string& err);
 std::string benchStateToJson(const LabBenchState& st);
 std::string exportBenchSpiceNetlist(const LabBenchState& st);
-std::string scopeOutputToCsv(const LabBenchState& st, const LabBenchOutput& out);
+enum class ScopeCsvKind { Display, Synchronous };
+std::string scopeOutputToCsv(const LabBenchState& st, const LabBenchOutput& out,
+                             ScopeCsvKind kind=ScopeCsvKind::Display);
 
 } // namespace lab

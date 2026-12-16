@@ -1,0 +1,7 @@
+[0/2] Re-checking globbed directories...
+[1/9] Automatic MOC for target plan809_curriculum_traceability_tests
+[2/8] Automatic MOC for target el2110_empty_bench_guides_tests
+[3/7] Building CXX object CMakeFiles\plan809_curriculum_traceability_tests.dir\tests\plan809_curriculum_traceability_tests.cpp.obj
+[4/7] Building CXX object CMakeFiles\el2110_empty_bench_guides_tests.dir\tests\el2110_empty_bench_guides_tests.cpp.obj
+[5/7] Linking CXX executable plan809_curriculum_traceability_tests.exe
+[6/7] Linking CXX executable el2110_empty_bench_guides_tests.exe

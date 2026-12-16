@@ -1,0 +1,167 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "7400",
+  "expansionItemId": "digital-nand-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SNx4HC00 Quadruple 2-Input NAND Gates",
+    "documentId": "SCLS181H",
+    "revision": "Rev. H (August 2021)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc00.pdf",
+    "localFilename": "sn74hc00.pdf",
+    "sha256": "fa3b155e0ae23f57d7abe99a4c6fe8a88d8862cfbdb7df05029128021f851609"
+  },
+  "probe": {
+    "circuitMode": "gate_logic",
+    "kind": "GATE",
+    "subtype": "NAND",
+    "psuV": 5.0,
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN1",
+      "2": "IN2",
+      "3": "OUT",
+      "4": "VDD",
+      "5": "VSS"
+    },
+    "catalogEntryId": "dig_ttl_cmos_gates",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 (N) body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 1,
+      "condition": "SN74HC00N PDIP-14 nominal body length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 (N) body width",
+      "unit": "mm",
+      "expected": 6.4,
+      "tolerance": 0.3,
+      "page": 1,
+      "condition": "SN74HC00N PDIP-14 body width 6.40 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP (N) package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Logic NAND gate active symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active 2-input gate pins (IN1, IN2, OUT, VCC, GND)",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm (0.100 in) JEDEC MS-001 DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "IN1/IN2/OUT/VDD/VSS distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active NAND gate pin connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "NAND VOL at VCC=5 V, A=HIGH, B=HIGH",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.15,
+      "page": 5,
+      "condition": "SN74HC00 VOL <= 0.1 V (typ 0.001 V) at light load",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "NAND VOH at VCC=5 V, A=LOW, B=HIGH",
+      "unit": "V",
+      "expected": 4.95,
+      "tolerance": 0.2,
+      "page": 5,
+      "condition": "SN74HC00 VOH >= 4.9 V (typ 4.999 V) at light load",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 (N) junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 57.5,
+      "tolerance": 5.0,
+      "page": 5,
+      "condition": "Section 6.4 Thermal Information: N (PDIP-14) RthJA = 57.5 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ci (2 V to 6 V)",
+      "unit": "F",
+      "expected": 6.5e-12,
+      "tolerance": 3.5e-12,
+      "page": 5,
+      "condition": "Section 6.5 Ci = 3 pF typ, 10 pF max (band 3..10 pF)",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair restoration",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Absolute Maximum Ratings ESD / clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI SCLS181H PDF SHA-256 verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered in CMakeLists.txt",
+      "kind": "exact"
+    }
+  ]
+}

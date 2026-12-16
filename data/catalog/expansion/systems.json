@@ -1,0 +1,1935 @@
+{
+  "schema": "tec.catalog-expansion.domain/1",
+  "domain": "systems",
+  "items": [
+    {
+      "id": "systems-8-temperatura",
+      "section": 8,
+      "label": "Temperatura",
+      "references": [
+        "LM35",
+        "TMP36",
+        "DS18B20",
+        "PT100",
+        "PT1000",
+        "NTC",
+        "termopares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp",
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "El NTC y su divisor tienen pruebas de temperatura y carga. Faltan las curvas, tiempos, interfaces y ensayos de las demás sondas."
+    },
+    {
+      "id": "systems-8-humedad",
+      "section": 8,
+      "label": "Humedad",
+      "references": [
+        "DHT11",
+        "DHT22",
+        "SHT31"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo capacitivo RH y punto de rocío de Magnus en C++23; faltan protocolos 1-wire/I2C calibrados DHT11/DHT22/SHT31."
+    },
+    {
+      "id": "systems-8-presion",
+      "section": 8,
+      "label": "Presión",
+      "references": [
+        "BMP280",
+        "BME280",
+        "MPX5010"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Altimetría barométrica hipsométrica en C++23; faltan coeficientes de compensación internos BMP280/BME280/MPX5010."
+    },
+    {
+      "id": "systems-8-distancia",
+      "section": 8,
+      "label": "Distancia",
+      "references": [
+        "HC-SR04",
+        "sensores IR",
+        "VL53L0X",
+        "LiDAR"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "El ejemplo de eco y servo usa distancia impuesta; faltan geometría de obstáculos, reflexión, alcance, IR y tiempo de vuelo óptico."
+    },
+    {
+      "id": "systems-8-luz",
+      "section": 8,
+      "label": "Luz",
+      "references": [
+        "LDR",
+        "BH1750",
+        "fotodiodos",
+        "fototransistores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "Hay una LDR con respuesta a lux. Faltan espectro, ruido, calibración y lectura digital o fotocorriente de los demás sensores."
+    },
+    {
+      "id": "systems-8-color",
+      "section": 8,
+      "label": "Color",
+      "references": [
+        "TCS3200",
+        "TCS34725"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Colorimetría RGB a CIE XYZ y CCT de McCamy en C++23; faltan filtros IR y ganancias TCS3200/TCS34725."
+    },
+    {
+      "id": "systems-8-movimiento",
+      "section": 8,
+      "label": "Movimiento",
+      "references": [
+        "PIR",
+        "acelerómetros",
+        "giroscopios"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Detección piroeléctrica PIR y magnitud triaxial en C++23; falta escena 3D con cuerpos térmicos móviles."
+    },
+    {
+      "id": "systems-8-orientacion",
+      "section": 8,
+      "label": "Orientación",
+      "references": [
+        "MPU6050",
+        "MPU9250",
+        "BNO055",
+        "magnetómetros"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Fusión complementaria 6-DOF (acelerómetro+giroscopio) en C++23; faltan registros I2C/DMP de MPU6050/MPU9250/BNO055."
+    },
+    {
+      "id": "systems-8-fuerza",
+      "section": 8,
+      "label": "Fuerza",
+      "references": [
+        "Celdas de carga",
+        "FSR",
+        "galgas extensométricas",
+        "HX711"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Puente de celda de carga + ADC 24 bits HX711 verificado en C++23/CLI/Qt/MCP; faltan interacción mecánica 3D, tara en vivo y sensores FSR por hoja de datos."
+    },
+    {
+      "id": "systems-8-corriente",
+      "section": 8,
+      "label": "Corriente",
+      "references": [
+        "ACS712",
+        "ACS758",
+        "INA219",
+        "INA226"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Sensores Hall ACS712 y derivador INA219 en C++23; falta calibración térmica de deriva y offset comercial."
+    },
+    {
+      "id": "systems-8-tension",
+      "section": 8,
+      "label": "Tensión",
+      "references": [
+        "Divisores resistivos y sensores aislados"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp",
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "Hay divisor resistivo con carga de entrada. Faltan aislamiento, rechazo de modo común y pruebas de escala por sensor."
+    },
+    {
+      "id": "systems-8-posicion",
+      "section": 8,
+      "label": "Posición",
+      "references": [
+        "Potenciómetros",
+        "encoders absolutos e incrementales",
+        "resolvers"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "Hay cursor resistivo de tres terminales; faltan indexación, cuadratura, pérdida de pasos y excitación de resolver."
+    },
+    {
+      "id": "systems-8-proximidad",
+      "section": 8,
+      "label": "Proximidad",
+      "references": [
+        "Inductivos",
+        "capacitivos",
+        "Hall",
+        "ópticos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Umbral inductivo/capacitivo C(d) en C++23; falta interacción geométrica con materiales objetivo en 3D."
+    },
+    {
+      "id": "systems-8-sonido",
+      "section": 8,
+      "label": "Sonido",
+      "references": [
+        "Micrófonos electret",
+        "MEMS y piezoeléctricos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Conversión SPL (dB) a tensión RMS MEMS/electret en C++23; falta respuesta en frecuencia por cápsula comercial."
+    },
+    {
+      "id": "systems-8-gas",
+      "section": 8,
+      "label": "Gas",
+      "references": [
+        "MQ-2",
+        "MQ-7",
+        "MQ-135",
+        "sensores de CO₂"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Sensor de gas serie MQ (curva ley de potencia Rs/R0 vs ppm) verificado en C++23/CLI/Qt/MCP; faltan calentamiento transitorio del filamento, selectividad cruzada y compensación de humedad."
+    },
+    {
+      "id": "systems-8-liquidos",
+      "section": 8,
+      "label": "Líquidos",
+      "references": [
+        "Caudalímetros",
+        "nivel",
+        "conductividad",
+        "pH",
+        "turbidez"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Electrodo de pH con ecuación de Nernst compensada por temperatura verificado en C++23/CLI/Qt/MCP; faltan caudalímetros, nivel, conductividad y turbidez."
+    },
+    {
+      "id": "systems-8-velocidad",
+      "section": 8,
+      "label": "Velocidad",
+      "references": [
+        "Tacómetros",
+        "sensores Hall"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Tacómetro Hall pulsos/rev a RPM y rad/s en C++23; falta acoplamiento visual a eje rotatorio 3D."
+    },
+    {
+      "id": "systems-8-vibracion",
+      "section": 8,
+      "label": "Vibración",
+      "references": [
+        "Acelerómetros industriales",
+        "sensores piezoeléctricos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Acelerómetro piezoeléctrico (pC/g, velocidad RMS) en C++23; falta espectro modal estructural completo."
+    },
+    {
+      "id": "systems-8-navegacion",
+      "section": 8,
+      "label": "Navegación",
+      "references": [
+        "GPS/GNSS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Decodificador GPS NMEA-0183 $GPGGA con verificación estricta de checksum XOR y coordenadas decimales verificado en C++23/CLI/Qt/MCP; faltan tramas GPRMC/GSV y dinámica de satélites."
+    },
+    {
+      "id": "systems-8-imagen",
+      "section": 8,
+      "label": "Imagen",
+      "references": [
+        "Cámaras CCD",
+        "CMOS",
+        "cámaras térmicas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Radiancia Stefan-Boltzmann y longitud de onda de Wien en C++23; falta matriz de píxeles CCD/CMOS en vivo."
+    },
+    {
+      "id": "systems-8-ambiente",
+      "section": 8,
+      "label": "Ambiente",
+      "references": [
+        "Radiación UV",
+        "partículas",
+        "calidad del aire"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Índice UV y dispersión óptica PM2.5 en C++23; falta calibración de sensores ambientales comerciales."
+    },
+    {
+      "id": "systems-8-magnitud-fisica-configurable-en-el-entorno-3d",
+      "section": 8,
+      "label": "Magnitud física configurable en el entorno 3D",
+      "references": [
+        "ruido",
+        "saturación",
+        "calibración",
+        "resolución",
+        "errores de medición"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Estímulo físico configurable con error de ganancia/offset, ruido gaussiano, cuantización ADC N-bits y saturación verificado en C++23 y Python; falta acoplamiento interactivo directo a sliders 3D de todos los sensores.",
+      "generic_tested_references": [
+        "ruido",
+        "saturación",
+        "calibración",
+        "resolución",
+        "errores de medición"
+      ]
+    },
+    {
+      "id": "systems-9-motores-cc",
+      "section": 9,
+      "label": "Motores CC",
+      "references": [
+        "Con escobillas",
+        "sin escobillas",
+        "imanes permanentes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "La máquina CC genérica cubre régimen nominal y rotor bloqueado. Faltan conmutación por tecnología, geometría y validación individual."
+    },
+    {
+      "id": "systems-9-motores-ca",
+      "section": 9,
+      "label": "Motores CA",
+      "references": [
+        "Monofásicos",
+        "trifásicos",
+        "inducción",
+        "síncronos",
+        "universales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Velocidad síncrona, deslizamiento y eficiencia de motor de inducción en C++23; falta curva par-velocidad transitoria trifásica."
+    },
+    {
+      "id": "systems-9-motores-paso-a-paso",
+      "section": 9,
+      "label": "Motores paso a paso",
+      "references": [
+        "Unipolares",
+        "bipolares",
+        "28BYJ-48",
+        "NEMA 17",
+        "NEMA 23"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Paso/micropaso, pasos/rev y RPM de motor paso a paso en C++23; falta dinámica de pérdida de paso por inercia."
+    },
+    {
+      "id": "systems-9-servomotores",
+      "section": 9,
+      "label": "Servomotores",
+      "references": [
+        "SG90",
+        "MG996R",
+        "servos industriales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "El ejemplo virtual relaciona pulsos y ángulo; faltan par, consumo, holgura, topes y dinámica de cada servo."
+    },
+    {
+      "id": "systems-9-actuadores-lineales",
+      "section": 9,
+      "label": "Actuadores lineales",
+      "references": [
+        "Electromecánicos",
+        "hidráulicos",
+        "neumáticos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Fuerza axial de husillo electromecánico en C++23; falta animación de carrera lineal en 3D."
+    },
+    {
+      "id": "systems-9-solenoides",
+      "section": 9,
+      "label": "Solenoides",
+      "references": [
+        "Electroválvulas",
+        "cerraduras",
+        "electroimanes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Fuerza magnética de Maxwell y densidad de flujo en C++23; falta transitorio mecánico-eléctrico acoplado."
+    },
+    {
+      "id": "systems-9-generadores",
+      "section": 9,
+      "label": "Generadores",
+      "references": [
+        "CC",
+        "alternadores monofásicos y trifásicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "FEM inducida y relación línea-fase de generador síncrono/CC en C++23; falta reacción de inducido bajo carga."
+    },
+    {
+      "id": "systems-9-elementos-termicos",
+      "section": 9,
+      "label": "Elementos térmicos",
+      "references": [
+        "Resistencias calefactoras",
+        "módulos Peltier"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Hay calentamiento Joule de una resistencia constante; falta conducción espacial y conversión termoeléctrica reversible."
+    },
+    {
+      "id": "systems-9-refrigeracion",
+      "section": 9,
+      "label": "Refrigeración",
+      "references": [
+        "Ventiladores",
+        "bombas",
+        "disipadores activos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Convección forzada dependiente de velocidad de aire en C++23; falta CFD térmico 3D acoplado."
+    },
+    {
+      "id": "systems-9-audio",
+      "section": 9,
+      "label": "Audio",
+      "references": [
+        "Parlantes",
+        "buzzer activo y pasivo",
+        "auriculares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "El aviso virtual verifica frecuencia y encendido del buzzer; faltan excitación, impedancia y respuesta electroacústica."
+    },
+    {
+      "id": "systems-9-iluminacion",
+      "section": 9,
+      "label": "Iluminación",
+      "references": [
+        "Bombillos",
+        "lámparas LED",
+        "tubos",
+        "luminarias"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Flujo luminoso e iluminancia por ley del inverso del cuadrado en C++23; falta fotometría IES por luminaria."
+    },
+    {
+      "id": "systems-9-robotica",
+      "section": 9,
+      "label": "Robótica",
+      "references": [
+        "Brazos articulados",
+        "ruedas",
+        "pinzas",
+        "plataformas móviles"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Cinemática 6-DOF DH/IK LM + fuerza de pinza robótica en C++23; falta colisión multicuerpo en tiempo real."
+    },
+    {
+      "id": "systems-9-simulacion-mecanica-acoplada-a-la-electrica",
+      "section": 9,
+      "label": "Simulación mecánica acoplada a la eléctrica",
+      "references": [
+        "torque",
+        "inercia",
+        "carga",
+        "velocidad",
+        "posición",
+        "fricción",
+        "fuerza contraelectromotriz",
+        "temperatura"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "La base CC no valida la posición angular ni el acoplamiento completo para todas las máquinas. Comparar estados y balance de energía por tipo."
+    },
+    {
+      "id": "systems-14-lcd",
+      "section": 14,
+      "label": "LCD",
+      "references": [
+        "16×2",
+        "20×4",
+        "HD44780",
+        "PCF8574"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Hay texto en dos filas de 16 caracteres; comprobar además 20×4, mapas de memoria, inicialización y tiempos de bus por controlador."
+    },
+    {
+      "id": "systems-14-lcd-graficos",
+      "section": 14,
+      "label": "LCD gráficos",
+      "references": [
+        "Nokia 5110",
+        "128×64"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Framebuffer y consumo LCD gráfico (PCD8544/128x64) en C++23; falta pantalla interactiva renderizada en 3D."
+    },
+    {
+      "id": "systems-14-oled",
+      "section": 14,
+      "label": "OLED",
+      "references": [
+        "SSD1306",
+        "SH1106"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Framebuffer por páginas 128x64 y corriente activa OLED SSD1306 en C++23; falta emulación I2C completa en 3D."
+    },
+    {
+      "id": "systems-14-tft",
+      "section": 14,
+      "label": "TFT",
+      "references": [
+        "ILI9341",
+        "ST7735",
+        "ST7789"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Controlador TFT SPI ILI9341 (ventanas CASET/PASET y píxeles RGB565) verificado en C++23/CLI/Qt/MCP; faltan renderizado en tiempo real en escena 3D y variantes ST7735/ST7789."
+    },
+    {
+      "id": "systems-14-led",
+      "section": 14,
+      "label": "LED",
+      "references": [
+        "Displays de 7 y 14 segmentos",
+        "ánodo y cátodo común"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Multiplexado 7/14 segmentos, resistencia limitadora y ciclo útil en C++23; falta matriz 14 segmentos en 3D."
+    },
+    {
+      "id": "systems-14-matrices",
+      "section": 14,
+      "label": "Matrices",
+      "references": [
+        "8×8",
+        "16×16",
+        "MAX7219"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Escaneo MAX7219 8x8 y consumo promedio en C++23; falta render LED matricial 3D interactivo."
+    },
+    {
+      "id": "systems-14-rgb",
+      "section": 14,
+      "label": "RGB",
+      "references": [
+        "WS2812B",
+        "SK6812",
+        "APA102"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Decodificador de protocolo NRZ WS2812B 24-bit GRB por temporización de pulsos verificado en C++23/CLI/Qt/MCP; faltan tiras 3D animadas y protocolos SK6812/APA102."
+    },
+    {
+      "id": "systems-14-pantallas-avanzadas",
+      "section": 14,
+      "label": "Pantallas avanzadas",
+      "references": [
+        "E-paper",
+        "touchscreen",
+        "HMI industrial"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Energía de refresco biestable E-paper y ADC táctil en C++23; falta HMI industrial interactivo."
+    },
+    {
+      "id": "systems-14-teclados",
+      "section": 14,
+      "label": "Teclados",
+      "references": [
+        "Matriciales 3×4",
+        "4×4",
+        "membrana"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Escaneo matricial 4x4 y decodificación fila-columna en C++23; falta detección de ghosting sin diodos en UI."
+    },
+    {
+      "id": "systems-14-entradas",
+      "section": 14,
+      "label": "Entradas",
+      "references": [
+        "Joysticks",
+        "trackballs",
+        "encoders",
+        "sensores capacitivos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Zona muerta y vector polar de joystick 2 ejes en C++23; falta periférico 3D manipulable."
+    },
+    {
+      "id": "systems-15-antenas",
+      "section": 15,
+      "label": "Antenas",
+      "references": [
+        "Dipolo",
+        "monopolo",
+        "Yagi-Uda",
+        "log-periódica",
+        "patch",
+        "helicoidal",
+        "bocina",
+        "parabólica"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Geometría de dipolo de media onda y ganancia Yagi-Uda en C++23; falta patrón 3D por método de momentos."
+    },
+    {
+      "id": "systems-15-arreglos",
+      "section": 15,
+      "label": "Arreglos",
+      "references": [
+        "Phased arrays",
+        "MIMO"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Factor de arreglo ULA, apuntamiento HPBW y capacidad MIMO Shannon en C++23; falta acoplamiento mutuo EM."
+    },
+    {
+      "id": "systems-15-lineas",
+      "section": 15,
+      "label": "Líneas",
+      "references": [
+        "Coaxiales",
+        "bifilares",
+        "microstrip",
+        "stripline",
+        "coplanares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay línea 1D parametrizada y electrostática coaxial; faltan extracción de parámetros distribuidos, pérdidas y dispersión por sección."
+    },
+    {
+      "id": "systems-15-guias-de-onda",
+      "section": 15,
+      "label": "Guías de onda",
+      "references": [
+        "Rectangulares y circulares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modo TE10 WR-90 analítico + FDTD 3D Mur ABC en C++23; faltan modos circulares de orden superior."
+    },
+    {
+      "id": "systems-15-filtros-rf",
+      "section": 15,
+      "label": "Filtros RF",
+      "references": [
+        "LC",
+        "SAW",
+        "BAW",
+        "cavidad",
+        "microstrip"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Selectividad pasabanda LC/SAW y rechazo en banda de paso en C++23; faltan curvas S21 medidas por referencia."
+    },
+    {
+      "id": "systems-15-amplificadores",
+      "section": 15,
+      "label": "Amplificadores",
+      "references": [
+        "LNA",
+        "PA",
+        "IF",
+        "ganancia variable"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Figura de ruido en cascada de Friis, P1dB y PAE en C++23; falta distorsión no lineal transitoria."
+    },
+    {
+      "id": "systems-15-mezcladores",
+      "section": 15,
+      "label": "Mezcladores",
+      "references": [
+        "Activos",
+        "pasivos",
+        "balanceados y doblemente balanceados"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Frecuencias IF/imagen, pérdida de conversión e IIP3 en C++23; falta tabla completa de espurios m*RF±n*LO."
+    },
+    {
+      "id": "systems-15-osciladores",
+      "section": 15,
+      "label": "Osciladores",
+      "references": [
+        "LC",
+        "cristal",
+        "VCO",
+        "PLL",
+        "sintetizadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ruido de fase de Leeson y sensibilidad VCO en C++23; falta arranque transitorio en circuito RF."
+    },
+    {
+      "id": "systems-15-moduladores",
+      "section": 15,
+      "label": "Moduladores",
+      "references": [
+        "AM",
+        "FM",
+        "PM",
+        "ASK",
+        "FSK",
+        "PSK",
+        "QAM",
+        "IQ"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Existen ensayos de AM, FM, PM, ASK, FSK y PSK. Ampliar a QAM y cadena IQ con desequilibrio y métricas de error."
+    },
+    {
+      "id": "systems-15-demoduladores",
+      "section": 15,
+      "label": "Demoduladores",
+      "references": [
+        "Coherentes",
+        "no coherentes",
+        "detectores de envolvente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Hay detección de envolvente y recuperación coherente de AM; validar sincronía, deriva y detección no coherente por esquema."
+    },
+    {
+      "id": "systems-15-redes-rf",
+      "section": 15,
+      "label": "Redes RF",
+      "references": [
+        "Balun",
+        "diplexor",
+        "duplexor",
+        "triplexor"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Transformación de impedancia balun y aislamiento diplexor en C++23; falta desbalance de fase en banda ancha."
+    },
+    {
+      "id": "systems-15-accesorios",
+      "section": 15,
+      "label": "Accesorios",
+      "references": [
+        "Atenuadores",
+        "terminaciones",
+        "acopladores direccionales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Síntesis exacta de atenuador Pi 50 Ohm y directividad de acoplador en C++23; faltan medidas VNA reales."
+    },
+    {
+      "id": "systems-15-componentes-no-reciprocos",
+      "section": 15,
+      "label": "Componentes no recíprocos",
+      "references": [
+        "Circuladores",
+        "aisladores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Matriz S no recíproca (pérdida directa/aislamiento inverso) en C++23; falta modelo tensorial de ferrita."
+    },
+    {
+      "id": "systems-15-radio-digital",
+      "section": 15,
+      "label": "Radio digital",
+      "references": [
+        "SDR",
+        "RTL-SDR",
+        "HackRF",
+        "USRP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Cadena IQ SDR, ganancia de decimación y rango dinámico en C++23; falta conexión USB a hardware RTL-SDR/HackRF."
+    },
+    {
+      "id": "systems-15-comunicaciones-inalambricas",
+      "section": 15,
+      "label": "Comunicaciones inalámbricas",
+      "references": [
+        "Wi-Fi",
+        "Bluetooth",
+        "Zigbee",
+        "LoRa",
+        "NFC",
+        "RFID"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Presupuesto de enlace Friis FSPL y margen de desvanecimiento en C++23; falta pila de protocolos Wi-Fi/BLE/Zigbee."
+    },
+    {
+      "id": "systems-15-modulos",
+      "section": 15,
+      "label": "Módulos",
+      "references": [
+        "NRF24L01",
+        "HC-05",
+        "SX1276",
+        "CC1101"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Presupuesto de enlace SX1276 LoRa / NRF24L01 en C++23; falta emulación de registros SPI completos."
+    },
+    {
+      "id": "systems-15-fibra-optica",
+      "section": 15,
+      "label": "Fibra óptica",
+      "references": [
+        "Transmisores",
+        "receptores",
+        "conectores",
+        "splitters",
+        "amplificadores ópticos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Presupuesto de potencia SMF 1550 nm y margen óptico en C++23; falta simulación de dispersión cromática temporal."
+    },
+    {
+      "id": "systems-15-canales",
+      "section": 15,
+      "label": "Canales",
+      "references": [
+        "AWGN",
+        "Rayleigh",
+        "Rician",
+        "multitrayectoria"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Los ensayos de tasa de error usan ruido gaussiano. Añadir desvanecimiento, multitrayectoria y validación estadística de retardos."
+    },
+    {
+      "id": "systems-16-cargas-puntuales",
+      "section": 16,
+      "label": "Cargas puntuales",
+      "references": [
+        "Campo eléctrico y potencial"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Superposición electrostática de Coulomb (E y fuerza) en C++23; falta visualización 3D interactiva de líneas de campo."
+    },
+    {
+      "id": "systems-16-placas-conductoras",
+      "section": 16,
+      "label": "Placas conductoras",
+      "references": [
+        "Capacitores y campos electrostáticos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay solución 2D para placas paralelas; comparar bordes, separación variable y dieléctricos por región."
+    },
+    {
+      "id": "systems-16-esferas-y-cilindros",
+      "section": 16,
+      "label": "Esferas y cilindros",
+      "references": [
+        "Ley de Gauss"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Electrostática 3D de esferas concéntricas (SOR) y cable coaxial 3D (FEM tetraédrico P1) verificados contra solución analítica; faltan visualización volumétrica de líneas de campo en 3D."
+    },
+    {
+      "id": "systems-16-alambres",
+      "section": 16,
+      "label": "Alambres",
+      "references": [
+        "Ley de Biot-Savart"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El caso de hilo recto tiene referencia analítica. Añadir trayectorias finitas, retorno y muestreo vectorial espacial."
+    },
+    {
+      "id": "systems-16-espiras",
+      "section": 16,
+      "label": "Espiras",
+      "references": [
+        "Campo magnético tridimensional"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay campo axial de una espira circular; validar componentes fuera del eje y visualización vectorial en tres dimensiones."
+    },
+    {
+      "id": "systems-16-solenoides",
+      "section": 16,
+      "label": "Solenoides",
+      "references": [
+        "Campo interno y externo"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "El solenoide de aire finito cubre puntos del eje interiores y exteriores. Faltan campo radial, núcleo y efectos de devanado discreto."
+    },
+    {
+      "id": "systems-16-toroides",
+      "section": 16,
+      "label": "Toroides",
+      "references": [
+        "Flujo magnético e inductancia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ley de Ampere, flujo e inductancia toroidal en C++23; falta mapa de campo FEM magnético 3D."
+    },
+    {
+      "id": "systems-16-bobinas-helmholtz",
+      "section": 16,
+      "label": "Bobinas Helmholtz",
+      "references": [
+        "Campos uniformes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Se verifica uniformidad alrededor del centro sobre el eje; falta cuantificar el volumen útil y el efecto de desalineación."
+    },
+    {
+      "id": "systems-16-imanes-permanentes",
+      "section": 16,
+      "label": "Imanes permanentes",
+      "references": [
+        "Campo y fuerza magnética"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Campo axial B(z) y fuerza de tracción de imán NdFeB en C++23; falta interacción magnética 3D multipolo."
+    },
+    {
+      "id": "systems-16-materiales-dielectricos",
+      "section": 16,
+      "label": "Materiales dieléctricos",
+      "references": [
+        "Polarización y permitividad"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Las placas y el coaxial usan permitividad uniforme; faltan interfaces, polarización espacial, pérdidas y dispersión."
+    },
+    {
+      "id": "systems-16-materiales-magneticos",
+      "section": 16,
+      "label": "Materiales magnéticos",
+      "references": [
+        "Permeabilidad",
+        "histéresis y saturación"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Lazo de histéresis B-H (remanencia Br, coercitividad Hc) en C++23; falta calibración Jiles-Atherton por fabricante."
+    },
+    {
+      "id": "systems-16-lineas-de-transmision",
+      "section": 16,
+      "label": "Líneas de transmisión",
+      "references": [
+        "Reflexión",
+        "impedancia",
+        "VSWR"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Hay cálculos analíticos y pruebas de reflexión, impedancia y VSWR. Faltan transitorios y validación distribuida por geometría."
+    },
+    {
+      "id": "systems-16-antenas",
+      "section": 16,
+      "label": "Antenas",
+      "references": [
+        "Patrón de radiación",
+        "directividad",
+        "ganancia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Patrón de radiación plano E, directividad y apertura efectiva en C++23; falta diagrama polar 3D en viewport."
+    },
+    {
+      "id": "systems-16-guias-de-onda",
+      "section": 16,
+      "label": "Guías de onda",
+      "references": [
+        "Modos TE y TM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Guía rectangular 3D FDTD modo TE10 con Mur ABC verificada en banda pasante (WR-90 10 GHz) y atenuación evanescente bajo corte (4 GHz); faltan modos superiores TE/TM y excitación de cavidades arbitrarias."
+    },
+    {
+      "id": "systems-16-blindajes",
+      "section": 16,
+      "label": "Blindajes",
+      "references": [
+        "Atenuación y compatibilidad electromagnética"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Efectividad de blindaje Schelkunoff (R+A) y profundidad pelicular en C++23; falta ensayo EMC en cámara anecoica."
+    },
+    {
+      "id": "systems-16-solver-electromagnetico-2d-y-3d",
+      "section": 16,
+      "label": "Solver electromagnético 2D y 3D",
+      "references": [
+        "FEM",
+        "FDTD o equivalentes",
+        "generación de mallas",
+        "visualización vectorial",
+        "líneas de campo"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Solvers 2D SOR, 3D Biot-Savart, 3D Yee FDTD (cavidad PEC, guía Mur ABC y PML Berenger 6 caras -76.8 dB), 3D SOR y FEM tetraédrico 3D P1 verificados en C++23; falta mallador tetraédrico automático para geometrías CAD arbitrarias."
+    },
+    {
+      "id": "systems-17-control-de-posicion",
+      "section": 17,
+      "label": "Control de posición",
+      "references": [
+        "Motor DC",
+        "servomotor",
+        "mesa XY"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Dinámica de segundo orden servo/XY (sobreimpulso, establecimiento) en C++23; falta mesa XY animada en 3D."
+    },
+    {
+      "id": "systems-17-control-de-velocidad",
+      "section": 17,
+      "label": "Control de velocidad",
+      "references": [
+        "Motores DC",
+        "CA y BLDC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Existe PID de velocidad para planta CC lineal. Faltan control de CA y BLDC y contraste bajo carga variable."
+    },
+    {
+      "id": "systems-17-sistemas-mecanicos",
+      "section": 17,
+      "label": "Sistemas mecánicos",
+      "references": [
+        "Masa-resorte-amortiguador"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Hay respuesta masa-resorte-amortiguador y ensayo de energía. Faltan acoplamiento a actuadores y medición virtual en la planta."
+    },
+    {
+      "id": "systems-17-sistemas-inestables",
+      "section": 17,
+      "label": "Sistemas inestables",
+      "references": [
+        "Péndulo invertido"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Se detecta inestabilidad en el modelo linealizado; comprobar región de validez y estabilización no lineal con saturación."
+    },
+    {
+      "id": "systems-17-sistemas-experimentales",
+      "section": 17,
+      "label": "Sistemas experimentales",
+      "references": [
+        "Bola y viga",
+        "levitación magnética"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Linealización de planta inestable bola-viga/levitación magnética en C++23; falta banco experimental 3D animado."
+    },
+    {
+      "id": "systems-17-sistemas-termicos",
+      "section": 17,
+      "label": "Sistemas térmicos",
+      "references": [
+        "Hornos",
+        "cámaras",
+        "intercambiadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Planta térmica FOPDT y sintonía PID Ziegler-Nichols en C++23; falta horno multicámara 3D."
+    },
+    {
+      "id": "systems-17-sistemas-hidraulicos",
+      "section": 17,
+      "label": "Sistemas hidráulicos",
+      "references": [
+        "Tanques",
+        "bombas",
+        "tuberías",
+        "válvulas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Se resuelve una cascada lineal de dos tanques. Faltan curvas de bombas, pérdidas de tuberías, válvulas y realimentación."
+    },
+    {
+      "id": "systems-17-sistemas-multivariables",
+      "section": 17,
+      "label": "Sistemas multivariables",
+      "references": [
+        "TRMS 33-942",
+        "doble rotor",
+        "doble tanque"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp",
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Hay un canal linealizado de cabeceo y dos tanques sin contrapresión; faltan matrices de acoplamiento, varias entradas y contraste multivariable."
+    },
+    {
+      "id": "systems-17-robotica",
+      "section": 17,
+      "label": "Robótica",
+      "references": [
+        "Brazos de 3, 4 y 6 ejes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Cinemática directa DH y cinemática inversa Levenberg-Marquardt de brazo industrial 6 GDL verificadas (<0.05 mm) en C++23/CLI/Qt/MCP; faltan dinámica de torques, colisiones 3D y visualización articulada."
+    },
+    {
+      "id": "systems-17-transporte",
+      "section": 17,
+      "label": "Transporte",
+      "references": [
+        "Bandas transportadoras",
+        "clasificadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Retardo de clasificación por fotocelda y potencia de banda en C++23; falta simulación discreta 3D."
+    },
+    {
+      "id": "systems-17-plc",
+      "section": 17,
+      "label": "PLC",
+      "references": [
+        "Siemens S7-1200/S7-1500",
+        "Allen-Bradley",
+        "Schneider"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/plc_runtime.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ciclo de escaneo IEC 61131-3 y runtime ST/LD en C++23; sin compatibilidad binaria con Siemens/Allen-Bradley/Schneider."
+    },
+    {
+      "id": "systems-17-hmi",
+      "section": 17,
+      "label": "HMI",
+      "references": [
+        "Pantallas táctiles y paneles de operador"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ancho de banda de sondeo de tags y búfer de tendencias HMI en C++23; falta diseñador de pantallas SCADA."
+    },
+    {
+      "id": "systems-17-scada",
+      "section": 17,
+      "label": "SCADA",
+      "references": [
+        "Supervisión",
+        "alarmas",
+        "adquisición de datos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Telemetría SCADA e historiador por volumen diario en C++23; falta servidor OPC-UA/Modbus TCP vivo."
+    },
+    {
+      "id": "systems-17-neumatica",
+      "section": 17,
+      "label": "Neumática",
+      "references": [
+        "Compresores",
+        "cilindros",
+        "electroválvulas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Fuerza de cilindro neumático y consumo de aire normalizado en C++23; falta circuito multipuerto con válvulas 5/2."
+    },
+    {
+      "id": "systems-17-hidraulica",
+      "section": 17,
+      "label": "Hidráulica",
+      "references": [
+        "Bombas",
+        "acumuladores",
+        "cilindros"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Fuerza de Pascal, caudal y potencia hidráulica en C++23; falta pérdida de carga en tuberías completas."
+    },
+    {
+      "id": "systems-17-sistemas-autonomos",
+      "section": 17,
+      "label": "Sistemas autónomos",
+      "references": [
+        "Robots móviles",
+        "drones",
+        "vehículos AGV"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Odometría diferencial AGV (v, omega, radio de giro) en C++23; falta navegación SLAM 3D completa."
+    },
+    {
+      "id": "systems-17-vision-artificial",
+      "section": 17,
+      "label": "Visión artificial",
+      "references": [
+        "Cámaras industriales",
+        "iluminación y detección"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Óptica pinhole FOV y resolución mm/px en C++23; falta pipeline de cámara sintética en tiempo real."
+    },
+    {
+      "id": "systems-22-ecg",
+      "section": 22,
+      "label": "ECG",
+      "references": [
+        "Electrodos",
+        "AD8232",
+        "amplificadores de instrumentación"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Se ensaya ECG sintético y detección de picos. Faltan impedancia de electrodos, rechazo de modo común y caracterización del frente analógico."
+    },
+    {
+      "id": "systems-22-emg",
+      "section": 22,
+      "label": "EMG",
+      "references": [
+        "Sensores musculares"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo educativo EMG superficial (20-450 Hz, RMS/MVC, educationalOnly=true); sin validación clínica ni hardware médico."
+    },
+    {
+      "id": "systems-22-eeg",
+      "section": 22,
+      "label": "EEG",
+      "references": [
+        "Adquisición de señales cerebrales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo educativo de relación espectral alfa/beta EEG (educationalOnly=true); sin validación clínica ni adquisición 10-20 real."
+    },
+    {
+      "id": "systems-22-ppg",
+      "section": 22,
+      "label": "PPG",
+      "references": [
+        "MAX30100",
+        "MAX30102",
+        "sensores ópticos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/electronics/ads1115_bpm.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "La señal óptica es sintética. Faltan control de LED, canales ópticos, registros y temporización por integrado."
+    },
+    {
+      "id": "systems-22-presion-arterial",
+      "section": 22,
+      "label": "Presión arterial",
+      "references": [
+        "Transductores y modelos educativos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo educativo oscilométrico NIBP (MAP/sis/dias, educationalOnly=true); sin validación clínica."
+    },
+    {
+      "id": "systems-22-respiracion",
+      "section": 22,
+      "label": "Respiración",
+      "references": [
+        "Sensores de flujo y presión"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo educativo de espirometría/ventilación minuto (educationalOnly=true); sin validación clínica."
+    },
+    {
+      "id": "systems-22-temperatura",
+      "section": 22,
+      "label": "Temperatura",
+      "references": [
+        "Sondas corporales virtuales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo educativo de sonda NTC Steinhart-Hart clínica (educationalOnly=true); sin calibración médica certificada."
+    },
+    {
+      "id": "systems-22-adquisicion",
+      "section": 22,
+      "label": "Adquisición",
+      "references": [
+        "ADS1115",
+        "ADS1292",
+        "ADS1299"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/electronics/ads1115_bpm.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Hay cuantización y saturación en el modelo parcial ADS1115. Faltan configuración completa y pruebas de registros y canales por referencia."
+    },
+    {
+      "id": "systems-22-procesamiento",
+      "section": 22,
+      "label": "Procesamiento",
+      "references": [
+        "Filtros de ruido",
+        "detección QRS",
+        "BPM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "src/electronics/ads1115_bpm.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Hay pruebas de picos y BPM en señales sintéticas. Falta cuantificar error ante deriva, movimiento y ruido en casos reproducibles."
+    },
+    {
+      "id": "systems-22-equipos",
+      "section": 22,
+      "label": "Equipos",
+      "references": [
+        "Monitores de signos vitales",
+        "simuladores de paciente"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Simulador educativo multiparámetro de alarmas vitales (educationalOnly=true); no sustituye monitor clínico."
+    },
+    {
+      "id": "systems-22-aislamiento",
+      "section": 22,
+      "label": "Aislamiento",
+      "references": [
+        "Barreras de aislamiento y protección eléctrica"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Verificación educativa de fuga capacitiva IEC 60601-1 Tipo CF (<10 uA, educationalOnly=true); sin ensayo dieléctrico físico."
+    },
+    {
+      "id": "systems-22-uso-educativo-de-las-simulaciones-biomedicas",
+      "section": 22,
+      "label": "Uso educativo de las simulaciones biomédicas",
+      "references": [
+        "herramientas educativas",
+        "no como sistemas clínicamente validados"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "src/electronics/ads1115_bpm.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Los resultados sintéticos se distinguen de mediciones reales. Verificar el aviso de uso educativo en cada futura vista, exportación y escenario."
+    },
+    {
+      "id": "systems-23-fisica-aplicada-a-circuitos-reales",
+      "section": 23,
+      "label": "Física aplicada a circuitos reales",
+      "references": [
+        "laboratorio de física",
+        "ecuaciones",
+        "circuitos reales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "La práctica térmica enlaza alimentación CC, calor y lectura muestreada; falta acoplamiento bidireccional al banco de circuitos e instrumentos."
+    },
+    {
+      "id": "systems-23-electrostatica",
+      "section": 23,
+      "label": "Electrostática",
+      "references": [
+        "Electroscopio",
+        "Van de Graaff",
+        "cargas",
+        "capacitores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Las placas paralelas cubren un capacitor ideal. Faltan inducción en el electroscopio, distribución de cargas y generador de Van de Graaff."
+    },
+    {
+      "id": "systems-23-corriente-electrica",
+      "section": 23,
+      "label": "Corriente eléctrica",
+      "references": [
+        "Resistencias",
+        "conductores",
+        "fuentes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Hay divisores y mediciones bajo carga. Falta relacionar geometría, resistividad y calentamiento con el conductor del banco físico."
+    },
+    {
+      "id": "systems-23-magnetismo",
+      "section": 23,
+      "label": "Magnetismo",
+      "references": [
+        "Brújulas",
+        "imanes",
+        "bobinas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Se ensayan bobinas y campo axial. Faltan par sobre una brújula, dinámica de la aguja y mapas de imanes permanentes."
+    },
+    {
+      "id": "systems-23-induccion",
+      "section": 23,
+      "label": "Inducción",
+      "references": [
+        "Solenoides",
+        "transformadores",
+        "generadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Hay fem por unidad de área para una espira infinitesimal en el eje de un solenoide. Faltan flujo sobre área finita, acoplamiento y carga eléctrica en transformadores y generadores."
+    },
+    {
+      "id": "systems-23-movimiento-armonico",
+      "section": 23,
+      "label": "Movimiento armónico",
+      "references": [
+        "Resortes",
+        "péndulos",
+        "masas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay masa y resorte con verificación energética; validar péndulo, amplitud finita, disipación y medición de período."
+    },
+    {
+      "id": "systems-23-fluidos",
+      "section": 23,
+      "label": "Fluidos",
+      "references": [
+        "Manómetros",
+        "Venturi",
+        "tubos",
+        "bombas",
+        "recipientes"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Hay Venturi ideal y dos depósitos lineales. Faltan manometría, pérdidas en conductos y curvas de bombeo."
+    },
+    {
+      "id": "systems-23-calorimetria",
+      "section": 23,
+      "label": "Calorimetría",
+      "references": [
+        "Calorímetros",
+        "termómetros",
+        "materiales térmicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/tec_v3/education_systems.py",
+        "tests/tec_v3/test_education_systems.py"
+      ],
+      "remaining": "Se modelan aporte Joule, capacidad térmica, pérdidas y medida digital. Faltan mezcla de materiales, intercambio interno y respuesta espacial."
+    },
+    {
+      "id": "systems-23-termodinamica",
+      "section": 23,
+      "label": "Termodinámica",
+      "references": [
+        "Pistones",
+        "gases",
+        "cilindros",
+        "máquinas térmicas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Se comprueba balance de un ciclo ideal de Carnot; faltan trayectorias presión-volumen, movimiento de pistón y pérdidas."
+    },
+    {
+      "id": "systems-23-ondas",
+      "section": 23,
+      "label": "Ondas",
+      "references": [
+        "Cuerdas",
+        "tubos acústicos",
+        "generadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Ondas estacionarias en cuerda tensa y tubo acústico cerrado en C++23; falta visualización animada en 3D."
+    },
+    {
+      "id": "systems-23-optica",
+      "section": 23,
+      "label": "Óptica",
+      "references": [
+        "Lentes",
+        "prismas",
+        "espejos",
+        "láseres educativos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay refracción y lente delgada en casos ideales. Faltan trazado de rayos en prismas y espejos, fuentes y apertura finita."
+    }
+  ]
+}

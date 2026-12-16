@@ -1,0 +1,82 @@
+{
+  "Product": "Arduino CLI + core arduino:avr (avr-gcc) + Servo + LiquidCrystal I2C",
+  "Version": "arduino-cli 1.6.0 / arduino:avr 1.8.8 / avr-gcc 7.3.0-atmel3.6.1-arduino7 / Servo 1.3.0 / LiquidCrystal I2C 1.1.2",
+  "OfficialSource": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Windows_64bit.zip + https://downloads.arduino.cc/packages/package_index.tar.bz2 + https://downloads.arduino.cc/libraries/library_index.tar.bz2",
+  "InstallerPath": "D:\\DevTools\\installers\\arduino-cli_1.6.0_Windows_64bit.zip",
+  "InstallerSHA256": "2769b9b282ce597db9679d8ec14d726d57004ca4205ef4d7a795bf36b6cdc9d8",
+  "SignatureStatus": "SHA256VerifiedAgainstOfficialChecksums (arduino-cli.exe Authenticode: NotSigned; all 11 component archives verified by SHA-256 against official GitHub checksums.txt, package_index.json and library_index.json)",
+  "Publisher": "Arduino SA (github.com/arduino/arduino-cli, downloads.arduino.cc)",
+  "InstallPath": "D:\\DevTools\\arduino-cli",
+  "PathChangeScope": "User",
+  "ExitCode": 0,
+  "VerificationCommand": "\"D:\\DevTools\\arduino-cli\\arduino-cli.exe\" --config-file \"D:\\DevTools\\arduino-cli\\arduino-cli.yaml\" core list && \"D:\\DevTools\\arduino-cli\\arduino-cli.exe\" --config-file \"D:\\DevTools\\arduino-cli\\arduino-cli.yaml\" lib list",
+  "VerifiedComponents": [
+    {
+      "Name": "arduino-cli",
+      "Version": "1.6.0",
+      "OfficialSource": "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0_Windows_64bit.zip",
+      "SHA256": "2769b9b282ce597db9679d8ec14d726d57004ca4205ef4d7a795bf36b6cdc9d8"
+    },
+    {
+      "Name": "arduino:avr",
+      "Version": "1.8.8",
+      "OfficialSource": "https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2",
+      "SHA256": "a234c2a43dcd01ce54be665806f183b8e6ec4e966d2e3e0c3358b63023d6390c"
+    },
+    {
+      "Name": "avr-gcc",
+      "Version": "7.3.0-atmel3.6.1-arduino7",
+      "OfficialSource": "https://downloads.arduino.cc/tools/avr-gcc-7.3.0-atmel3.6.1-arduino7-i686-w64-mingw32.zip",
+      "SHA256": "a54f64755fff4cb792a1495e5defdd789902a2a3503982e81b898299cf39800e"
+    },
+    {
+      "Name": "avrdude",
+      "Version": "8.0.0-arduino1",
+      "OfficialSource": "https://downloads.arduino.cc/tools/avrdude_8.0-arduino.1_Windows_32bit.tar.gz",
+      "SHA256": "833aa1a66a8e70cd597fcfdbd7e559a91a00eca1d7aa3be2ce9bcadf7ccb987c"
+    },
+    {
+      "Name": "arduinoOTA",
+      "Version": "1.3.0",
+      "OfficialSource": "https://downloads.arduino.cc/tools/arduinoOTA-1.3.0-windows_386.zip",
+      "SHA256": "051943844eee442460d2c709edefadca184287fffd2b6c100dd53aa742aa05f6"
+    },
+    {
+      "Name": "Servo",
+      "Version": "1.3.0",
+      "OfficialSource": "https://downloads.arduino.cc/libraries/github.com/arduino-libraries/Servo-1.3.0.zip",
+      "SHA256": "d25b0d77f10a810d24876c570410f32cc3129f9cc3d0370c861a278b969b4b38"
+    },
+    {
+      "Name": "LiquidCrystal I2C",
+      "Version": "1.1.2",
+      "OfficialSource": "https://downloads.arduino.cc/libraries/github.com/johnrickman/LiquidCrystal_I2C-1.1.2.zip",
+      "SHA256": "7f288f4aa7ad33a25122727b057e49c48ef5f0d3a4943b7aca33ed2b78982adb"
+    },
+    {
+      "Name": "builtin:ctags",
+      "Version": "5.8-arduino12",
+      "SHA256": "5759a00d981e2eeaa60f963a9f327a1f53e9c9e02f0dd8acd508d433c4e4f126"
+    },
+    {
+      "Name": "builtin:serial-discovery",
+      "Version": "1.5.2",
+      "SHA256": "092a79abd00e0b7203e09c8a2c5132901f3f1365467dd91150b127ad69764c73"
+    },
+    {
+      "Name": "builtin:mdns-discovery",
+      "Version": "1.1.0",
+      "SHA256": "59600b17e8ecfb6bb69118a50af2773bce0303557f76cf0f4c01a98ac22f079a"
+    },
+    {
+      "Name": "builtin:dfu-discovery",
+      "Version": "0.1.2",
+      "SHA256": "eac23fa581431161ddfbbd66a911d1e30b6f582eeb70f5165f2b92ad92a18a93"
+    },
+    {
+      "Name": "builtin:serial-monitor",
+      "Version": "0.15.0",
+      "SHA256": "124eaf213e839c1621d0692f90ad4a1791ab26d5f65b63c6e38446b052f4492a"
+    }
+  ]
+}

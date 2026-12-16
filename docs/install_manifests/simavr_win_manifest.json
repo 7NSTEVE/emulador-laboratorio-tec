@@ -1,0 +1,13 @@
+{
+  "Product": "simavr (Native Windows x64 Static Library libsimavr.a — ATmega328P)",
+  "Version": "1.7",
+  "OfficialSource": "https://github.com/buserror/simavr/archive/refs/tags/v1.7.tar.gz",
+  "InstallerPath": "D:\\DevTools\\installers\\simavr-1.7.tar.gz",
+  "InstallerSHA256": "e7b3d5f0946e84fbe76a37519d0f146d162bbf88641ee91883b3970b02c77093",
+  "SignatureStatus": "Official GitHub release tag archive v1.7 (3,322,387 B), compiled natively with D:\\DevTools\\msys64\\ucrt64\\bin\\gcc.exe 16.1.0 against existing AVR headers into D:\\DevTools\\simavr\\1.7\\lib\\libsimavr.a (162,448 B, 23 object files); zero WSL2 dependency",
+  "Publisher": "Michel Pollet / buserror (simavr project)",
+  "InstallPath": "D:\\DevTools\\simavr\\1.7",
+  "PathChangeScope": "None (resolved via DEFAULT_NATIVE_ROOT in tools/tec_v3/simavr_adapter.py)",
+  "ExitCode": 0,
+  "VerificationCommand": "python -c \"import sys; sys.path.insert(0,'tools/tec_v3'); import simavr_adapter; print(simavr_adapter.evaluate({'kind':'avr_add','a':200,'b':75}))\""
+}

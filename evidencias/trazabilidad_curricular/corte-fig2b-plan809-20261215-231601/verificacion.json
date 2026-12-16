@@ -1,0 +1,44 @@
+{
+  "build_rc": 0,
+  "ctest_rc": 8,
+  "before": [
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\el2110_empty_bench_guides_tests.cpp",
+      "Hash": "3E0CC8381D3E9FBD7A4C8A7D2990E4F47443A73061FA41867CD2F6E0B8095AB3"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\plan809_curriculum_traceability_tests.cpp",
+      "Hash": "39051F6B0C8DBAB638AA5CEE41F85E9C6FFC5C156822915B7F2D6B311EB6B3FA"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\CMakeLists.txt",
+      "Hash": "CE5ACBC3AF90818BDC0EEF3C719715179FBCEAEFC742C25CB9AE830A9CBEFD0D"
+    }
+  ],
+  "after": [
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\el2110_empty_bench_guides_tests.cpp",
+      "Hash": "3E0CC8381D3E9FBD7A4C8A7D2990E4F47443A73061FA41867CD2F6E0B8095AB3"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\tests\\plan809_curriculum_traceability_tests.cpp",
+      "Hash": "39051F6B0C8DBAB638AA5CEE41F85E9C6FFC5C156822915B7F2D6B311EB6B3FA"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\CMakeLists.txt",
+      "Hash": "CE5ACBC3AF90818BDC0EEF3C719715179FBCEAEFC742C25CB9AE830A9CBEFD0D"
+    }
+  ],
+  "stable": true,
+  "executables": [
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\build\\el2110_empty_bench_guides_tests.exe",
+      "Hash": "6D25E393B32714AF66D6EC254B091F135EF702F22AA274D8978C09D48E892D99"
+    },
+    {
+      "Path": "D:\\Proyectos\\Emulador Electrónica\\build\\plan809_curriculum_traceability_tests.exe",
+      "Hash": "8958C473F95F7A23114355E0246AF7BA0BBAA1159A37828EC2E820404DE3DAB6"
+    }
+  ],
+  "lasttest_prior_sha256": "ED313EA82056C9340C40051BDDFF29AB74411B0068EF90E1403E475A062168E0"
+}

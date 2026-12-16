@@ -9,6 +9,7 @@
 //    FFT, cuantización 50,000 cuentas/shunt real (GDM-8341) y red térmica.
 // Convención: corriente de elemento fluye a -> b. En una fuente de voltaje, la
 // corriente "entregada" al circuito por el terminal a es -branch (variable MNA).
+#include <complex>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -19,19 +20,39 @@ namespace lab {
 
 struct SourceDesc {
     enum class Type { Dc, Step, Sine, Square, Triangle, Ramp, Noise, Pulse };
+    enum class ModMode { None = 0, AM, FM, PM, FSK, PWM };
     Type type = Type::Dc;
     double value = 0.0;   // Dc
     double v0 = 0.0, v1 = 0.0, t0 = 0.0;  // Step
     double vpp = 0.0, freq = 1000.0, offset = 0.0, phaseDeg = 0.0, duty = 0.5; // ondas
     int seed = 1;         // Noise (determinista)
     double rippleVrms = 0.0; // rizado opcional no ideal (p. ej. 2 mVrms GPE-2323)
+    // Modulación, barrido y ráfaga (Hantek HDG3000B)
+    ModMode modMode = ModMode::None;
+    double modFreqHz = 100.0;      // frecuencia moduladora o tasa FSK (Hz)
+    double modDepthPct = 50.0;     // profundidad AM (%) [0..120]
+    double fmDevHz = 100.0;        // desviación FM (Hz)
+    double pmDevDeg = 90.0;        // desviación PM (deg)
+    double fskHopFreqHz = 2000.0;  // frecuencia de salto FSK (Hz)
+    double pwmDevDuty = 0.2;       // desviación ciclo útil PWM [0..0.49]
+    bool sweepOn = false;
+    bool sweepLog = false;
+    double sweepStartHz = 100.0;
+    double sweepStopHz = 1000.0;
+    double sweepTimeS = 0.01;
+    bool burstOn = false;
+    int burstCycles = 3;
+    double burstPeriodS = 0.01;
 };
 
 struct Element {
     std::string id;
     enum class Kind {
         Resistor, Capacitor, Inductor, Diode, VSource, ISource,
-        Zener, BjtNpn, BjtPnp, Nmos, OpAmp, Ne555, LogicGate
+        Zener, BjtNpn, BjtPnp, Nmos, OpAmp, Ne555, LogicGate,
+        Pmos, Vcvs, Vccs, Ccvs, Cccs, Transformer, Scr, PvCell,
+        JfetN, Varactor, Photodiode, TunnelDiode, AnalogSwitch, Regulator,
+        SchottkyDiode, Igbt, Triac
     } kind;
     std::string a, b;
     double R = 0.0, C = 0.0, L = 0.0;       // por kind
@@ -45,8 +66,35 @@ struct Element {
     double Vz = 5.1, Rz = 10.0;              // Zener: tensión de ruptura y resistencia dinámica
     double betaF = 150.0, betaR = 2.0;       // BJT Ebers-Moll (2N2222 / 2N3906)
     double vth = 2.0, kp = 0.2, lambda = 0.02; // NMOS Shichman-Hodges (2N7000)
-    double gain = 1e5, rin = 2e6, rout = 75.0, vDrop = 1.5; // OpAmp (LM741 / TL081)
+    double gain = 1e5, rin = 2e6, rout = 75.0, vDrop = 1.5; // OpAmp (LM741 / TL081) y fuentes dependientes
     std::string subtype;                     // p.ej. "1N4004","1N4733A","2N2222","2N7000","LM741","AND","NAND"
+    // Extensiones Fase 1 (transformador, SCR, panel FV, fuentes dependientes)
+    double kCoupling = 0.995;                // acoplamiento inductivo Transformer (0 < k < 1)
+    double turnsRatio = 0.5;                 // relación N2/N1 para Transformer
+    double L2 = 0.0;                         // inductancia secundaria explícita (si > 0)
+    double rWinding = 0.2;                   // resistencia serie por devanado del transformador (Ohm)
+    double iGateTrig = 5e-4;                 // corriente de disparo SCR I_GT (A)
+    double iHold = 5e-3;                     // corriente de mantenimiento SCR I_H (A)
+    double iPhoto = 1.0;                     // fotocorriente nominal Isc a 1000 W/m2, 25 C (A)
+    double irradianceWm2 = 1000.0;           // irradiancia solar G (W/m2)
+    double tempC = 25.0;                     // temperatura de celda FV (°C)
+    double cellsSeries = 36.0;               // celdas en serie del módulo FV (Voc ~ 0.6 V * Ns)
+    double rSeries = 0.35;                   // resistencia serie del módulo FV (Ohm)
+    double rShunt = 200.0;                   // resistencia shunt del módulo FV / fotodiodo (Ohm)
+    std::string ctrlId;                      // ID de fuente de voltaje de control (CCVS/CCCS)
+    // Extensiones RF / Opto / Analógicas (Varactor, Photodiode, TunnelDiode, AnalogSwitch, Regulator)
+    double cjo = 45e-12;                     // capacitancia de unión a V=0 (Varactor / Photodiode)
+    double vj = 0.75;                        // potencial de contacto unión (V)
+    double mj = 0.5;                         // coeficiente de gradiente unión (M)
+    double responsivityAW = 0.62;            // responsividad fotodiodo BPW34 (A/W)
+    double opticalPowerW = 1e-3;             // potencia óptica incidente (W)
+    double tunnelIp = 4.7e-3;                // corriente pico diodo túnel Esaki (A)
+    double tunnelVp = 0.065;                 // tensión pico diodo túnel (V)
+    double tunnelIv = 0.6e-3;                // corriente de valle diodo túnel (A)
+    double tunnelVv = 0.35;                  // tensión de valle diodo túnel (V)
+    double rOn = 125.0;                      // resistencia ON interruptor analógico CD4066 (Ohm)
+    double rOff = 1e9;                       // resistencia OFF interruptor analógico (Ohm)
+    double vReg = 5.0;                       // tensión nominal regulador lineal LM78xx/LM317 (V)
 };
 
 struct Solution {
@@ -59,6 +107,7 @@ struct Solution {
     std::map<std::string, double> currents;   // corriente a->b por elemento (post-cálculo)
     std::vector<std::string> limited;         // fuentes en modo CC
     std::map<std::string, double> diodeV;     // última estimación NR (para transitorio)
+    std::map<std::string, bool> scrLatched;   // estado de enclavamiento SCR (para transitorio)
     double V(const std::string& node) const {
         auto it = nodeV.find(node);
         return it == nodeV.end() ? 0.0 : it->second;
@@ -93,6 +142,7 @@ struct ScopeAcqConfig {
     double voltsPerDiv = 2.0;
     ScopeCoupling coupling = ScopeCoupling::DC;
     bool bwLimit20MHz = false;
+    double bwLimitHz = 0.0;     // >0 fija fc del filtro pasa-bajas analógico (20e6, 100e6, 200e6 GDS-1202B)
     double probeScale = 1.0;    // screenAttn / probePhysAttn
     double noiseSigmaDiv = 0.0; // 0 = sin ruido sintético; típico GDS ~0.012 div
     std::uint32_t seed = 1;
@@ -146,11 +196,77 @@ struct ThermalResult {
     bool damaged = false;
 };
 
+struct AcSweepPoint {
+    double freqHz = 0.0;
+    double magDb = 0.0;
+    double phaseDeg = 0.0;
+    // Output voltage relative to reference, per 1 V or 1 A of excitation.
+    // With a current source this is transimpedance, not dimensionless gain.
+    std::complex<double> gain;
+    // Conventional passive port impedance: V(a,b)/(-Ibranch) for voltage
+    // excitation or V(b,a)/1 A for an independent current source a -> b.
+    std::complex<double> inputImpedance;
+};
+
+struct AcSweepResult {
+    bool ok = false;
+    std::string error;
+    std::vector<AcSweepPoint> points;
+    double cutoffMinus3DbHz = 0.0;
+    double resonanceHz = 0.0;
+    double qualityFactorQ = 0.0;
+    double gainMarginDb = 0.0;
+    double phaseMarginDeg = 0.0;
+};
+
+struct PvCurvePoint {
+    double voltageV = 0.0;
+    double currentA = 0.0;
+    double powerW = 0.0;
+};
+
+struct PvCurveResult {
+    bool ok = false;
+    double irradianceWm2 = 1000.0;
+    double tempC = 25.0;
+    double vocV = 0.0;
+    double iscA = 0.0;
+    double vmppV = 0.0;
+    double imppA = 0.0;
+    double pmppW = 0.0;
+    double fillFactor = 0.0;
+    std::vector<PvCurvePoint> points;
+};
+
+struct PvModelParams {
+    double iPhotoA = 1.0;
+    double i0A = 1e-8;
+    double nTotal = 45.0; // Ns * nCell
+    double vtV = 0.02569;
+    double rSeriesOhm = 0.35;
+    double rShuntOhm = 200.0;
+};
+
+PvModelParams computePvModelParams(const Element& pv);
+void computeAcSweepMetrics(AcSweepResult& res);
 double sourceValue(const Element& el, double t);
 Solution solveDC(const std::vector<Element>& elements);
 TransientResult solveTransient(const std::vector<Element>& elements, double tEnd, int steps,
                                const std::vector<std::string>& watchNodes = {},
                                const std::vector<std::string>& watchElements = {});
+namespace detail {
+// Internal MNA-only drive. No persistent Element or SPICE shape is added.
+TransientResult solveTransientVoltageSamples(std::vector<Element> elements, double tEnd,
+    const std::vector<std::string>& watchNodes, const std::string& voltageSource,
+    const std::vector<double>& samples);
+} // namespace detail
+AcSweepResult solveAC(const std::vector<Element>& elements,
+                      const std::string& inputSourceId,
+                      const std::string& outputNode,
+                      double fStartHz, double fStopHz, int pointsPerDecade = 20);
+PvCurveResult sweepPvCurve(const Element& pv, int numPoints = 60);
+// Expande macromodelos de circuitos integrados (OpAmp LM741/TL081, NE555, LogicGate) a nivel de transistores
+std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& elements);
 TraceStats analyzeTrace(const std::vector<double>& y, double dt);
 
 // Cadena metrológica GDS-1202B y GDM-8341

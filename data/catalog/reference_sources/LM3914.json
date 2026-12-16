@@ -1,0 +1,167 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "LM3914",
+  "expansionItemId": "electronics-4-controladores-de-pantalla-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "LM3914 Dot/Bar Display Driver",
+    "documentId": "SNVS761B",
+    "revision": "Rev. B (March 2013)",
+    "url": "https://www.ti.com/lit/ds/symlink/lm3914.pdf",
+    "localFilename": "lm3914.pdf",
+    "sha256": "c2906116133d9d92d418a826cd6a991eaeacb732e454212127d37ea2081e48f5"
+  },
+  "probe": {
+    "circuitMode": "lm3914_ref",
+    "kind": "LM3914",
+    "subtype": "LM3914",
+    "psuV": 9.0,
+    "secondaryPsuV": 12.0,
+    "package3dClass": "PDIP-18",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "SIG",
+      "2": "GND",
+      "3": "V+"
+    },
+    "catalogEntryId": "ic_comp_inamp_audio",
+    "thermalKey": "tMaxC",
+    "parasiticKey": "vosV",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "ne555_lm3914_live_transistor_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-18 body length",
+      "unit": "mm",
+      "expected": 22.86,
+      "tolerance": 0.7,
+      "page": 1,
+      "condition": "NFK 18-lead PDIP length ~22.34-23.24 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-18 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 1,
+      "condition": "NFK 18-lead PDIP width ~6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-18 pin count",
+      "unit": "pins",
+      "expected": 18.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "18-lead PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "LM3914 schematic symbol bench pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5 bench interface pins (SIG,GND,V+,REF_OUT,REF_ADJ)",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-18 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 1,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "SIG/GND/V+ distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "LM3914 pin connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Internal bandgap reference VREF at V+=9 V (live 4-BJT)",
+      "unit": "V",
+      "expected": 1.25,
+      "tolerance": 0.09,
+      "page": 5,
+      "condition": "LM3914 VREF=1.25 V typ (1.20-1.34 V)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Bandgap reference line regulation at V+=12 V",
+      "unit": "V",
+      "expected": 1.25,
+      "tolerance": 0.1,
+      "page": 5,
+      "condition": "Line regulation over supply voltage",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Maximum operating junction temperature TjMax",
+      "unit": "C",
+      "expected": 125.0,
+      "tolerance": 25.0,
+      "page": 3,
+      "condition": "TI SNVS761B p.3 Absolute Maximum Junction Temp",
+      "kind": "max"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Comparator offset voltage parameter",
+      "unit": "V",
+      "expected": 5e-05,
+      "tolerance": 0.0001,
+      "page": 5,
+      "condition": "Comparator family offset parameter",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 5,
+      "condition": "Open reference/driver fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI SNVS761B Rev. B",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest LM3914 live transistor suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "ne555_lm3914_live_transistor_tests",
+      "kind": "exact"
+    }
+  ]
+}

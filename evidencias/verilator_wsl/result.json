@@ -1,0 +1,19 @@
+{
+  "domain": "hdl",
+  "ok": true,
+  "result": {
+    "a": 250,
+    "b": 17,
+    "backend": "Verilator",
+    "carry": 1,
+    "expected_sum": 267,
+    "low_bits": 11,
+    "ok": true,
+    "scope": "generated unsigned adder RTL; not full HDL import or live bench",
+    "sum": 267,
+    "version": "Verilator 5.032 2025-01-01 rev (Debian 5.032-1)",
+    "width": 8
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

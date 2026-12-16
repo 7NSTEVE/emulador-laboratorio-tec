@@ -1,0 +1,1053 @@
+{
+  "schema": "tec.plan809-traceability/4.0",
+  "version": "4.0.2",
+  "updated": "2026-12-13",
+  "planReference": "Plan Oficial 809 — Licenciatura en Ingenieria Electronica, TEC (actualizacion 2025-10-20, aplicable a San Carlos)",
+  "laboratories": [
+    {
+      "id": "lab_dc_ac_circuits",
+      "name": "Circuitos CC y CA",
+      "domain": "circuit",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL2113",
+        "EL2114",
+        "EL2111",
+        "EL2110",
+        "EL1100",
+        "EL1200"
+      ],
+      "engines": [
+        "engine.cpp MNA+BE",
+        "solveAC()",
+        "ngspice-47"
+      ]
+    },
+    {
+      "id": "lab_electrical_measurements",
+      "name": "Mediciones Electricas",
+      "domain": "metrology",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL2110",
+        "EL2111",
+        "EL1100",
+        "EL4607"
+      ],
+      "engines": [
+        "lab_circuit.cpp",
+        "GdsMenuModel",
+        "GDM-8341 50k counts",
+        "GPE-2323 CV/CC"
+      ]
+    },
+    {
+      "id": "lab_analog_electronics",
+      "name": "Electronica Analogica",
+      "domain": "analog",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL2207",
+        "EL3212",
+        "EL3215",
+        "EL3216",
+        "EL3217",
+        "EL1200"
+      ],
+      "engines": [
+        "semiconductors.h",
+        "engine.cpp NR/PN",
+        "ngspice-47",
+        "lm3914.cpp"
+      ]
+    },
+    {
+      "id": "lab_digital_electronics",
+      "name": "Electronica Digital",
+      "domain": "digital",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL3307",
+        "EL3310",
+        "EL3313"
+      ],
+      "engines": [
+        "digital_engine.cpp 4-state+timing",
+        "verilog_runner.cpp",
+        "Icarus Verilog 13.0",
+        "pdsprj_importer.cpp"
+      ]
+    },
+    {
+      "id": "lab_microcontrollers",
+      "name": "Microcontroladores",
+      "domain": "embedded",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL3313",
+        "EL5610"
+      ],
+      "engines": [
+        "arduino_uno.cpp ATmega328P",
+        "Arduino CLI 1.6.0 / avr-gcc 7.3.0"
+      ]
+    },
+    {
+      "id": "lab_computer_architecture",
+      "name": "Arquitectura de Computadoras",
+      "domain": "architecture",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4314",
+        "EL3310"
+      ],
+      "engines": [
+        "riscv_cpu.cpp RV32IM 5-stage pipeline",
+        "verilog_runner.cpp"
+      ]
+    },
+    {
+      "id": "lab_power_electronics",
+      "name": "Electronica de Potencia",
+      "domain": "power",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4201"
+      ],
+      "engines": [
+        "engine.cpp SCR/Transformer/MOSFET",
+        "multidomain_engines.cpp Buck/Boost/3-Phase"
+      ]
+    },
+    {
+      "id": "lab_automatic_control",
+      "name": "Control Automatico",
+      "domain": "control",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4419",
+        "EL5408",
+        "EL5409"
+      ],
+      "engines": [
+        "control_engine.cpp LTI/SS/PID/Bode/Nyquist/Rlocus",
+        "slx_importer.cpp",
+        "matlab_subset.cpp"
+      ]
+    },
+    {
+      "id": "lab_telecommunications",
+      "name": "Telecomunicaciones y RF",
+      "domain": "rf_telecom",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL5513",
+        "EL5521",
+        "EL5522",
+        "EL4514"
+      ],
+      "engines": [
+        "signals_engine.cpp AM/FM/QPSK/BER",
+        "em_engine.cpp Smith/Stub",
+        "universal_format_importers.cpp Touchstone"
+      ]
+    },
+    {
+      "id": "lab_electromagnetism",
+      "name": "Electromagnetismo",
+      "domain": "electromagnetism",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4513",
+        "EL4514",
+        "EL5522",
+        "FI1102",
+        "FI2103"
+      ],
+      "engines": [
+        "em_engine.cpp 1D/Smith/Fresnel",
+        "multidomain_engines.cpp 2D Poisson/Magnetostatic SOR",
+        "ggb_importer.cpp",
+        "multidomain_advanced.cpp Yee 3D / Laplace SOR"
+      ]
+    },
+    {
+      "id": "lab_signals_systems",
+      "name": "Senales y Sistemas",
+      "domain": "dsp",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4703",
+        "EL5513",
+        "EL4702"
+      ],
+      "engines": [
+        "signals_engine.cpp FFT/Conv/IIR/FIR",
+        "matlab_subset.cpp"
+      ]
+    },
+    {
+      "id": "lab_pcb_fabrication",
+      "name": "Fabricacion de PCB",
+      "domain": "pcb",
+      "engineStatus": "PARAMETRIC_MODEL",
+      "courses": [
+        "EL3217",
+        "EL5610",
+        "EL4607",
+        "EL5609"
+      ],
+      "engines": [
+        "kicad_exporter.cpp KiCad 10 ERC 0",
+        "master_catalog_db.cpp IPC-2221/microstrip/DRC"
+      ]
+    },
+    {
+      "id": "lab_robotics_automation",
+      "name": "Robotica y Automatizacion",
+      "domain": "robotics",
+      "engineStatus": "PARAMETRIC_MODEL",
+      "courses": [
+        "EL5409",
+        "EL5610",
+        "ELECTIVAS"
+      ],
+      "engines": [
+        "multidomain_engines.cpp coupled DC motor/stall",
+        "control_engine.cpp",
+        "arduino_uno.cpp Servo/L298N",
+        "plc_runtime.cpp ST y LD (subconjunto)"
+      ]
+    },
+    {
+      "id": "lab_renewable_energy",
+      "name": "Energias Renovables",
+      "domain": "renewables",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL4201",
+        "ELECTIVAS"
+      ],
+      "engines": [
+        "engine.cpp PvCell I-V/P-V",
+        "multidomain_engines.cpp Buck/Boost/3-Phase"
+      ]
+    },
+    {
+      "id": "lab_biomedical_electronics",
+      "name": "Electronica Biomedica (Educativa)",
+      "domain": "biomedical",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "ELECTIVAS",
+        "EL5610"
+      ],
+      "engines": [
+        "ads1115_bpm.cpp PPG/BPM",
+        "multidomain_engines.cpp ECG AD8232/QRS"
+      ]
+    },
+    {
+      "id": "lab_microelectronics_vlsi",
+      "name": "Microelectronica y VLSI",
+      "domain": "vlsi",
+      "engineStatus": "PARAMETRIC_MODEL",
+      "courses": [
+        "ELECTIVAS"
+      ],
+      "engines": [
+        "multidomain_engines.cpp CMOS VTC/NM/Elmore/DRC",
+        "master_catalog_db.cpp IC transistor expansion",
+        "multidomain_advanced.cpp TCAD didáctico y GDSII"
+      ]
+    },
+    {
+      "id": "lab_electronic_repair",
+      "name": "Reparacion Electronica",
+      "domain": "repair",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "EL3215",
+        "EL3217",
+        "EL5610"
+      ],
+      "engines": [
+        "lab_circuit.cpp latched faults + repair",
+        "master_catalog_db.cpp 14 fault modes + workbench tools"
+      ]
+    },
+    {
+      "id": "lab_mechanical_cad",
+      "name": "Diseno Mecanico y CAD",
+      "domain": "cad",
+      "engineStatus": "PARAMETRIC_MODEL",
+      "courses": [
+        "EL5610",
+        "ELECTIVAS",
+        "EL5609"
+      ],
+      "engines": [
+        "stl_inspector.cpp",
+        "f3d_importer.cpp ZIP/Zstd",
+        "materials_v4.json",
+        "cad_brep_step.cpp STEP AP214 y STL paramétricos"
+      ]
+    },
+    {
+      "id": "lab_general_physics",
+      "name": "Banco de Fisica General II y III",
+      "domain": "physics",
+      "engineStatus": "SIMULATED_VERIFIED",
+      "courses": [
+        "FI1102",
+        "FI2103"
+      ],
+      "engines": [
+        "multidomain_engines.cpp SHM/Carnot/Venturi/Optics/EM 2D"
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "code": "EL2110",
+      "name": "Laboratorio de Mediciones Electricas",
+      "labs": [
+        "lab_electrical_measurements",
+        "lab_dc_ac_circuits"
+      ],
+      "families": [
+        "passive_resistors",
+        "passive_capacitors",
+        "instruments_dmm",
+        "instruments_scope",
+        "instruments_psu",
+        "breadboards_cables"
+      ],
+      "verifiedTests": [
+        "engine_tests",
+        "tec_labs_catalog_tests",
+        "gds_parity_tests",
+        "lab3d_ui_qt_events"
+      ]
+    },
+    {
+      "code": "EL2113",
+      "name": "Circuitos Electricos en Corriente Continua",
+      "labs": [
+        "lab_dc_ac_circuits"
+      ],
+      "families": [
+        "passive_resistors",
+        "passive_special",
+        "switches_protection",
+        "instruments_psu"
+      ],
+      "verifiedTests": [
+        "engine_tests",
+        "analytical_crosscheck",
+        "ngspice_crosscheck_tests"
+      ]
+    },
+    {
+      "code": "EL2111",
+      "name": "Laboratorio de Circuitos Electricos",
+      "labs": [
+        "lab_dc_ac_circuits",
+        "lab_electrical_measurements"
+      ],
+      "families": [
+        "passive_resistors",
+        "passive_capacitors",
+        "passive_inductors",
+        "instruments_scope",
+        "instruments_gen"
+      ],
+      "verifiedTests": [
+        "engine_tests",
+        "rc_step_export",
+        "ac_bode_power_pv_tests"
+      ]
+    },
+    {
+      "code": "EL2114",
+      "name": "Circuitos Electricos en Corriente Alterna",
+      "labs": [
+        "lab_dc_ac_circuits"
+      ],
+      "families": [
+        "passive_capacitors",
+        "passive_inductors",
+        "passive_transformers",
+        "instruments_lcr"
+      ],
+      "verifiedTests": [
+        "ac_bode_power_pv_tests",
+        "ac_ngspice_crosscheck_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL2207",
+      "name": "Elementos Activos",
+      "labs": [
+        "lab_analog_electronics"
+      ],
+      "families": [
+        "diodes",
+        "transistors_bjt",
+        "transistors_mosfet",
+        "transistors_jfet",
+        "instruments_curve_tracer"
+      ],
+      "verifiedTests": [
+        "fases3_5_physics_tests",
+        "ngspice_crosscheck_tests",
+        "master_catalog_multidomain_v4_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL3212",
+      "name": "Circuitos Discretos",
+      "labs": [
+        "lab_analog_electronics"
+      ],
+      "families": [
+        "transistors_bjt",
+        "transistors_mosfet",
+        "passive_resistors",
+        "passive_capacitors"
+      ],
+      "verifiedTests": [
+        "fases3_5_physics_tests",
+        "ac_bode_power_pv_tests",
+        "importers_ms14_pdsprj_tests"
+      ]
+    },
+    {
+      "code": "EL3215",
+      "name": "Laboratorio de Electronica Analogica",
+      "labs": [
+        "lab_analog_electronics",
+        "lab_electronic_repair"
+      ],
+      "families": [
+        "diodes",
+        "transistors_bjt",
+        "analog_opamps",
+        "repair_tools"
+      ],
+      "verifiedTests": [
+        "fases3_5_physics_tests",
+        "master_catalog_multidomain_v4_tests"
+      ]
+    },
+    {
+      "code": "EL3307",
+      "name": "Diseno Logico",
+      "labs": [
+        "lab_digital_electronics"
+      ],
+      "families": [
+        "digital_ttl_cmos",
+        "displays_ui",
+        "instruments_logic_analyzer"
+      ],
+      "verifiedTests": [
+        "digital_verilog_riscv_tests",
+        "importers_ms14_pdsprj_tests",
+        "master_catalog_multidomain_v4_tests"
+      ]
+    },
+    {
+      "code": "EL3216",
+      "name": "Circuitos Integrados Analogicos",
+      "labs": [
+        "lab_analog_electronics"
+      ],
+      "families": [
+        "analog_opamps",
+        "analog_timers",
+        "analog_regulators",
+        "analog_adc_dac",
+        "analog_special"
+      ],
+      "verifiedTests": [
+        "lm3914_tests",
+        "fases3_5_physics_tests",
+        "master_catalog_multidomain_v4_tests"
+      ]
+    },
+    {
+      "code": "EL3310",
+      "name": "Diseno de Sistemas Digitales",
+      "labs": [
+        "lab_digital_electronics",
+        "lab_computer_architecture"
+      ],
+      "families": [
+        "digital_ttl_cmos",
+        "mcu_fpga",
+        "memories"
+      ],
+      "verifiedTests": [
+        "digital_verilog_riscv_tests",
+        "verilog_iverilog_crosscheck_tests"
+      ]
+    },
+    {
+      "code": "EL4513",
+      "name": "Teoria Electromagnetica I",
+      "labs": [
+        "lab_electromagnetism"
+      ],
+      "families": [
+        "em_physics",
+        "materials_dielectrics",
+        "materials_magnetics",
+        "instruments_gaussmeter"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL4703",
+      "name": "Senales y Sistemas",
+      "labs": [
+        "lab_signals_systems"
+      ],
+      "families": [
+        "instruments_spectrum",
+        "analog_adc_dac"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "dsp_scipy_crosscheck_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "EL3217",
+      "name": "Taller de Diseno Analogico",
+      "labs": [
+        "lab_analog_electronics",
+        "lab_pcb_fabrication",
+        "lab_electronic_repair"
+      ],
+      "families": [
+        "pcb_fabrication",
+        "repair_tools",
+        "analog_regulators",
+        "analog_opamps"
+      ],
+      "verifiedTests": [
+        "kicad_exporter_tests",
+        "kicad_cli_verify",
+        "master_catalog_multidomain_v4_tests"
+      ]
+    },
+    {
+      "code": "EL3313",
+      "name": "Taller de Diseno Digital",
+      "labs": [
+        "lab_digital_electronics",
+        "lab_microcontrollers"
+      ],
+      "families": [
+        "mcu_fpga",
+        "sensors",
+        "actuators",
+        "displays_ui"
+      ],
+      "verifiedTests": [
+        "arduino_uno_tests",
+        "arduino_real_hex_tests",
+        "v3_roundtrip_and_parity_tests"
+      ]
+    },
+    {
+      "code": "EL4201",
+      "name": "Procesamiento Electronico de Potencia",
+      "labs": [
+        "lab_power_electronics",
+        "lab_renewable_energy"
+      ],
+      "families": [
+        "power_semiconductors",
+        "power_converters",
+        "actuators_machines",
+        "renewables"
+      ],
+      "verifiedTests": [
+        "ac_bode_power_pv_tests",
+        "master_catalog_multidomain_v4_tests"
+      ]
+    },
+    {
+      "code": "EL4419",
+      "name": "Análisis y control de sistemas lineales",
+      "labs": [
+        "lab_automatic_control"
+      ],
+      "families": [
+        "control_plants",
+        "sensors",
+        "actuators_machines"
+      ],
+      "verifiedTests": [
+        "control_slx_matlab_tests",
+        "control_scipy_crosscheck_tests"
+      ]
+    },
+    {
+      "code": "EL4514",
+      "name": "Teoria Electromagnetica II",
+      "labs": [
+        "lab_electromagnetism",
+        "lab_telecommunications"
+      ],
+      "families": [
+        "rf_telecom",
+        "em_physics",
+        "instruments_vna"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "universal_interoperability_v3_tests",
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "EL4314",
+      "name": "Arquitectura de Computadoras I",
+      "labs": [
+        "lab_computer_architecture"
+      ],
+      "families": [
+        "mcu_fpga",
+        "memories",
+        "digital_ttl_cmos"
+      ],
+      "verifiedTests": [
+        "digital_verilog_riscv_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL5408",
+      "name": "Control Automatico",
+      "labs": [
+        "lab_automatic_control"
+      ],
+      "families": [
+        "control_plants",
+        "robotics_plc"
+      ],
+      "verifiedTests": [
+        "control_slx_matlab_tests",
+        "control_scipy_crosscheck_tests"
+      ]
+    },
+    {
+      "code": "EL5409",
+      "name": "Laboratorio de Control Automatico",
+      "labs": [
+        "lab_automatic_control",
+        "lab_robotics_automation"
+      ],
+      "families": [
+        "control_plants",
+        "actuators_machines",
+        "sensors",
+        "robotics_plc"
+      ],
+      "verifiedTests": [
+        "control_slx_matlab_tests",
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "EL5513",
+      "name": "Comunicaciones Electricas I",
+      "labs": [
+        "lab_telecommunications",
+        "lab_signals_systems"
+      ],
+      "families": [
+        "rf_telecom",
+        "instruments_spectrum",
+        "instruments_rf_gen"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "dsp_scipy_crosscheck_tests",
+        "advanced_multidomain_solvers_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL5521",
+      "name": "Comunicaciones Electricas II",
+      "labs": [
+        "lab_telecommunications"
+      ],
+      "families": [
+        "rf_telecom",
+        "instruments_spectrum"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "dsp_scipy_crosscheck_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "EL5522",
+      "name": "Taller de comunicaciones eléctricas",
+      "labs": [
+        "lab_telecommunications",
+        "lab_electromagnetism"
+      ],
+      "families": [
+        "rf_telecom",
+        "instruments_vna",
+        "instruments_spectrum"
+      ],
+      "verifiedTests": [
+        "universal_interoperability_v3_tests",
+        "v3_roundtrip_and_parity_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "EL5610",
+      "name": "Taller integrador",
+      "labs": [
+        "lab_microcontrollers",
+        "lab_pcb_fabrication",
+        "lab_robotics_automation",
+        "lab_mechanical_cad",
+        "lab_biomedical_electronics",
+        "lab_electronic_repair"
+      ],
+      "families": [
+        "mcu_fpga",
+        "pcb_fabrication",
+        "sensors",
+        "actuators_machines",
+        "repair_tools"
+      ],
+      "verifiedTests": [
+        "universal_interoperability_v3_tests",
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "ELECTIVAS",
+      "name": "Electivas y graduación (agrupador interno)",
+      "labs": [
+        "lab_microelectronics_vlsi",
+        "lab_biomedical_electronics",
+        "lab_renewable_energy",
+        "lab_robotics_automation",
+        "lab_mechanical_cad"
+      ],
+      "families": [
+        "vlsi_microelectronics",
+        "biomedical",
+        "renewables",
+        "robotics_plc"
+      ],
+      "verifiedTests": [
+        "master_catalog_multidomain_v4_tests",
+        "dsp_scipy_crosscheck_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    },
+    {
+      "code": "FI1102",
+      "name": "Física general II",
+      "labs": [
+        "lab_general_physics",
+        "lab_electromagnetism"
+      ],
+      "families": [
+        "physics_bench",
+        "em_physics",
+        "materials_thermal"
+      ],
+      "verifiedTests": [
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "FI2103",
+      "name": "Física general III",
+      "labs": [
+        "lab_general_physics",
+        "lab_electromagnetism"
+      ],
+      "families": [
+        "physics_bench",
+        "em_physics",
+        "materials_thermal"
+      ],
+      "verifiedTests": [
+        "master_catalog_multidomain_v4_tests",
+        "advanced_multidomain_solvers_tests",
+        "tec_v3_interoperability"
+      ]
+    },
+    {
+      "code": "EL1100",
+      "name": "Introduccion a la Ingenieria Electronica",
+      "labs": [
+        "lab_electrical_measurements",
+        "lab_dc_ac_circuits"
+      ],
+      "families": [
+        "passive_resistors",
+        "breadboards_cables",
+        "instruments_scope"
+      ],
+      "verifiedTests": [
+        "engine_tests",
+        "tec_labs_catalog_tests"
+      ]
+    },
+    {
+      "code": "EL1200",
+      "name": "Introduccion a la Electronica",
+      "labs": [
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics"
+      ],
+      "families": [
+        "passive_resistors",
+        "passive_capacitors",
+        "diodes"
+      ],
+      "verifiedTests": [
+        "engine_tests",
+        "fases3_5_physics_tests"
+      ]
+    },
+    {
+      "code": "EL4702",
+      "name": "Probabilidad y Estadistica",
+      "labs": [
+        "lab_signals_systems"
+      ],
+      "families": [
+        "analog_adc_dac",
+        "rf_telecom"
+      ],
+      "verifiedTests": [
+        "signals_em_community_tests",
+        "dsp_scipy_crosscheck_tests"
+      ]
+    },
+    {
+      "code": "EL4607",
+      "name": "Normalizacion Tecnica",
+      "labs": [
+        "lab_pcb_fabrication",
+        "lab_electrical_measurements"
+      ],
+      "families": [
+        "pcb_fabrication",
+        "switches_protection"
+      ],
+      "verifiedTests": [
+        "kicad_exporter_tests",
+        "kicad_cli_verify"
+      ]
+    },
+    {
+      "code": "EL5609",
+      "name": "Formulacion de Proyectos",
+      "labs": [
+        "lab_pcb_fabrication",
+        "lab_mechanical_cad"
+      ],
+      "families": [
+        "pcb_fabrication",
+        "cad_mechanical"
+      ],
+      "verifiedTests": [
+        "kicad_exporter_tests",
+        "advanced_multidomain_solvers_tests"
+      ]
+    }
+  ],
+  "softwareReferences": [
+    {
+      "domain": "Simulacion de circuitos",
+      "references": [
+        "Multisim",
+        "LTspice",
+        "PSpice",
+        "ngspice"
+      ],
+      "nativeIntegration": "MNA+BE C++23 + ngspice-47 DLL/CLI + importadores .ms14/.asc/.cir"
+    },
+    {
+      "domain": "Microcontroladores",
+      "references": [
+        "Proteus",
+        "Arduino IDE",
+        "MPLAB X"
+      ],
+      "nativeIntegration": "ATmega328P C++23 + Arduino CLI 1.6.0 / avr-gcc + decodificador .pdsprj"
+    },
+    {
+      "domain": "Diseno PCB",
+      "references": [
+        "KiCad",
+        "Altium",
+        "EAGLE"
+      ],
+      "nativeIntegration": "Exportador/Importador KiCad 10 (.kicad_sch ERC 0) + IPC-2221/DRC"
+    },
+    {
+      "domain": "Matematica",
+      "references": [
+        "MATLAB",
+        "GNU Octave",
+        "SymPy"
+      ],
+      "nativeIntegration": "Interprete subconjunto .m + puente SymPy opt-in + matrices .mat"
+    },
+    {
+      "domain": "Control",
+      "references": [
+        "Simulink",
+        "Scilab/Xcos"
+      ],
+      "nativeIntegration": "control_engine.cpp + slx_importer.cpp (OPC + RK4 eventos Step)"
+    },
+    {
+      "domain": "Geometria matematica",
+      "references": [
+        "GeoGebra"
+      ],
+      "nativeIntegration": "ggb_importer.cpp (deslizadores dinamicos + curvas/derivadas + JS preservado)"
+    },
+    {
+      "domain": "HDL",
+      "references": [
+        "ModelSim",
+        "Questa",
+        "Icarus Verilog",
+        "Verilator",
+        "GHDL"
+      ],
+      "nativeIntegration": "verilog_runner.cpp + Icarus Verilog 13.0 + digital_engine 4-estados/timing"
+    },
+    {
+      "domain": "FPGA",
+      "references": [
+        "Vivado",
+        "Quartus"
+      ],
+      "nativeIntegration": "Catalogo FPGA + flujo RTL/VCD (sintesis bitstream pendiente)"
+    },
+    {
+      "domain": "Formas de onda",
+      "references": [
+        "GTKWave"
+      ],
+      "nativeIntegration": "vcd_parser.cpp + trazador vectorial VCD con cursores Delta-t"
+    },
+    {
+      "domain": "Arquitectura",
+      "references": [
+        "RARS",
+        "Venus",
+        "Logisim Evolution"
+      ],
+      "nativeIntegration": "riscv_cpu.cpp RV32IM pipeline 5 etapas + ecall RARS + inspeccion .jar"
+    },
+    {
+      "domain": "CAD mecanico",
+      "references": [
+        "Fusion 360",
+        "FreeCAD",
+        "SolidWorks"
+      ],
+      "nativeIntegration": "f3d_importer.cpp + stl_inspector.cpp + cad_brep_step.cpp (cuerpos paramétricos STEP AP214 y STL; no conversión general de F3D)"
+    },
+    {
+      "domain": "Electromagnetismo",
+      "references": [
+        "HFSS",
+        "CST",
+        "COMSOL",
+        "openEMS"
+      ],
+      "nativeIntegration": "em_engine.cpp y multidomain_engines.cpp (1D/2D); multidomain_advanced.cpp (Yee 3D y Laplace SOR; no FEM tetraédrico general)"
+    },
+    {
+      "domain": "Senales",
+      "references": [
+        "GNU Radio"
+      ],
+      "nativeIntegration": "signals_engine.cpp FFT/IIR/FIR/AM/FM/QPSK/BER"
+    },
+    {
+      "domain": "Automatizacion",
+      "references": [
+        "TIA Portal",
+        "CODESYS"
+      ],
+      "nativeIntegration": "plc_runtime.cpp: subconjunto ST y LD, temporizadores, contadores y secuencias de control. No reproduce una estación industrial completa."
+    },
+    {
+      "domain": "VLSI",
+      "references": [
+        "Cadence Virtuoso",
+        "Magic VLSI",
+        "KLayout",
+        "OpenROAD"
+      ],
+      "nativeIntegration": "Simulación CMOS VTC/Elmore y ejemplos de proceso TCAD, GDSII binario, DRC y LVS; no sustituye un flujo de fabricación completo."
+    },
+    {
+      "domain": "Diseno 3D",
+      "references": [
+        "Blender"
+      ],
+      "nativeIntegration": "blender/*.py + lab_scene.glb PBR + Qt Quick 3D"
+    },
+    {
+      "domain": "Instrumentacion",
+      "references": [
+        "LabVIEW",
+        "NI-VISA",
+        "SCPI"
+      ],
+      "nativeIntegration": "GdsScpi, FirmwareBridgeClient y herramientas locales MCP JSON-RPC 2.0; consultar tools/list para el inventario activo."
+    },
+    {
+      "domain": "Desarrollo",
+      "references": [
+        "GCC",
+        "Clang",
+        "CMake",
+        "GDB",
+        "LLVM"
+      ],
+      "nativeIntegration": "MSVC C++23 / GCC MSYS2 / avr-gcc / CMake + CTest"
+    }
+  ],
+  "mappingScope": "Asociaciones didácticas del emulador: los códigos se refieren al plan de estudios; los bancos, las fichas y los ensayos son propuestas internas, no requisitos oficiales por pieza ni homologación comercial."
+}

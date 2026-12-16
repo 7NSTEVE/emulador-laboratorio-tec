@@ -1,0 +1,36 @@
+UpdateCTestConfiguration  from :D:/Proyectos/Emulador Electrónica/build/DartConfiguration.tcl
+Test project D:/Proyectos/Emulador Electrónica/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 108
+    Start 108: el2110_empty_bench_guides_tests
+
+108: Test command: "D:\Proyectos\Emulador Electrónica\build\el2110_empty_bench_guides_tests.exe"
+108: Working Directory: D:/Proyectos/Emulador Electrónica
+108: Test timeout computed to be: 120
+108: [Lab9 Fig2b] pos=0.00 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0521354, Y >2 LSB=1
+108: [Lab9 Fig2b] pos=0.50 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0522134, Y >2 LSB=1
+108: [Lab9 Fig2b] pos=1.00 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0521354, Y >2 LSB=1
+108: PENDING [Lab 9]: 5.2-5.4 control continuo y stop a 5 s; 5.7 secuencia completa de encendido; 5.8/5.10 segundo DMM en serie; 5.15 color, 5.16/5.18-5.20 capturas y barrido XY continuo, 5.21-5.23 cotejo fisico.
+108: [Lab10] ADC Vpp 1k=0.1875 5k=0.1875; LSB=62.5 mV; cruda por ciclo 1k=0.0293316 5k=0.0116375 Vpp, deriva por ciclo 1k=0.00138097 5k=0.00482101 V. No es regimen estacionario.
+108: [Lab10] Ig AAC 1000 ohm: 12.880000 mA mostrados, 12.882810 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] Ig AAC 5000 ohm: 5.110000 mA mostrados, 5.106959 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] Ic ADC 1000 ohm: 0.230000 mA mostrados, 0.230006 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] Ic ADC 5000 ohm: 0.870000 mA mostrados, 0.874595 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] IL ADC 1000 ohm: 7.026000 mA mostrados, 7.025515 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] IL ADC 5000 ohm: 1.580000 mA mostrados, 1.579908 mA crudos (278 muestras 0.899979167–0.975000000 s).
+108: [Lab10] Cotejo ngspice no ejecutado de forma válida, sin acreditarlo: ngspice: cobertura temporal incompleta
+108: PENDING [Proyecto final EL-2110, III.1-5]: verificar 1 V/LED en 0..5 V, alimentacion portatil con bateria y montaje fisico; sin calificar.
+108: EL2110_EMPTY_BENCH_GUIDES: passed=64 failed=0 total=64
+1/1 Test #108: el2110_empty_bench_guides_tests ...   Passed    3.75 sec
+
+The following tests passed:
+	el2110_empty_bench_guides_tests
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   3.80 sec

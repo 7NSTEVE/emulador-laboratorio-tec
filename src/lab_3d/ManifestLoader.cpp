@@ -174,7 +174,7 @@ bool loadAndValidateAssets(const QString& assetsDir, ValidatedAssets& out, QStri
     // 3. Validar terminales y marco de protoboard
     const QJsonObject terms = root.value("terminals").toObject();
     for (const char* reqT : {"GDS_CH1", "GDM_HI", "GDM_COM", "GPE_CH1_POS", "GPE_CH1_NEG",
-                             "GPE_CH2_POS", "GPE_CH2_NEG", "HAN_OUT1", "BP:0", "BP:1", "BP:2"}) {
+                             "GPE_CH2_POS", "GPE_CH2_NEG", "HAN_OUT1", "HAN_OUT2", "BP:0", "BP:1", "BP:2"}) {
         QVector3D tp;
         if (!readVec3(terms.value(reqT), tp)) {
             err = QString("Falta terminal válido '%1' en scene_manifest.json").arg(reqT);

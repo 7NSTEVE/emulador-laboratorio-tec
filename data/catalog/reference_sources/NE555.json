@@ -1,0 +1,172 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "NE555",
+  "expansionItemId": "electronics-4-temporizadores-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "xx555 Precision Timers",
+    "documentId": "SLFS022",
+    "revision": "NE555 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/ne555.pdf",
+    "localFilename": "ne555.pdf",
+    "sha256": "888b3cd9613bbd6335a1d436c68cfead52bcf6337b31f5ae9f517d3e8ccab54c"
+  },
+  "probe": {
+    "circuitMode": "ne555_astable",
+    "kind": "NE555",
+    "subtype": "NE555",
+    "psuV": 9.0,
+    "ra": 10000.0,
+    "rb": 10000.0,
+    "secondaryRb": 22000.0,
+    "capF": 1e-07,
+    "sdiv": 0.002,
+    "extract": "scope_freq_hz",
+    "secondaryExtract": "scope_freq_hz",
+    "package3dClass": "PDIP-8",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "THR",
+      "2": "DISCH",
+      "3": "OUT"
+    },
+    "catalogEntryId": "ic_timer_ne555_family",
+    "parasiticKey": "rDivInternalOhms",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "ne555_lm3914_live_transistor_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-8 body length",
+      "unit": "mm",
+      "expected": 9.65,
+      "tolerance": 0.55,
+      "page": 1,
+      "condition": "PDIP-8 package outline length ~9.65 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-8 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 1,
+      "condition": "PDIP-8 package outline width ~6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-8 pin count",
+      "unit": "pins",
+      "expected": 8.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "8-pin PDIP",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "NE555 schematic symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "NE555 active bench pins (THR,DISCH,OUT,VCC,GND)",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-8 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 1,
+      "condition": "2.54 mm DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "THR/DISCH/OUT distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "NE555 net connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Astable frequency RA=10k, RB=10k, C=100nF (1.44/((RA+2RB)C)=480.9 Hz)",
+      "unit": "Hz",
+      "expected": 480.9,
+      "tolerance": 45.0,
+      "page": 12,
+      "condition": "TI xx555 astable equation f=1.44/((RA+2RB)C)",
+      "kind": "nominal"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Astable frequency RA=10k, RB=22k, C=100nF (266.7 Hz)",
+      "unit": "Hz",
+      "expected": 266.7,
+      "tolerance": 30.0,
+      "page": 12,
+      "condition": "Second RC timing point f=1.44/((10k+44k)*100nF)",
+      "kind": "nominal"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-8 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 15.0,
+      "page": 5,
+      "condition": "PDIP-8 RthJA ~100 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Internal 5k-5k-5k reference divider resistor",
+      "unit": "Ohm",
+      "expected": 5000.0,
+      "tolerance": 500.0,
+      "page": 12,
+      "condition": "Internal 5 kOhm divider ladder",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 12,
+      "condition": "Open NE555 output fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI xx555 datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest NE555 live transistor suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "ne555_lm3914_live_transistor_tests",
+      "kind": "exact"
+    }
+  ]
+}

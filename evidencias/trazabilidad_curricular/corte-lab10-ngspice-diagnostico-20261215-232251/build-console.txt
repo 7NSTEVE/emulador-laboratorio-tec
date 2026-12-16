@@ -1,0 +1,4 @@
+[0/2] Re-checking globbed directories...
+[1/4] Building CXX object CMakeFiles\labengine.dir\src\ngspice_backend.cpp.obj
+[2/4] Linking CXX static library labengine.lib
+[3/4] Linking CXX executable el2110_empty_bench_guides_tests.exe

@@ -1,0 +1,647 @@
+{
+  "generated_utc": "2026-12-15T18:12:50.156494+00:00",
+  "binary_sha256": {
+    "lab_3d_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\lab_3d.exe",
+      "size_bytes": 7665152,
+      "sha256": "84ca527936345c4d2da979323d4014647b2002b21f09ef88600fb94ac4acc857"
+    },
+    "gds_bridge_daemon_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\gds_bridge_daemon.exe",
+      "size_bytes": 158208,
+      "sha256": "aae90646eafab4b943d19c12fb8229f48739c28158f1883d722bbc347c2a2729"
+    },
+    "qemu_system_arm_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\gds_vm\\qemu-system-arm.exe",
+      "size_bytes": 25499182,
+      "sha256": "22dce12966e48955ff6ae5875baf8e8cb74dfd04ce2d449a81a2abb04c8ace2d"
+    },
+    "firmware_zip": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\data\\gds1202b\\firmware\\GDS-1000B-v1.32-oficial.zip",
+      "size_bytes": 24690040,
+      "sha256": "ed6f2e4abfd5746283b67ea350122fddfe54e60a075392990189253c9bfb97e2"
+    }
+  },
+  "boot": {
+    "wall_s": 11.5,
+    "daemon_pid": 34772,
+    "qemu_pid": 6528,
+    "shm_name": "Local\\gds1000b_fb_34772_63835",
+    "fpga1_ver": 43,
+    "ch_disp_mask": 1
+  },
+  "dxgi_3d_benchmark_1080p": {
+    "active_dxgi_adapter_index": 1,
+    "avg_fps": 42.17572967644141,
+    "avg_ms": 23.71031888888888,
+    "benchmark_workload": "Mesa/preset0/orbit+GPE/v1",
+    "camera": "Mesa",
+    "camera_start": "-26.00,-4.00,1.830",
+    "cpu_time_s": 4.140625,
+    "cpu_util_approx_pct": 89.83781731395096,
+    "device_pixel_ratio": 2,
+    "display_mipmaps": true,
+    "dxgi_adapters": [
+      {
+        "budget_nonlocal_mb": 0,
+        "budget_vram_mb": 31843.51953125,
+        "dedicated_vram_mb": 495.765625,
+        "device_id": 5688,
+        "index": 0,
+        "luid": "000000000001970f",
+        "name": "AMD Radeon(TM) Graphics",
+        "software": false,
+        "used_nonlocal_mb": 0,
+        "used_vram_mb": 128.2734375,
+        "vendor_id": 4098
+      },
+      {
+        "budget_nonlocal_mb": 31347.75390625,
+        "budget_vram_mb": 15450.3046875,
+        "dedicated_vram_mb": 16253.96875,
+        "device_id": 30096,
+        "index": 1,
+        "luid": "000000000001a34c",
+        "name": "AMD Radeon RX 9060 XT",
+        "software": false,
+        "used_nonlocal_mb": 171.69921875,
+        "used_vram_mb": 750.75,
+        "vendor_id": 4098
+      },
+      {
+        "budget_nonlocal_mb": 0,
+        "budget_vram_mb": 31347.75390625,
+        "dedicated_vram_mb": 0,
+        "device_id": 140,
+        "index": 2,
+        "luid": "000000000001a303",
+        "name": "Microsoft Basic Render Driver",
+        "software": true,
+        "used_nonlocal_mb": 0,
+        "used_vram_mb": 0,
+        "vendor_id": 5140
+      }
+    ],
+    "frame_times_order": "chronological",
+    "frames_measured": 180,
+    "gds_firmware": {
+      "badge": "GDS-1202B Firmware VM (externo)",
+      "connected": true,
+      "fps": 57.711442786069654,
+      "frame_height": 480,
+      "frame_transport": "win32-shm",
+      "frame_width": 800,
+      "frames_received": 287,
+      "has_live_frame": true,
+      "host": "127.0.0.1",
+      "last_error": "",
+      "local_vm_running": false,
+      "port": 63835,
+      "remote": {
+        "backend": "native-windows-qemu",
+        "ch_disp_mask": 1,
+        "dma_count": 219099,
+        "fpga1_ver": 43,
+        "fpga2_ver": 12,
+        "idn": "GW,GDS-1202B,EMU000001,V1.32",
+        "lcdc_enable": 3,
+        "led": 65,
+        "ready": true,
+        "shm_name": "Local\\gds1000b_fb_34772_63835",
+        "uptime_ms": 25351
+      },
+      "state": "live",
+      "vm_ready": true
+    },
+    "gpu_backend": "d3d11",
+    "gpu_luid": "000000000001a34c",
+    "gpu_name": "AMD Radeon RX 9060 XT",
+    "gpu_request_honored": true,
+    "gpu_selection": "application",
+    "gpu_software": false,
+    "gpu_used_nonlocal_mb": 171.69921875,
+    "gpu_used_vram_mb": 750.75,
+    "gpu_verification": "qt-device-dxgi-luid",
+    "gpu_verified": true,
+    "gpu_vram_mb": 16253.96875,
+    "graphics_quality": "high",
+    "load_ms": 2721.2563,
+    "max_ms": 48.8569,
+    "median_ms": 21.0984,
+    "min_fps": 20.467937998522213,
+    "one_pct_low_fps": 21.129007380362278,
+    "p95_ms": 40.484,
+    "p99_ms": 47.3283,
+    "private_mb": 1605.13671875,
+    "quality_hint_vram_mb": 16253.96875,
+    "recompute_profile_ms": {
+      "avg_meshes_ms": 1.1678444444444445,
+      "avg_screens_ms": 7.129911111111111,
+      "avg_solve_ms": 15.503744444444443,
+      "avg_total_ms": 23.828555555555553,
+      "max_meshes_ms": 1.3795,
+      "max_screens_ms": 8.3835,
+      "max_solve_ms": 18.1294,
+      "max_total_ms": 27.147299999999998,
+      "samples": 9
+    },
+    "requested_dxgi_adapter_index": 1,
+    "resolution": "1920x1080",
+    "scene_pixels": "3840x1892",
+    "wall_time_s": 4.609,
+    "window_pixels": "3840x2120",
+    "working_set_delta_mb": -19.24609375,
+    "working_set_mb": 841.515625,
+    "working_set_start_mb": 860.76171875
+  },
+  "steady_state_lcd_fps": {
+    "window_s": 5.0,
+    "frames_delta": 299,
+    "measured_fps": 59.8,
+    "reported_fps": 59.41,
+    "frame_transport": "win32-shm"
+  },
+  "latencies_ms": {
+    "buttons": {
+      "samples": 6,
+      "min_ms": 2.47,
+      "avg_ms": 15.7,
+      "max_ms": 28.66,
+      "values": [
+        2.47,
+        28.66,
+        17.03,
+        3.57,
+        27.94,
+        14.54
+      ]
+    },
+    "knobs": {
+      "samples": 4,
+      "min_ms": 61.35,
+      "avg_ms": 75.09,
+      "max_ms": 95.95,
+      "values": [
+        72.65,
+        61.35,
+        70.43,
+        95.95
+      ]
+    },
+    "scpi_queries": {
+      "samples": 6,
+      "min_ms": 64.99,
+      "avg_ms": 653.29,
+      "max_ms": 1963.82,
+      "values": [
+        1667.7,
+        64.99,
+        82.92,
+        69.36,
+        1963.82,
+        70.94
+      ]
+    },
+    "tim_scal": {
+      "samples": 6,
+      "min_ms": 316.17,
+      "avg_ms": 1208.4,
+      "max_ms": 3379.14,
+      "per_scale": {
+        "5E-4": 316.17,
+        "1E-3": 931.05,
+        "2E-3": 880.59,
+        "5E-3": 856.16,
+        "1E-4": 3379.14,
+        "5E-5": 887.31
+      }
+    }
+  },
+  "screenshots": {
+    "ch1_ch2_on": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\evidencias\\gds_parity\\lab3d_live_ch1_ch2_on.png",
+      "exists": true,
+      "ch_disp_mask": 3,
+      "led": 67
+    },
+    "ch2_off_live_signal": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\evidencias\\gds_parity\\lab3d_live_ch2_off.png",
+      "exists": true,
+      "ch_disp_mask": 1,
+      "led": 65
+    }
+  },
+  "endurance": {
+    "duration_s": 61.41,
+    "iterations": 45,
+    "errors": 0,
+    "all_connected": true,
+    "frames_delivered": 2070,
+    "avg_lcd_fps_under_load": 33.71,
+    "process_summary": {
+      "lab_3d_exe": {
+        "ws_start_mb": 861.56,
+        "ws_end_mb": 933.58,
+        "ws_delta_mb": 72.02,
+        "cpu_core_pct": 29.34
+      },
+      "gds_bridge_daemon_exe": {
+        "ws_start_mb": 13.41,
+        "ws_end_mb": 13.41,
+        "ws_delta_mb": 0.0,
+        "cpu_core_pct": 1.2
+      },
+      "qemu_system_arm_exe": {
+        "ws_start_mb": 684.96,
+        "ws_end_mb": 685.32,
+        "ws_delta_mb": 0.36,
+        "cpu_core_pct": 95.26
+      }
+    },
+    "samples": [
+      {
+        "t_s": 0.5,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 0.73,
+        "frames_received": 471,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 865.11,
+          "private_mb": 1324.74,
+          "peak_ws_mb": 909.72,
+          "cpu_time_s": 7.953
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.406
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 684.96,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 67.906
+        }
+      },
+      {
+        "t_s": 5.5,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 21.46,
+        "frames_received": 612,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 896.0,
+          "private_mb": 1323.14,
+          "peak_ws_mb": 909.72,
+          "cpu_time_s": 8.812
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.406
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.15,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 72.656
+        }
+      },
+      {
+        "t_s": 11.9,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 51.0,
+        "frames_received": 845,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 934.73,
+          "private_mb": 1324.25,
+          "peak_ws_mb": 940.56,
+          "cpu_time_s": 10.688
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.469
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.15,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 78.719
+        }
+      },
+      {
+        "t_s": 15.0,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 21.95,
+        "frames_received": 942,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 936.38,
+          "private_mb": 1325.9,
+          "peak_ws_mb": 945.36,
+          "cpu_time_s": 11.266
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.42,
+          "private_mb": 2.6,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.516
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.15,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 81.625
+        }
+      },
+      {
+        "t_s": 20.0,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 18.76,
+        "frames_received": 1122,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 936.14,
+          "private_mb": 1325.61,
+          "peak_ws_mb": 945.36,
+          "cpu_time_s": 12.859
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.578
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.15,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 86.469
+        }
+      },
+      {
+        "t_s": 25.1,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 50.75,
+        "frames_received": 1308,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 933.57,
+          "private_mb": 1323.05,
+          "peak_ws_mb": 945.36,
+          "cpu_time_s": 14.359
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.672
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.15,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 91.375
+        }
+      },
+      {
+        "t_s": 30.5,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 14.86,
+        "frames_received": 1445,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 933.6,
+          "private_mb": 1324.52,
+          "peak_ws_mb": 945.36,
+          "cpu_time_s": 15.719
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.75
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.21,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 96.312
+        }
+      },
+      {
+        "t_s": 36.2,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 17.69,
+        "frames_received": 1671,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 935.04,
+          "private_mb": 1324.52,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 17.547
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.906
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.21,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 101.812
+        }
+      },
+      {
+        "t_s": 40.5,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 41.45,
+        "frames_received": 1810,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 935.69,
+          "private_mb": 1325.44,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 18.781
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.42,
+          "private_mb": 2.6,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.922
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.21,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 105.922
+        }
+      },
+      {
+        "t_s": 46.7,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 21.74,
+        "frames_received": 1996,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 933.58,
+          "private_mb": 1323.04,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 20.641
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 0.953
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.21,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 111.766
+        }
+      },
+      {
+        "t_s": 50.5,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 35.57,
+        "frames_received": 2176,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 935.96,
+          "private_mb": 1325.43,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 22.172
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.42,
+          "private_mb": 2.6,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 1.016
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.21,
+          "private_mb": 1739.88,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 115.562
+        }
+      },
+      {
+        "t_s": 55.8,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 23.14,
+        "frames_received": 2313,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 934.86,
+          "private_mb": 1324.33,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 23.484
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.42,
+          "private_mb": 2.6,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 1.062
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.24,
+          "private_mb": 1739.85,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 120.516
+        }
+      },
+      {
+        "t_s": 60.7,
+        "connected": true,
+        "vm_ready": true,
+        "transport": "win32-shm",
+        "lcd_fps": 53.0,
+        "frames_received": 2492,
+        "lab_3d": {
+          "pid": 4796,
+          "working_set_mb": 936.13,
+          "private_mb": 1325.62,
+          "peak_ws_mb": 946.59,
+          "cpu_time_s": 25.297
+        },
+        "daemon": {
+          "pid": 34772,
+          "working_set_mb": 13.41,
+          "private_mb": 2.59,
+          "peak_ws_mb": 13.49,
+          "cpu_time_s": 1.141
+        },
+        "qemu": {
+          "pid": 6528,
+          "working_set_mb": 685.32,
+          "private_mb": 1739.85,
+          "peak_ws_mb": 687.13,
+          "cpu_time_s": 125.203
+        }
+      }
+    ]
+  },
+  "shutdown": {
+    "orphan_qemu_pids": [],
+    "orphan_daemon_pids": [],
+    "clean_zero_orphans": true
+  },
+  "passed": false
+}

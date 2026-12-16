@@ -43,10 +43,46 @@ def parse_csv_trace(csv_path: Path):
         rows = [line for line in f if not line.startswith("#")]
     for row in csv.DictReader(rows):
         ts.append(float(row["time_s"]))
-        c1.append(float(row["ch1_V"]))
-        c2.append(float(row["ch2_V"]))
-        cm.append(float(row["math_V"]))
+        # Blank means absent, not a generated 0 V sample. Lab 8 requires
+        # all three; the RC fixture has CH1, CH2 and Math OFF.
+        for key, values in (("ch1_V", c1), ("ch2_V", c2), ("math_V", cm)):
+            values.append(float(row[key]) if row[key] else None)
     return ts, c1, c2, cm
+
+
+def guide8_crosscheck(lab_id: str, reference: dict):
+    # Preset 14 is the older 10 Vpp fixture. Test both live 20 Vpp / compensated
+    # mounts through the catalog factory, not a second copy of their wiring.
+    try:
+        cp = subprocess.run([str(CLI.with_name("tec_labs_catalog_tests.exe")),
+                             "--p8-crosscheck", lab_id], capture_output=True,
+                            encoding="utf-8", errors="replace", timeout=30)
+        if cp.returncode:
+            return False, f"helper rc={cp.returncode}: {cp.stderr.strip()[:250]}"
+        mna, ng = json.loads(cp.stdout)
+        sm, sn = mna["solver"], ng["solver"]
+        valid = all(row["ok"] and row["tec_lab_id"] == lab_id and s["dc_valid"] and
+                    s["transient_quality"]["valid"] and not s["fallback_used"]
+                    for row, s in ((mna, sm), (ng, sn)))
+        same_dll = bool(sn["ngspice_dll"] and reference["ngspice_dll"] and
+                        Path(sn["ngspice_dll"]).samefile(reference["ngspice_dll"]))
+        real = (sm["requested"] == sm["active"] == "mna" and sn["requested"] == "crosscheck"
+                and sn["ngspice_available"] and sn["active"].startswith("ngspice-") and same_dll
+                and sn["active"] == sn["ngspice_version"] == reference["ngspice_version"] == reference["active"])
+        # The solver checks the raw CH1 differential only. Compare the displayed
+        # Vpp of both channels and Math separately, plus the displayed phase.
+        a, b = mna["scope"], ng["scope"]
+        keys = ("ch1_vpp", "ch2_vpp", "math_vpp")
+        displays = (all(a[k] > 0 and abs(a[k] - b[k]) < .01 * a[k] for k in keys)
+                    and abs(a["phase_21_deg"] - b["phase_21_deg"]) < 1.)
+        raw = sn["crosscheck_ran"] and sn["within_1pct"] and 0 <= sn["max_rel_pct"] < 1.
+        metrics = {name: {k: q[k] for k in (*keys, "phase_21_deg")}
+                   for name, q in (("mna", a), ("ngspice", b))}
+        return (bool(valid and real and raw and displays),
+                f"{sn['active']} same_dll={same_dll} CH1 raw={sn['max_rel_pct']}% Vpp/phase={metrics}",
+                dict(metrics, same_dll=same_dll, max_rel_pct=sn["max_rel_pct"], rms_diff_v=sn["rms_diff_v"]))
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError) as exc:
+        return False, f"{lab_id} crosscheck: {exc}"
 
 
 def main() -> int:
@@ -88,7 +124,9 @@ def main() -> int:
               {"max_rel_pct": sc_rc["max_rel_pct"]})
 
         # Comparación analítica exacta en t = tau (0.1s) y t = 5*tau (0.5s) sobre CSV del osciloscopio (incl. 8-bit)
-        ts_rc, v_mna_rc, _, _ = parse_csv_trace(csv_mna)
+        ts_rc, v_mna_rc, vstep, no_math = parse_csv_trace(csv_mna)
+        assert ts_rc and all(v is None for v in no_math), "Math OFF must not export fabricated zeros"
+        assert all(v is not None for v in vstep), "CH2 is the RC step"
         _, v_ng_rc, _, _ = parse_csv_trace(csv_ng)
         # R_eff = R1(1000) + PSU_Rs(0.05) + 2*wire(0.0156) + ESR(0.05) = 1000.1312 Ohm, probe 10M || C
         r_eff = 1000.0 + 0.05 + 2.0 * (0.2 * 0.053 + 0.005) + 0.05
@@ -236,6 +274,16 @@ def main() -> int:
               d_neg["ok"] is True and sn["ngspice_available"] is False and
               sn["fallback_used"] is True and sn["active"] == "mna" and abs(d_neg["scope"]["ch1_dc"] - 5.0) < 0.05,
               f"active={sn['active']} fallback={sn['fallback_used']} err={sn['error']}")
+
+        # A missing optional DLL is not a pass. A broken DLL, invalid override
+        # or missing catalog helper is a failure. Keep the fallback test above.
+        if (not os.environ.get("LAB_NGSPICE_DLL") and not sc_rc["ngspice_available"]
+                and sc_rc["error"] == "ngspice.dll no encontrada en rutas autorizadas"):
+            report["skipped"] = ["lab8_rc_math", "lab8_rc_math_b"]
+            print("SKIP: guide 8 A/B crosscheck: ngspice.dll not installed")
+        else:
+            for lab_id in ("lab8_rc_math", "lab8_rc_math_b"):
+                check(f"{lab_id}_catalog_crosscheck", *guide8_crosscheck(lab_id, sc_rc))
 
         # ------------------------------------------------------------------
         # 5. Gráfica comparativa real Analítico vs MNA vs ngspice-47 vs GDS-1202B

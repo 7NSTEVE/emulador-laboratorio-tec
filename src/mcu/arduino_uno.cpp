@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <unordered_map>
@@ -15,6 +16,14 @@
 namespace lab::mcu {
 
 namespace {
+
+// Perfil didáctico ya usado por radar y P2: pulsos de 1..2 ms, trama de
+// 20 ms. No modifica el temporizador AVR ni pretende reproducir el rango
+// predeterminado de Servo.attach() en una placa física.
+constexpr double kServoFrameUs = 20000.;
+constexpr double kServoMinUs = 1000.;
+constexpr double kServoSpanUs = 1000.;
+constexpr char kP2Course[] = "dl_p2_codigo_ino";
 
 std::string toUpperAscii(std::string s) {
     for (char& c : s) {
@@ -204,6 +213,8 @@ std::string pinModeToString(PinMode mode) {
 // ============================================================================
 
 AvrCore::AvrCore() {
+    eeprom_.fill(0xFFu);
+    i2cEeprom24c256_.fill(0xFFu);
     reset(true);
 }
 
@@ -219,17 +230,97 @@ void AvrCore::reset(bool clearFlash) {
     if (clearFlash) {
         flash.fill(0);
         programBytes = 0;
+        eeprom_.fill(0xFFu);
+        i2cEeprom24c256_.fill(0xFFu);
+        w25qFlash_.clear();
+        oledFramebuffer_.fill(0);
+        oledDisplayOn_ = false;
+        oledBytesWritten_ = 0;
     }
     // Mirror SP & UCSR0A reset state (UDRE0=1 ready to transmit)
     io[REG_SPL - 0x20] = static_cast<std::uint8_t>(sp & 0xFF);
     io[REG_SPH - 0x20] = static_cast<std::uint8_t>((sp >> 8) & 0x0F);
     io[REG_SREG - 0x20] = sreg;
     io[REG_UCSR0A - 0x20] = 0x20; // UDRE0 = 1
+    io[REG_TWSR - 0x20] = 0xF8;   // TWI idle status
     uartTx_.clear();
     uartRx_.clear();
     timer0PrescaleAcc_ = 0;
     timer1PrescaleAcc_ = 0;
     timer2PrescaleAcc_ = 0;
+
+    twiState_ = TwiState::Idle;
+    twiPendingCycles_ = 0;
+    twiNextStatus_ = 0xF8;
+    twiTargetAddr_ = 0;
+    twiActive_ = false;
+    twiNackCount_ = 0;
+    twiBusLog_.clear();
+    lcdLine0_.assign(16, ' ');
+    lcdLine1_.assign(16, ' ');
+    lcdBacklight_ = true;
+    lcdPrevEn_ = false;
+    lcdFourBitMode_ = false;
+    lcdExpectLowNibble_ = false;
+    lcdHighNibble_ = 0;
+    lcdCursorRow_ = 0;
+    lcdCursorCol_ = 0;
+    prevPinOut_.fill(false);
+    pinRiseCycle_.fill(0);
+    gpioPulseTimings_.fill({});
+    servoPulseUsByPin_.clear();
+    seiDelay_ = false;
+    interruptCount_ = 0;
+    unknownOpcodeCount_ = 0;
+    lastUnknownOpcode_ = 0;
+
+    spsrClearOnData_ = 0;
+    spiPendingCycles_ = 0;
+    spiShiftRx_ = 0xFFu;
+    spiTransferCount_ = 0;
+    spiTxLog_.clear();
+    w25qCsLow_ = false;
+    w25qWel_ = false;
+    w25qCmd_ = 0;
+    w25qByteIdx_ = 0;
+    w25qAddr_ = 0;
+
+    eempeWindowCycles_ = 0;
+    eepeBusyCycles_ = 0;
+    eepromWriteCount_ = 0;
+
+    prevSamplePinB_ = computePinRegister(REG_DDRB, REG_PORTB, extPinB_, drivenMaskB_);
+    prevSamplePinC_ = computePinRegister(REG_DDRC, REG_PORTC, extPinC_, drivenMaskC_);
+    prevSamplePinD_ = computePinRegister(REG_DDRD, REG_PORTD, extPinD_, drivenMaskD_);
+    pcintTriggerCount_ = 0;
+    extIntTriggerCount_ = 0;
+
+    wdceWindowCycles_ = 0;
+    wdceJustOpened_ = false;
+    wdtCycleCounter_ = 0;
+    wdtResetCount_ = 0;
+    wdtInterruptCount_ = 0;
+    sleeping_ = false;
+    sleepCycleCount_ = 0;
+    hasExplicitAin_ = false;
+    prevAco_ = false;
+    analogCompTriggerCount_ = 0;
+    prevIcp1High_ = (prevSamplePinB_ & 0x01u) != 0;
+    icp1CaptureCount_ = 0;
+
+    i2cEepromPtr_ = 0;
+    i2cEepromTxPhase_ = 0;
+    mpuRegPtr_ = 0;
+    mpuTxPhase_ = 0;
+    mpuRegs_.fill(0);
+    mpuRegs_[0x75] = 0x68u; // WHO_AM_I
+    mpuRegs_[0x3F] = 0x40u; // ACCEL_ZOUT_H (+1g = 16384 = 0x4000)
+    mpuRegs_[0x40] = 0x00u;
+    bmeRegPtr_ = 0;
+    bmeTxPhase_ = 0;
+    oledInDataStream_ = false;
+    oledExpectControl_ = true;
+    oledCursor_ = 0;
 }
 
 bool AvrCore::loadIntelHex(const std::string& hexText, std::string& errOut) {
@@ -488,12 +579,71 @@ void AvrCore::writeData(std::uint16_t addr, std::uint8_t value) {
             // ATmega328P hardware toggle: writing 1 to PINx toggles corresponding PORTx bit
             case REG_PINB:
                 io[REG_PORTB - 0x20] ^= value;
+                trackPortOutputPulses(1);
+                updateW25qCsState();
+                updatePinInterruptFlags();
                 return;
             case REG_PINC:
                 io[REG_PORTC - 0x20] ^= value;
+                updatePinInterruptFlags();
                 return;
             case REG_PIND:
                 io[REG_PORTD - 0x20] ^= value;
+                trackPortOutputPulses(0);
+                updatePinInterruptFlags();
+                return;
+            case REG_DDRB:
+            case REG_PORTB:
+                io[addr - 0x20] = value;
+                trackPortOutputPulses(1);
+                updateW25qCsState();
+                updatePinInterruptFlags();
+                return;
+            case REG_DDRC:
+            case REG_PORTC:
+                io[addr - 0x20] = value;
+                updatePinInterruptFlags();
+                return;
+            case REG_DDRD:
+            case REG_PORTD:
+                io[addr - 0x20] = value;
+                trackPortOutputPulses(0);
+                updatePinInterruptFlags();
+                return;
+            case REG_TIFR0:
+            case REG_TIFR1:
+            case REG_TIFR2:
+            case REG_PCIFR:
+            case REG_EIFR:
+                // ATmega328P: writing 1 to an interrupt flag bit clears it
+                io[addr - 0x20] = static_cast<std::uint8_t>(io[addr - 0x20] & ~value);
+                return;
+            case REG_EECR:
+                handleEecrWrite(value);
+                return;
+            case REG_SPSR: {
+                // SPIF (bit 7) and WCOL (bit 6) are read-only; SPI2X (bit 0) is writable
+                const std::uint8_t ro = static_cast<std::uint8_t>(io[REG_SPSR - 0x20] & 0xC0u);
+                io[REG_SPSR - 0x20] = static_cast<std::uint8_t>(ro | (value & 0x01u));
+                return;
+            }
+            case REG_SPDR:
+                handleSpdrWrite(value);
+                return;
+            case REG_ACSR:
+                handleAcsrWrite(value);
+                return;
+            case REG_SMCR:
+                io[REG_SMCR - 0x20] = static_cast<std::uint8_t>(value & 0x0Fu);
+                return;
+            case REG_MCUSR:
+                io[REG_MCUSR - 0x20] = static_cast<std::uint8_t>(value & 0x0Fu);
+                return;
+            case REG_WDTCSR:
+                handleWdtcsrWrite(value);
+                return;
+            case REG_TWCR:
+                handleTwcrWrite(value);
                 return;
             case REG_SPL:
                 sp = static_cast<std::uint16_t>((sp & 0x0F00u) | value);
@@ -589,8 +739,12 @@ void AvrCore::performAdcConversion() {
 void AvrCore::advanceTimers(int cycles) {
     if (cycles <= 0) return;
 
+    // In Power-Down (SM2:0 == 0b010) or Standby (0b110), main I/O timer clocks are halted.
+    const std::uint8_t sm = static_cast<std::uint8_t>((io[REG_SMCR - 0x20] >> 1) & 0x07u);
+    const bool timersHalted = sleeping_ && (sm == 0x02u || sm == 0x06u);
+
     // Timer0 (8-bit)
-    const std::uint32_t p0 = timer01Prescaler(io[REG_TCCR0B - 0x20]);
+    const std::uint32_t p0 = timersHalted ? 0u : timer01Prescaler(io[REG_TCCR0B - 0x20]);
     if (p0 > 0) {
         timer0PrescaleAcc_ += static_cast<std::uint32_t>(cycles);
         const std::uint32_t ticks = timer0PrescaleAcc_ / p0;
@@ -602,24 +756,34 @@ void AvrCore::advanceTimers(int cycles) {
         }
     }
 
-    // Timer1 (16-bit)
-    const std::uint32_t p1 = timer01Prescaler(io[REG_TCCR1B - 0x20]);
+    // Timer1 (16-bit) with OCR1A / OCR1B compare match & overflow
+    const std::uint32_t p1 = timersHalted ? 0u : timer01Prescaler(io[REG_TCCR1B - 0x20]);
     if (p1 > 0) {
         timer1PrescaleAcc_ += static_cast<std::uint32_t>(cycles);
         const std::uint32_t ticks = timer1PrescaleAcc_ / p1;
         timer1PrescaleAcc_ %= p1;
         if (ticks > 0) {
-            const std::uint32_t tcnt1 = io[REG_TCNT1L - 0x20] |
-                                        (static_cast<std::uint32_t>(io[REG_TCNT1H - 0x20]) << 8);
-            const std::uint32_t sum = tcnt1 + ticks;
-            if (sum >= 65536u) io[REG_TIFR1 - 0x20] |= 0x01u;
+            const std::uint32_t prev = io[REG_TCNT1L - 0x20] |
+                                       (static_cast<std::uint32_t>(io[REG_TCNT1H - 0x20]) << 8);
+            const std::uint32_t ocr1a = io[REG_OCR1AL - 0x20] |
+                                        (static_cast<std::uint32_t>(io[REG_OCR1AH - 0x20]) << 8);
+            const std::uint32_t ocr1b = io[REG_OCR1BL - 0x20] |
+                                        (static_cast<std::uint32_t>(io[REG_OCR1BH - 0x20]) << 8);
+            const std::uint32_t sum = prev + ticks;
+            const auto crossed = [&](std::uint32_t target) -> bool {
+                if (sum < 65536u) return (prev < target && sum >= target);
+                return (prev < target) || ((sum & 0xFFFFu) >= target);
+            };
+            if (crossed(ocr1a)) io[REG_TIFR1 - 0x20] |= 0x02u; // OCF1A
+            if (crossed(ocr1b)) io[REG_TIFR1 - 0x20] |= 0x04u; // OCF1B
+            if (sum >= 65536u) io[REG_TIFR1 - 0x20] |= 0x01u;  // TOV1
             io[REG_TCNT1L - 0x20] = static_cast<std::uint8_t>(sum & 0xFFu);
             io[REG_TCNT1H - 0x20] = static_cast<std::uint8_t>((sum >> 8) & 0xFFu);
         }
     }
 
     // Timer2 (8-bit)
-    const std::uint32_t p2 = timer2Prescaler(io[REG_TCCR2B - 0x20]);
+    const std::uint32_t p2 = timersHalted ? 0u : timer2Prescaler(io[REG_TCCR2B - 0x20]);
     if (p2 > 0) {
         timer2PrescaleAcc_ += static_cast<std::uint32_t>(cycles);
         const std::uint32_t ticks = timer2PrescaleAcc_ / p2;
@@ -629,6 +793,750 @@ void AvrCore::advanceTimers(int cycles) {
             if (sum >= 256u) io[REG_TIFR2 - 0x20] |= 0x01u;
             io[REG_TCNT2 - 0x20] = static_cast<std::uint8_t>(sum & 0xFFu);
         }
+    }
+
+    // Hardware TWI (I2C) bus completion timer
+    if (twiPendingCycles_ > 0) {
+        twiPendingCycles_ -= cycles;
+        if (twiPendingCycles_ <= 0) {
+            twiPendingCycles_ = 0;
+            io[REG_TWSR - 0x20] = static_cast<std::uint8_t>((io[REG_TWSR - 0x20] & 0x07u) | (twiNextStatus_ & 0xF8u));
+            io[REG_TWCR - 0x20] |= 0x80u; // Raise TWINT
+        }
+    }
+
+    // Hardware SPI transfer completion timer
+    if (spiPendingCycles_ > 0) {
+        spiPendingCycles_ -= cycles;
+        if (spiPendingCycles_ <= 0) {
+            spiPendingCycles_ = 0;
+            io[REG_SPDR - 0x20] = spiShiftRx_;
+            io[REG_SPSR - 0x20] |= 0x80u; // Raise SPIF
+        }
+    }
+
+    // Hardware EEPROM EEMPE 4-cycle window & EEPE busy timer
+    if (eempeWindowCycles_ > 0) {
+        eempeWindowCycles_ -= cycles;
+        if (eempeWindowCycles_ <= 0) {
+            eempeWindowCycles_ = 0;
+            io[REG_EECR - 0x20] &= static_cast<std::uint8_t>(~0x04u); // auto-clear EEMPE
+        }
+    }
+    if (eepeBusyCycles_ > 0) {
+        eepeBusyCycles_ -= cycles;
+        if (eepeBusyCycles_ <= 0) {
+            eepeBusyCycles_ = 0;
+            io[REG_EECR - 0x20] &= static_cast<std::uint8_t>(~0x02u); // clear EEPE (write complete)
+        }
+    }
+
+    // Hardware Watchdog Timer (runs off independent 128 kHz RC oscillator even during SLEEP)
+    advanceWatchdog(cycles);
+}
+
+void AvrCore::setComparatorVolts(double ain0Volts, double ain1Volts) {
+    ain0Volts_ = ain0Volts;
+    ain1Volts_ = ain1Volts;
+    hasExplicitAin_ = true;
+    updateAnalogComparator();
+}
+
+void AvrCore::handleWdtcsrWrite(std::uint8_t value) {
+    // ATmega328P §10.9.2:
+    // Bit 7=WDIF (write 1 to clear), 6=WDIE, 5=WDP3, 4=WDCE, 3=WDE, 2:0=WDP2:0
+    std::uint8_t cur = io[REG_WDTCSR - 0x20];
+    if (value & 0x80u) cur &= static_cast<std::uint8_t>(~0x80u); // write 1 clears WDIF
+
+    if ((value & 0x18u) == 0x18u) {
+        // Timed change enable sequence: WDCE=1 and WDE=1 opens a 4-cycle window starting AFTER this instruction
+        wdceWindowCycles_ = 4;
+        wdceJustOpened_ = true;
+        io[REG_WDTCSR - 0x20] = static_cast<std::uint8_t>((cur & 0x80u) | (value & 0x7Fu));
+        return;
+    }
+
+    // WDTCSR resides in extended I/O (0x60), so CPU writes via 2-cycle STS/ST strobe on cycle 2:
+    // require >= 2 remaining cycles so 0/1/2 cycles before STS (write at t=2/3/4) succeed and >=3 (t>=5) expire.
+    if (wdceWindowCycles_ >= 2) {
+        // Inside 4-cycle WDCE window: allow modifying WDE and WDP3:0 freely
+        io[REG_WDTCSR - 0x20] = static_cast<std::uint8_t>((cur & 0x80u) | (value & 0x6Fu));
+        wdceWindowCycles_ = 0;
+        wdceJustOpened_ = false;
+        wdtCycleCounter_ = 0;
+    } else {
+        // Outside window: WDIE writable; WDE can be set (0->1) or cleared only if WDRF==0 & not locked;
+        // prescaler bits WDP3:0 remain protected unless WDCE window active.
+        std::uint8_t next = static_cast<std::uint8_t>((cur & 0xA7u) | (value & 0x40u));
+        if (value & 0x08u) next |= 0x08u; // setting WDE is always allowed
+        else if (cur & 0x08u) next |= 0x08u; // clearing WDE requires WDCE timed sequence
+        io[REG_WDTCSR - 0x20] = next;
+    }
+}
+
+void AvrCore::advanceWatchdog(int cycles) {
+    if (wdceJustOpened_) {
+        // Opening STS/ST instruction just completed; the 4-cycle WDCE window starts on the NEXT cycle.
+        wdceJustOpened_ = false;
+    } else if (wdceWindowCycles_ > 0) {
+        wdceWindowCycles_ = std::max(0, wdceWindowCycles_ - cycles);
+        if (wdceWindowCycles_ == 0) {
+            io[REG_WDTCSR - 0x20] &= static_cast<std::uint8_t>(~0x10u); // auto-clear WDCE
+        }
+    }
+    const std::uint8_t wdtcsr = io[REG_WDTCSR - 0x20];
+    const bool wde = (wdtcsr & 0x08u) != 0;
+    const bool wdie = (wdtcsr & 0x40u) != 0;
+    if (!wde && !wdie) {
+        wdtCycleCounter_ = 0;
+        return;
+    }
+    const unsigned wdp = static_cast<unsigned>(((wdtcsr & 0x20u) ? 8u : 0u) | (wdtcsr & 0x07u));
+    // 16 MHz / 128 kHz = 125 CPU cycles per WDT oscillator tick; base period = 2048 WDT ticks (~16 ms)
+    const std::uint64_t timeoutCycles = (2048ULL << std::min(wdp, 9u)) * 125ULL;
+    wdtCycleCounter_ += static_cast<std::uint64_t>(cycles);
+    if (wdtCycleCounter_ >= timeoutCycles) {
+        wdtCycleCounter_ = 0;
+        const bool alreadyPending = (wdtcsr & 0x80u) != 0;
+        if (wdie && !(wde && alreadyPending)) {
+            io[REG_WDTCSR - 0x20] |= 0x80u; // Raise WDIF (WDIE cleared on ISR entry if WDE==1)
+        } else if (wde) {
+            // Hardware Watchdog System Reset: preserves SRAM/EEPROM/Flash, resets PC/SP/SREG & sets WDRF
+            pc = 0;
+            sp = kRamEnd;
+            sreg = 0;
+            sleeping_ = false;
+            seiDelay_ = false;
+            io[REG_SPL - 0x20] = static_cast<std::uint8_t>(sp & 0xFFu);
+            io[REG_SPH - 0x20] = static_cast<std::uint8_t>((sp >> 8) & 0x0Fu);
+            io[REG_SREG - 0x20] = 0;
+            io[REG_MCUSR - 0x20] |= 0x08u; // WDRF
+            io[REG_WDTCSR - 0x20] &= static_cast<std::uint8_t>(~0xC8u); // disarm after reset unless re-enabled
+            wdceWindowCycles_ = 0;
+            wdceJustOpened_ = false;
+            ++wdtResetCount_;
+        }
+    }
+}
+
+void AvrCore::handleAcsrWrite(std::uint8_t value) {
+    // Bit 7=ACD, 6=ACBG, 5=ACO(RO), 4=ACI(W1C), 3=ACIE, 2=ACIC, 1:0=ACIS1:0
+    std::uint8_t cur = io[REG_ACSR - 0x20];
+    if (value & 0x10u) cur &= static_cast<std::uint8_t>(~0x10u); // write 1 clears ACI
+    io[REG_ACSR - 0x20] = static_cast<std::uint8_t>((cur & 0x30u) | (value & 0xCFu));
+    updateAnalogComparator();
+}
+
+void AvrCore::latchTimer1InputCapture() {
+    io[REG_ICR1L - 0x20] = io[REG_TCNT1L - 0x20];
+    io[REG_ICR1H - 0x20] = io[REG_TCNT1H - 0x20];
+    io[REG_TIFR1 - 0x20] |= 0x20u; // ICF1
+    ++icp1CaptureCount_;
+}
+
+void AvrCore::updateAnalogComparator() {
+    std::uint8_t acsr = io[REG_ACSR - 0x20];
+    if (acsr & 0x80u) { // ACD = 1 -> comparator disabled
+        io[REG_ACSR - 0x20] = static_cast<std::uint8_t>(acsr & ~0x20u);
+        prevAco_ = false;
+        return;
+    }
+    const std::uint8_t curD = computePinRegister(REG_DDRD, REG_PORTD, extPinD_, drivenMaskD_);
+    const double vAin0 = hasExplicitAin_ ? ain0Volts_ : (((curD & 0x40u) != 0) ? 5.0 : 0.0); // PD6 = D6
+    const double vAin1 = hasExplicitAin_ ? ain1Volts_ : (((curD & 0x80u) != 0) ? 5.0 : 0.0); // PD7 = D7
+    const double vPos = (acsr & 0x40u) ? 1.1 : vAin0; // ACBG selects 1.1V internal bandgap
+    const bool aco = (vPos > vAin1);
+    if (aco) acsr |= 0x20u; else acsr &= static_cast<std::uint8_t>(~0x20u);
+
+    const std::uint8_t acis = static_cast<std::uint8_t>(acsr & 0x03u);
+    bool trig = false;
+    if (acis == 0x00u) trig = (aco != prevAco_);      // toggle
+    else if (acis == 0x02u) trig = (prevAco_ && !aco); // falling
+    else if (acis == 0x03u) trig = (!prevAco_ && aco); // rising
+    if (trig) {
+        acsr |= 0x10u; // Raise ACI
+    }
+    io[REG_ACSR - 0x20] = acsr;
+    if ((acsr & 0x04u) != 0) { // ACIC: route comparator output to Timer1 Input Capture
+        const bool wantRising = (io[REG_TCCR1B - 0x20] & 0x40u) != 0;
+        if ((wantRising && !prevAco_ && aco) || (!wantRising && prevAco_ && !aco)) {
+            latchTimer1InputCapture();
+        }
+    }
+    prevAco_ = aco;
+}
+
+AvrCore::GpioPulseTiming AvrCore::gpioPulseTiming(int pin) const {
+    if (pin < 0 || pin >= static_cast<int>(gpioPulseTimings_.size())) return {};
+    return gpioPulseTimings_[static_cast<std::size_t>(pin)];
+}
+
+void AvrCore::trackPortOutputPulses(int portIndex) {
+    const std::uint16_t ddrAddr = (portIndex == 0) ? REG_DDRD : REG_DDRB;
+    const std::uint16_t portAddr = (portIndex == 0) ? REG_PORTD : REG_PORTB;
+    const std::uint8_t ddr = io[ddrAddr - 0x20];
+    const std::uint8_t port = io[portAddr - 0x20];
+    const int basePin = (portIndex == 0) ? 0 : 8;
+    const int count = (portIndex == 0) ? 8 : 6;
+    for (int bit = 0; bit < count; ++bit) {
+        const int pin = basePin + bit;
+        const auto index = static_cast<std::size_t>(pin);
+        auto& timing = gpioPulseTimings_[index];
+        const bool isOut = (ddr & (1u << bit)) != 0;
+        if (!isOut) {
+            // High-Z is not a driven falling edge. Discard both the unfinished
+            // pulse and the pin's earlier command when switching to input.
+            prevPinOut_[index] = false;
+            timing = {};
+            servoPulseUsByPin_.erase(pin);
+            continue;
+        }
+        const bool level = (port & (1u << bit)) != 0;
+        const bool prev = prevPinOut_[index];
+        if (!prev && level) {
+            pinRiseCycle_[index] = totalCycles;
+        } else if (prev && !level) {
+            const auto rise = pinRiseCycle_[index];
+            const double pulseUs = totalCycles >= rise
+                ? static_cast<double>(totalCycles - rise) / (kClockHz / 1000000.0)
+                : 0.0;
+            if (pulseUs >= 400.0 && pulseUs <= 2650.0) {
+                const auto period = timing.valid && rise >= timing.riseCycle
+                    ? rise - timing.riseCycle : 0;
+                timing = {rise, period, true};
+                servoPulseUsByPin_[pin] = pulseUs;
+            } else {
+                timing = {}; // A malformed pulse breaks the consecutive-frame streak.
+            }
+        }
+        prevPinOut_[index] = level;
+    }
+}
+
+void AvrCore::handleTwcrWrite(std::uint8_t value) {
+    const bool twintClear = (value & 0x80u) != 0;
+    const bool twsta = (value & 0x20u) != 0;
+    const bool twsto = (value & 0x10u) != 0;
+    const bool twen = (value & 0x04u) != 0;
+
+    // Writing 1 to TWINT clears the hardware interrupt flag; otherwise preserve existing TWINT
+    std::uint8_t curTwint = static_cast<std::uint8_t>(io[REG_TWCR - 0x20] & 0x80u);
+    std::uint8_t nextTwcr = static_cast<std::uint8_t>(value & ~0x80u);
+    if (!twintClear) nextTwcr |= curTwint;
+    io[REG_TWCR - 0x20] = nextTwcr;
+
+    if (!twen) {
+        twiState_ = TwiState::Idle;
+        twiPendingCycles_ = 0;
+        return;
+    }
+    if (!twintClear) return;
+
+    if (twsto) {
+        // STOP condition completes immediately and clears TWSTO (does not assert TWINT)
+        io[REG_TWCR - 0x20] = static_cast<std::uint8_t>(io[REG_TWCR - 0x20] & ~0x10u);
+        io[REG_TWSR - 0x20] = static_cast<std::uint8_t>((io[REG_TWSR - 0x20] & 0x07u) | 0xF8u);
+        twiState_ = TwiState::Idle;
+        twiPendingCycles_ = 0;
+        return;
+    }
+
+    if (twsta) {
+        twiNextStatus_ = (twiState_ == TwiState::Idle) ? 0x08u : 0x10u; // START / REP_START
+        twiState_ = TwiState::Started;
+        twiPendingCycles_ = 24;
+        return;
+    }
+
+    const std::uint8_t twdr = io[REG_TWDR - 0x20];
+    if (twiState_ == TwiState::Started) {
+        const std::uint8_t addr = static_cast<std::uint8_t>((twdr >> 1) & 0x7Fu);
+        const bool isRead = (twdr & 0x01u) != 0;
+        twiTargetAddr_ = addr;
+        if (isKnownI2cSlave(addr)) {
+            twiActive_ = true;
+            handleI2cSlaveStart(addr, isRead);
+            if (!isRead) {
+                twiState_ = TwiState::MasterTxData;
+                twiNextStatus_ = 0x18u; // MT_SLA_ACK
+            } else {
+                twiState_ = TwiState::MasterRxData;
+                twiNextStatus_ = 0x40u; // MR_SLA_ACK
+            }
+        } else {
+            ++twiNackCount_;
+            twiState_ = TwiState::MasterNack;
+            twiNextStatus_ = isRead ? 0x48u : 0x20u; // MR_SLA_NACK / MT_SLA_NACK
+        }
+        twiPendingCycles_ = 24;
+        return;
+    }
+
+    if (twiState_ == TwiState::MasterTxData) {
+        auto& log = twiBusLog_[twiTargetAddr_];
+        if (log.size() < 4096) log.push_back(twdr);
+        handleI2cSlaveWrite(twiTargetAddr_, twdr);
+        twiNextStatus_ = 0x28u; // MT_DATA_ACK
+        twiPendingCycles_ = 24;
+        return;
+    }
+
+    if (twiState_ == TwiState::MasterRxData) {
+        io[REG_TWDR - 0x20] = handleI2cSlaveRead(twiTargetAddr_);
+        const bool sendAck = (value & 0x40u) != 0;
+        twiNextStatus_ = sendAck ? 0x50u : 0x58u;
+        twiPendingCycles_ = 24;
+        return;
+    }
+}
+
+bool AvrCore::isKnownI2cSlave(std::uint8_t addr) const {
+    return addr == lcdI2cAddr_ || addr == 0x50u || addr == 0x68u || addr == 0x76u || addr == 0x3Cu;
+}
+
+void AvrCore::handleI2cSlaveStart(std::uint8_t addr, bool isRead) {
+    if (addr == 0x50u && !isRead) {
+        i2cEepromTxPhase_ = 0;
+    } else if (addr == 0x68u && !isRead) {
+        mpuTxPhase_ = 0;
+    } else if (addr == 0x76u && !isRead) {
+        bmeTxPhase_ = 0;
+    } else if (addr == 0x3Cu && !isRead) {
+        oledExpectControl_ = true;
+    }
+}
+
+void AvrCore::handleI2cSlaveWrite(std::uint8_t addr, std::uint8_t byte) {
+    if (addr == lcdI2cAddr_) {
+        feedPcf8574LcdByte(byte);
+    } else if (addr == 0x50u) { // 24C256 32KB EEPROM
+        if (i2cEepromTxPhase_ == 0) {
+            i2cEepromPtr_ = static_cast<std::uint16_t>((static_cast<std::uint16_t>(byte) << 8) & 0x7F00u);
+            i2cEepromTxPhase_ = 1;
+        } else if (i2cEepromTxPhase_ == 1) {
+            i2cEepromPtr_ = static_cast<std::uint16_t>((i2cEepromPtr_ & 0xFF00u) | byte) & 0x7FFFu;
+            i2cEepromTxPhase_ = 2;
+        } else {
+            i2cEeprom24c256_[i2cEepromPtr_ & 0x7FFFu] = byte;
+            // 24C256 page write: only the six low address bits increment until STOP.
+            i2cEepromPtr_ = static_cast<std::uint16_t>((i2cEepromPtr_ & 0x7FC0u) | ((i2cEepromPtr_ + 1u) & 63u));
+        }
+    } else if (addr == 0x68u) { // MPU6050 IMU
+        if (mpuTxPhase_ == 0) {
+            mpuRegPtr_ = static_cast<std::uint8_t>(byte & 0x7Fu);
+            mpuTxPhase_ = 1;
+        } else {
+            mpuRegs_[mpuRegPtr_ & 0x7Fu] = byte;
+            mpuRegPtr_ = static_cast<std::uint8_t>((mpuRegPtr_ + 1u) & 0x7Fu);
+        }
+    } else if (addr == 0x76u) { // BME280
+        if (bmeTxPhase_ == 0) {
+            bmeRegPtr_ = byte;
+            bmeTxPhase_ = 1;
+        } else {
+            ++bmeRegPtr_;
+        }
+    } else if (addr == 0x3Cu) { // SSD1306 128x64 OLED
+        if (oledExpectControl_) {
+            oledInDataStream_ = (byte & 0x40u) != 0;
+            oledExpectControl_ = false;
+        } else if (!oledInDataStream_) {
+            if (byte == 0xAFu) oledDisplayOn_ = true;
+            else if (byte == 0xAEu) oledDisplayOn_ = false;
+            else if ((byte & 0xF0u) == 0xB0u) {
+                const std::uint16_t page = static_cast<std::uint16_t>(byte & 0x07u);
+                oledCursor_ = static_cast<std::uint16_t>((page * 128u) & 0x03FFu);
+            }
+        } else {
+            oledFramebuffer_[oledCursor_ & 0x03FFu] = byte;
+            oledCursor_ = static_cast<std::uint16_t>((oledCursor_ + 1u) & 0x03FFu);
+            ++oledBytesWritten_;
+        }
+    }
+}
+
+std::uint8_t AvrCore::handleI2cSlaveRead(std::uint8_t addr) {
+    if (addr == 0x50u) {
+        const std::uint8_t v = i2cEeprom24c256_[i2cEepromPtr_ & 0x7FFFu];
+        i2cEepromPtr_ = static_cast<std::uint16_t>((i2cEepromPtr_ + 1u) & 0x7FFFu);
+        return v;
+    }
+    if (addr == 0x68u) {
+        const std::uint8_t r = mpuRegPtr_ & 0x7Fu;
+        mpuRegPtr_ = static_cast<std::uint8_t>((r + 1u) & 0x7Fu);
+        if (r == 0x75u) return 0x68u;
+        if (r == 0x41u || r == 0x42u) {
+            const std::int16_t rawT = static_cast<std::int16_t>(std::lround((imuTempC_ - 36.53) * 340.0));
+            return (r == 0x41u) ? static_cast<std::uint8_t>((rawT >> 8) & 0xFFu)
+                                : static_cast<std::uint8_t>(rawT & 0xFFu);
+        }
+        return mpuRegs_[r];
+    }
+    if (addr == 0x76u) {
+        const std::uint8_t r = bmeRegPtr_++;
+        if (r == 0xD0u) return 0x60u; // BME280 Chip ID
+        if (r == 0xF3u) return 0x00u; // Status ready
+        if (r == 0xFAu) return 0x80u; // Temp MSB (~25 C raw)
+        if (r == 0xF7u) return 0x55u; // Press MSB (~1013 hPa raw)
+        return 0x00u;
+    }
+    return 0xFFu;
+}
+
+void AvrCore::updateW25qCsState() {
+    // Arduino Uno hardware SS = D10 = PB2 (bit 2 of PORTB)
+    const std::uint8_t pinB = computePinRegister(REG_DDRB, REG_PORTB, extPinB_, drivenMaskB_);
+    const bool csLowNow = (pinB & 0x04u) == 0;
+    if (csLowNow && !w25qCsLow_) {
+        w25qCmd_ = 0;
+        w25qByteIdx_ = 0;
+        w25qAddr_ = 0;
+    } else if (!csLowNow && w25qCsLow_) {
+        if (w25qCmd_ == 0x02u || w25qCmd_ == 0x20u) {
+            w25qWel_ = false;
+        }
+        w25qCmd_ = 0;
+        w25qByteIdx_ = 0;
+    }
+    w25qCsLow_ = csLowNow;
+}
+
+std::uint8_t AvrCore::readW25qByte(std::uint32_t addr24) const {
+    auto it = w25qFlash_.find(addr24 & 0x00FFFFFFu);
+    return (it == w25qFlash_.end()) ? 0xFFu : it->second;
+}
+
+std::uint8_t AvrCore::transferSpiSlave(std::uint8_t txByte) {
+    if (spiLoopback_) return txByte;
+    updateW25qCsState();
+    if (!w25qCsLow_) return 0xFFu;
+
+    if (w25qByteIdx_ == 0) {
+        w25qCmd_ = txByte;
+        w25qByteIdx_ = 1;
+        if (w25qCmd_ == 0x06u) w25qWel_ = true;       // Write Enable
+        else if (w25qCmd_ == 0x04u) w25qWel_ = false; // Write Disable
+        return 0xFFu;
+    }
+    const std::uint32_t idx = w25qByteIdx_++;
+    if (w25qCmd_ == 0x9Fu) { // JEDEC ID: Winbond W25Q128JV = EF 40 18
+        if (idx == 1) return 0xEFu;
+        if (idx == 2) return 0x40u;
+        if (idx == 3) return 0x18u;
+        return 0x00u;
+    }
+    if (w25qCmd_ == 0x05u) { // Read Status Register 1
+        return w25qWel_ ? 0x02u : 0x00u;
+    }
+    if (w25qCmd_ == 0x03u || w25qCmd_ == 0x02u || w25qCmd_ == 0x20u) {
+        if (idx == 1) { w25qAddr_ = static_cast<std::uint32_t>(txByte) << 16; return 0xFFu; }
+        if (idx == 2) { w25qAddr_ |= static_cast<std::uint32_t>(txByte) << 8; return 0xFFu; }
+        if (idx == 3) {
+            w25qAddr_ |= static_cast<std::uint32_t>(txByte);
+            if (w25qCmd_ == 0x20u && w25qWel_) { // Sector Erase 4 KB
+                const std::uint32_t base = w25qAddr_ & 0x00FFF000u;
+                for (auto it = w25qFlash_.lower_bound(base); it != w25qFlash_.end() && it->first < base + 4096u; ) {
+                    it = w25qFlash_.erase(it);
+                }
+            }
+            return 0xFFu;
+        }
+        if (w25qCmd_ == 0x03u) { // Sequential Read
+            const std::uint8_t v = readW25qByte(w25qAddr_);
+            w25qAddr_ = (w25qAddr_ + 1u) & 0x00FFFFFFu;
+            return v;
+        }
+        if (w25qCmd_ == 0x02u && w25qWel_) { // Page Program (AND with existing flash bits, wrap within 256B page)
+            const std::uint8_t cur = readW25qByte(w25qAddr_);
+            w25qFlash_[w25qAddr_ & 0x00FFFFFFu] = static_cast<std::uint8_t>(cur & txByte);
+            w25qAddr_ = (w25qAddr_ & 0x00FFFF00u) | ((w25qAddr_ + 1u) & 0xFFu);
+            return 0xFFu;
+        }
+    }
+    return 0xFFu;
+}
+
+void AvrCore::handleSpdrWrite(std::uint8_t value) {
+    io[REG_SPSR - 0x20] &= static_cast<std::uint8_t>(~spsrClearOnData_);
+    spsrClearOnData_ = 0;
+    if (spiPendingCycles_ > 0) {
+        io[REG_SPSR - 0x20] |= 0x40u; // WCOL: ignore the write; do not restart or advance the slave.
+        return;
+    }
+    io[REG_SPDR - 0x20] = value;
+    const std::uint8_t spcr = io[REG_SPCR - 0x20];
+    if ((spcr & 0x50u) != 0x50u) return; // SPE and MSTR
+    if (spiTxLog_.size() < 4096) spiTxLog_.push_back(value);
+    ++spiTransferCount_;
+    spiShiftRx_ = transferSpiSlave(value);
+    const std::uint8_t spr = static_cast<std::uint8_t>(spcr & 0x03u);
+    const bool spi2x = (io[REG_SPSR - 0x20] & 0x01u) != 0;
+    static constexpr int kDiv[2][4] = {{4, 16, 64, 128}, {2, 8, 32, 64}};
+    spiPendingCycles_ = 8 * kDiv[spi2x ? 1 : 0][spr];
+}
+
+void AvrCore::handleEecrWrite(std::uint8_t value) {
+    const std::uint16_t addr = static_cast<std::uint16_t>(
+        io[REG_EEARL - 0x20] | (static_cast<std::uint16_t>(io[REG_EEARH - 0x20] & 0x03u) << 8));
+    const bool hadEempeWindow = (eempeWindowCycles_ > 0);
+    // Bit 2 = EEMPE opens 4-cycle master write window (must be written BEFORE EEPE)
+    if ((value & 0x04u) != 0 && (value & 0x02u) == 0) {
+        eempeWindowCycles_ = 5;
+    }
+    // Bit 1 = EEPE triggers write ONLY if EEMPE window was opened in a prior instruction
+    std::uint8_t stored = static_cast<std::uint8_t>(value & 0x3Fu);
+    if ((value & 0x02u) != 0 && hadEempeWindow && eepeBusyCycles_ == 0) {
+        const std::uint8_t eepm = static_cast<std::uint8_t>((value >> 4) & 0x03u);
+        const std::uint8_t data = io[REG_EEDR - 0x20];
+        if (eepm == 0x00u) eeprom_[addr & 0x03FFu] = data;                        // Erase + Write
+        else if (eepm == 0x01u) eeprom_[addr & 0x03FFu] = 0xFFu;                  // Erase only
+        else if (eepm == 0x02u) eeprom_[addr & 0x03FFu] &= data;                  // Write only
+        ++eepromWriteCount_;
+        eepeBusyCycles_ = 32;
+        eempeWindowCycles_ = 0;
+        stored = static_cast<std::uint8_t>((stored | 0x02u) & ~0x04u);
+    } else if (eepeBusyCycles_ > 0) {
+        stored |= 0x02u;
+    } else {
+        stored &= static_cast<std::uint8_t>(~0x02u);
+    }
+    // Bit 0 = EERE performs immediate read into EEDR (clears EERE immediately)
+    if ((value & 0x01u) != 0 && eepeBusyCycles_ == 0) {
+        io[REG_EEDR - 0x20] = eeprom_[addr & 0x03FFu];
+        stored &= static_cast<std::uint8_t>(~0x01u);
+    }
+    io[REG_EECR - 0x20] = stored;
+}
+
+bool AvrCore::saveEepromToFile(const std::filesystem::path& path) const {
+    std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
+    if (!ofs) return false;
+    ofs.write(reinterpret_cast<const char*>(eeprom_.data()), static_cast<std::streamsize>(eeprom_.size()));
+    return ofs.good();
+}
+
+bool AvrCore::loadEepromFromFile(const std::filesystem::path& path) {
+    std::ifstream ifs(path, std::ios::binary);
+    if (!ifs) return false;
+    std::array<std::uint8_t, kEepromBytes> buf{};
+    buf.fill(0xFFu);
+    ifs.read(reinterpret_cast<char*>(buf.data()), static_cast<std::streamsize>(buf.size()));
+    if (ifs.gcount() <= 0) return false;
+    eeprom_ = buf;
+    return true;
+}
+
+void AvrCore::updatePinInterruptFlags() {
+    const std::uint8_t curB = computePinRegister(REG_DDRB, REG_PORTB, extPinB_, drivenMaskB_);
+    const std::uint8_t curC = computePinRegister(REG_DDRC, REG_PORTC, extPinC_, drivenMaskC_);
+    const std::uint8_t curD = computePinRegister(REG_DDRD, REG_PORTD, extPinD_, drivenMaskD_);
+
+    const std::uint8_t chgB = static_cast<std::uint8_t>(curB ^ prevSamplePinB_);
+    const std::uint8_t chgC = static_cast<std::uint8_t>(curC ^ prevSamplePinC_);
+    const std::uint8_t chgD = static_cast<std::uint8_t>(curD ^ prevSamplePinD_);
+
+    // Pin-Change Interrupt Flags PCIFR (PCIF0..PCIF2)
+    if ((chgB & io[REG_PCMSK0 - 0x20]) != 0) io[REG_PCIFR - 0x20] |= 0x01u;
+    if ((chgC & io[REG_PCMSK1 - 0x20]) != 0) io[REG_PCIFR - 0x20] |= 0x02u;
+    if ((chgD & io[REG_PCMSK2 - 0x20]) != 0) io[REG_PCIFR - 0x20] |= 0x04u;
+
+    // External Interrupts INT0 (PD2) & INT1 (PD3) via EICRA
+    const std::uint8_t eicra = io[REG_EICRA - 0x20];
+    auto checkExt = [&](int bitIdx, std::uint8_t isc, std::uint8_t flagMask) {
+        const bool prevH = (prevSamplePinD_ & (1u << bitIdx)) != 0;
+        const bool curH  = (curD & (1u << bitIdx)) != 0;
+        bool trig = false;
+        if (isc == 0x00u) trig = !curH;              // LOW level
+        else if (isc == 0x01u) trig = (prevH != curH); // ANY edge
+        else if (isc == 0x02u) trig = (prevH && !curH); // FALLING edge
+        else if (isc == 0x03u) trig = (!prevH && curH); // RISING edge
+        if (trig) io[REG_EIFR - 0x20] |= flagMask;
+    };
+    checkExt(2, static_cast<std::uint8_t>(eicra & 0x03u), 0x01u);        // INT0 = PD2
+    checkExt(3, static_cast<std::uint8_t>((eicra >> 2) & 0x03u), 0x02u); // INT1 = PD3
+
+    // Timer1 Input Capture ICP1 on PB0 (Arduino D8) when ACIC == 0
+    if ((io[REG_ACSR - 0x20] & 0x04u) == 0) {
+        const bool curIcp1 = (curB & 0x01u) != 0;
+        const bool wantRising = (io[REG_TCCR1B - 0x20] & 0x40u) != 0; // TCCR1B.ICES1
+        if ((wantRising && !prevIcp1High_ && curIcp1) || (!wantRising && prevIcp1High_ && !curIcp1)) {
+            latchTimer1InputCapture();
+        }
+        prevIcp1High_ = curIcp1;
+    }
+
+    // Refresh Analog Comparator when D6/D7 pins change
+    if (!hasExplicitAin_) updateAnalogComparator();
+
+    prevSamplePinB_ = curB;
+    prevSamplePinC_ = curC;
+    prevSamplePinD_ = curD;
+}
+
+void AvrCore::feedPcf8574LcdByte(std::uint8_t b) {
+    // PCF8574 I2C LCD backpack mapping (LiquidCrystal_I2C standard):
+    // bit0=RS, bit1=RW, bit2=EN, bit3=Backlight, bits4..7=D4..D7
+    const bool rs = (b & 0x01u) != 0;
+    const bool rw = (b & 0x02u) != 0;
+    const bool en = (b & 0x04u) != 0;
+    lcdBacklight_ = (b & 0x08u) != 0;
+    const std::uint8_t nibble = static_cast<std::uint8_t>(b & 0xF0u);
+
+    // Latch nibble on falling edge of EN (1 -> 0) when writing (RW == 0)
+    if (lcdPrevEn_ && !en && !rw) {
+        if (!lcdFourBitMode_) {
+            if (!rs && nibble == 0x20u) {
+                lcdFourBitMode_ = true;
+                lcdExpectLowNibble_ = false;
+            }
+        } else {
+            if (!lcdExpectLowNibble_) {
+                lcdHighNibble_ = nibble;
+                lcdExpectLowNibble_ = true;
+            } else {
+                const std::uint8_t full = static_cast<std::uint8_t>(lcdHighNibble_ | (nibble >> 4));
+                lcdExpectLowNibble_ = false;
+                executeHd44780Byte(rs, full);
+            }
+        }
+    }
+    lcdPrevEn_ = en;
+}
+
+void AvrCore::executeHd44780Byte(bool isData, std::uint8_t byte) {
+    if (!isData) {
+        if (byte == 0x01u) { // Clear Display
+            lcdLine0_.assign(16, ' ');
+            lcdLine1_.assign(16, ' ');
+            lcdCursorRow_ = 0;
+            lcdCursorCol_ = 0;
+        } else if (byte == 0x02u) { // Return Home
+            lcdCursorRow_ = 0;
+            lcdCursorCol_ = 0;
+        } else if ((byte & 0x80u) != 0) { // Set DDRAM address
+            const std::uint8_t addr = static_cast<std::uint8_t>(byte & 0x7Fu);
+            if (addr >= 0x40u) {
+                lcdCursorRow_ = 1;
+                lcdCursorCol_ = static_cast<int>(addr - 0x40u);
+            } else {
+                lcdCursorRow_ = 0;
+                lcdCursorCol_ = static_cast<int>(addr);
+            }
+        }
+        return;
+    }
+
+    // Write printable character to DDRAM (16x2 display)
+    const char ch = (byte >= 0x20u && byte <= 0x7Eu) ? static_cast<char>(byte) : ' ';
+    if (lcdCursorCol_ >= 0 && lcdCursorCol_ < 16) {
+        if (lcdCursorRow_ == 0) lcdLine0_[static_cast<std::size_t>(lcdCursorCol_)] = ch;
+        else if (lcdCursorRow_ == 1) lcdLine1_[static_cast<std::size_t>(lcdCursorCol_)] = ch;
+    }
+    ++lcdCursorCol_;
+}
+
+void AvrCore::serviceInterrupts() {
+    if (!getFlag(SREG_I)) return;
+
+    auto dispatch = [this](std::uint16_t vecWord) -> bool {
+        if (vecWord >= kFlashWords || flash[vecWord] == 0x0000u) return false;
+        pushByte(static_cast<std::uint8_t>(pc & 0xFFu));
+        pushByte(static_cast<std::uint8_t>((pc >> 8) & 0xFFu));
+        setFlag(SREG_I, false);
+        sleeping_ = false; // Any serviced interrupt wakes CPU from SLEEP
+        pc = vecWord;
+        totalCycles += 4;
+        ++interruptCount_;
+        return true;
+    };
+
+    // Highest priority: External Interrupts INT0 / INT1 & Pin-Change PCINT0..2
+    const std::uint8_t eimsk = io[REG_EIMSK - 0x20];
+    const std::uint8_t eifr = io[REG_EIFR - 0x20];
+    if ((eimsk & 0x01u) && (eifr & 0x01u)) {
+        if (dispatch(VEC_INT0)) { io[REG_EIFR - 0x20] &= static_cast<std::uint8_t>(~0x01u); ++extIntTriggerCount_; return; }
+    }
+    if ((eimsk & 0x02u) && (eifr & 0x02u)) {
+        if (dispatch(VEC_INT1)) { io[REG_EIFR - 0x20] &= static_cast<std::uint8_t>(~0x02u); ++extIntTriggerCount_; return; }
+    }
+
+    const std::uint8_t pcicr = io[REG_PCICR - 0x20];
+    const std::uint8_t pcifr = io[REG_PCIFR - 0x20];
+    if ((pcicr & 0x01u) && (pcifr & 0x01u)) {
+        if (dispatch(VEC_PCINT0)) { io[REG_PCIFR - 0x20] &= static_cast<std::uint8_t>(~0x01u); ++pcintTriggerCount_; return; }
+    }
+    if ((pcicr & 0x02u) && (pcifr & 0x02u)) {
+        if (dispatch(VEC_PCINT1)) { io[REG_PCIFR - 0x20] &= static_cast<std::uint8_t>(~0x02u); ++pcintTriggerCount_; return; }
+    }
+    if ((pcicr & 0x04u) && (pcifr & 0x04u)) {
+        if (dispatch(VEC_PCINT2)) { io[REG_PCIFR - 0x20] &= static_cast<std::uint8_t>(~0x04u); ++pcintTriggerCount_; return; }
+    }
+
+    // Watchdog Timer Interrupt (WDT)
+    const std::uint8_t wdtcsr = io[REG_WDTCSR - 0x20];
+    if ((wdtcsr & 0xC0u) == 0xC0u) { // WDIF | WDIE
+        if (dispatch(VEC_WDT)) {
+            io[REG_WDTCSR - 0x20] &= static_cast<std::uint8_t>(~0x80u);
+            if (wdtcsr & 0x08u) {
+                // Interrupt + System Reset mode: clear WDIE on ISR entry so next timeout resets MCU
+                io[REG_WDTCSR - 0x20] &= static_cast<std::uint8_t>(~0x40u);
+            }
+            ++wdtInterruptCount_;
+            return;
+        }
+    }
+
+    const std::uint8_t timsk1 = io[REG_TIMSK1 - 0x20];
+    const std::uint8_t tifr1 = io[REG_TIFR1 - 0x20];
+    if ((timsk1 & 0x20u) && (tifr1 & 0x20u)) {
+        if (dispatch(VEC_TIMER1_CAPT)) { io[REG_TIFR1 - 0x20] &= static_cast<std::uint8_t>(~0x20u); return; }
+    }
+    if ((timsk1 & 0x02u) && (tifr1 & 0x02u)) {
+        if (dispatch(VEC_TIMER1_COMPA)) { io[REG_TIFR1 - 0x20] &= static_cast<std::uint8_t>(~0x02u); return; }
+    }
+    if ((timsk1 & 0x04u) && (tifr1 & 0x04u)) {
+        if (dispatch(VEC_TIMER1_COMPB)) { io[REG_TIFR1 - 0x20] &= static_cast<std::uint8_t>(~0x04u); return; }
+    }
+    if ((timsk1 & 0x01u) && (tifr1 & 0x01u)) {
+        if (dispatch(VEC_TIMER1_OVF)) { io[REG_TIFR1 - 0x20] &= static_cast<std::uint8_t>(~0x01u); return; }
+    }
+
+    const std::uint8_t timsk0 = io[REG_TIMSK0 - 0x20];
+    const std::uint8_t tifr0 = io[REG_TIFR0 - 0x20];
+    if ((timsk0 & 0x01u) && (tifr0 & 0x01u)) {
+        if (dispatch(VEC_TIMER0_OVF)) { io[REG_TIFR0 - 0x20] &= static_cast<std::uint8_t>(~0x01u); return; }
+    }
+
+    // Hardware SPI Serial Transfer Complete (SPI_STC)
+    if ((io[REG_SPCR - 0x20] & 0x80u) && (io[REG_SPSR - 0x20] & 0x80u)) {
+        if (dispatch(VEC_SPI_STC)) { io[REG_SPSR - 0x20] &= static_cast<std::uint8_t>(~0x80u); spsrClearOnData_ &= 0x40u; return; }
+    }
+
+    const std::uint8_t ucsr0b = io[REG_UCSR0B - 0x20];
+    const std::uint8_t ucsr0a = io[REG_UCSR0A - 0x20] | 0x20u;
+    if ((ucsr0b & 0x20u) && (ucsr0a & 0x20u)) {
+        if (dispatch(VEC_USART_UDRE)) return;
+    }
+
+    // Hardware EEPROM Ready (EE_READY)
+    const std::uint8_t eecr = io[REG_EECR - 0x20];
+    if ((eecr & 0x08u) && ((eecr & 0x02u) == 0)) {
+        if (dispatch(VEC_EE_READY)) return;
+    }
+
+    // Analog Comparator Interrupt (ANALOG_COMP)
+    const std::uint8_t acsr = io[REG_ACSR - 0x20];
+    if ((acsr & 0x18u) == 0x18u) { // ACI | ACIE
+        if (dispatch(VEC_ANALOG_COMP)) {
+            io[REG_ACSR - 0x20] &= static_cast<std::uint8_t>(~0x10u);
+            ++analogCompTriggerCount_;
+            return;
+        }
+    }
+
+    const std::uint8_t twcr = io[REG_TWCR - 0x20];
+    if ((twcr & 0x85u) == 0x85u && (twcr & 0x01u)) { // TWINT | TWEN | TWIE
+        if (dispatch(VEC_TWI)) return;
     }
 }
 
@@ -675,6 +1583,16 @@ bool AvrCore::getFlag(std::uint8_t mask) const {
 
 int AvrCore::stepInstruction() {
     if (halted) return 1;
+    if (sleeping_) {
+        totalCycles += 1;
+        ++sleepCycleCount_;
+        advanceTimers(1);
+        const auto beforeIrq = totalCycles;
+        serviceInterrupts();
+        const auto entryCycles = static_cast<int>(totalCycles - beforeIrq);
+        if (entryCycles > 0) advanceTimers(entryCycles);
+        return 1 + entryCycles;
+    }
 
     const std::uint16_t op = flash[pc & 0x3FFFu];
     pc = static_cast<std::uint16_t>((pc + 1u) & 0x3FFFu);
@@ -683,6 +1601,11 @@ int AvrCore::stepInstruction() {
         const std::uint8_t val = readData(addr);
         if (addr == REG_UDR0 && !uartRx_.empty()) {
             uartRx_.erase(uartRx_.begin());
+        } else if (addr == REG_SPSR) {
+            spsrClearOnData_ = static_cast<std::uint8_t>(val & 0xC0u);
+        } else if (addr == REG_SPDR) {
+            io[REG_SPSR - 0x20] &= static_cast<std::uint8_t>(~spsrClearOnData_);
+            spsrClearOnData_ = 0;
         }
         return val;
     };
@@ -763,6 +1686,55 @@ int AvrCore::stepInstruction() {
                 regs[static_cast<std::size_t>(d)] = regs[static_cast<std::size_t>(r)];
                 regs[static_cast<std::size_t>(d + 1)] = regs[static_cast<std::size_t>(r + 1)];
                 cycles = 1;
+            } else if ((op & 0xFF00u) == 0x0200u) {
+                // MULS Rd, Rr (R16..R31)
+                const int d = 16 + ((op >> 4) & 0x0Fu);
+                const int r = 16 + (op & 0x0Fu);
+                const std::int16_t prod = static_cast<std::int16_t>(
+                    static_cast<std::int8_t>(regs[static_cast<std::size_t>(d)]) *
+                    static_cast<std::int8_t>(regs[static_cast<std::size_t>(r)]));
+                const std::uint16_t u = static_cast<std::uint16_t>(prod);
+                regs[0] = static_cast<std::uint8_t>(u & 0xFFu);
+                regs[1] = static_cast<std::uint8_t>((u >> 8) & 0xFFu);
+                setFlag(SREG_C, (u & 0x8000u) != 0);
+                setFlag(SREG_Z, u == 0);
+                cycles = 2;
+            } else if ((op & 0xFF00u) == 0x0300u) {
+                // MULSU / FMUL / FMULS / FMULSU (R16..R23)
+                const int d = 16 + ((op >> 4) & 0x07u);
+                const int r = 16 + (op & 0x07u);
+                const std::uint16_t mode = static_cast<std::uint16_t>(op & 0x0088u);
+                std::uint16_t u = 0;
+                bool cFlag = false;
+                if (mode == 0x0000u) { // MULSU
+                    const std::int16_t p = static_cast<std::int16_t>(
+                        static_cast<std::int8_t>(regs[static_cast<std::size_t>(d)]) *
+                        static_cast<std::uint16_t>(regs[static_cast<std::size_t>(r)]));
+                    u = static_cast<std::uint16_t>(p);
+                    cFlag = (u & 0x8000u) != 0;
+                } else if (mode == 0x0008u) { // FMUL
+                    const std::uint16_t p = static_cast<std::uint16_t>(regs[static_cast<std::size_t>(d)]) *
+                                            static_cast<std::uint16_t>(regs[static_cast<std::size_t>(r)]);
+                    cFlag = (p & 0x8000u) != 0;
+                    u = static_cast<std::uint16_t>(p << 1);
+                } else if (mode == 0x0080u) { // FMULS
+                    const std::uint16_t p = static_cast<std::uint16_t>(
+                        static_cast<std::int8_t>(regs[static_cast<std::size_t>(d)]) *
+                        static_cast<std::int8_t>(regs[static_cast<std::size_t>(r)]));
+                    cFlag = (p & 0x8000u) != 0;
+                    u = static_cast<std::uint16_t>(p << 1);
+                } else { // FMULSU
+                    const std::uint16_t p = static_cast<std::uint16_t>(
+                        static_cast<std::int8_t>(regs[static_cast<std::size_t>(d)]) *
+                        static_cast<std::uint16_t>(regs[static_cast<std::size_t>(r)]));
+                    cFlag = (p & 0x8000u) != 0;
+                    u = static_cast<std::uint16_t>(p << 1);
+                }
+                regs[0] = static_cast<std::uint8_t>(u & 0xFFu);
+                regs[1] = static_cast<std::uint8_t>((u >> 8) & 0xFFu);
+                setFlag(SREG_C, cFlag);
+                setFlag(SREG_Z, u == 0);
+                cycles = 2;
             } else {
                 const int d = (op >> 4) & 0x1Fu;
                 const int r = ((op >> 5) & 0x10u) | (op & 0x0Fu);
@@ -906,14 +1878,16 @@ int AvrCore::stepInstruction() {
                         cycles = 2;
                         break;
                     }
-                    case 0x4: { // LPM Rd, Z
+                    case 0x4: // LPM Rd, Z
+                    case 0x6: { // ELPM Rd, Z
                         const std::uint16_t z = getRegPair(30);
                         const std::uint16_t w = flash[(z >> 1) & 0x3FFFu];
                         regs[static_cast<std::size_t>(d)] = static_cast<std::uint8_t>((z & 1u) ? (w >> 8) : (w & 0xFFu));
                         cycles = 3;
                         break;
                     }
-                    case 0x5: { // LPM Rd, Z+
+                    case 0x5: // LPM Rd, Z+
+                    case 0x7: { // ELPM Rd, Z+
                         const std::uint16_t z = getRegPair(30);
                         const std::uint16_t w = flash[(z >> 1) & 0x3FFFu];
                         regs[static_cast<std::size_t>(d)] = static_cast<std::uint8_t>((z & 1u) ? (w >> 8) : (w & 0xFFu));
@@ -1064,18 +2038,26 @@ int AvrCore::stepInstruction() {
                     pushByte(static_cast<std::uint8_t>((pc >> 8) & 0xFFu));
                     pc = static_cast<std::uint16_t>(getRegPair(30) & 0x3FFFu);
                     cycles = 3;
-                } else if (op == 0x95C8u) {
-                    // LPM (R0 <- Flash[Z])
+                } else if (op == 0x95C8u || op == 0x95D8u) {
+                    // LPM / ELPM (R0 <- Flash[Z])
                     const std::uint16_t z = getRegPair(30);
                     const std::uint16_t w = flash[(z >> 1) & 0x3FFFu];
                     regs[0] = static_cast<std::uint8_t>((z & 1u) ? (w >> 8) : (w & 0xFFu));
                     cycles = 3;
-                } else if (op == 0x9588u || op == 0x95A8u) {
-                    // SLEEP / WDR
+                } else if (op == 0x9588u) {
+                    // SLEEP: enters low-power sleep mode if SMCR.SE (bit 0) is set
+                    if ((io[REG_SMCR - 0x20] & 0x01u) != 0) {
+                        sleeping_ = true;
+                    }
+                    cycles = 1;
+                } else if (op == 0x95A8u) {
+                    // WDR: Watchdog Timer Reset
+                    wdtCycleCounter_ = 0;
                     cycles = 1;
                 } else if ((op & 0xFF8Fu) == 0x9408u) {
                     // BSET s (SEC, SEZ, SEN, SEV, SES, SEH, SET, SEI)
                     const std::uint8_t s = static_cast<std::uint8_t>((op >> 4) & 0x07u);
+                    if (s == 7u && !getFlag(SREG_I)) seiDelay_ = true;
                     setFlag(static_cast<std::uint8_t>(1u << s), true);
                     cycles = 1;
                 } else if ((op & 0xFF8Fu) == 0x9488u) {
@@ -1224,7 +2206,7 @@ int AvrCore::stepInstruction() {
                 // SBIC A, b
                 const std::uint8_t a = static_cast<std::uint8_t>((op >> 3) & 0x1Fu);
                 const std::uint8_t bit = static_cast<std::uint8_t>(op & 0x07u);
-                if ((readIo(a) & (1u << bit)) == 0) {
+                if ((readDataExec(static_cast<std::uint16_t>(0x20u + a)) & (1u << bit)) == 0) {
                     cycles = doSkip();
                 }
             } else if ((op & 0xFF00u) == 0x9A00u) {
@@ -1237,7 +2219,7 @@ int AvrCore::stepInstruction() {
                 // SBIS A, b
                 const std::uint8_t a = static_cast<std::uint8_t>((op >> 3) & 0x1Fu);
                 const std::uint8_t bit = static_cast<std::uint8_t>(op & 0x07u);
-                if ((readIo(a) & (1u << bit)) != 0) {
+                if ((readDataExec(static_cast<std::uint16_t>(0x20u + a)) & (1u << bit)) != 0) {
                     cycles = doSkip();
                 }
             } else if ((op & 0xFC00u) == 0x9C00u) {
@@ -1258,7 +2240,7 @@ int AvrCore::stepInstruction() {
             const int reg = (op >> 4) & 0x1Fu;
             const std::uint8_t a = static_cast<std::uint8_t>(((op >> 5) & 0x30u) | (op & 0x0Fu));
             if ((op & 0x0800u) == 0) {
-                regs[static_cast<std::size_t>(reg)] = readIo(a);
+                regs[static_cast<std::size_t>(reg)] = readDataExec(static_cast<std::uint16_t>(0x20u + a));
             } else {
                 writeIo(a, regs[static_cast<std::size_t>(reg)]);
             }
@@ -1328,15 +2310,35 @@ int AvrCore::stepInstruction() {
                 if ((regs[static_cast<std::size_t>(r)] & (1u << bit)) != 0) {
                     cycles = doSkip();
                 }
+            } else {
+                // Invalid / unimplemented 0xFxxx opcode (e.g. 0xFFFF erased flash)
+                ++unknownOpcodeCount_;
+                lastUnknownOpcode_ = op;
+                if (op == 0xFFFFu) halted = true;
             }
             break;
         }
         default:
+            ++unknownOpcodeCount_;
+            lastUnknownOpcode_ = op;
             break;
     }
 
     totalCycles += static_cast<std::uint64_t>(cycles);
     advanceTimers(cycles);
+    if (seiDelay_) {
+        seiDelay_ = false; // AVR hardware executes one instruction after SEI before servicing IRQs
+    } else {
+        const auto beforeIrq = totalCycles;
+        serviceInterrupts();
+        // Dispatch has counted the interrupt entry and cleared its flag.
+        // Timers and the step budget must see those same cycles, once.
+        const int entryCycles = static_cast<int>(totalCycles - beforeIrq);
+        if (entryCycles > 0) {
+            advanceTimers(entryCycles);
+            cycles += entryCycles;
+        }
+    }
     return cycles;
 }
 
@@ -1357,6 +2359,7 @@ void AvrCore::setExternalPortInputs(std::uint8_t extPinB, std::uint8_t extPinC, 
     drivenMaskB_ = drivenMaskB;
     drivenMaskC_ = drivenMaskC;
     drivenMaskD_ = drivenMaskD;
+    updatePinInterruptFlags();
 }
 
 void AvrCore::setAnalogInputVolts(int channel, double volts) {
@@ -2353,6 +3356,9 @@ struct ArduinoUno::SketchRuntime {
     int lcdRow = 0;
     std::string lcdBuf0 = std::string(16, ' ');
     std::string lcdBuf1 = std::string(16, ' ');
+    std::map<std::string, int> servoObjPin;
+    std::uint8_t wireTxAddr = 0x27;
+    bool wireInTx = false;
 
     bool compile(const std::string& source, std::string& errOut) {
         topStmts.clear();
@@ -2386,6 +3392,9 @@ struct ArduinoUno::SketchRuntime {
         lcdRow = 0;
         lcdBuf0 = std::string(16, ' ');
         lcdBuf1 = std::string(16, ' ');
+        servoObjPin.clear();
+        wireTxAddr = 0x27;
+        wireInTx = false;
     }
 
     bool lookupBuiltinConst(const std::string& name, SkValue& out) const {
@@ -2527,11 +3536,64 @@ struct ArduinoUno::SketchRuntime {
                     }
                     return SkValue::fromInt(0);
                 }
+                if (e->name == "Wire") {
+                    board.actuators_.i2cActive = true;
+                    if (e->member == "begin") {
+                        return SkValue::fromInt(0);
+                    }
+                    if (e->member == "beginTransmission" && !a.empty()) {
+                        wireTxAddr = static_cast<std::uint8_t>(static_cast<int>(std::llround(a[0].num)) & 0x7F);
+                        wireInTx = true;
+                        return SkValue::fromInt(0);
+                    }
+                    if (e->member == "write" && !a.empty()) {
+                        if (wireInTx) {
+                            auto& log = board.actuators_.i2cBusLog[wireTxAddr];
+                            if (log.size() < 256) {
+                                log.push_back(static_cast<std::uint8_t>(static_cast<int>(std::llround(a[0].num)) & 0xFF));
+                            }
+                        }
+                        return SkValue::fromInt(1);
+                    }
+                    if (e->member == "endTransmission") {
+                        wireInTx = false;
+                        return SkValue::fromInt(0);
+                    }
+                    return SkValue::fromInt(0);
+                }
+                if (e->member == "attach" && !a.empty()) {
+                    const int pin = std::clamp(static_cast<int>(std::llround(a[0].num)), 0, 19);
+                    servoObjPin[e->name] = pin;
+                    board.pinMode(pin, PinMode::Output);
+                    board.setServoAngle(pin, 90.0);
+                    return SkValue::fromInt(pin);
+                }
                 if (e->member == "write" && !a.empty()) {
-                    board.actuators_.servoAngleDeg = std::clamp(a[0].num, 0.0, 180.0);
+                    const double ang = std::clamp(a[0].num, 0.0, 180.0);
+                    auto itPin = servoObjPin.find(e->name);
+                    if (itPin != servoObjPin.end()) {
+                        board.setServoAngle(itPin->second, ang);
+                    } else {
+                        board.actuators_.servoAngleDeg = ang;
+                    }
+                    return SkValue::fromInt(0);
+                }
+                if (e->member == "init" || e->member == "begin") {
+                    board.actuators_.i2cActive = true;
+                    return SkValue::fromInt(0);
+                }
+                if (e->member == "backlight") {
+                    board.actuators_.i2cActive = true;
+                    board.actuators_.lcdBacklight = true;
+                    return SkValue::fromInt(0);
+                }
+                if (e->member == "noBacklight") {
+                    board.actuators_.i2cActive = true;
+                    board.actuators_.lcdBacklight = false;
                     return SkValue::fromInt(0);
                 }
                 if (e->member == "clear") {
+                    board.actuators_.i2cActive = true;
                     lcdBuf0.assign(16, ' ');
                     lcdBuf1.assign(16, ' ');
                     lcdCol = 0; lcdRow = 0;
@@ -2949,7 +4011,7 @@ void ArduinoUno::reset() {
     initDefaultPins();
     externalDriven_.fill(false);
     actuators_ = ActuatorState{};
-    actuators_.lcdLine0 = formatLcdLine("ARDUINO UNO TEC");
+    actuators_.lcdLine0 = formatLcdLine("ARDUINO UNO LAB");
     actuators_.lcdLine1 = formatLcdLine("READY");
     simTimeSec_ = 0.0;
     lastLogTimeSec_ = -1.0;
@@ -2969,6 +4031,8 @@ std::vector<std::string> ArduinoUno::builtinSketchIds() {
         "adc_voltmeter_a0",
         "ntc_temp_alarm",
         "hcsr04_servo_radar",
+        "dl_p2_i2c_servos_l298n",
+        kP2Course,
         "custom_hex"
     };
 }
@@ -3098,7 +4162,8 @@ std::vector<std::uint16_t> ArduinoUno::assembleBlinkLed13Hex(std::string& outInt
 }
 
 int ArduinoUno::pinIndexFromName(const std::string& pinName) {
-    const std::string s = toUpperAscii(trimAscii(pinName));
+    std::string s = toUpperAscii(trimAscii(pinName));
+    if (s.rfind("ARD:", 0) == 0) s = s.substr(4);
     if (s.empty()) return -1;
     if (s[0] == 'D' && s.size() >= 2) {
         char* end = nullptr;
@@ -3211,10 +4276,57 @@ void ArduinoUno::syncPinsFromAvr() {
         }
         updatePinElectricalFromState(i);
     }
+
+    // Sync hardware TWI (I2C) PCF8574 + HD44780 LCD state from AvrCore
+    if (avr_.twiActive()) {
+        actuators_.i2cActive = true;
+        actuators_.lcdI2cAddr = avr_.lcdI2cAddress();
+        actuators_.lcdBacklight = avr_.lcdBacklight();
+        actuators_.lcdLine0 = formatLcdLine(avr_.lcdLine0());
+        actuators_.lcdLine1 = formatLcdLine(avr_.lcdLine1());
+        actuators_.i2cBusLog = avr_.twiBusLog();
+    }
+
+    const bool l298nBound = l298nIn1Pin_ >= 0 && l298nIn2Pin_ >= 0 && l298nEnaPin_ >= 0;
+    // In HEX mode GPIO pulse width is telemetry, not pin intent. Infer only a
+    // live train near the modeled 20 ms servo period, never the bound motor ENA
+    // or a PORT latch overridden by an AVR hardware PWM channel.
+    constexpr auto minPeriodCycles = 16 * kClockHz / 1000;
+    constexpr auto maxPeriodCycles = 24 * kClockHz / 1000;
+    constexpr auto maxPulseAgeCycles = 27 * kClockHz / 1000;
+    auto looksLikeServo = [&](int pin) {
+        if (l298nBound && pin == l298nEnaPin_) return false;
+        if (pin < 0 || pin >= kNumPins || pins_[static_cast<std::size_t>(pin)].mode != PinMode::Output)
+            return false;
+        const auto timing = avr_.gpioPulseTiming(pin);
+        return timing.valid && timing.periodCycles >= minPeriodCycles &&
+               timing.periodCycles <= maxPeriodCycles && avr_.totalCycles >= timing.riseCycle &&
+               avr_.totalCycles - timing.riseCycle <= maxPulseAgeCycles;
+    };
+    std::erase_if(actuators_.servoAnglesByPin, [&](const auto& entry) {
+        return !looksLikeServo(entry.first);
+    });
+    actuators_.servoAngleDeg = 90.0;
+    for (const auto& [pin, pulseUs] : avr_.servoPulseUsByPin()) {
+        if (!looksLikeServo(pin)) continue;
+        const double ang = std::clamp((pulseUs - 500.0) / 2000.0 * 180.0, 0.0, 180.0);
+        actuators_.servoAnglesByPin[pin] = ang;
+        actuators_.servoAngleDeg = ang;
+    }
+
+    // Sync L298N H-bridge motor state if bound to AVR pins
+    if (l298nBound) {
+        const bool in1 = digitalRead(l298nIn1Pin_);
+        const bool in2 = digitalRead(l298nIn2Pin_);
+        const auto& enaP = pins_[static_cast<std::size_t>(l298nEnaPin_)];
+        const double duty = (enaP.mode == PinMode::PwmOutput) ? enaP.pwmDuty : (enaP.digitalHigh ? 1.0 : 0.0);
+        setL298nState(in1, in2, duty);
+    }
 }
 
 void ArduinoUno::pinMode(int pin, PinMode mode) {
     if (pin < 0 || pin >= kNumPins) return;
+    if (activeSketchId_ != "custom_hex") actuators_.servoAnglesByPin.erase(pin);
     int port = 0, bit = 0;
     if (pinToAvrPortBit(pin, port, bit)) {
         const std::uint8_t mask = static_cast<std::uint8_t>(1u << bit);
@@ -3240,6 +4352,7 @@ void ArduinoUno::pinMode(int pin, PinMode mode) {
 
 void ArduinoUno::digitalWrite(int pin, bool high) {
     if (pin < 0 || pin >= kNumPins) return;
+    if (activeSketchId_ != "custom_hex") actuators_.servoAnglesByPin.erase(pin);
     auto& p = pins_[static_cast<std::size_t>(pin)];
     if (p.mode == PinMode::PwmOutput) {
         p.mode = PinMode::Output;
@@ -3375,6 +4488,10 @@ double ArduinoUno::instantaneousPinVoltage(int pinIndex, double tSec) const {
     if (p.mode != PinMode::PwmOutput) return p.theveninV;
     if (p.pwmDuty <= 0.0) return 0.0;
     if (p.pwmDuty >= 1.0) return kRail5V;
+    if (activeSketchId_ != "custom_hex" && actuators_.servoAnglesByPin.contains(pinIndex)) {
+        const double phaseUs = std::fmod(std::max(0.0, tSec) * 1e6, kServoFrameUs);
+        return phaseUs < p.pwmDuty * kServoFrameUs ? kRail5V : 0.;
+    }
     // Arduino Uno hardware PWM frequencies: Timer0 (D5/D6) ~976.56 Hz, Timer1/2 (D3/D9/D10/D11) ~490.20 Hz
     const double freqHz = (pinIndex == 5 || pinIndex == 6) ? 976.5625 : 490.196078;
     const double phase = std::fmod(std::max(0.0, tSec) * freqHz, 1.0);
@@ -3445,6 +4562,22 @@ void ArduinoUno::appendSerial(const std::string& text) {
     }
 }
 
+void ArduinoUno::sendUartRx(const std::string& data) {
+    for (unsigned char c : data) {
+        avr_.pushUartRx(c);
+    }
+}
+
+void ArduinoUno::setArefVolts(double volts) {
+    avr_.setArefVolts(volts);
+    (void)avr_.analogInputVolts(0);
+}
+
+void ArduinoUno::setLcdI2cAddress(std::uint8_t addr7bit) {
+    avr_.setLcdI2cAddress(addr7bit);
+    actuators_.lcdI2cAddr = avr_.lcdI2cAddress();
+}
+
 std::string ArduinoUno::formatLcdLine(const std::string& text) {
     std::string s = text;
     if (s.size() > 16) s.resize(16);
@@ -3455,6 +4588,48 @@ std::string ArduinoUno::formatLcdLine(const std::string& text) {
 void ArduinoUno::setLcdLines(const std::string& line0, const std::string& line1) {
     actuators_.lcdLine0 = formatLcdLine(line0);
     actuators_.lcdLine1 = formatLcdLine(line1);
+}
+
+void ArduinoUno::setServoAngle(int pin, double angleDeg) {
+    const double ang = std::clamp(angleDeg, 0.0, 180.0);
+    actuators_.servoAngleDeg = ang;
+    if (pin >= 0 && pin < kNumPins) {
+        actuators_.servoAnglesByPin[pin] = ang;
+        // Codigo.ino uses Servo.attach(pin,500,2500), then Servo.write(int).
+        // Logical pulse width in us; no AVR ISR timing or mechanical model.
+        const double pulseUs = activeSketchId_ == kP2Course
+            ? 500 + (static_cast<int>(ang) * 2000) / 180
+            : kServoMinUs + (ang / 180.) * kServoSpanUs;
+        const double servoDuty = pulseUs / kServoFrameUs;
+        auto& p = pins_[static_cast<std::size_t>(pin)];
+        p.mode = PinMode::PwmOutput;
+        p.pwmDuty = servoDuty;
+        p.digitalHigh = false;
+        updatePinElectricalFromState(pin);
+    }
+}
+
+void ArduinoUno::setL298nState(bool in1, bool in2, double pwmDuty) {
+    actuators_.l298nIn1 = in1;
+    actuators_.l298nIn2 = in2;
+    actuators_.l298nPwm = std::clamp(pwmDuty, 0.0, 1.0);
+    if (actuators_.l298nPwm <= 0.01) {
+        actuators_.l298nDirection = "STOP";
+    } else if (in1 && !in2) {
+        actuators_.l298nDirection = "CW";
+    } else if (!in1 && in2) {
+        actuators_.l298nDirection = "CCW";
+    } else if (in1 && in2) {
+        actuators_.l298nDirection = "BRAKE";
+    } else {
+        actuators_.l298nDirection = "STOP";
+    }
+}
+
+void ArduinoUno::bindL298nPins(int in1Pin, int in2Pin, int enaPin) {
+    l298nIn1Pin_ = (in1Pin >= 0 && in1Pin < kNumPins) ? in1Pin : -1;
+    l298nIn2Pin_ = (in2Pin >= 0 && in2Pin < kNumPins) ? in2Pin : -1;
+    l298nEnaPin_ = (enaPin >= 0 && enaPin < kNumPins) ? enaPin : -1;
 }
 
 double ArduinoUno::hcsr04EchoPulseUs() const {
@@ -3490,17 +4665,20 @@ void ArduinoUno::setBlinkPeriodSec(double periodSec) {
 }
 
 void ArduinoUno::step(double dtSec) {
-    const double dt = std::max(0.0, dtSec);
-    simTimeSec_ += dt;
+    const double dt = std::isfinite(dtSec) ? std::max(0.0, dtSec) : 0.0;
 
     if (activeSketchId_ == "custom_hex") {
         syncAvrExternalInputs();
-        std::uint64_t cycles = static_cast<std::uint64_t>(std::llround(dt * static_cast<double>(kClockHz)));
-        if (dt > 0.0 && cycles == 0) cycles = 1;
-        cycles = std::min(cycles, maxCyclesPerStep_);
+        // The caller may request more time than this CPU can serve in one slice.
+        // Clamp before conversion (including very large dt) and never advance a halted core.
+        const double requested = std::round(dt * static_cast<double>(kClockHz));
+        const std::uint64_t cycles = requested >= static_cast<double>(maxCyclesPerStep_)
+            ? maxCyclesPerStep_
+            : std::max<std::uint64_t>(dt > 0.0 ? 1 : 0, static_cast<std::uint64_t>(requested));
         if (cycles > 0) {
             avr_.stepCycles(cycles);
         }
+        simTimeSec_ = static_cast<double>(avr_.totalCycles) / kClockHz;
         const std::string tx = avr_.takeUartTx();
         if (!tx.empty()) {
             appendSerial(tx);
@@ -3509,6 +4687,7 @@ void ArduinoUno::step(double dtSec) {
         return;
     }
 
+    simTimeSec_ += dt;
     if (activeSketchId_ == "custom_sketch") {
         syncAvrExternalInputs();
         sketchRt_->step(*this, dt);
@@ -3529,8 +4708,8 @@ void ArduinoUno::runBuiltinSketch(double dtSec) {
             blinkState_ = true;
             blinkAccumSec_ = 0.0;
             digitalWrite(13, blinkState_);
-            appendSerial("TEC Blink D13 started\nLED D13: HIGH\n");
-            setLcdLines("TEC BLINK D13", "LED D13: ON");
+            appendSerial("Lab Blink D13 started\nLED D13: HIGH\n");
+            setLcdLines("LAB BLINK D13", "LED D13: ON");
             return;
         }
         blinkAccumSec_ += dtSec;
@@ -3540,7 +4719,7 @@ void ArduinoUno::runBuiltinSketch(double dtSec) {
             blinkState_ = !blinkState_;
             digitalWrite(13, blinkState_);
             appendSerial(blinkState_ ? "LED D13: HIGH\n" : "LED D13: LOW\n");
-            setLcdLines("TEC BLINK D13", blinkState_ ? "LED D13: ON" : "LED D13: OFF");
+            setLcdLines("LAB BLINK D13", blinkState_ ? "LED D13: ON" : "LED D13: OFF");
         }
         return;
     }
@@ -3660,14 +4839,7 @@ void ArduinoUno::runBuiltinSketch(double dtSec) {
         const double angle = std::clamp((measCm - 5.0) * 180.0 / 95.0, 0.0, 180.0);
         const bool warn = (measCm < 20.0);
 
-        actuators_.servoAngleDeg = angle;
-        // Hobby servo PWM on D9: 1.0..2.0 ms pulse in 20.0 ms frame (5%..10% duty)
-        const double servoDuty = (1.0 + (angle / 180.0)) / 20.0;
-        auto& d9 = pins_[9];
-        d9.mode = PinMode::PwmOutput;
-        d9.pwmDuty = servoDuty;
-        d9.digitalHigh = false;
-        updatePinElectricalFromState(9);
+        setServoAngle(9, angle);
 
         digitalWrite(12, warn);
 
@@ -3684,6 +4856,137 @@ void ArduinoUno::runBuiltinSketch(double dtSec) {
         }
         return;
     }
+
+    if (activeSketchId_ == kP2Course) {
+        // EL-3307 P2, Arduino/Codigo/Codigo.ino: command lines from the
+        // sequential controller, not liquid-level sensors or an H-bridge.
+        constexpr int commands[] = {8, 11, 12, 13, 4}; // V1, V2, V3, VE, MX
+        constexpr int servos[] = {3, 5, 6, 9};
+        if (!sketchSetupDone_) {
+            sketchSetupDone_ = true;
+            for (int pin : commands) pinMode(pin, PinMode::Input);
+            for (int pin : {7, 2, 0}) pinMode(pin, PinMode::Input);
+            for (int pin : {14, 15, 16, 17}) pinMode(pin, PinMode::AnalogInput);
+            pinMode(10, PinMode::Output);
+            actuators_.i2cActive = true;
+            actuators_.lcdI2cAddr = 0x27;
+            actuators_.lcdBacklight = true;
+            actuators_.i2cBusLog[0x27].push_back(0x01);
+            setLcdLines("> HOLA USUARIO <", "");
+        }
+        if (simTimeSec_ < 1.) return;
+
+        // Profile diagnostic, not a screen produced by the sketch: a floating
+        // input is not a measured zero. Suppress stale commands if disconnected.
+        for (int pin : {8, 11, 12, 13, 4, 17, 16, 15, 14, 7, 2, 0}) {
+            const double v = pins_[pin].measuredVoltage;
+            if (externalDriven_[pin] && std::isfinite(v)) continue;
+            for (int out : servos) pinMode(out, PinMode::Input);
+            digitalWrite(10, false);
+            setLcdLines("P2 SIN DATOS", "Entrada " + pinNameFromIndex(pin));
+            return;
+        }
+
+        // A3..A0 are the four most significant bits; the source compares
+        // analogRead() with 1023, not a digital threshold. D0 is also RX.
+        unsigned seconds = 0;
+        for (int channel : {3, 2, 1, 0})
+            seconds = (seconds << 1) | (analogRead(channel) == 1023);
+        for (int pin : {7, 2, 0})
+            seconds = (seconds << 1) | digitalRead(pin);
+
+        // All valves move independently. Preserve the original sequence of
+        // writes to the 16x2 LCD: VE writes only row 0 and MX writes last.
+        const char* const liquids[] = {" PRIMER LIQUIDO ", " SEGUNDO LIQUIDO ", " TERCER LIQUIDO "};
+        bool busy = false;
+        for (int i = 0; i < 4; ++i) {
+            const bool open = digitalRead(commands[i]);
+            if (!actuators_.servoAnglesByPin.contains(servos[i]))
+                pinMode(servos[i], PinMode::Output);
+            setServoAngle(servos[i], open ? 180. : 1.);
+            if (!open) continue;
+            busy = true;
+            if (i == 3) setLcdLines(" VACIANDO TANQUE ", actuators_.lcdLine1);
+            else setLcdLines(" => AGREGANDO <= ", liquids[i]);
+        }
+        const bool mx = digitalRead(commands[4]);
+        digitalWrite(10, mx);
+        if (mx) setLcdLines("=> MEZCLANDO <= ", "   Tiempo: " + std::to_string(seconds) + " s   ");
+        else if (!busy) setLcdLines("ESPERANDO INICIO", "");
+        return;
+    }
+
+    if (activeSketchId_ == "dl_p2_i2c_servos_l298n") {
+        // Extensión didáctica con puente H, no equivale a Codigo.ino:
+        // Entradas: L1=D8, L2=D11, L3=D12, L0(VE)=D13, MX=D4
+        // Salidas: Servos V1=D3, V2=D5, V3=D6, VE=D9; Motor L298N ENA=D10, IN1=D7, IN2=D2; LCD I2C 0x27
+        if (!sketchSetupDone_) {
+            sketchSetupDone_ = true;
+            pinMode(4, PinMode::Input);
+            pinMode(8, PinMode::Input);
+            pinMode(11, PinMode::Input);
+            pinMode(12, PinMode::Input);
+            pinMode(13, PinMode::Input);
+            pinMode(3, PinMode::Output);
+            pinMode(5, PinMode::Output);
+            pinMode(6, PinMode::Output);
+            pinMode(9, PinMode::Output);
+            pinMode(10, PinMode::Output);
+            pinMode(7, PinMode::Output);
+            pinMode(2, PinMode::Output);
+            actuators_.i2cActive = true;
+            actuators_.lcdI2cAddr = 0x27;
+            actuators_.lcdBacklight = true;
+            actuators_.i2cBusLog[0x27].push_back(0x01); // LCD init/clear
+            setLcdLines("> HOLA USUARIO <", "I2C 0x27 LISTO  ");
+            setServoAngle(3, 1.0);
+            setServoAngle(5, 1.0);
+            setServoAngle(6, 1.0);
+            setServoAngle(9, 1.0);
+            setL298nState(false, false, 0.0);
+            appendSerial("DL-P2 I2C(0x27) + 4 Servos + L298N iniciado\n");
+            return;
+        }
+        const bool l1 = digitalRead(8);
+        const bool l2 = digitalRead(11);
+        const bool l3 = digitalRead(12);
+        const bool l0 = digitalRead(13);
+        const bool mx = digitalRead(4);
+
+        setServoAngle(3, l1 ? 180.0 : 1.0);
+        setServoAngle(5, l2 ? 180.0 : 1.0);
+        setServoAngle(6, l3 ? 180.0 : 1.0);
+        setServoAngle(9, l0 ? 180.0 : 1.0);
+
+        if (mx) {
+            digitalWrite(7, true);
+            digitalWrite(2, false);
+            analogWrite(10, 200);
+            setL298nState(true, false, 200.0 / 255.0);
+        } else {
+            digitalWrite(7, false);
+            digitalWrite(2, false);
+            analogWrite(10, 0);
+            setL298nState(false, false, 0.0);
+        }
+
+        if (l1) setLcdLines(" => AGREGANDO <=", " PRIMER LIQUIDO ");
+        else if (l2) setLcdLines(" => AGREGANDO <=", " SEGUNDO LIQUIDO");
+        else if (l3) setLcdLines(" => AGREGANDO <=", " TERCER LIQUIDO ");
+        else if (l0) setLcdLines("VACIANDO TANQUE ", "VALVULA VE: 180 ");
+        else if (mx) setLcdLines("  MEZCLANDO...  ", "L298N CW PWM 78%");
+        else setLcdLines("ESPERANDO ORDEN ", "V1..VE=1 MX=STOP");
+
+        if (lastLogTimeSec_ < 0.0 || (simTimeSec_ - lastLogTimeSec_) >= 0.25) {
+            lastLogTimeSec_ = simTimeSec_;
+            char sbuf[96];
+            std::snprintf(sbuf, sizeof(sbuf), "DL-P2 L1=%d L2=%d L3=%d VE=%d MX=%d DIR=%s\n",
+                          l1 ? 1 : 0, l2 ? 1 : 0, l3 ? 1 : 0, l0 ? 1 : 0, mx ? 1 : 0,
+                          actuators_.l298nDirection.c_str());
+            appendSerial(sbuf);
+        }
+        return;
+    }
 }
 
 std::string ArduinoUno::toJson() const {
@@ -3692,13 +4995,26 @@ std::string ArduinoUno::toJson() const {
     oss << "\"board\":\"Arduino Uno (ATmega328P)\",";
     oss << "\"clockHz\":" << kClockHz << ",";
     oss << "\"sketchId\":\"" << jsonEscape(activeSketchId_) << "\",";
-    oss << "\"simTimeSec\":" << jsonDouble(simTimeSec_) << ",";
+    // arduino_get_state (MCP en vivo) anuncia los ID del mismo registro
+    // que consulta selectSketch; no mantener listas duplicadas en la interfaz.
+    static const auto ids = builtinSketchIds();
+    oss << "\"builtinSketchIds\":[";
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        if (i) oss << ',';
+        oss << '"' << jsonEscape(ids[i]) << '"';
+    }
+    oss << "],";
+    oss << "\"simTimeSec\":";
+    if (activeSketchId_ == "custom_hex") oss << std::setprecision(17) << simTimeSec_;
+    else oss << jsonDouble(simTimeSec_);
+    oss << ",";
     oss << "\"powerRails\":{\"5V\":" << jsonDouble(kRail5V)
         << ",\"3V3\":" << jsonDouble(kRail3V3)
         << ",\"GND\":" << jsonDouble(kRailGnd) << "},";
 
     oss << "\"avr\":{"
         << "\"pc\":" << avr_.pc << ","
+        << "\"halted\":" << (avr_.halted ? "true" : "false") << ","
         << "\"sp\":" << avr_.sp << ","
         << "\"sreg\":" << static_cast<unsigned>(avr_.sreg) << ","
         << "\"cycles\":" << avr_.totalCycles << ","
@@ -3711,7 +5027,23 @@ std::string ArduinoUno::toJson() const {
         << "\"pinC\":" << static_cast<unsigned>(avr_.readData(AvrCore::REG_PINC)) << ","
         << "\"ddrD\":" << static_cast<unsigned>(avr_.readData(AvrCore::REG_DDRD)) << ","
         << "\"portD\":" << static_cast<unsigned>(avr_.readData(AvrCore::REG_PORTD)) << ","
-        << "\"pinD\":" << static_cast<unsigned>(avr_.readData(AvrCore::REG_PIND))
+        << "\"pinD\":" << static_cast<unsigned>(avr_.readData(AvrCore::REG_PIND)) << ","
+        << "\"twiNackCount\":" << avr_.twiNackCount() << ","
+        << "\"spiTransferCount\":" << avr_.spiTransferCount() << ","
+        << "\"eepromWriteCount\":" << avr_.eepromWriteCount() << ","
+        << "\"pcintTriggerCount\":" << avr_.pcintTriggerCount() << ","
+        << "\"extIntTriggerCount\":" << avr_.extIntTriggerCount() << ","
+        << "\"wdtResetCount\":" << avr_.wdtResetCount() << ","
+        << "\"wdtInterruptCount\":" << avr_.wdtInterruptCount() << ","
+        << "\"sleepCycleCount\":" << avr_.sleepCycleCount() << ","
+        << "\"sleeping\":" << (avr_.isSleeping() ? "true" : "false") << ","
+        << "\"icp1CaptureCount\":" << avr_.icp1CaptureCount() << ","
+        << "\"analogCompTriggerCount\":" << avr_.analogCompTriggerCount() << ","
+        << "\"arefVolts\":" << jsonDouble(avr_.arefVolts()) << ","
+        << "\"oledDisplayOn\":" << (avr_.oledDisplayOn() ? "true" : "false") << ","
+        << "\"oledBytesWritten\":" << avr_.oledBytesWritten() << ","
+        << "\"interruptCount\":" << avr_.interruptCount() << ","
+        << "\"unknownOpcodeCount\":" << avr_.unknownOpcodeCount()
         << "},";
 
     oss << "\"pins\":[";
@@ -3728,8 +5060,16 @@ std::string ArduinoUno::toJson() const {
             << "\"theveninR\":" << jsonDouble(p.theveninR) << ","
             << "\"measuredVoltage\":" << jsonDouble(p.measuredVoltage) << ","
             << "\"measuredCurrentA\":" << jsonDouble(p.measuredCurrentA) << ","
-            << "\"overcurrentFault\":" << (p.overcurrentFault ? "true" : "false")
-            << "}";
+            << "\"overcurrentFault\":" << (p.overcurrentFault ? "true" : "false");
+        if (activeSketchId_ != "custom_hex" && p.mode == PinMode::PwmOutput &&
+            actuators_.servoAnglesByPin.contains(i)) {
+            // Valor de mando ideal en el instante virtual; no confundir con
+            // measuredVoltage o con el equivalente DC que toma la protoboard.
+            oss << ",\"servoFrameUs\":" << jsonDouble(kServoFrameUs)
+                << ",\"servoPulseUs\":" << jsonDouble(p.pwmDuty * kServoFrameUs)
+                << ",\"servoCommandV\":" << jsonDouble(instantaneousPinVoltage(i, simTimeSec_));
+        }
+        oss << "}";
     }
     oss << "],";
 
@@ -3745,10 +5085,25 @@ std::string ArduinoUno::toJson() const {
 
     oss << "\"actuators\":{"
         << "\"servoAngleDeg\":" << jsonDouble(actuators_.servoAngleDeg) << ","
+        << "\"servoAnglesByPin\":{";
+    bool firstSrv = true;
+    for (const auto& [pin, ang] : actuators_.servoAnglesByPin) {
+        if (!firstSrv) oss << ",";
+        firstSrv = false;
+        oss << "\"" << pin << "\":" << jsonDouble(ang);
+    }
+    oss << "},"
         << "\"buzzerOn\":" << (actuators_.buzzerOn ? "true" : "false") << ","
         << "\"buzzerFreqHz\":" << jsonDouble(actuators_.buzzerFreqHz) << ","
         << "\"lcdLine0\":\"" << jsonEscape(actuators_.lcdLine0) << "\","
         << "\"lcdLine1\":\"" << jsonEscape(actuators_.lcdLine1) << "\","
+        << "\"i2cActive\":" << (actuators_.i2cActive ? "true" : "false") << ","
+        << "\"lcdI2cAddr\":" << static_cast<unsigned>(actuators_.lcdI2cAddr) << ","
+        << "\"lcdBacklight\":" << (actuators_.lcdBacklight ? "true" : "false") << ","
+        << "\"l298nIn1\":" << (actuators_.l298nIn1 ? "true" : "false") << ","
+        << "\"l298nIn2\":" << (actuators_.l298nIn2 ? "true" : "false") << ","
+        << "\"l298nPwm\":" << jsonDouble(actuators_.l298nPwm) << ","
+        << "\"l298nDirection\":\"" << jsonEscape(actuators_.l298nDirection) << "\","
         << "\"serialLog\":\"" << jsonEscape(actuators_.serialLog) << "\""
         << "}";
 

@@ -1,13 +1,78 @@
+# Salidas de compilación y temporales
 build/
-dist/
+kicad_test_out/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.blend1
 __pycache__/
 *.pyc
-*.blend
-*.blend1
-.env*
-*.pem
-*.key
+divisor_estado.json
+resume_miktex_complete_install.ps1
+
+# Capturas sueltas fuera de evidencias canónicas
+*.png
+!evidencias/**/*.png
+!tools/photo_grain_tile.png
+!references/thumbs/**/*.png
 references/fotos-originales-carátulas/
+
+# Material docente, fotos y manuales pesados (conservados localmente, fuera de Git)
+Recursos Drive TEC/
+*.HEIC
+*.heic
+*.jpg
+*.jpeg
+!references/**/*.jpg
+!evidencias/**/*.jpg
+references/fotos-originales-carátulas/
+build/diag_*.txt
+dist/
+*.pdf
+*.docx
+*.zip
+!data/gds1202b/firmware/GDS-1000B-v1.32-oficial.zip
+Instructivos/
+Laboratorios_A_Completar/
+cIRUCITOS A ARMAR/
+FOTOS DE LOS LABS/
+GPT PERSONALIZADO/
+Libros/
+lab 3/
+Lab 4/
+Lab 9/
+
+# Subproyectos históricos, duplicados y paquetes de auditoría externa (conservados localmente)
+Simulador de laboratorio de electrónica/
+Simulador-GDS-1202B - copia/
+Simulador_Unity_Pro/
+Voltimetro-LM3914-3D/
 AI_BROWSER_ORCHESTRATOR/
-evidencias/interacciones/ui_run/*.png
-evidencias/mcp_screens/
+_backups_codex/
+external_audit_packages/
+analysis_exports/
+.agents/
+
+# Artefactos temporales, volcados locales personales y evidencias masivas de sesiones QA (conservadas localmente, fuera de Git público)
+lab_result.json
+docs/Búsqueda_Cátedras_QG_CDI_MG.md
+docs/Búsqueda_Cátedras_QG_CDI_MG_parcial_CE.md
+evidencias/referencias-implementacion-20261215/
+evidencias/expansion_tec/
+evidencias/rediseño_hig_20261215/
+evidencias/auditoria_visual_chatgpt_20261213/
+evidencias/fritzing_parts_27535f2f/
+evidencias/referencias-visuales-20261215/
+evidencias/esquema-vivo-20261215/
+evidencias/cierre_20261215/
+evidencias/fotorrealismo_20261213/
+evidencias/meshoptimizer_v1_3/
+evidencias/inspeccion-chasis/
+evidencias/conceptos_interfaz_20261215/
+evidencias/referencias-fabricantes/
+evidencias/bom_tec/
+evidencias/visual_qa_*.png
+evidencias/*.tmp*
+evidencias/trazabilidad_curricular/*.log

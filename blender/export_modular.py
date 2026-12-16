@@ -327,4 +327,13 @@ def export_modular_assets(assets_dir: str, bench: dict, gds: dict, gdm: dict, hk
         export_materials='EXPORT',
         export_yup=True,
     )
+    # Keep the bevel and UVs exported by Blender; only cut the registered top
+    # face, after tessellation and before producing any optimisation candidate.
+    from board_cavities import perforate
+    perforate(os.path.join(assets_dir, "lab_scene.glb"))
     print("GLB_EXPORTED:", os.path.join(assets_dir, "lab_scene.glb"))
+    # Optional QA candidate; original runtime GLB is never replaced.
+    candidate_dir = os.environ.get("LAB_MESHOPT_CANDIDATE_DIR")
+    if candidate_dir:
+        from meshoptimizer_stage import optimize_candidate
+        optimize_candidate(os.path.join(assets_dir, "lab_scene.glb"), candidate_dir)

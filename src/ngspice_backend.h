@@ -27,4 +27,13 @@ TransientResult solveTransientNgspice(const std::vector<Element>& elements,
                                       const std::vector<std::string>& watchNodes = {},
                                       std::string* errOut = nullptr);
 
+// Resuelve barrido AC (.ac dec ...) vía ngspice.dll para cotejo cruzado contra solveAC().
+AcSweepResult solveACNgspice(const std::vector<Element>& elements,
+                             const std::string& inputSourceId,
+                             const std::string& outputNode,
+                             double fStartHz,
+                             double fStopHz,
+                             int pointsPerDecade = 20,
+                             std::string* errOut = nullptr);
+
 } // namespace lab

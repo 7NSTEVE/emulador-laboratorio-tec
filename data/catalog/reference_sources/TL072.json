@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "TL072",
+  "expansionItemId": "electronics-4-amplificadores-operacionales-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "TL07xx Low-Noise FET-Input Operational Amplifiers",
+    "documentId": "SLOS080",
+    "revision": "TL072 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+    "localFilename": "tl072.pdf",
+    "sha256": "fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a"
+  },
+  "probe": {
+    "circuitMode": "opamp_follower",
+    "kind": "OPAMP",
+    "subtype": "TL072",
+    "psuV": 4.0,
+    "secondaryPsuV": 6.0,
+    "inR": 10000.0,
+    "fbR": 10000.0,
+    "package3dClass": "PDIP-8",
+    "visual3dDimKey": "lengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN+",
+      "2": "IN-",
+      "3": "OUT"
+    },
+    "catalogEntryId": "ic_opamp_lm741_tl072_lm358",
+    "parasiticKey": "vosV",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-8 body length",
+      "unit": "mm",
+      "expected": 9.65,
+      "tolerance": 0.55,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 length 9.27-10.16 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-8 body width",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "JEDEC PDIP-8 width 6.10-6.60 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-8 pin count",
+      "unit": "pins",
+      "expected": 8.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "8-pin PDIP package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "OpAmp schematic symbol active pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "5-pin OpAmp symbol (+,-,OUT,V+,V-)",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-8 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm (0.100 in) DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "IN+/IN-/OUT distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "OpAmp pin connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Non-inverting Av=2 output for Vin=2.0 V -> Vout=4.0 V",
+      "unit": "V",
+      "expected": 4.0,
+      "tolerance": 0.12,
+      "page": 25,
+      "condition": "Closed-loop Av=1+10k/10k=2.0, Aol>=1e5",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Non-inverting Av=2 linearity at Vin=3.0 V -> Vout=6.0 V",
+      "unit": "V",
+      "expected": 6.0,
+      "tolerance": 0.15,
+      "page": 25,
+      "condition": "Linear closed-loop gain check",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-8 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 100.0,
+      "tolerance": 15.0,
+      "page": 11,
+      "condition": "PDIP-8 RthJA ~100 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input offset voltage Vos",
+      "unit": "V",
+      "expected": 0.001,
+      "tolerance": 0.004,
+      "page": 25,
+      "condition": "Typical Vos ~1 mV (max 5 mV)",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 25,
+      "condition": "Open OpAmp output fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI TL072 datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

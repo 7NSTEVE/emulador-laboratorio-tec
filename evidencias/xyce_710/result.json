@@ -1,0 +1,35 @@
+{
+  "domain": "xyce",
+  "ok": true,
+  "result": {
+    "backend": "XyceNF",
+    "ok": true,
+    "rows": [
+      {
+        "analytic_source_current_A": -0.0003333333333333333,
+        "analytic_vout_V": 0.6666666666666666,
+        "source_current_A": -0.000333333333,
+        "vin_V": 1.0,
+        "vout_V": 0.666666667
+      },
+      {
+        "analytic_source_current_A": -0.0006666666666666666,
+        "analytic_vout_V": 1.3333333333333333,
+        "source_current_A": -0.000666666667,
+        "vin_V": 2.0,
+        "vout_V": 1.33333333
+      },
+      {
+        "analytic_source_current_A": -0.001,
+        "analytic_vout_V": 2.0,
+        "source_current_A": -0.001,
+        "vin_V": 3.0,
+        "vout_V": 2.0
+      }
+    ],
+    "scope": "independent DC divider reference; official Windows serial binary, not pure open-source build or live bench",
+    "version": "XyceNF Release 7.10.0"
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

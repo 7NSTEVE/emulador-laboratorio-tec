@@ -1,0 +1,304 @@
+{
+  "schema": "tec.catalog-expansion.prose/1",
+  "assessments": {
+    "79": {
+      "status": "partial",
+      "reason": "Bibliotecas de valores genéricos; faltan geometrías calibradas por encapsulado.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "81": {
+      "status": "partial",
+      "reason": "Síntesis de series E por valor preferido; quedan datos por referencia y tolerancias de fabricante.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "82": {
+      "status": "partial",
+      "reason": "Motor estadístico Monte Carlo C++23 reproducible en 0.01%..20% cotejado contra sensibilidad analítica RSS (src/physics/multidomain_expansion.cpp); faltan distribuciones medidas por lote de fabricante.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "83": {
+      "status": "partial",
+      "reason": "Modelo resistivo de disipación acotado; faltan envolventes por potencia y montaje.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "84": {
+      "status": "partial",
+      "reason": "Cobertura C++23 de capacitores en 13 décadas (1 pF..10 F incl. supercapacitores con ESR/ESL/SRF); faltan hojas de datos por cada referencia comercial.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "85": {
+      "status": "partial",
+      "reason": "Cobertura C++23 de inductores (1 nH..10 H) con saturación no lineal L(I), DCR(T), Cp, SRF y pérdidas Steinmetz; faltan curvas comerciales por núcleo.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "86": {
+      "status": "partial",
+      "reason": "Ejemplos de temperatura, parasitismo y fallas; no envejecimiento y ruido estocástico por referencia.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "88": {
+      "status": "partial",
+      "reason": "La prueba de electrónica comprueba sobrecarga genérica; no reproduce dos piezas comerciales calibradas.",
+      "annotationIds": [
+        "electronics-2-valores-configurables"
+      ]
+    },
+    "125": {
+      "status": "partial",
+      "reason": "El simulador y modelos didácticos cubren polarización y algunos efectos; faltan transitorios y curvas de dispositivo verificadas.",
+      "annotationIds": [
+        "electronics-3-modelo-fisico-y-electrico-del-semiconductor"
+      ]
+    },
+    "161": {
+      "status": "partial",
+      "reason": "CMOS Level 1 exportable y simulable; faltan topologías, parámetros de proceso y netlists internas por integrado.",
+      "annotationIds": [
+        "electronics-4-construccion-interna-mediante-transistores-individuales"
+      ]
+    },
+    "173": {
+      "status": "partial",
+      "reason": "Motor de lógica y temporización de algunas familias; no biblioteca completa caracterizada.",
+      "annotationIds": [
+        "digital-familias-ls",
+        "digital-familias-74hct-ref",
+        "digital-familias"
+      ]
+    },
+    "201": {
+      "status": "partial",
+      "reason": "Bloques de referencia existentes; faltan implementaciones, UI y pruebas para todas las variantes solicitadas.",
+      "annotationIds": [
+        "digital-fsm",
+        "digital-memorias",
+        "digital-shift",
+        "digital-gray",
+        "digital-frecuencia",
+        "digital-mult",
+        "digital-div",
+        "digital-pwm"
+      ]
+    },
+    "203": {
+      "status": "partial",
+      "reason": "Cuatro estados, contención y temporización de ejemplos verificados; falta cobertura electrónica por familia.",
+      "annotationIds": [
+        "digital-xz",
+        "digital-timing"
+      ]
+    },
+    "235": {
+      "status": "partial",
+      "reason": "AVR existente y casos de GPIO/ADC/PWM/buses; el resto requiere emulación real por plataforma.",
+      "annotationIds": [
+        "digital-per-uno",
+        "digital-per-i2c",
+        "digital-per-interrupciones",
+        "digital-per-temporales",
+        "digital-per-serial",
+        "digital-per-depuracion"
+      ]
+    },
+    "237": {
+      "status": "partial",
+      "reason": "C→HEX, AVR y subconjunto Verilog comprobados; no equivalen a toolchain y periféricos universales.",
+      "annotationIds": [
+        "digital-c",
+        "digital-asm",
+        "digital-verilog",
+        "digital-vhdl"
+      ]
+    },
+    "253": {
+      "status": "partial",
+      "reason": "Existe RV32 y pruebas de núcleo; faltan caché, predicción y arquitectura completa.",
+      "annotationIds": [
+        "digital-arq-datos",
+        "digital-arq-control",
+        "digital-arq-buses",
+        "digital-arq-prediccion"
+      ]
+    },
+    "289": {
+      "status": "partial",
+      "reason": "Hay sensores educativos con ADC; no modelos 3D calibrados para cada referencia.",
+      "annotationIds": [
+        "systems-8-magnitud-fisica-configurable-en-el-entorno-3d"
+      ]
+    },
+    "316": {
+      "status": "partial",
+      "reason": "Motor CC particular con acoplamiento y energía; faltan otros motores y validación de campo térmico por referencia.",
+      "annotationIds": [
+        "systems-9-simulacion-mecanica-acoplada-a-la-electrica"
+      ]
+    },
+    "349": {
+      "status": "context",
+      "reason": "Explica la prioridad de instrumentación."
+    },
+    "417": {
+      "status": "partial",
+      "reason": "Perfil GDS operativo; no cotejo físico de todos los equipos y controles citados."
+    },
+    "419": {
+      "status": "context",
+      "reason": "Motivación y continuidad con la paridad previa del osciloscopio."
+    },
+    "452": {
+      "status": "partial",
+      "reason": "Existen escenarios de línea y modelo resistivo didáctico; cableado con RLC distribuido y fallas integradas por tipo está pendiente."
+    },
+    "554": {
+      "status": "partial",
+      "reason": "Existen cavidad PEC con Yee 3D, guía TE10 Mur ABC, Berenger PML 3D, electrostática SOR y FEM tetraédrico 3D para sólidos triangulados STL/STEP (caja, L no convexa y disipador con aletas). Faltan mallado B-Rep adaptativo directo de ensamblajes arbitrarios y validación física externa.",
+      "annotationIds": [
+        "systems-16-solver-electromagnetico-2d-y-3d"
+      ]
+    },
+    "556": {
+      "status": "context",
+      "reason": "Justifica ampliar el modelo analítico 1D."
+    },
+    "590": {
+      "status": "context",
+      "reason": "Motiva la colección de materiales, no fija un ensayo."
+    },
+    "611": {
+      "status": "partial",
+      "reason": "47 entradas y consulta dimensional; faltan materiales y propiedades con procedencia medible.",
+      "annotationIds": [
+        "material-propiedades"
+      ]
+    },
+    "677": {
+      "status": "partial",
+      "reason": "El banco didáctico aislado, la pinza para el fusible virtual y el calibre entre centros tienen acciones acotadas. No cubren todas las variantes ni la fabricación y reparación de circuitos arbitrarios."
+    },
+    "728": {
+      "status": "context",
+      "reason": "Alcance pedagógico; no validación clínica.",
+      "annotationIds": [
+        "systems-22-uso-educativo-de-las-simulaciones-biomedicas"
+      ]
+    },
+    "732": {
+      "status": "context",
+      "reason": "Objetivo educativo cubierto por los requisitos específicos de la sección 23.",
+      "annotationIds": [
+        "systems-23-fisica-aplicada-a-circuitos-reales"
+      ]
+    },
+    "778": {
+      "status": "context",
+      "reason": "Referencia de capacidad y compatibilidad, no copia literal de aplicaciones."
+    },
+    "810": {
+      "status": "context",
+      "reason": "Distingue fuente oficial de la asignación didáctica propuesta."
+    },
+    "814": {
+      "status": "context",
+      "reason": "Los criterios verificables están desglosados en las 13 capas."
+    },
+    "816": {
+      "status": "context",
+      "reason": "Remite a las capas enumeradas en la sección 27."
+    },
+    "818": {
+      "status": "partial",
+      "reason": "Un ejemplo SPICE de MOSFET no prueba todas las capas ni una referencia comercial."
+    },
+    "841": {
+      "status": "context",
+      "reason": "Introducción a las 15 condiciones de aceptación."
+    },
+    "845": {
+      "status": "context",
+      "reason": "Objetivo de producto; se mide por las secciones trazadas."
+    },
+    "847": {
+      "status": "partial",
+      "reason": "Las 463 filas están trazadas en los datos; trazabilidad no equivale a implementación total."
+    },
+    "856": {
+      "status": "partial",
+      "reason": "Activos 3D del banco existentes; faltan modelos precisos para todo el alcance."
+    },
+    "857": {
+      "status": "partial",
+      "reason": "Materiales y dimensiones existen para subconjuntos, no para todas las referencias."
+    },
+    "858": {
+      "status": "partial",
+      "reason": "Se conservan familias y prototipos; falta fidelidad física validada por variante."
+    },
+    "859": {
+      "status": "partial",
+      "reason": "Simbología de subconjuntos y exportación KiCad, no biblioteca completa."
+    },
+    "860": {
+      "status": "partial",
+      "reason": "Hay ejemplos de biblioteca KiCad con geometría nominal y terminales; falta validar cada encapsulado, sus tolerancias y el montaje real."
+    },
+    "861": {
+      "status": "partial",
+      "reason": "Pinouts de subconjuntos; faltan asignaciones exactas y pruebas por fabricante."
+    },
+    "862": {
+      "status": "partial",
+      "reason": "Modelo eléctrico de subconjuntos; no curvas ni tolerancias de todas las referencias."
+    },
+    "863": {
+      "status": "partial",
+      "reason": "Núcleos existentes y nuevos modelos didácticos con pruebas; siguen faltando dominios y acoples por referencia."
+    },
+    "864": {
+      "status": "partial",
+      "reason": "Algunos modelos de motor y disipación; faltan campos y calibración por componente y entorno."
+    },
+    "865": {
+      "status": "partial",
+      "reason": "Modelos de pérdidas y parásitos acotados; faltan distribuciones y medidas por pieza."
+    },
+    "866": {
+      "status": "partial",
+      "reason": "Casos de fallas existentes en circuitos didácticos; faltan mecanismos físicos y validación por pieza."
+    },
+    "867": {
+      "status": "specified",
+      "reason": "Falta procedencia primaria de hoja de datos por cada variante presente."
+    },
+    "868": {
+      "status": "partial",
+      "reason": "Pruebas automáticas ejecutadas para los subconjuntos; la matriz completa físico-visual falta."
+    },
+    "880": {
+      "status": "context",
+      "reason": "Resultado final previsto, cubierto por los 15 requisitos."
+    },
+    "882": {
+      "status": "context",
+      "reason": "Principio de extensión por datos, reflejado en la estructura versionada."
+    },
+    "884": {
+      "status": "context",
+      "reason": "Alcance del adjunto y límite del inventario universal."
+    }
+  }
+}

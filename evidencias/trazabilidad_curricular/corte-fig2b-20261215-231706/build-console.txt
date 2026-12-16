@@ -1,0 +1,4 @@
+[0/2] Re-checking globbed directories...
+[1/5] Automatic MOC for target el2110_empty_bench_guides_tests
+[2/4] Building CXX object CMakeFiles\el2110_empty_bench_guides_tests.dir\tests\el2110_empty_bench_guides_tests.cpp.obj
+[3/4] Linking CXX executable el2110_empty_bench_guides_tests.exe

@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <chrono>
 #include <future>
+#include <mutex>
+#include <thread>
 
 namespace lab3d {
 
@@ -618,21 +620,37 @@ QJsonObject AiAgentManager::sendChatTurn(const ProviderConfig& cfg,
         std::vector<std::tuple<std::string, std::string, std::string>> rotations;
         std::string keyLabel;
     };
-    // Ejecutar la petición HTTP en hilo trabajador para NO congelar el viewport 3D ni el loop Qt
-    auto fut = std::async(std::launch::async, [transport = m_transport.get(), ring, auth, req]() {
+    struct WorkerState {
+        std::atomic<bool> done{false};
+        std::mutex mtx;
+        WorkerResult result;
+    };
+    auto ws = std::make_shared<WorkerState>();
+    auto transport = m_transport;
+    // Ejecutar la petición HTTP en hilo desacoplado para que cancelar NUNCA bloquee el hilo Qt en ~future()
+    std::thread([ws, transport, ring, auth, req]() {
         WorkerResult wr;
-        lab::ai::KeyRotatingHttpClient rotating(
-            *transport,
-            ring,
-            auth,
-            [&wr](const std::string& from, const std::string& to, const std::string& reason) {
-                wr.rotations.emplace_back(from, to, reason);
-            });
-        wr.resp = rotating.send(req);
-        wr.keyLabel = rotating.lastUsedLabel();
-        return wr;
-    });
-    while (fut.wait_for(std::chrono::milliseconds(15)) != std::future_status::ready) {
+        if (transport) {
+            lab::ai::KeyRotatingHttpClient rotating(
+                *transport,
+                ring,
+                auth,
+                [&wr](const std::string& from, const std::string& to, const std::string& reason) {
+                    wr.rotations.emplace_back(from, to, reason);
+                });
+            wr.resp = rotating.send(req);
+            wr.keyLabel = rotating.lastUsedLabel();
+        } else {
+            wr.resp.transportOk = false;
+            wr.resp.transportError = "Transporte HTTP no disponible";
+        }
+        {
+            std::lock_guard<std::mutex> lk(ws->mtx);
+            ws->result = std::move(wr);
+        }
+        ws->done.store(true, std::memory_order_release);
+    }).detach();
+    while (!ws->done.load(std::memory_order_acquire)) {
         if (QCoreApplication::instance()) {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 12);
         }
@@ -640,8 +658,13 @@ QJsonObject AiAgentManager::sendChatTurn(const ProviderConfig& cfg,
             errOut = "Solicitud cancelada por el usuario";
             return {};
         }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    WorkerResult wr = fut.get();
+    WorkerResult wr;
+    {
+        std::lock_guard<std::mutex> lk(ws->mtx);
+        wr = std::move(ws->result);
+    }
     for (const auto& ev : wr.rotations) {
         appendRotationEvent(std::get<0>(ev), std::get<1>(ev), std::get<2>(ev));
     }
@@ -752,12 +775,26 @@ QJsonObject AiAgentManager::runAgentPrompt(const QString& prompt,
     QJsonArray messages;
     QJsonObject sysMsg;
     sysMsg["role"] = "system";
-    sysMsg["content"] = "Eres el asistente de IA integrado del Emulador del Laboratorio de Electrónica TEC EL-2110. "
+    sysMsg["content"] = "Eres el asistente de IA integrado del Emulador del Laboratorio de Electrónica. "
                         "Puedes inspeccionar y operar el 100% del laboratorio 3D usando las herramientas MCP disponibles "
                         "(protoboard, componentes, cables, sondas, 58 controles 3D, osciloscopio GDS-1202B, GDM-8341, "
                         "GPE-2323, Hantek HDG3000B, motor ngspice-47/MNA y exportaciones). "
                         "Responde con rigor metrológico y honestidad técnica.";
     messages.append(sysMsg);
+    // Reinyectar historial conversacional reciente (últimos 12 turnos válidos user/assistant)
+    const int histEnd = std::max(0, static_cast<int>(m_transcript.size()) - 1);
+    const int histStart = std::max(0, histEnd - 12);
+    for (int hi = histStart; hi < histEnd; ++hi) {
+        const QJsonObject prev = m_transcript.at(hi).toObject();
+        const QString role = prev.value("role").toString();
+        const QString text = prev.value("text").toString();
+        if ((role == "user" || role == "assistant") && !text.isEmpty()) {
+            QJsonObject hm;
+            hm["role"] = role;
+            hm["content"] = text.left(4000);
+            messages.append(hm);
+        }
+    }
     QJsonObject userMsg;
     userMsg["role"] = "user";
     userMsg["content"] = prompt;
@@ -814,6 +851,12 @@ QJsonObject AiAgentManager::runAgentPrompt(const QString& prompt,
         aMsg["content"] = txt;
         QJsonArray oaiCalls;
         for (const auto& cv : calls) {
+            if (m_cancelRequested.load()) {
+                result["ok"] = false;
+                result["error"] = "Cancelado por el usuario";
+                result["tool_trace"] = toolTrace;
+                return result;
+            }
             QJsonObject c = cv.toObject();
             QJsonObject fn;
             fn["name"] = c.value("name").toString();
@@ -828,6 +871,12 @@ QJsonObject AiAgentManager::runAgentPrompt(const QString& prompt,
         messages.append(aMsg);
 
         for (const auto& cv : calls) {
+            if (m_cancelRequested.load()) {
+                result["ok"] = false;
+                result["error"] = "Cancelado por el usuario";
+                result["tool_trace"] = toolTrace;
+                return result;
+            }
             QJsonObject c = cv.toObject();
             QString tName = c.value("name").toString();
             QJsonObject tArgs = c.value("arguments").toObject();
@@ -851,12 +900,19 @@ QJsonObject AiAgentManager::runAgentPrompt(const QString& prompt,
         }
     }
 
+    QStringList summaryParts;
+    for (const auto& tv : toolTrace) {
+        const QJsonObject to = tv.toObject();
+        summaryParts.append(to.value("tool").toString() + (to.value("ok").toBool() ? " (OK)" : " (ERR)"));
+    }
     QJsonObject aEntry;
     aEntry["role"] = "assistant";
     aEntry["text"] = finalAnswer;
     aEntry["provider"] = QString::fromStdString(cfg.id);
     aEntry["key_label"] = usedKey;
     aEntry["tool_calls_count"] = toolTrace.size();
+    aEntry["tool_trace"] = toolTrace;
+    aEntry["tool_summary"] = summaryParts.join(" · ");
     aEntry["timestamp"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
     m_transcript.append(aEntry);
     emit transcriptChanged();

@@ -1,0 +1,1708 @@
+{
+  "schema": "tec.catalog-expansion.domain/1",
+  "domain": "digital",
+  "items": [
+    {
+      "id": "digital-familias-ls",
+      "section": 5,
+      "label": "Familias lógicas completas",
+      "references": [
+        "74LS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El perfil didáctico de temporización no valida umbrales, corriente, fan-out ni dispersión por componente."
+    },
+    {
+      "id": "digital-familias-74hct-ref",
+      "section": 5,
+      "label": "Familias lógicas completas",
+      "references": [
+        "74HCT"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "74HCT"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "digital-familias",
+      "section": 5,
+      "label": "Familias lógicas completas",
+      "references": [
+        "74xx",
+        "74ALS",
+        "74S",
+        "74F",
+        "74HC",
+        "74AC",
+        "74ACT",
+        "74LVC",
+        "74AHC",
+        "74AUC",
+        "CD4000"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Perfiles 74LS/74HC/CD4000/74AC/74LVC (74HCT separado en digital-familias-74hct-ref); faltan 74ALS/74S/74F/74ACT/74AHC/74AUC y caracterización completa por pieza, carga y temperatura.",
+      "sampleScope": "SN74HCT00: límites TTL, márgenes de esquina, NAND 0/1/X y retardo típico a 25 °C y 50 pF. Entre 4,5 y 5,5 V se interpola; no es una medición.",
+      "sampleSource": {"manufacturer": "Texas Instruments", "document": "SCLS062F (2022-10)", "locator": "pp. 1, 4–5, §§ 5.2–5.5", "url": "https://www.ti.com/lit/ds/symlink/sn74hct00.pdf"},
+      "generic_tested_references": [
+        "74HC",
+        "74AC",
+        "74LVC",
+        "CD4000"
+      ]
+    },
+    {
+      "id": "digital-nand-ref",
+      "section": 5,
+      "label": "NAND",
+      "references": [
+        "7400"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "7400"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "digital-nand",
+      "section": 5,
+      "label": "NAND",
+      "references": [
+        "7410",
+        "7420",
+        "7430"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Tabla NAND genérica a cuatro estados (7400 verificado por referencia en digital-nand-ref). Faltan 3/4/8 entradas y límites eléctricos por referencia."
+    },
+    {
+      "id": "digital-nor",
+      "section": 5,
+      "label": "NOR",
+      "references": [
+        "7402",
+        "7427",
+        "4001"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Tabla NOR genérica de dos entradas. Probar tres entradas, cargas y niveles de salida por familia."
+    },
+    {
+      "id": "digital-not-ref",
+      "section": 5,
+      "label": "NOT",
+      "references": [
+        "7404"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "7404"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "digital-not",
+      "section": 5,
+      "label": "NOT",
+      "references": [
+        "7414",
+        "4069"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se ha probado inversión lógica (7404 verificado por referencia en digital-not-ref), no histéresis de 7414 ni perfiles de 4069."
+    },
+    {
+      "id": "digital-and",
+      "section": 5,
+      "label": "AND",
+      "references": [
+        "7408",
+        "7411",
+        "7421",
+        "4081"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "La función AND genérica no acredita los terminales ni los límites eléctricos de los integrados."
+    },
+    {
+      "id": "digital-or",
+      "section": 5,
+      "label": "OR",
+      "references": [
+        "7432",
+        "4071"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Validar asignación de pines y niveles de salida de cada familia además de la función OR."
+    },
+    {
+      "id": "digital-xor",
+      "section": 5,
+      "label": "XOR",
+      "references": [
+        "7486",
+        "4070"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Validar los cuatro canales, umbrales y tiempos por referencia además de la paridad genérica."
+    },
+    {
+      "id": "digital-xnor",
+      "section": 5,
+      "label": "XNOR",
+      "references": [
+        "74266",
+        "4077"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se ha probado equivalencia lógica de dos entradas, no salidas de colector abierto ni polarización externa por modelo."
+    },
+    {
+      "id": "digital-schmitt",
+      "section": 5,
+      "label": "Schmitt Trigger",
+      "references": [
+        "7414",
+        "4093"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Histéresis y oscilador RC Schmitt Trigger en C++23; faltan tiempos de propagación 7414/4093 por fabricante."
+    },
+    {
+      "id": "digital-ff-d-ref",
+      "section": 5,
+      "label": "Flip-flop D",
+      "references": [
+        "7474"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "7474"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "digital-ff-d",
+      "section": 5,
+      "label": "Flip-flop D",
+      "references": [
+        "4013"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Hay captura D, retención y borrado asíncrono (7474 verificado por referencia en digital-ff-d-ref). Verificar CD4013B por integrado."
+    },
+    {
+      "id": "digital-ff-jk",
+      "section": 5,
+      "label": "Flip-flop JK",
+      "references": [
+        "7476",
+        "74112",
+        "4027"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se ha probado la tabla binaria JK. Faltan flancos y prioridades de controles por referencia."
+    },
+    {
+      "id": "digital-latches",
+      "section": 5,
+      "label": "Latches",
+      "references": [
+        "7475",
+        "74373",
+        "74573"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Latch transparente 8 bits con control OE/alta impedancia en C++23; faltan temporizaciones 7475/74373/74573 por hoja de datos."
+    },
+    {
+      "id": "digital-registros",
+      "section": 5,
+      "label": "Registros",
+      "references": [
+        "74164",
+        "74165",
+        "74194",
+        "74595"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "El bloque acepta carga paralela y datos serie. Faltan perfiles de sentido, reloj de almacenamiento y habilitación por referencia."
+    },
+    {
+      "id": "digital-contadores-ref",
+      "section": 5,
+      "label": "Contadores",
+      "references": [
+        "4017"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "4017"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "layer_evidence": {
+        "visual3d": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "package": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "symbol": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "footprint": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "pinout": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "parasitics": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "faults": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "digital-contadores",
+      "section": 5,
+      "label": "Contadores",
+      "references": [
+        "7490",
+        "7493",
+        "74161",
+        "74163",
+        "74192",
+        "74193"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Contador binario genérico (4017 verificado por referencia en digital-contadores-ref); faltan perfiles de módulo, precarga y descenso por referencia."
+    },
+    {
+      "id": "digital-mux",
+      "section": 5,
+      "label": "Multiplexores",
+      "references": [
+        "74150",
+        "74151",
+        "74153",
+        "74157"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Selector ideal 2:1 validado para cuatro estados. Faltan anchos, polaridades y habilitaciones específicas."
+    },
+    {
+      "id": "digital-demux",
+      "section": 5,
+      "label": "Demultiplexores",
+      "references": [
+        "74138",
+        "74139",
+        "74154"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "La prueba 1:16 es genérica y activa en alto. Verificar polaridades y combinaciones de habilitación por referencia."
+    },
+    {
+      "id": "digital-encoder",
+      "section": 5,
+      "label": "Codificadores",
+      "references": [
+        "74147",
+        "74148"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Codificador de prioridad 8-a-3 en C++23; falta netlist y pinout comercial 74147/74148."
+    },
+    {
+      "id": "digital-decoder-47",
+      "section": 5,
+      "label": "Decodificadores",
+      "references": [
+        "7447"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Hay conversión BCD a segmentos activos bajos; faltan control de prueba, supresión de ceros y salida eléctrica."
+    },
+    {
+      "id": "digital-decoder-resto",
+      "section": 5,
+      "label": "Decodificadores",
+      "references": [
+        "7448",
+        "CD4511"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Decodificador BCD a 7 segmentos con blanking en C++23; faltan variantes 7448/CD4511 por fabricante."
+    },
+    {
+      "id": "digital-sumadores",
+      "section": 5,
+      "label": "Sumadores",
+      "references": [
+        "7483",
+        "74283"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "La suma de cuatro bits con acarreo no valida patillaje ni propagación de cada integrado."
+    },
+    {
+      "id": "digital-comparadores",
+      "section": 5,
+      "label": "Comparadores",
+      "references": [
+        "7485"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Comparador de magnitud de 4 bits en C++23; falta cascada y pinout completo 7485."
+    },
+    {
+      "id": "digital-alu",
+      "section": 5,
+      "label": "ALU",
+      "references": [
+        "74181"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "ALU de 4 bits (ADD/SUB/AND/XOR y acarreo) en C++23; faltan los 32 modos completos y acarreo anticipado 74181."
+    },
+    {
+      "id": "digital-buffers",
+      "section": 5,
+      "label": "Buffers",
+      "references": [
+        "74244",
+        "74125",
+        "74126"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "La salida triestado genérica no valida polaridades de habilitación, grupos de salidas ni corriente admisible."
+    },
+    {
+      "id": "digital-transceptores",
+      "section": 5,
+      "label": "Transceptores",
+      "references": [
+        "74245"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Transceptor bidireccional octal DIR/OE en C++23; falta contención eléctrica detallada 74245."
+    },
+    {
+      "id": "digital-nivel",
+      "section": 5,
+      "label": "Adaptadores de nivel",
+      "references": [
+        "TXS0108E",
+        "TXB0108",
+        "74LVC245"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Adaptador bidireccional Vcca/Vccb con acelerador de flanco en C++23; falta simulación transitoria TXS0108E/74LVC245."
+    },
+    {
+      "id": "digital-fsm",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "máquinas de estados finitos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se prueba un detector Moore solapado de 101. Faltan validaciones de tablas de usuario y recuperación de estados inalcanzables."
+    },
+    {
+      "id": "digital-memorias",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "memorias"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Existe ROM como tabla de consulta. Faltan escrituras, colisiones y latencias de RAM configurable."
+    },
+    {
+      "id": "digital-shift",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "registros de desplazamiento"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Hay carga paralela y desplazamiento serie de cuatro bits. Validar ambos sentidos, anchos y reloj ambiguo."
+    },
+    {
+      "id": "digital-gray",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "contadores Gray"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "La secuencia de tres bits está probada; ampliar verificación de anchos, desbordamiento y retardos."
+    },
+    {
+      "id": "digital-frecuencia",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "divisores de frecuencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Divisor de frecuencia programable /N con ciclo de trabajo en C++23; falta bloque editable en UI."
+    },
+    {
+      "id": "digital-mult",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "multiplicadores"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Existen ejemplos de 5×5 y 32×32 sin signo; falta parametrizar anchos, signo y desbordamiento."
+    },
+    {
+      "id": "digital-div",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "divisores binarios"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Divisor binario entero restaurador (cociente/residuo) en C++23; falta integración en esquemático interactivo."
+    },
+    {
+      "id": "digital-pwm",
+      "section": 5,
+      "label": "Bloques digitales configurables",
+      "references": [
+        "generadores PWM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "PWM probado en Timer0 AVR. Falta un bloque independiente con frecuencia, fase y resolución explícitas."
+    },
+    {
+      "id": "digital-xz",
+      "section": 5,
+      "label": "Motor digital",
+      "references": [
+        "estados X y Z"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Comprobar propagación por la red completa hasta las sondas y conservar los estados en exportación y relectura."
+    },
+    {
+      "id": "digital-timing",
+      "section": 5,
+      "label": "Motor digital",
+      "references": [
+        "retardos de propagación",
+        "metastabilidad",
+        "tiempos de setup y hold",
+        "contención de buses",
+        "glitches"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Se verifica un pulso de tres unidades en la red de eventos. El análisis 74LS de setup y hold representa la violación como X por separado. Falta acoplarlo a los flancos y validar recuperación por dispositivo."
+    },
+    {
+      "id": "digital-uno",
+      "section": 6,
+      "label": "Arduino",
+      "references": [
+        "Uno R3"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "El modelo Uno ejecuta programas AVR y gobierna pines; falta validar la placa física completa y su interfaz USB."
+    },
+    {
+      "id": "digital-arduino",
+      "section": 6,
+      "label": "Arduino",
+      "references": [
+        "Uno R4",
+        "Nano",
+        "Mega 2560",
+        "Leonardo",
+        "Micro",
+        "Due"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "src/mcu/arduino_uno.cpp",
+        "src/mcu/arm_cortex_m.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Perfiles AVR/ARM (Nano, Mega 2560, Leonardo, Uno R4, Due) ejecutados en C++23 con memoria y pines propios; faltan periféricos USB nativos completos, Micro y validación de placa física.",
+      "generic_tested_references": [
+        "Nano",
+        "Mega 2560",
+        "Leonardo",
+        "Uno R4",
+        "Due"
+      ]
+    },
+    {
+      "id": "digital-avr328",
+      "section": 6,
+      "label": "AVR",
+      "references": [
+        "ATmega328P"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Ejecución parcial de Intel HEX con SRAM y periféricos. Faltan conformidad completa de instrucciones, temporización y periféricos restantes."
+    },
+    {
+      "id": "digital-avr",
+      "section": 6,
+      "label": "AVR",
+      "references": [
+        "ATmega2560",
+        "ATmega32U4",
+        "ATtiny85"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "src/mcu/arduino_uno.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Código máquina AVR ejecutado con mapas de Flash/SRAM/EEPROM de ATmega2560, ATmega32U4 y ATtiny85; faltan registros USB/USI completos y vectores específicos de cada variante.",
+      "generic_tested_references": [
+        "ATmega2560",
+        "ATmega32U4",
+        "ATtiny85"
+      ]
+    },
+    {
+      "id": "digital-pic",
+      "section": 6,
+      "label": "PIC",
+      "references": [
+        "PIC16F84A",
+        "PIC16F877A",
+        "PIC18F4550",
+        "PIC18F4520",
+        "dsPIC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Núcleo ISA PIC16 Mid-Range 14-bit (35 instrucciones, bancos STATUS RP0/RP1, PORTB/TRISB, TMR0 ISR vector 0x0004, INHX8M) y MAC Q15 dsPIC verificados; faltan PIC18F4550/4520 16-bit y periféricos MSSP/ADC completos.",
+      "generic_tested_references": [
+        "PIC16F84A",
+        "PIC16F877A",
+        "dsPIC"
+      ]
+    },
+    {
+      "id": "digital-stm32",
+      "section": 6,
+      "label": "STM32",
+      "references": [
+        "F103",
+        "F401",
+        "F407",
+        "G0",
+        "G4",
+        "H7"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arm_cortex_m.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Ejecución Thumb-16/32 con perfiles STM32F103/F401/F407/G0 (Flash/SRAM/reloj/GPIO/USART/SysTick/NVIC); faltan STM32G4/H7, árbol RCC/DMA completo y validación contra binarios CubeIDE.",
+      "generic_tested_references": [
+        "F103",
+        "F401",
+        "F407",
+        "G0"
+      ]
+    },
+    {
+      "id": "digital-esp",
+      "section": 6,
+      "label": "ESP",
+      "references": [
+        "ESP8266",
+        "ESP32",
+        "ESP32-S3",
+        "ESP32-C3",
+        "ESP32-C6"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "ESP32-C3 ejecutado en núcleo RV32IMFC nativo y perfiles de memoria ESP32/ESP8266; faltan ISA Xtensa LX6/LX7 nativa, radio Wi-Fi/BLE y ESP32-S3/C6 completos.",
+      "generic_tested_references": [
+        "ESP32-C3"
+      ]
+    },
+    {
+      "id": "digital-raspberry",
+      "section": 6,
+      "label": "Raspberry Pi",
+      "references": [
+        "Pico",
+        "Pico 2",
+        "Raspberry Pi 3",
+        "Raspberry Pi 4",
+        "Raspberry Pi 5"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arm_cortex_m.cpp",
+        "src/mcu/riscv_cpu.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "RP2040 (Pico, Thumb Cortex-M0+) y RP2350 (Pico 2, RV32IMC) ejecutados nativamente; faltan bloques PIO dedicados y emulación Linux/AArch64 completa para Raspberry Pi 3/4/5.",
+      "generic_tested_references": [
+        "Pico",
+        "Pico 2"
+      ]
+    },
+    {
+      "id": "digital-msp430",
+      "section": 6,
+      "label": "TI MSP430",
+      "references": [
+        "MSP430G2553",
+        "familias relacionadas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Núcleo ISA TI MSP430G2553 16-bit (Format I/II/III, generadores de constantes CG1/CG2, P1DIR/P1OUT y modo LPM0) verificado en C++23; faltan Timer_A, ADC10, USCI y otras subfamilias.",
+      "generic_tested_references": [
+        "MSP430G2553"
+      ]
+    },
+    {
+      "id": "digital-rv32",
+      "section": 6,
+      "label": "RISC-V",
+      "references": [
+        "RV32I",
+        "RV32IM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "El ensamblador didáctico ejecuta un subconjunto RV32IM. No equivale a conformidad ISA ni a un cargador general de binarios."
+    },
+    {
+      "id": "digital-riscv",
+      "section": 6,
+      "label": "RISC-V",
+      "references": [
+        "RV32IMAC",
+        "RV64"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Núcleo RV32IMFC + extensión comprimida RVC 16-bit, Sv32 y pantalla bitmap RARS verificados en C++23; faltan extensión atómica A, RV64 y SMP multinúcleo."
+    },
+    {
+      "id": "digital-arm",
+      "section": 6,
+      "label": "ARM",
+      "references": [
+        "Cortex-M0",
+        "Cortex-M0+",
+        "Cortex-M3",
+        "Cortex-M4",
+        "Cortex-M7",
+        "Cortex-M33"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arm_cortex_m.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Subconjunto Thumb-16/32, NVIC de 32 IRQ, SysTick y perfiles Cortex-M0/M0+/M3/M4 verificados; faltan FPU Cortex-M4F, TrustZone Cortex-M33, Cortex-M7 y conformidad ISA completa.",
+      "generic_tested_references": [
+        "Cortex-M0",
+        "Cortex-M0+",
+        "Cortex-M3",
+        "Cortex-M4"
+      ]
+    },
+    {
+      "id": "digital-clasicos",
+      "section": 6,
+      "label": "Procesadores clásicos",
+      "references": [
+        "8051",
+        "8085",
+        "8086",
+        "Z80",
+        "6502",
+        "Motorola 68000"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Núcleos ejecutables C++23 para Intel 8051 (MCS-51 con MUL AB/P1/DJNZ) y MOS 6502 (ADC/pila/saltos/BRK); faltan decodificadores completos para 8085, 8086, Z80 y Motorola 68000.",
+      "generic_tested_references": [
+        "8051",
+        "6502"
+      ]
+    },
+    {
+      "id": "digital-xilinx",
+      "section": 6,
+      "label": "FPGA AMD/Xilinx",
+      "references": [
+        "Spartan",
+        "Artix-7",
+        "Zynq"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vhdl_fpga.cpp",
+        "src/digital/verilog_runner.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelo de recursos LUT/FF/BRAM/DSP, análisis STA y validación de pines XDC de Nexys 4 DDR (Artix-7 XC7A100T), Spartan-7 y Zynq-7020; no sintetiza ni genera bitstreams propietarios.",
+      "generic_tested_references": [
+        "Spartan",
+        "Artix-7",
+        "Zynq"
+      ]
+    },
+    {
+      "id": "digital-intel",
+      "section": 6,
+      "label": "FPGA Altera/Intel",
+      "references": [
+        "Cyclone",
+        "MAX 10",
+        "Arria"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vhdl_fpga.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelo paramétrico de recursos y STA para Cyclone IV, MAX 10 y Arria 10 en C++23; falta síntesis de primitivas Quartus y programación bitstream.",
+      "generic_tested_references": [
+        "Cyclone",
+        "MAX 10",
+        "Arria"
+      ]
+    },
+    {
+      "id": "digital-lattice",
+      "section": 6,
+      "label": "FPGA Lattice",
+      "references": [
+        "iCE40",
+        "ECP5"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vhdl_fpga.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelo paramétrico de recursos y STA para iCE40 HX8K y ECP5-85F en C++23; falta integración completa con Yosys/nextpnr.",
+      "generic_tested_references": [
+        "iCE40",
+        "ECP5"
+      ]
+    },
+    {
+      "id": "digital-cpld",
+      "section": 6,
+      "label": "CPLD",
+      "references": [
+        "XC9500",
+        "MAX II",
+        "ATF150x"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vhdl_fpga.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelo de capacidad de macroceldas, desbordamiento y temporización para XC9572XL, MAX II y ATF1504 en C++23; falta programación JEDEC/SVF.",
+      "generic_tested_references": [
+        "XC9500",
+        "MAX II",
+        "ATF150x"
+      ]
+    },
+    {
+      "id": "digital-dsp",
+      "section": 6,
+      "label": "DSP",
+      "references": [
+        "TI C2000",
+        "dsPIC",
+        "procesadores de señal dedicados"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Motor MAC punto fijo Q15 con acumulador de guarda de 40 bits, redondeo convergente y saturación FIR verificado en C++23; faltan ISA completa C28x/dsPIC y direccionamiento bit-reversed.",
+      "generic_tested_references": [
+        "TI C2000",
+        "dsPIC"
+      ]
+    },
+    {
+      "id": "digital-per-uno",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "GPIO",
+        "ADC",
+        "PWM",
+        "timers",
+        "memoria Flash",
+        "UART"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Verificados casos concretos del AVR como ADC, Timer0, carga de Flash y transmisión UART. Faltan perfiles completos de registros y temporización por dispositivo."
+    },
+    {
+      "id": "digital-per-i2c",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "I²C",
+        "controladores de pantalla"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Ensayo de Wire y LCD en 0x27; falta validar coexistencia de dispositivos, arbitraje, retardos y otros controladores."
+    },
+    {
+      "id": "digital-per-interrupciones",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "interrupciones"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "src/lab_cli.cpp",
+        "tools/tec_v3/check_avr.py",
+        "tests/tec_v3/fixtures/uno_timer_uart.c",
+        "tests/tec_v3/test_check_avr.py"
+      ],
+      "remaining": "Timer0 del ATmega328P: se verifican cuatro desbordamientos, D13 y UART. Faltan vectores, prioridades y latencias para los demás periféricos y núcleos."
+    },
+    {
+      "id": "digital-per-temporales",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "DAC",
+        "DMA",
+        "watchdog",
+        "RTC",
+        "EEPROM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Watchdog Timer (WDTCSR/WDR), EEPROM 1 KB (EECR/EEDR/EEAR), SLEEP (SMCR), ACSR e ICP1 verificados en ATmega328P; faltan DAC dedicado, DMA y RTC externo por referencia."
+    },
+    {
+      "id": "digital-per-serial",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "USART",
+        "SPI",
+        "CAN",
+        "USB",
+        "Ethernet",
+        "I²S"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Analizador C++23 de tramas USART/SPI/CAN 2.0A con CRC-15 (0x4599); faltan controladores hardware específicos por MCU."
+    },
+    {
+      "id": "digital-per-depuracion",
+      "section": 6,
+      "label": "Periféricos que debe emular",
+      "references": [
+        "JTAG",
+        "SWD"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "FSM JTAG TAP IEEE 1149.1 y paridad de cabecera ARM SWD en C++23; falta depurador paso a paso acoplado a hardware."
+    },
+    {
+      "id": "digital-c",
+      "section": 6,
+      "label": "Programas reales e interacción con el banco virtual",
+      "references": [
+        "C",
+        "C++"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "src/lab_cli.cpp",
+        "tools/tec_v3/check_avr.py",
+        "tests/tec_v3/fixtures/uno_timer_uart.c",
+        "tests/tec_v3/test_check_avr.py",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Un programa C compilado para AVR interactúa con D13 y UART por Intel HEX. El intérprete de sketches no acredita compatibilidad general con C++ ni otras placas."
+    },
+    {
+      "id": "digital-asm",
+      "section": 6,
+      "label": "Programas reales e interacción con el banco virtual",
+      "references": [
+        "ensamblador"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Hay ejecución de ensamblador RV32IM; faltan carga general de artefactos y conexión de E/S a los instrumentos."
+    },
+    {
+      "id": "digital-verilog",
+      "section": 6,
+      "label": "Programas reales e interacción con el banco virtual",
+      "references": [
+        "Verilog"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/verilog_runner.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se prueban suma y multiplicación RTL con trazas; faltan cobertura completa del lenguaje e interacción temporizada con el banco."
+    },
+    {
+      "id": "digital-vhdl",
+      "section": 6,
+      "label": "Programas reales e interacción con el banco virtual",
+      "references": [
+        "VHDL"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vhdl_fpga.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Simulador nativo C++23 de subconjunto VHDL IEEE 1076/1164 (entity/architecture, std_logic 4-estados, when..else y process rising_edge con pruebas negativas); faltan paquetes complejos, generics y testbenches completos.",
+      "generic_tested_references": [
+        "VHDL"
+      ]
+    },
+    {
+      "id": "digital-rom",
+      "section": 7,
+      "label": "ROM",
+      "references": [
+        "PROM",
+        "EPROM",
+        "EEPROM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo de capacidad y acceso ROM/EPROM en C++23 + mapeo 27C64 en .ms14; falta cargador binario de tablas comerciales."
+    },
+    {
+      "id": "digital-eeprom",
+      "section": 7,
+      "label": "EEPROM serial",
+      "references": [
+        "24C02",
+        "24C256",
+        "93C46"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Escritura por páginas I2C y resistencia de ciclos EEPROM en C++23; falta protocolo completo 24C02/24C256/93C46."
+    },
+    {
+      "id": "digital-sram",
+      "section": 7,
+      "label": "SRAM",
+      "references": [
+        "6116",
+        "6264",
+        "62256"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo temporal y consumo standby SRAM 6T en C++23; faltan buses paralelos 6116/6264/62256 interactivos."
+    },
+    {
+      "id": "digital-dram",
+      "section": 7,
+      "label": "DRAM",
+      "references": [
+        "SDRAM",
+        "DDR",
+        "DDR2",
+        "DDR3",
+        "DDR4",
+        "DDR5"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Intervalo de refresco tREFI y sobrecarga 1T1C DRAM en C++23; faltan bancos y controladores DDR/DDR2 completos."
+    },
+    {
+      "id": "digital-flash",
+      "section": 7,
+      "label": "Flash",
+      "references": [
+        "NOR",
+        "NAND",
+        "W25Q32",
+        "W25Q128"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Borrado por sectores, programación de páginas y tasa SPI NOR Flash en C++23; falta emulación de comandos W25Q32."
+    },
+    {
+      "id": "digital-modernas",
+      "section": 7,
+      "label": "Memorias modernas",
+      "references": [
+        "FRAM",
+        "MRAM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Modelo sin latencia de escritura y resistencia FRAM/MRAM en C++23; faltan hojas de datos comerciales por pieza."
+    },
+    {
+      "id": "digital-tarjetas",
+      "section": 7,
+      "label": "Tarjetas",
+      "references": [
+        "SD",
+        "microSD",
+        "eMMC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Protocolo SPI de bloques 512 B y CRC-7 exacto (CMD0=0x95) en C++23; falta imagen de sistema de archivos FAT virtual."
+    },
+    {
+      "id": "digital-almacenamiento",
+      "section": 7,
+      "label": "Almacenamiento",
+      "references": [
+        "SSD SATA",
+        "NVMe",
+        "unidades USB"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Controlador de bloques de 512 B en memoria con escritura/lectura LBA, verificación CRC-32, desgaste y rechazo de LBA fuera de rango para NVMe/SATA/USB-BOT; faltan imágenes persistentes y pilas PCIe/USB físicas.",
+      "generic_tested_references": [
+        "SSD SATA",
+        "NVMe",
+        "unidades USB"
+      ]
+    },
+    {
+      "id": "digital-reg-internos",
+      "section": 7,
+      "label": "Memoria interna",
+      "references": [
+        "Registros"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp",
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Hay lectura y escritura de registros AVR y RV32IM. Faltan bancos y reglas de acceso del resto de arquitecturas."
+    },
+    {
+      "id": "digital-mem-interna",
+      "section": 7,
+      "label": "Memoria interna",
+      "references": [
+        "caché L1/L2/L3",
+        "memoria virtual"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arm_cortex_m.cpp",
+        "src/mcu/riscv_cpu.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Jerarquía L1/L2/L3, SDRAM, TLB y fallo de permisos en página de solo lectura (Sv32) verificados en C++23; falta coherencia multiprocesador MESI/MOESI.",
+      "generic_tested_references": [
+        "caché L1/L2/L3",
+        "memoria virtual"
+      ]
+    },
+    {
+      "id": "digital-arq-datos",
+      "section": 7,
+      "label": "Arquitectura de Computadoras",
+      "references": [
+        "bancos de registros",
+        "ALU",
+        "pipeline"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Ejecución de instrucciones y registro de riesgos RAW, carga y salto en RV32IM; falta un camino de datos configurable y comparación ciclo a ciclo."
+    },
+    {
+      "id": "digital-arq-control",
+      "section": 7,
+      "label": "Arquitectura de Computadoras",
+      "references": [
+        "unidad de control"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "El multiplicador compara control cableado y microprogramado. Falta exponer un secuenciador configurable para procesadores."
+    },
+    {
+      "id": "digital-arq-buses",
+      "section": 7,
+      "label": "Arquitectura de Computadoras",
+      "references": [
+        "buses"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "La resolución lógica de contención no equivale a arbitraje, ráfagas y esperas de buses de memoria reales."
+    },
+    {
+      "id": "digital-arq-prediccion",
+      "section": 7,
+      "label": "Arquitectura de Computadoras",
+      "references": [
+        "predicción de saltos",
+        "jerarquías de memoria"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Instrumentación de tasa de aciertos BHT de 2 bits y gshare de 8 bits, penalización CPI y trazas L1/L2/TLB verificadas; faltan predictores TAGE/torneo y ejecución fuera de orden.",
+      "generic_tested_references": [
+        "predicción de saltos",
+        "jerarquías de memoria"
+      ]
+    }
+  ]
+}

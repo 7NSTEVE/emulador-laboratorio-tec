@@ -19,12 +19,12 @@
     {
       "name": "rc_spice_netlist_exported",
       "pass": true,
-      "detail": "bytes=535"
+      "detail": "bytes=1110"
     },
     {
       "name": "rc_exported_cir_runs_in_ngspice_con_batch",
       "pass": true,
-      "detail": "ngspice_con exit=0, log_bytes=82293"
+      "detail": "ngspice_con exit=0, log_bytes=82249"
     },
     {
       "name": "rc_hantek_50ohm_tau_shift_5pct_vs_ideal",
@@ -41,12 +41,12 @@
     {
       "name": "lab8_partA_ngspice_vs_phasor_rms",
       "pass": true,
-      "detail": "CH1=3.502V(3.485V) CH2=2.947V(2.951V) Math=1.867V(1.854V)"
+      "detail": "CH1=3.502V(3.485V) CH2=2.946V(2.951V) Math=1.867V(1.854V)"
     },
     {
       "name": "lab8_partB_ground_short_and_isolator_ngspice",
       "pass": true,
-      "detail": "shortCH2=0.188V, isoMathRMS=3.483V(3.485V), diff=0.069%"
+      "detail": "shortCH2=0.188V, isoMathRMS=3.484V(3.485V), diff=0.069%"
     },
     {
       "name": "divider_ngspice_off",
@@ -71,7 +71,7 @@
     {
       "name": "preset3_rectifier_1N4148_ngspice_crosscheck",
       "pass": true,
-      "detail": "maxDiff=0.046mV (0.0005%)"
+      "detail": "maxDiff=0.048mV (0.0005%)"
     },
     {
       "name": "preset4_psu_cc_limit_ngspice_crosscheck",
@@ -87,6 +87,46 @@
       "name": "negative_missing_dll_clean_fallback",
       "pass": true,
       "detail": "active=mna fallback=True err=LAB_NGSPICE_DLL no existe: C:\\nonexistent_dir_12345\\ngspice.dll"
+    },
+    {
+      "name": "lab8_rc_math_catalog_crosscheck",
+      "pass": true,
+      "detail": "ngspice-47 same_dll=True CH1 raw=0.0034% Vpp/phase={'mna': {'ch1_vpp': 19.7656, 'ch2_vpp': 16.6797, 'math_vpp': 10.54688, 'phase_21_deg': -32.11761}, 'ngspice': {'ch1_vpp': 19.7656, 'ch2_vpp': 16.7188, 'math_vpp': 10.54688, 'phase_21_deg': -32.16378}}",
+      "mna": {
+        "ch1_vpp": 19.7656,
+        "ch2_vpp": 16.6797,
+        "math_vpp": 10.54688,
+        "phase_21_deg": -32.11761
+      },
+      "ngspice": {
+        "ch1_vpp": 19.7656,
+        "ch2_vpp": 16.7188,
+        "math_vpp": 10.54688,
+        "phase_21_deg": -32.16378
+      },
+      "same_dll": true,
+      "max_rel_pct": 0.0034,
+      "rms_diff_v": 0.000479
+    },
+    {
+      "name": "lab8_rc_math_b_catalog_crosscheck",
+      "pass": true,
+      "detail": "ngspice-47 same_dll=True CH1 raw=0.0688% Vpp/phase={'mna': {'ch1_vpp': 10.0, 'ch2_vpp': 15.8984, 'math_vpp': 18.82812, 'phase_21_deg': -89.76422}, 'ngspice': {'ch1_vpp': 10.0, 'ch2_vpp': 15.9375, 'math_vpp': 18.82812, 'phase_21_deg': -89.95606}}",
+      "mna": {
+        "ch1_vpp": 10.0,
+        "ch2_vpp": 15.8984,
+        "math_vpp": 18.82812,
+        "phase_21_deg": -89.76422
+      },
+      "ngspice": {
+        "ch1_vpp": 10.0,
+        "ch2_vpp": 15.9375,
+        "math_vpp": 18.82812,
+        "phase_21_deg": -89.95606
+      },
+      "same_dll": true,
+      "max_rel_pct": 0.0688,
+      "rms_diff_v": 0.009172
     }
   ],
   "metrics": {
@@ -98,7 +138,7 @@
     "rc_gen50_shift_mv_at_01s": 98.10279414278833,
     "lab8_max_rel_pct": 0.0034,
     "lab8_rms_diff_mv": 0.24000000000000002,
-    "lab8_math_rms_v": 1.86658,
+    "lab8_math_rms_v": 1.86669,
     "lab8_math_rms_theory_v": 1.8542622830471112
   }
 }

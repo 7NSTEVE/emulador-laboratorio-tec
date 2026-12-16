@@ -1,0 +1,4 @@
+GDS_BRIDGE_LISTENING 127.0.0.1:51311
+[gds_bridge_daemon] VM READY in 12435 ms: GW,GDS-1202B,EMU000001,V1.32
+[gds_bridge_daemon] qemu-system-arm.exe finalizo inesperadamente (codigo 62097): D:\Proyectos\Emulador Electr�nica\build\gds_vm\qemu-system-arm.exe: warning: nic cadence_gem.0 has no peer
+D:\Proyectos\Emulador Electr�nica\build\gds_vm\qemu-system-arm.exe: warning: nic cadence_gem.1 has no peer

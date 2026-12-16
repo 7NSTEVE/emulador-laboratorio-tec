@@ -104,9 +104,61 @@ def ntc_case(cli, folder, temp):
     return record
 
 
+def math_contract(cli, folder):
+    """Both exports and the displayed quantity use one physical dimension."""
+    root = Path(folder)
+    src, result, raw, display = [root/k for k in ("math.json","result.json","adc.csv","display.csv")]
+    state = {"preset_id":10, "scope":{"cursors_on":True,"cursor_source":"MATH",
+                                      "cy1_div":-2,"cy2_div":3,"math_vdiv":.125}}
+    for mode, dim, delta in ((3,"V2",.625),(0,None,None),(2,"V",.625),(1,"V",.625)):
+        src.write_text(json.dumps(state),encoding="ascii")
+        subprocess.run([str(cli),"--state-in",str(src),"--math",str(mode),
+                        "--samples-out",str(raw),"--export-csv",str(display),"--out",str(result)],
+                       check=True,capture_output=True)
+        scope=json.loads(result.read_bytes())["scope"]
+        assert scope["math_mode"]==mode and bool(scope["math_trace"])==bool(mode)
+        assert scope["math_unit"]==dim and scope["cursor_unit"]==dim
+        assert scope["cursor_source"]=="MATH" and scope["cursor_delta"]==delta
+        assert scope["cursor_dv"]==(None if mode==3 else delta)
+        assert scope["cursor_status"]==("valid" if mode else "math_off")
+        assert (scope["cy1_div"],scope["cy2_div"])==(-2,3)
+        if mode==3:
+            # For phase-shifted sinusoids with zero DC, the 2f peak-to-peak
+            # product is (Vpp1/2)*(Vpp2/2), independent of their phase.
+            vin, vc, _ = reference(10000,4,"1x")
+            assert math.isclose(scope["math_vpp"], abs(vin)*abs(vc)/4,rel_tol=.035)
+        if mode==0:
+            assert scope["math_trace"]==[] and scope["math_rms"] is None and scope["math_vpp"] is None
+        def records(path):
+            with path.open(encoding="utf-8",newline="") as fp:
+                return list(csv.DictReader(line for line in fp if not line.startswith("#")))
+        before,shown=records(raw), records(display)
+        assert len(before)==len(shown)==scope["record_length"] and shown
+        key="math_V2" if mode==3 else "math_V"
+        assert key in shown[0] and key.lower() in before[0]
+        for a,b in zip(before,shown):
+            assert a[key.lower()]==b[key]
+            if not mode:
+                assert b[key]==""
+            else:
+                x,y = float(b["ch1_V"]),float(b["ch2_V"])
+                expected={3:x*y,2:x+y,1:x-y}[mode]
+                assert math.isclose(float(b[key]),expected,rel_tol=1e-11,abs_tol=1e-12)
+    state["scope"].update(math_mode=3, ch2_current_probe=True)
+    mixed,rows=run(cli,folder,state)
+    sc=mixed["scope"]
+    assert sc["cursor_status"]=="unsupported_probe_unit" and sc["math_unit"] is None
+    assert not sc["math_trace"] and sc["math_rms"] is None and sc["math_span"] is None
+    assert rows and all(not r["math_v2"] and not r["before_ch2_v"] and not r["ch2_v"] for r in rows)
+    scope,rows=run(cli,folder,{"preset_id":10,"scope":{"probe2":"off","math_mode":3}})
+    assert rows and scope["scope"]["math_unit"] is None and not scope["scope"]["math_trace"]
+    assert all(r["math_v2"]==r["ch2_v"]==r["before_ch2_v"]=="" and r["ch1_v"] for r in rows)
+
+
 def main():
     cli = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as folder:
+        math_contract(cli,folder)
         rc = [rc_case(cli,folder,f,probe,4) for f in (2500,5000,10000,20000,30000)
               for probe in ("1x","10x")]
         rc.append(rc_case(cli,folder,10000,"1x",20))

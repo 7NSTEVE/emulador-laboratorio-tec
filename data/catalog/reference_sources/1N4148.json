@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "1N4148",
+  "expansionItemId": "electronics-3-diodos-rapidos-ref",
+  "manufacturer": "Vishay Semiconductors",
+  "document": {
+    "title": "Small Signal Fast Switching Diodes 1N4148 / 1N914",
+    "documentId": "Doc 81857",
+    "revision": "Rev. 1.6 (07-Nov-2024)",
+    "url": "https://www.vishay.com/docs/81857/1n4148.pdf",
+    "localFilename": "1N4148-vishay.pdf",
+    "sha256": "aefe85400a427ed886a4e1c88205ceabb9f9b38044b29c6acee4bb00146a44b7"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "D",
+    "subtype": "1N4148",
+    "psuV": 5.7,
+    "seriesR": 500.0,
+    "secondaryPsuV": 1.6,
+    "secondarySeriesR": 1000.0,
+    "package3dClass": "DO-35",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "catalogEntryId": "diode_1n4148_fast",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-35 body diameter",
+      "unit": "mm",
+      "expected": 1.85,
+      "tolerance": 0.25,
+      "page": 3,
+      "condition": "DO-35 outline diameter ~1.5-2.0 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-35 body length",
+      "unit": "mm",
+      "expected": 3.65,
+      "tolerance": 0.45,
+      "page": 3,
+      "condition": "DO-35 max length 3.4-4.0 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-35 axial lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "DO-35 2-lead axial glass",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Diode schematic symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "2-pin signal diode",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-35 horizontal pad pitch",
+      "unit": "mm",
+      "expected": 7.62,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "JEDEC DO-35 0.300 in pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "Pad 1 Cathode / Pad 2 Anode connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Black cathode band",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Forward voltage VF at IF~10 mA",
+      "unit": "V",
+      "expected": 0.72,
+      "tolerance": 0.28,
+      "page": 2,
+      "condition": "IF=10 mA, Tamb=25 C (<=1.0 V max)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Forward voltage VF at IF~1 mA",
+      "unit": "V",
+      "expected": 0.62,
+      "tolerance": 0.15,
+      "page": 2,
+      "condition": "Fig. 2 Forward Current vs Voltage at 1 mA",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 300.0,
+      "tolerance": 30.0,
+      "page": 1,
+      "condition": "Thermal resistance junction to ambient: 300 K/W",
+      "kind": "max"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Diode capacitance Cj0 at VR=0 V",
+      "unit": "F",
+      "expected": 4e-12,
+      "tolerance": 1e-12,
+      "page": 2,
+      "condition": "Diode capacitance <=4 pF at VR=0, f=1 MHz",
+      "kind": "max"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Open junction fault detection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Vishay Doc 81857 Rev. 1.6",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

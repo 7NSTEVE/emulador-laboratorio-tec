@@ -1,0 +1,448 @@
+Test project D:/Proyectos/Emulador Electrónica/build
+        Start   1: engine_tests
+  1/107 Test   #1: engine_tests ............................***Failed    7.22 sec
+CXX_MODE __cplusplus=202302 __cpp_lib_expected=202211 _MSVC_LANG=202302 _MSC_VER=1944
+  ok   JSON invalid: typed and legacy API; preserve running bench 
+  ok   JSON typed result and compatibility agree 
+  ok   JSON rejects omitted, empty, null and numeric leads without changing the live state 
+  ok   JSON: 80 invalid emitter/source/control/secondary contacts roll back 80/80 11/11
+  ok   JSON: optional gate, wiper, sense and model defaults retained 
+  ok   JSON bad contact cannot alias a hole  
+  ok   JSON bad contact cannot alias a hole H:x:1
+  ok   JSON bad contact cannot alias a hole H:0:01
+  ok   JSON bad contact cannot alias a hole H:0:2:3
+  ok   JSON bad contact cannot alias a hole H:20:0
+  ok   JSON bad contact cannot alias a hole H:19:63
+  ok   JSON bad contact cannot alias a hole RAIL:8:0
+  ok   JSON keeps named GND, explicit 0, lifted lead and preset-only saves 
+  ok   DC/AC/SPICE: generator return with no literal zero V=0.800000 SPICE=tec_n_47454e5f4f5554/sense/0
+  ok   DC/AC/SPICE: GND distinct from midpoint 0 V=0.400000 SPICE=tec_n_47454e5f4f5554/0/tec_n_474e44
+  ok   DC/AC/SPICE: explicit 0 to GND bridge V=0.666667 SPICE=tec_n_47454e5f4f5554/0/0
+  ok   DC/AC/SPICE: explicit GND to 0 bridge V=0.666667 SPICE=tec_n_47454e5f4f5554/0/0
+== Hito obligatorio: divisor 10 V, R1=R2=1 MOhm ==
+  ok   sin instrumento: Vmid = 5.000000 V (tol Gmin) 4.999998
+  ok   con carga 1 MOhm (sonda 1x): Vmid = 3.333333 V 3.333332
+  ok   error por carga = 33.33 % 
+  ok   con carga 10 MOhm (sonda 10x): Vmid = 4.761905 V 4.761902
+== Kirchhoff / Ohm / potencia ==
+  ok   Va nodal = 7.2 V 7.2000
+  ok   Vb nodal = 3.6 V 3.6000
+  ok   KCL en a (suma ~0) 0.000000000
+  ok   balance de potencia 0.57600 vs 0.57600
+== Puente de Wheatstone equilibrado ==
+  ok   VL == VR (equilibrado) 0.833334 vs 0.833334
+  ok   I galvanometro ~0 
+== Fuente CV/CC y cortocircuito ==
+  ok   CV: Vout ~10 V 9.9995
+  ok   CV: sin limitar 
+  ok   CC: limitada 
+  ok   CC: Vout = Ilim*RL ~1 V 1.0000
+  ok   Corto: Vout = Ilim*RL = 0.03 V 0.0300
+  ok   Corto: en CC 
+== Diodo 1N4148 (Shockley, NR) ==
+  ok   NR converge y satisface Shockley Vd=0.6505
+  ok   Vd tipico 0.55-0.75 V 0.650
+  ok   KVL: 5 = I*R + Vd 
+  ok   MNA floating diode: 360 node-order/CV/CC points obey Shockley and KCL 360/360 worst nA=0.003781
+  ok   MNA: floating contradictory sources and nonfinite stamp remain invalid 
+  ok   MNA: contracted branches do not perturb picoampere bias 
+  ok   MNA: P10 complete jumper network after reopen lab10_bridge_rectifier  
+  ok   MNA: P10 complete jumper network after reopen lab10_bridge_rectifier_5k  
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 1000.000000 ohm, Rin=10.000000 Mohm 
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 1000.000000 ohm, Rin=11.100000 Mohm 
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 1000.000000 ohm, Rin=10.100000 Mohm 
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 5000.000000 ohm, Rin=10.000000 Mohm 
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 5000.000000 ohm, Rin=11.100000 Mohm 
+  ok   MNA: floating bridge, every sample satisfies both DC-rail KCLs 5000.000000 ohm, Rin=10.100000 Mohm 
+  ok   MNA rejects a failed middle step MNA k=2 pass=0 Newton sin convergencia t=0.500000 s
+  ok   MNA rejects a failed CV pass before CC MNA k=2 pass=0 Newton sin convergencia t=0.500000 s
+  ok   MNA reports actual delivered current for CC traces 
+  ok   MNA rejects DC exhaustion without publishing currents 
+  ok   MNA rejects invalid grid, nonfinite source and singular matrix 
+  ok   MNA failed restamp rolls back fuse/HOLD and hides provisional readings MNA k=0 pass=0 Newton sin convergencia t=0.000000 s
+== RC transitorio: tau = RC ==
+  ok   transitorio ok 
+  ok   Vc(tau=1s) ~ 3.1606 3.1697
+  ok   Vc(5s) ~ 4.966 4.9658
+  ok   RC step 5V 1k 100uF: 1001 samples, monotone and bounded 
+  ok   RC step max absolute error <= 0.050 V peak_V=0.024875622 at_s=0.000000
+  ok   RC step tau and 5*tau Vc0=0.024875622 Vc_tau=3.165187917 Vc_5tau=4.966057623
+== RL transitorio ==
+  ok   transitorio ok 
+  ok   V_L(5tau) ~ 0 0.0694
+  ok   I_L(tau) ~ 0.0632 A 0.0636
+== Generador con impedancia de salida 50 Ohm ==
+  ok   en vacio: 10 V 
+  ok   con RL=50: 5 V 5.0000
+  ok   con RL=1M: ~10 V 
+== Multimetro: carga 10 MOhm y burden ==
+  ok   DMM 10M: Vmid = 4.761905 4.761902
+  ok   burden 1 Ohm: I = 0.1 A 
+== Rectificador media onda ==
+  ok   semionda: max ~4.35 V 4.350
+  ok   semionda: min ~0 V -0.0000
+== Analisis de traza ==
+  ok   mean = offset 3 3.0000
+  ok   Vpp = 4 4.000
+  ok   RMS = sqrt(9+2) 3.317
+  ok   frecuencia ~1000 Hz 1000.0
+== Cadena instrumental GDS-1202B (AC/GND/ADC 8-bit/FFT) ==
+  ok   DC coupling conserva offset ~2.5 V 2.501
+  ok   AC coupling remueve DC (~0 V) 0.0004
+  ok   AC coupling conserva Vpp ~2.0 V 2.000
+  ok   GND coupling = 0 V 
+  ok   FFT pico ~976-1000 Hz 976.6
+== Metrologia GDM-8341 (50000 cuentas y shunt por rango) ==
+  ok   DCV 5V formatea 3.3333 3.3333 V
+  ok   DCV 5V Rin = 10 MOhm 
+  ok   DCI 5mA shunt = 100 Ohm 4.7440
+  ok   DCI 50mA shunt = 1 Ohm 1.00
+  ok   DCV >1000V -> OL 
+  ok   R8 ACV 750 V span and 765.0 ceiling 
+  ok   R8 DCV 5.1000 and 1020 V ceilings 
+  ok   R8 CAP auto nF and uF and overload 
+  ok   R8 FREQ 10 Hz to 1 MHz only 
+  ok   GDM CONT fixed 5000 ohm and 10 ohm default 
+  ok   GDM 9 ohm test sees 7.47 mV and PASS 0.007470
+  ok   GDM CONT: numerical leakage cannot flip the 10.0 count 
+  ok   GDM diode source 0.83 mA into test resistor 0.830000
+  ok   GDM DIODE / CONT decks: CC, not a bare voltage source 
+  ok   GDM DIODE: forward PN reaches 830 uA 
+  ok   GDM DIODE: isolated forward PN matches the grounded reference 
+  ok   GDM floating PN retains both contacts without an implicit return 
+  ok   GDM CONT: black lead named GND is not a bridge to literal 0 
+  ok   GDM CONT: explicit bridge reads a short, not a missing input or 1 kOhm 
+  ok   GDM same strip: numeric zero without a fictitious stamp DCV
+  ok   GDM same strip: numeric zero without a fictitious stamp ACV
+  ok   GDM same strip: numeric zero without a fictitious stamp OHM
+  ok   GDM same strip: numeric zero without a fictitious stamp DIODE
+  ok   GDM same strip: numeric zero without a fictitious stamp CONT
+  ok   GDM same rail segment: continuity 
+  ok   GDM separated rail segments: open circuit, not PASS 
+  ok   GDM across gap or second strip: open circuit, not PASS H:8:1
+  ok   GDM across gap or second strip: open circuit, not PASS H:12:1
+  ok   GDM missing red probe is not zero 
+  ok   GDM missing black probe is not zero 
+  ok   GDM both probes absent is not zero 
+  ok   GDM malformed alias is not continuity 
+  ok   GDM two unresolved names are not continuity 
+  ok   GDM CONT in mA jack cannot beep 
+  ok   GDM current on the same node is not a series reading DCI
+  ok   GDM current on the same node is not a series reading ACI
+  ok   GDM DIODE: reverse PN reaches compliance and OL, not solver failure 
+  ok   GDM DIODE: open terminals ~6 V and OL 
+  ok   GDM CONT: open terminals ~6 V and OL, no beep 
+  ok   GDM OHM: six AUTO/manual ranges, DUT voltage and no false damage 14/14 AUTO: 100ohm=0.083000V 1000ohm=0.830000V 10000ohm=0.830000V 100000ohm=0.830000V 1000000ohm=0.829998V 10000000ohm=2.799972V 50000000ohm=4.666589V
+  ok   GDM OHM: SPICE exports resolved current and only the 50 MOhm shunt 14
+  ok   GDM OHM: fixed range and AUTO open indicate OL with physical voltage ceilings fixed=5.999940V open=5.499994V
+  ok   GDM OHM: AC sees both 10 MOhm paths but not the CC ballast 4999975.0ohm
+  ok   GDM DIODE: CC incremental load is open, not a ballast shunt 
+  ok   GDM DIODE: invalid solve must not become OL or an unrestricted voltage deck 
+  ok   GDM ACV MNA 1M parallel 100pF, 10 kHz with 1M source 0.220310 vs 0.214465
+  ok   GDM second counter does not load ACV twice 
+  ok   Termico: 1W > 0.25W dañado 245.0
+== GPE-2323 dual canal / serie / paralelo / CC (H05) ==
+  ok   GPE indep: CH1=10V y CH2=5V 
+  ok   GPE serie: 10V+10V = 20 V 20.0000
+  ok   GPE paralelo CV (0.83A < 1A): sin limitar y ~10 V 9.9792
+  ok   GPE paralelo CC (RL=5 Ohm): ambos limitan ~5 V 5.0000
+== GDS-1202B disparo, Nyquist, invert y carga capacitiva (H07) ==
+  ok   Trigger real detecta cruce +1V 
+  ok   Sin aliasing a 1kHz vs 250kHz Nyquist 
+  ok   Trigger > pico no dispara 
+  ok   Detecta aliasing >= Nyquist 
+  ok   Invert invierte fase de muestras 
+== Protoboard split-rail, hPosDiv y highResAcq ==
+  ok   Segunda tira aislada de la primera 
+  ok   Segunda tira: clips de cinco, con ranura central aislada 
+  ok   Riel 8 independiente de riel 4 
+  ok   Etiquetas de orificios distinguen las dos tiras 
+  ok   Riel dividido por bloque /21: RAIL:0:1 != RAIL:0:25 RAIL0_0 vs RAIL0_1
+  ok   Mismo bloque de riel comparte nodo: RAIL:0:1 == RAIL:0:10 
+  ok   Columna vertical comparte nodo: H:1:6 == H:4:6 
+  ok   Tira vertical distinta: H:4:6 != H:5:6 
+  ok   Preset 0: twelve distinct sockets on the same three nets, including CH1 and R3 
+  ok   Preset 4: one load and two supply leads 
+  ok   Preset 4: eight distinct sockets with correct polarity 
+  ok   Preset 4: current-limited supply, meter and CH1 agree across RL 
+  ok   Preset 4: saved contacts are not silently rearranged 
+  ok   hPosDiv=1.5 desplaza muestras del osciloscopio en tiempo 4.0625 vs 4.1875
+  ok   highResAcq adquiere sin degradar frecuencia fundamental (100 Hz) 100.1
+  ok   CC con ruido no inventa frecuencia o periodo 0.0
+  ok   Seno de 1 kHz por encima del ruido conserva frecuencia 1000.00
+  ok   highResAcq reduce ruido Vpp en DC respecto a Sample 0.06250 -> 0.00781
+  ok   HDG two analog outputs / two separate 50-ohm loads 2.015625 / 1.031250
+  ok   HDG simultaneous 1000/500 Hz 1000.032153 / 500.904505
+  ok   OUT2 off preserves CH1 0.031250
+  ok   50-ohm indication does not double electrical output 
+  ok   Generator power off suppresses both signals 
+  ok   Save and restore second output and power 
+  ok   Old files default to OUT2 off 
+  ok   No valid trigger from ADC noise on DC 
+  ok   Trigger threshold crossed on sine 
+  ok   Unreachable trigger threshold 
+== R4: classroom faults, leads, and nonlinear light ==
+  ok   Low-current series: 15.1 mA 0.015103
+  ok   Function does not move red probe 
+  ok   Current limited parallel case does not imply blown fuse 0.09990
+  ok   Pure snapshot sees burden before latch 0.799201
+  ok   Open fuse removes only shunt and re-solves 4.999750
+  ok   Fuse stays open through state save/load 
+  ok   Open low fuse does not disable V input 
+  ok   No replacement while probes attached 
+  ok   Explicit replacement with leads removed 
+  ok   GDM 7->6: no shunt or reading before repair 
+  ok   GDM guard after save/load both
+  ok   GDM repair changes only an eligible fuse direct / both
+  ok   GDM repeated or blocked repair is a no-op direct / both
+  ok   GDM repair changes only an eligible fuse all / both
+  ok   GDM repeated or blocked repair is a no-op all / both
+  ok   GDM guard after save/load red only
+  ok   GDM repair changes only an eligible fuse direct / red only
+  ok   GDM repeated or blocked repair is a no-op direct / red only
+  ok   GDM repair changes only an eligible fuse all / red only
+  ok   GDM repeated or blocked repair is a no-op all / red only
+  ok   GDM guard after save/load black only
+  ok   GDM repair changes only an eligible fuse direct / black only
+  ok   GDM repeated or blocked repair is a no-op direct / black only
+  ok   GDM repair changes only an eligible fuse all / black only
+  ok   GDM repeated or blocked repair is a no-op all / black only
+  ok   GDM guard after save/load neither
+  ok   GDM repair changes only an eligible fuse direct / neither
+  ok   GDM repeated or blocked repair is a no-op direct / neither
+  ok   GDM repair does not reconnect leads direct / neither
+  ok   GDM 7->6: shunt and 15.1 mA recovered direct / neither 0.015103 A
+  ok   GDM repair changes only an eligible fuse all / neither
+  ok   GDM repeated or blocked repair is a no-op all / neither
+  ok   GDM repair does not reconnect leads all / neither
+  ok   GDM 7->6: shunt and 15.1 mA recovered all / neither 0.015103 A
+  ok   GDM direct repair leaves board FUSE blown 
+  ok   GDM global repair counts board FUSE but skips attached meter 
+  ok   Wrong function does not hide shunt loading 
+  ok   Forward LED conducts and emits 0.009189
+  ok   Reverse LED dark 
+  ok   Separate educational overvoltage latch 
+  ok   CP polarity isolated open fault, LED stays on 
+  ok   Correct orientation cannot revive component 
+  ok   CP fault survives JSON 
+  ok   CP explicit replacement and recovery 
+  ok   RGB channels electrically independent 
+  ok   Pin same strip unchanged 4.999997
+  ok   Wrong node changes mid, no global failure 9.999995
+  ok   Floating leg electrically absent, connected sibling remains 9.999990
+  ok   Floating leg persists in JSON 
+  ok   Pin reinserted restores circuit 
+  ok   Grounds on same strip need no link 
+  ok   Common clips change topology, not a static warning 0.00000200
+  ok   RC both clips at reference; clean trigger 
+  ok   RC acquired CH1 measured frequency 10000.00
+  ok   RC loaded CH2 amplitude and phase -32.161
+  ok   MATH ADC pointwise CH1 minus CH2 2.109
+  ok   MATH ADC pointwise sum, same node traces 
+  ok   Inversion applied before math 
+  ok   Scope math persists across session file 
+  ok   1x vs 10x changes actual RC loading even with correct screen factors -32.097
+  ok   Display-only change preserves physical loading 
+  ok   Hide channel without unloading probe 
+  ok   Hidden channel ground still bridges nets 
+  ok   CH2-only ground still common to generator 
+  ok   Unplug both removes ground link 
+  ok   Do not report phase after clipping 
+  ok   Do not report phase of ADC noise 
+  ok   Do not report sine phase for square 
+  ok   NTC 10k at 25 C; GDM loads divider 2.4987
+  ok   NTC resistance falls as imposed temperature rises 1.3200
+  ok   NTC supply current rises, not just a label 
+  ok   NTC session round trip 
+  ok   NTC leg open; GDM draws residual current 4.9950
+  ok   NTC reinserted restores reading 
+  ok   SchottkyDiode low Vf (~0.15-0.30 V) and KCL 0.1534
+  ok   IGBT blocks when Vge < Vth (Ic ~ 0, Vc ~ 24V) 24.0000
+  ok   IGBT conducts in saturation when Vge=12V (Vce_sat ~ 0.8-2.0V, KCL exact) 0.8265
+  ok   TRIAC blocks without gate trigger 
+  ok   TRIAC Quadrant I (+12V, +5V gate) latches and conducts (~100mA) 0.1089
+  ok   TRIAC Quadrant III (-12V, -5V gate) latches bidirectionally (~-100mA) -0.1089
+  ok   Transistor-level CMOS NOT on main bench (Vin=5V -> Vout < 0.2V) 0.0000
+  ok   Transistor-level CMOS NOT on main bench (Vin=0V -> Vout > 4.5V) 4.9975
+  ok   Floating REGULATOR (LM7805) converges cleanly in DC 
+  ok   Floating IGBT converges cleanly in DC 
+  ok   Floating NMOS converges cleanly in DC 
+  ok   Floating PMOS converges cleanly in DC 
+  ok   Floating JFET converges cleanly in DC 
+  ok   Floating TRIAC converges cleanly in DC 
+  ok   Floating GATE converges cleanly in DC 
+  ok   LM7805 weakly biased (1.5..9V via 1k) converges smoothly without oscillation 
+  ok   LM7805 regulates 12V -> ~5.0V under 100 Ohm load 4.9980
+  ok   Back-fed LM7805 (IN floating, OUT=12V) stays passive and converges cleanly 0.000
+  FAIL Single-supply +24V/0V transistor-level OpAmp converges cleanly 
+  ok   Transistor-level OpAmp open-loop polarity (V+=+1V > V-=0V -> Vout > +10V) 14.306
+  ok   14 simultaneous floating nonlinear devices (transistorLevelIcs=true) converge cleanly 
+  ok   BATTERY 5V + Strip II (B2S*) & RAIL* netVolts populated accurately 4.9875
+  ok   SHUNT 4-wire Kelvin sense measures exact I*R_shunt without 10 mOhm force-lead error Vk=0.1000 Vf=0.1100
+  ok   XTAL Butterworth-Van Dyke resonates at f0 in AC sweep and exports to SPICE resDb=-4.87 offDb=-63.48
+  ok   XTAL: measured loss follows Rm, not a second hidden 25 ohm ESR -4.873264
+  ok   XTAL: 1 V DC leakage and first uncharged transient sample 
+  ok   XTAL: floating, unexcited port is passive; no invented AC source 
+  ok   LM3914 live bandgap REF_OUT & REF_ADJ regulate to 1.25*(1+R2/R1) Vref=9.710 Vadj=8.461
+  ok   NE555 SPICE netlist uses continuous behavioral comparators/SR-latch/DISCH/OUT 
+  ok   ngspice Regulator DC branch current is real (~50 mA, not 0.0) Vout=4.999 Ireg=0.0500
+  ok   JSON persistence round-trips transistor_level_ics and external_pins 
+
+RESULTADO: 267 ok, 1 fallos
+
+        Start   2: hdg_out1_fsk_tests
+  2/107 Test   #2: hdg_out1_fsk_tests ......................   Passed    0.14 sec
+        Start   3: breadboard_plan_tests
+  3/107 Test   #3: breadboard_plan_tests ...................   Passed    1.69 sec
+        Start   4: breadboard_verify_tests
+  4/107 Test   #4: breadboard_verify_tests .................   Passed    0.01 sec
+        Start   5: breadboard_reception_tests
+  5/107 Test   #5: breadboard_reception_tests ..............   Passed    3.73 sec
+        Start   6: ai_key_rotation_tests
+  6/107 Test   #6: ai_key_rotation_tests ...................   Passed    0.16 sec
+        Start   7: lm3914_tests
+  7/107 Test   #7: lm3914_tests ............................   Passed    0.05 sec
+        Start   8: arduino_uno_tests
+  8/107 Test   #8: arduino_uno_tests .......................   Passed    0.06 sec
+        Start   9: fases3_5_physics_tests
+  9/107 Test   #9: fases3_5_physics_tests ..................   Passed    0.20 sec
+        Start  10: kicad_exporter_tests
+ 10/107 Test  #10: kicad_exporter_tests ....................   Passed    0.11 sec
+        Start  11: tec_labs_catalog_tests
+ 11/107 Test  #11: tec_labs_catalog_tests ..................   Passed    3.20 sec
+        Start  12: gds_menu_model_tests
+ 12/107 Test  #12: gds_menu_model_tests ....................   Passed    0.11 sec
+        Start  13: tec_curriculum_tests
+ 13/107 Test  #13: tec_curriculum_tests ....................   Passed    8.14 sec
+        Start  14: importers_core_tests
+ 14/107 Test  #14: importers_core_tests ....................   Passed    0.05 sec
+        Start  15: ac_bode_power_pv_tests
+ 15/107 Test  #15: ac_bode_power_pv_tests ..................   Passed    6.87 sec
+        Start  16: importers_ms14_pdsprj_tests
+ 16/107 Test  #16: importers_ms14_pdsprj_tests .............   Passed    2.17 sec
+        Start  17: digital_verilog_riscv_tests
+ 17/107 Test  #17: digital_verilog_riscv_tests .............   Passed    0.07 sec
+        Start  18: control_slx_matlab_tests
+ 18/107 Test  #18: control_slx_matlab_tests ................   Passed    1.41 sec
+        Start  19: signals_em_community_tests
+ 19/107 Test  #19: signals_em_community_tests ..............   Passed    0.14 sec
+        Start  20: universal_interoperability_v3_tests
+ 20/107 Test  #20: universal_interoperability_v3_tests .....   Passed    2.18 sec
+        Start  21: master_catalog_multidomain_v4_tests
+ 21/107 Test  #21: master_catalog_multidomain_v4_tests .....   Passed    0.36 sec
+        Start  22: advanced_multidomain_solvers_tests
+ 22/107 Test  #22: advanced_multidomain_solvers_tests ......   Passed    0.59 sec
+        Start  23: multiarch_bom_v4_tests
+ 23/107 Test  #23: multiarch_bom_v4_tests ..................   Passed    0.04 sec
+        Start  24: qa_panel_instruments_tests
+ 24/107 Test  #24: qa_panel_instruments_tests ..............   Passed    1.08 sec
+        Start  25: ne555_lm3914_live_transistor_tests
+ 25/107 Test  #25: ne555_lm3914_live_transistor_tests ......   Passed   11.97 sec
+        Start  26: labgui_qt_interactions
+ 26/107 Test  #26: labgui_qt_interactions ..................   Passed    1.63 sec
+        Start  27: carrier_geometry_tests
+ 27/107 Test  #27: carrier_geometry_tests ..................   Passed    0.09 sec
+        Start  28: gdsii_panel_export_tests
+ 28/107 Test  #28: gdsii_panel_export_tests ................   Passed    0.09 sec
+        Start  29: firmware_host_profile_tests
+ 29/107 Test  #29: firmware_host_profile_tests .............   Passed    0.18 sec
+        Start  30: js_oracle_tests
+ 30/107 Test  #30: js_oracle_tests .........................   Passed    0.11 sec
+        Start  31: divisor_cli_tests
+ 31/107 Test  #31: divisor_cli_tests .......................   Passed    0.26 sec
+        Start  32: rc_step_export
+ 32/107 Test  #32: rc_step_export ..........................***Failed    7.32 sec
+Traceback (most recent call last):
+  File "D:\Proyectos\Emulador Electrónica\tests\test_rc_step.py", line 36, in <module>
+    subprocess.run([*args, str(dest)], cwd=tmp, capture_output=True, check=True, timeout=60)
+  File "D:\DevTools\Python311\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['D:\\Proyectos\\Emulador Electrónica\\build\\engine_tests.exe', '--rc-step-csv', 'D:\\Temp\\tmpreg0a9dg\\step.csv']' returned non-zero exit status 1.
+
+        Start  33: rc_ntc_reference
+ 33/107 Test  #33: rc_ntc_reference ........................   Passed    1.60 sec
+        Start  34: lab_cli_tests
+ 34/107 Test  #34: lab_cli_tests ...........................   Passed    8.56 sec
+        Start  35: mcp_server_tests
+ 35/107 Test  #35: mcp_server_tests ........................   Passed    5.52 sec
+        Start  36: measurement_report_tests
+ 36/107 Test  #36: measurement_report_tests ................   Passed    0.31 sec
+        Start  37: lab3d_benchmark_contract
+ 37/107 Test  #37: lab3d_benchmark_contract ................   Passed    0.35 sec
+        Start  38: analytical_crosscheck
+ 38/107 Test  #38: analytical_crosscheck ...................   Passed    0.48 sec
+        Start  39: ngspice_crosscheck_tests
+ 39/107 Test  #39: ngspice_crosscheck_tests ................   Passed    2.91 sec
+        Start  40: ac_ngspice_crosscheck_tests
+ 40/107 Test  #40: ac_ngspice_crosscheck_tests .............   Passed    6.87 sec
+        Start  41: control_scipy_crosscheck_tests
+ 41/107 Test  #41: control_scipy_crosscheck_tests ..........   Passed    2.59 sec
+        Start  42: dsp_scipy_crosscheck_tests
+ 42/107 Test  #42: dsp_scipy_crosscheck_tests ..............   Passed    2.13 sec
+        Start  43: verilog_iverilog_crosscheck_tests
+ 43/107 Test  #43: verilog_iverilog_crosscheck_tests .......   Passed    0.94 sec
+        Start  44: arduino_real_hex_tests
+ 44/107 Test  #44: arduino_real_hex_tests ..................   Passed   18.71 sec
+        Start  45: v3_roundtrip_and_parity_tests
+ 45/107 Test  #45: v3_roundtrip_and_parity_tests ...........   Passed    4.65 sec
+        Start  46: v4_spice_exports_tests
+ 46/107 Test  #46: v4_spice_exports_tests ..................   Passed    0.47 sec
+        Start  47: v4_physical_reference_tests
+ 47/107 Test  #47: v4_physical_reference_tests .............   Passed    0.73 sec
+        Start  48: v4_cad_occt
+ 48/107 Test  #48: v4_cad_occt .............................   Passed    1.68 sec
+        Start  49: catalog_v4_all_cli_filters
+ 49/107 Test  #49: catalog_v4_all_cli_filters ..............   Passed   29.48 sec
+        Start  50: catalog_v4_schema_validate
+ 50/107 Test  #50: catalog_v4_schema_validate ..............   Passed    0.80 sec
+        Start  51: catalog_reference_observations_tests
+ 51/107 Test  #51: catalog_reference_observations_tests ....   Passed    0.40 sec
+        Start  52: kicad_cli_verify
+ 52/107 Test  #52: kicad_cli_verify ........................   Passed   13.70 sec
+        Start  53: lab3d_support_contact
+ 53/107 Test  #53: lab3d_support_contact ...................   Passed    0.18 sec
+        Start  54: lab3d_anchors
+ 54/107 Test  #54: lab3d_anchors ...........................   Passed    2.07 sec
+        Start  55: lab3d_asset_inventory
+ 55/107 Test  #55: lab3d_asset_inventory ...................   Passed    0.42 sec
+        Start  56: lab3d_packaging_tests
+ 56/107 Test  #56: lab3d_packaging_tests ...................   Passed   26.59 sec
+        Start  57: mcp_live_bridge_tests
+ 57/107 Test  #57: mcp_live_bridge_tests ...................   Passed   28.19 sec
+        Start  58: firmware_bridge_tests
+ 58/107 Test  #58: firmware_bridge_tests ...................   Passed    4.72 sec
+        Start  59: gds_parity_tests
+ 59/107 Test  #59: gds_parity_tests ........................***Failed  195.47 sec
+VM READY on 127.0.0.1:59209 (fpga1_ver=43)
+LAB_3D READY on 127.0.0.1:59210 (tools=134, controls=58)
+[PASS] setup/bridge_connected: connected=True port=59209 transport='win32-shm' tools=134
+[PASS] A_scpi/idn_parity: native='GW,GDS-1202B,GDS1202B-NAT,V1.32' vs fw='GW,GDS-1202B,EMU000001,V1.32'
+[PASS] A_scpi/lrn_142_keys_exact: native_keys=142 fw_keys=142 missing=[] extra=[]
+[PASS] A_scpi/lrn_default_values: matched=141/141 diffs=[]
+[PASS] A_scpi/scpi_roundtrips_20: 22/22 matched; mismatches=[]
+[PASS] A_scpi/ext_blocked_when_ch1_ch2_on: native='CH1' fw='CH1' (both reject EXT with CH1+CH2 ON)
+[PASS] B_panel/atlas_all_439_edges_100pct: edges=439/439 (100.0%), nodes=83/83, inline_steps=32, divergences=[]
+[PASS] B_panel/help_toggle_trap_v132: Default_kept_help=True, Help_exited=True
+[PASS] B_panel/atlas_roots_3d_dispatch: 15/15 roots opened cleanly via 3D controls; issues=[]
+[PASS] B_panel/ch2_real_visibility_lcdc_0x84: both={'ch_disp_mask': 3, 'led': 67, 'ch1_yellow_px': 2849, 'ch2_cyan_px': 3392} | ch2_off(live_sig)={'ch_disp_mask': 1, 'led': 65, 'ch1_yellow_px': 3392, 'ch2_cyan_px': 0} | ch1_off(live_sig)={'ch_disp_mask': 2, 'led': 66, 'ch1_yellow_px': 0, 'ch2_cyan_px': 3392}
+[FAIL] B_panel/live_firmware_os_sendinput: exception: Cursor desviado: esperado=1059,582 actual=1061,582
+[PASS] B_panel/knob_push_to_zero_hpos: native: -4.000E-07->0.000E+00 | fw: -5.000E-05->0.000E+00
+[PASS] B_panel/unsupported_1202b_popups: 5/5 showed 'Not supported for this model!' popup
+[PASS] C_random_walk/seed_1202_25_steps: 25/25 matched; fails=[]
+[PASS] D_el2110_presets/all_14_presets_scpi: 14/14 EL-2110 presets valid 142-field SCPI; errs=[]
+[PASS] E_measurements/all_36_queries_6_waveforms_native: native_scpi_ok=216/216 (36 items x 6 waveforms)
+[PASS] E_measurements/firmware_vs_native_numeric_agreement: both_numeric=207, within_tol=207/207, one_sided=1, unavailable_both=8, all_pairs_verified=False, core_V_pass=True
+REPORT WRITTEN: D:\Proyectos\Emulador Electrónica\build\test-results\gds-parity\parity_report.json & D:\Proyectos\Emulador Electrónica\build\test-results\gds-parity\parity_report.md
+PARITY_TOTALS: passed=16 failed=1 unverified_measurements=9/216
+
+        Start  60: nanovna_firmware_tests
+ 60/107 Test  #60: nanovna_firmware_tests ..................   Passed    7.74 sec
+        Start  61: lab3d_external_os_input_tests
+ 61/107 Test  #61: lab3d_external_os_input_tests ...........***Failed    5.07 sec
+OK  : external_window_found -> pid=21064 hwnd=4396078
+FAIL: win32_input_routing -> Cursor desviado: esperado=499,316 actual=506,319
+EXTERNAL OS INPUT FALLO: 1 fallo(s)
+
+        Start  62: lab3d_input_routing_tests
+ 62/107 Test  #62: lab3d_input_routing_tests ...............   Passed    0.38 sec
+        Start  63: lab3d_ui_qt_events

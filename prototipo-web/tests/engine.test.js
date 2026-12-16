@@ -269,5 +269,85 @@ console.log('== Protoboard split-rail MNA (bloque /21 aislado) ==');
     `blk1=${V(sBridged, 'rail0_blk1').toFixed(4)}`);
 }
 
+console.log('== Semiconductores de potencia JS Oracle (Schottky, IGBT, TRIAC Q1/Q3) ==');
+{
+  const mkV = (id, a, b, val) => ({ id, kind: 'vsource', a, b, source: { type: 'dc', value: val } });
+  const mkR = (id, a, b, R) => ({ id, kind: 'resistor', a, b, R });
+  const sSch = E.solveDC([mkV('V1', 'vcc', '0', 5), mkR('R1', 'vcc', 'a', 1000), { id: 'D1', kind: 'schottky', a: 'a', b: '0' }]);
+  check('JS Schottky Vf bajo (0.12-0.35 V) y KCL', sSch.ok && sSch.converged && V(sSch, 'a') > 0.12 && V(sSch, 'a') < 0.35 &&
+    Math.abs(sSch.currents.R1 - sSch.currents.D1) < 1e-6, V(sSch, 'a').toFixed(4));
+
+  const igOff = E.solveDC([mkV('VCC', 'vcc', '0', 24), mkV('VG', 'g', '0', 0), mkR('RL', 'vcc', 'col', 10),
+    { id: 'Q1', kind: 'igbt', a: 'col', b: 'g', c: '0', vth: 4.0, kp: 1.0, vDrop: 1.2, lambda: 0.01 }]);
+  const igOn = E.solveDC([mkV('VCC', 'vcc', '0', 24), mkV('VG', 'g', '0', 12), mkR('RL', 'vcc', 'col', 10),
+    { id: 'Q1', kind: 'igbt', a: 'col', b: 'g', c: '0', vth: 4.0, kp: 1.0, vDrop: 1.2, lambda: 0.01 }]);
+  check('JS IGBT bloquea con Vge=0 V y conduce en saturacion con Vge=12 V',
+    igOff.ok && V(igOff, 'col') > 23.99 && igOn.ok && V(igOn, 'col') > 0.6 && V(igOn, 'col') < 2.2 &&
+    Math.abs(igOn.currents.RL - igOn.currents.Q1) < 1e-5, `off=${V(igOff, 'col').toFixed(3)} on=${V(igOn, 'col').toFixed(3)}`);
+
+  // TRIAC Q3 transient hold after gate pulse ends!
+  const trEls = [
+    mkV('VM', 'src', '0', -12),
+    mkR('RL', 'src', 'mt2', 100),
+    { id: 'VG1', kind: 'vsource', a: 'gmid', b: '0', source: { type: 'step', v0: 0, v1: -5, t0: 0.0005 } },
+    { id: 'VG2', kind: 'vsource', a: 'gsrc', b: 'gmid', source: { type: 'step', v0: 0, v1: 5, t0: 0.0010 } },
+    mkR('RG', 'gsrc', 'gate', 100),
+    { id: 'T1', kind: 'triac', a: 'mt2', b: '0', c: 'gate', iGateTrig: 0.005, iHold: 0.01 },
+  ];
+  const trQ3 = E.solveTransient(trEls, { tEnd: 0.003, steps: 300, watchNodes: ['mt2'] });
+  check('JS TRIAC Q3(-/-) bloquea antes del disparo y mantiene enclave tras fin del pulso',
+    trQ3.ok && trQ3.traces.mt2[20] < -11.9 && trQ3.traces.mt2[250] > -2.2 && trQ3.traces.mt2[250] < -0.5,
+    `pre=${trQ3.traces.mt2[20].toFixed(3)} post=${trQ3.traces.mt2[250].toFixed(3)}`);
+
+  // Floating DC convergence: REGULATOR (LM7805) and IGBT without supply/ground
+  const regFloat = E.solveDC([{ id: 'U1', kind: 'regulator', a: 'n_in', b: 'n_gnd', c: 'n_out', vReg: 5.0, vDrop: 1.7 }]);
+  check('JS REGULATOR (LM7805) flotante converge limpiamente en DC (~0 V)',
+    regFloat.ok && regFloat.converged && Math.abs(V(regFloat, 'n_in')) < 1e-6 && Math.abs(V(regFloat, 'n_out')) < 1e-6,
+    `conv=${regFloat.converged} iter=${regFloat.iterations}`);
+
+  const igbtFloat = E.solveDC([{ id: 'Q1', kind: 'igbt', a: 'n_c', b: 'n_g', c: 'n_e', vth: 4.0, kp: 1.0, vDrop: 1.2 }]);
+  check('JS IGBT flotante converge limpiamente en DC (~0 V)',
+    igbtFloat.ok && igbtFloat.converged && Math.abs(V(igbtFloat, 'n_c')) < 1e-6,
+    `conv=${igbtFloat.converged} iter=${igbtFloat.iterations}`);
+
+  let weakRegOk = true;
+  for (const vSrc of [1.5, 2.0, 3.0, 5.0, 6.0, 9.0]) {
+    const s = E.solveDC([
+      mkV('V1', 'src', '0', vSrc),
+      mkR('RS', 'src', 'vin', 1000),
+      { id: 'U1', kind: 'regulator', a: 'vin', b: '0', c: 'vout', vReg: 5.0, vDrop: 1.7 },
+      mkR('RL', 'vout', '0', 1000),
+    ]);
+    if (!s.ok || !s.converged) weakRegOk = false;
+  }
+  const regNom = E.solveDC([
+    mkV('V1', 'vin', '0', 12),
+    { id: 'U1', kind: 'regulator', a: 'vin', b: '0', c: 'vout', vReg: 5.0, vDrop: 1.7 },
+    mkR('RL', 'vout', '0', 100),
+  ]);
+  check('JS REGULATOR (LM7805) polarizacion debil (1.5..9V via 1k) y regulacion 12V->5V',
+    weakRegOk && regNom.ok && regNom.converged && Math.abs(V(regNom, 'vout') - 5.0) < 0.02,
+    `vout12=${V(regNom, 'vout').toFixed(4)}`);
+
+  // Parity with C++ Element default rout=75.0 (ignored in favor of 0.02 Ohm) + passive back-fed regulator
+  const regDefRout = E.solveDC([
+    mkV('V1', 'vin', '0', 12),
+    { id: 'U1', kind: 'regulator', a: 'vin', b: '0', c: 'vout', vReg: 5.0, vDrop: 1.7, rout: 75.0 },
+    mkR('RL', 'vout', '0', 10),
+  ]);
+  check('JS REGULATOR ignora rout por defecto (75 Ohm) igual que C++ y mantiene ~4.99 V en 10 Ohm',
+    regDefRout.ok && regDefRout.converged && Math.abs(V(regDefRout, 'vout') - 4.99) < 0.02 &&
+    Math.abs(regDefRout.currents.U1 - V(regDefRout, 'vout') / 10) < 1e-3,
+    `vout=${V(regDefRout, 'vout').toFixed(4)} I=${regDefRout.currents.U1.toFixed(4)}`);
+
+  const regBackfed = E.solveDC([
+    mkV('V1', 'vout', '0', 12),
+    { id: 'U1', kind: 'regulator', a: 'vin_flt', b: '0', c: 'vout', vReg: 5.0, vDrop: 1.7 },
+  ]);
+  check('JS REGULATOR retroalimentado (IN flotante, OUT=12V) es pasivo y converge sin bombear IN',
+    regBackfed.ok && regBackfed.converged && Math.abs(V(regBackfed, 'vin_flt')) < 1e-3,
+    `vin=${V(regBackfed, 'vin_flt').toFixed(4)} iter=${regBackfed.iterations}`);
+}
+
 console.log('\nRESULTADO: ' + pass + ' ok, ' + fail + ' fallos');
 process.exit(fail ? 1 : 0);

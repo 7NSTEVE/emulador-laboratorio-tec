@@ -1,0 +1,145 @@
+Test project D:/Proyectos/Emulador Electrónica/build
+      Start  1: engine_tests
+ 1/70 Test  #1: engine_tests ..........................   Passed    1.31 sec
+      Start  2: breadboard_plan_tests
+ 2/70 Test  #2: breadboard_plan_tests .................   Passed    0.29 sec
+      Start  3: breadboard_verify_tests
+ 3/70 Test  #3: breadboard_verify_tests ...............   Passed    0.23 sec
+      Start  4: breadboard_reception_tests
+ 4/70 Test  #4: breadboard_reception_tests ............   Passed    0.23 sec
+      Start  5: ai_key_rotation_tests
+ 5/70 Test  #5: ai_key_rotation_tests .................   Passed    0.17 sec
+      Start  6: lm3914_tests
+ 6/70 Test  #6: lm3914_tests ..........................   Passed    0.05 sec
+      Start  7: arduino_uno_tests
+ 7/70 Test  #7: arduino_uno_tests .....................   Passed    0.23 sec
+      Start  8: fases3_5_physics_tests
+ 8/70 Test  #8: fases3_5_physics_tests ................   Passed    0.39 sec
+      Start  9: kicad_exporter_tests
+ 9/70 Test  #9: kicad_exporter_tests ..................   Passed    0.16 sec
+      Start 10: tec_labs_catalog_tests
+10/70 Test #10: tec_labs_catalog_tests ................   Passed    0.06 sec
+      Start 11: gds_menu_model_tests
+11/70 Test #11: gds_menu_model_tests ..................   Passed    0.07 sec
+      Start 12: tec_curriculum_tests
+12/70 Test #12: tec_curriculum_tests ..................   Passed    1.28 sec
+      Start 13: importers_core_tests
+13/70 Test #13: importers_core_tests ..................   Passed    0.07 sec
+      Start 14: ac_bode_power_pv_tests
+14/70 Test #14: ac_bode_power_pv_tests ................   Passed    1.63 sec
+      Start 15: importers_ms14_pdsprj_tests
+15/70 Test #15: importers_ms14_pdsprj_tests ...........   Passed    3.12 sec
+      Start 16: digital_verilog_riscv_tests
+16/70 Test #16: digital_verilog_riscv_tests ...........   Passed    0.17 sec
+      Start 17: control_slx_matlab_tests
+17/70 Test #17: control_slx_matlab_tests ..............   Passed    7.77 sec
+      Start 18: signals_em_community_tests
+18/70 Test #18: signals_em_community_tests ............   Passed    0.42 sec
+      Start 19: universal_interoperability_v3_tests
+19/70 Test #19: universal_interoperability_v3_tests ...   Passed   64.94 sec
+      Start 20: master_catalog_multidomain_v4_tests
+20/70 Test #20: master_catalog_multidomain_v4_tests ...   Passed    0.45 sec
+      Start 21: advanced_multidomain_solvers_tests
+21/70 Test #21: advanced_multidomain_solvers_tests ....   Passed    0.63 sec
+      Start 22: qa_panel_instruments_tests
+22/70 Test #22: qa_panel_instruments_tests ............   Passed    1.13 sec
+      Start 23: labgui_qt_interactions
+23/70 Test #23: labgui_qt_interactions ................   Passed    2.69 sec
+      Start 24: carrier_geometry_tests
+24/70 Test #24: carrier_geometry_tests ................   Passed    0.29 sec
+      Start 25: gdsii_panel_export_tests
+25/70 Test #25: gdsii_panel_export_tests ..............   Passed    0.13 sec
+      Start 26: js_oracle_tests
+26/70 Test #26: js_oracle_tests .......................   Passed    0.26 sec
+      Start 27: divisor_cli_tests
+27/70 Test #27: divisor_cli_tests .....................   Passed    0.55 sec
+      Start 28: rc_step_export
+28/70 Test #28: rc_step_export ........................   Passed    1.88 sec
+      Start 29: rc_ntc_reference
+29/70 Test #29: rc_ntc_reference ......................   Passed    1.72 sec
+      Start 30: lab_cli_tests
+30/70 Test #30: lab_cli_tests .........................   Passed    9.26 sec
+      Start 31: mcp_server_tests
+31/70 Test #31: mcp_server_tests ......................   Passed    9.74 sec
+      Start 32: measurement_report_tests
+32/70 Test #32: measurement_report_tests ..............   Passed    0.62 sec
+      Start 33: lab3d_benchmark_contract
+33/70 Test #33: lab3d_benchmark_contract ..............   Passed    0.53 sec
+      Start 34: analytical_crosscheck
+34/70 Test #34: analytical_crosscheck .................   Passed    0.65 sec
+      Start 35: ngspice_crosscheck_tests
+35/70 Test #35: ngspice_crosscheck_tests ..............   Passed    9.63 sec
+      Start 36: ac_ngspice_crosscheck_tests
+36/70 Test #36: ac_ngspice_crosscheck_tests ...........   Passed    1.98 sec
+      Start 37: control_scipy_crosscheck_tests
+37/70 Test #37: control_scipy_crosscheck_tests ........   Passed   19.48 sec
+      Start 38: dsp_scipy_crosscheck_tests
+38/70 Test #38: dsp_scipy_crosscheck_tests ............   Passed    2.10 sec
+      Start 39: verilog_iverilog_crosscheck_tests
+39/70 Test #39: verilog_iverilog_crosscheck_tests .....   Passed    2.69 sec
+      Start 40: arduino_real_hex_tests
+40/70 Test #40: arduino_real_hex_tests ................   Passed   39.32 sec
+      Start 41: v3_roundtrip_and_parity_tests
+41/70 Test #41: v3_roundtrip_and_parity_tests .........   Passed    6.63 sec
+      Start 42: v4_spice_exports_tests
+42/70 Test #42: v4_spice_exports_tests ................   Passed    0.84 sec
+      Start 43: v4_physical_reference_tests
+43/70 Test #43: v4_physical_reference_tests ...........   Passed    0.81 sec
+      Start 44: v4_cad_occt
+44/70 Test #44: v4_cad_occt ...........................   Passed   40.07 sec
+      Start 45: catalog_v4_all_cli_filters
+45/70 Test #45: catalog_v4_all_cli_filters ............   Passed   29.85 sec
+      Start 46: catalog_v4_schema_validate
+46/70 Test #46: catalog_v4_schema_validate ............   Passed    1.08 sec
+      Start 47: kicad_cli_verify
+47/70 Test #47: kicad_cli_verify ......................   Passed    9.15 sec
+      Start 48: lab3d_support_contact
+48/70 Test #48: lab3d_support_contact .................   Passed    0.22 sec
+      Start 49: lab3d_anchors
+49/70 Test #49: lab3d_anchors .........................   Passed    0.87 sec
+      Start 50: lab3d_asset_inventory
+50/70 Test #50: lab3d_asset_inventory .................   Passed    2.94 sec
+      Start 51: lab3d_packaging_tests
+51/70 Test #51: lab3d_packaging_tests .................   Passed    9.90 sec
+      Start 52: mcp_live_bridge_tests
+52/70 Test #52: mcp_live_bridge_tests .................   Passed   22.77 sec
+      Start 53: firmware_bridge_tests
+53/70 Test #53: firmware_bridge_tests .................   Passed    5.08 sec
+      Start 54: gds_parity_tests
+54/70 Test #54: gds_parity_tests ......................   Passed   96.20 sec
+      Start 55: lab3d_external_os_input_tests
+55/70 Test #55: lab3d_external_os_input_tests .........   Passed  129.93 sec
+      Start 56: lab3d_input_routing_tests
+56/70 Test #56: lab3d_input_routing_tests .............   Passed    0.42 sec
+      Start 57: lab3d_ui_qt_events
+57/70 Test #57: lab3d_ui_qt_events ....................   Passed  338.23 sec
+      Start 58: lab3d_workshop
+58/70 Test #58: lab3d_workshop ........................   Passed   40.06 sec
+      Start 59: lab3d_package
+59/70 Test #59: lab3d_package .........................   Passed   13.56 sec
+      Start 60: lab3d_schematic
+60/70 Test #60: lab3d_schematic .......................   Passed   90.50 sec
+      Start 61: lab3d_workshop_visual
+61/70 Test #61: lab3d_workshop_visual .................   Passed   94.18 sec
+      Start 62: lab3d_gdm_virtual_fuse
+62/70 Test #62: lab3d_gdm_virtual_fuse ................   Passed   34.13 sec
+      Start 63: lab3d_fitted_terminals
+63/70 Test #63: lab3d_fitted_terminals ................   Passed   34.44 sec
+      Start 64: lab3d_preferences_qml
+64/70 Test #64: lab3d_preferences_qml .................   Passed    3.99 sec
+      Start 65: lab3d_three_phase_qml
+65/70 Test #65: lab3d_three_phase_qml .................   Passed    2.19 sec
+      Start 66: tec_v3_interoperability
+66/70 Test #66: tec_v3_interoperability ...............   Passed   93.23 sec
+      Start 67: waveform_stats_tests
+67/70 Test #67: waveform_stats_tests ..................   Passed    0.05 sec
+      Start 68: source_integration_gate
+68/70 Test #68: source_integration_gate ...............   Passed    9.74 sec
+      Start 69: source_integration_checks_tests
+69/70 Test #69: source_integration_checks_tests .......   Passed    0.67 sec
+      Start 70: ninja_header_deps_tests
+70/70 Test #70: ninja_header_deps_tests ...............   Passed   37.95 sec
+
+100% tests passed, 0 tests failed out of 70
+
+Total Test time (real) = 1341.45 sec

@@ -1,0 +1,71 @@
+--- a/hw/arm/xilinx_zynq.c
++++ b/hw/arm/xilinx_zynq.c
+@@ -31,6 +31,7 @@
+ #include "qemu/error-report.h"
+ #include "hw/sd/sdhci.h"
+ #include "hw/char/cadence_uart.h"
++#include "chardev/char.h"
+ #include "hw/net/cadence_gem.h"
+ #include "hw/cpu/a9mpcore.h"
+ #include "hw/qdev-clock.h"
+@@ -444,7 +445,8 @@
+     create_unimplemented_device("zynq.qos301_dmac", 0xF8947000, 0x130);
+     create_unimplemented_device("zynq.qos301_iou", 0xF8948000, 0x130);
+ 
+-    zynq_binfo.ram_size = machine->ram_size;
++    zynq_binfo.ram_size = object_dynamic_cast(OBJECT(machine), MACHINE_TYPE_NAME("xilinx-zynq-gds1000b"))
++                          ? (124 * MiB) : machine->ram_size;
+     zynq_binfo.board_id = 0xd32;
+     zynq_binfo.loader_start = 0;
+     zynq_binfo.board_setup_addr = BOARD_SETUP_ADDR;
+@@ -482,9 +484,50 @@
+     .instance_size = sizeof(ZynqMachineState),
+ };
+ 
++
++/* GDS1000B_VM_MACHINE_BEGIN */
++static void zynq_gds1000b_init(MachineState *machine)
++{
++    zynq_init(machine);
++
++    /* Virtual PL FPGA core (0x78800000 .. 0x7882FEFF) */
++    DeviceState *fpga = qdev_new("gds1000b-fpga-core");
++    sysbus_realize_and_unref(SYS_BUS_DEVICE(fpga), &error_fatal);
++    sysbus_mmio_map(SYS_BUS_DEVICE(fpga), 0, 0x78800000);
++
++    /* Virtual IO-FPGA + host control bridge (0x7882FF00 .. 0x7882FFFF) */
++    DeviceState *iofpga = qdev_new("gds1000b-iofpga");
++    Chardev *gdsctl = qemu_chr_find("gdsctl");
++    if (gdsctl) {
++        qdev_prop_set_chr(iofpga, "chardev", gdsctl);
++    }
++    sysbus_realize_and_unref(SYS_BUS_DEVICE(iofpga), &error_fatal);
++    sysbus_mmio_map(SYS_BUS_DEVICE(iofpga), 0, 0x7882FF00);
++
++    /* Virtual PL LCDC + PL Ring DMA (0x88800000 .. 0x8880FFFF) */
++    DeviceState *lcdc = qdev_new("gds1000b-lcdc");
++    sysbus_realize_and_unref(SYS_BUS_DEVICE(lcdc), &error_fatal);
++    sysbus_mmio_map(SYS_BUS_DEVICE(lcdc), 0, 0x88800000);
++}
++
++static void zynq_gds1000b_machine_class_init(ObjectClass *oc, void *data)
++{
++    MachineClass *mc = MACHINE_CLASS(oc);
++    mc->desc = "Xilinx Zynq 7000 Platform + GDS-1000B Virtual PL FPGA";
++    mc->init = zynq_gds1000b_init;
++}
++
++static const TypeInfo zynq_gds1000b_machine_type = {
++    .name = MACHINE_TYPE_NAME("xilinx-zynq-gds1000b"),
++    .parent = TYPE_ZYNQ_MACHINE,
++    .class_init = zynq_gds1000b_machine_class_init,
++};
++/* GDS1000B_VM_MACHINE_END */
++
+ static void zynq_machine_register_types(void)
+ {
+     type_register_static(&zynq_machine_type);
++    type_register_static(&zynq_gds1000b_machine_type);
+ }
+ 
+ type_init(zynq_machine_register_types)

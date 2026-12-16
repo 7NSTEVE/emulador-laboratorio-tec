@@ -53,7 +53,7 @@ def _ensure_initial_assets():
     sh = os.path.join(STATE_DIR, "hantek.json")
     subprocess.run([cli, "--probe", "off", "--out", s5], check=True, capture_output=True)
     subprocess.run([cli, "--probe", "1x", "--out", s3], check=True, capture_output=True)
-    subprocess.run([_CLI_DIV, "--probe", "off", "--wave", "sine", "--freq", "100", "--vpp", "10", "--out", sh], check=True, capture_output=True)
+    subprocess.run([cli, "--probe", "off", "--wave", "sine", "--freq", "100", "--vpp", "10", "--out", sh], check=True, capture_output=True)
     subprocess.run([_LAB_PY, os.path.join(ROOT, "tools", "make_scope_screen.py"), s5, os.path.join(SCR_DIR, "screen_5V.png"), "2.0"], check=True)
     # S45: sin --menu: rejilla llena como IMG_0073 (el menu lateral era invencion
     # para acercamientos; los operadores en vivo ya generaban sin menu).
@@ -394,6 +394,32 @@ elif mode == "export":
     scr3.hide_viewport = True; scr3.hide_render = True
     from export_modular import export_modular_assets
     export_modular_assets(assets_dir, bench, gds, gdm, hk, gpe)
+    # Calibración mecánica/visual R8 integrada (0.000 mm contacto en 13 apoyos,
+    # 10 marcadores GDS, 2 zapatas, 3 bornes BP huecos, perillas GPE esculpidas,
+    # bumper gris neutro GDM-8341 y sin malla duplicada POWER_INSERTO).
+    if ARGS.get("skip-r8", "0") not in ("1", "true", "yes"):
+        import shutil, tempfile
+        tools_dir = os.path.join(ROOT, "tools")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            raw_copy = os.path.join(tmpdir, "raw")
+            ov_dir = os.path.join(tmpdir, "overlay")
+            shutil.copytree(assets_dir, raw_copy)
+            subprocess.run([_LAB_PY, "-B", os.path.join(tools_dir, "gdm_faceplate.py"), raw_copy, ov_dir], check=True)
+            subprocess.run([_LAB_PY, "-B", os.path.join(tools_dir, "r8_gpe_knobs.py"), "--allow-fresh-export",
+                            os.path.join(raw_copy, "controls"), os.path.join(ov_dir, "controls")], check=True)
+            shutil.copy2(os.path.join(ov_dir, "lab_scene.glb"), os.path.join(assets_dir, "lab_scene.glb"))
+            ov_ctrl = os.path.join(ov_dir, "controls")
+            if os.path.isdir(ov_ctrl):
+                for fname in os.listdir(ov_ctrl):
+                    if fname.endswith(".glb"):
+                        shutil.copy2(os.path.join(ov_ctrl, fname), os.path.join(assets_dir, "controls", fname))
+            scene_glb = os.path.join(assets_dir, "lab_scene.glb")
+            r8_tmp = os.path.join(tmpdir, "lab_scene_r8.glb")
+            subprocess.run([_LAB_PY, "-B", os.path.join(tools_dir, "bench_posts.py"), scene_glb], check=True)
+            subprocess.run([_LAB_PY, "-B", os.path.join(tools_dir, "r8_supports.py"), scene_glb, r8_tmp], check=True)
+            shutil.copy2(r8_tmp, scene_glb)
+            subprocess.run([_LAB_PY, "-B", os.path.join(tools_dir, "patch_r8_glb_visuals.py"), scene_glb], check=True)
+            print("R8_CALIBRATION_APPLIED:", scene_glb)
 elif mode == "anim":
     set_engine_eevee()
     scene.render.film_transparent = False

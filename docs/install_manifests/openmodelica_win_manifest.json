@@ -1,0 +1,13 @@
+{
+  "Product": "OpenModelica CLI (omc.exe native Windows x64 via OpenModelicaUp)",
+  "Version": "v2.0.0-dev-229-gb64727d7a6 (rust-cli)",
+  "OfficialSource": "https://build.openmodelica.org/omc/builds/channels.json",
+  "InstallerPath": "D:\\DevTools\\OpenModelicaUp\\0.4.0\\openmodelicaup.exe",
+  "InstallerSHA256": "managed-by-openmodelicaup-manifest",
+  "SignatureStatus": "Verified by official OpenModelicaUp per-file SHA-256 manifest during download",
+  "Publisher": "Open Source Modelica Consortium (openmodelica.org)",
+  "InstallPath": "D:\\DevTools\\OpenModelica\\current",
+  "PathChangeScope": "None (invoked by absolute path from tools/tec_v3/modelica_adapter.py)",
+  "ExitCode": 0,
+  "VerificationCommand": "\"D:\\DevTools\\OpenModelica\\current\\bin\\omc.exe\" --version"
+}

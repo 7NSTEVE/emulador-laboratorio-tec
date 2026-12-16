@@ -1,0 +1,166 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "74HCT",
+  "expansionItemId": "digital-familias-74hct-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SN54HCT04, SN74HCT04 Hex Inverters (74HCT Representative Device)",
+    "documentId": "SCLS042F",
+    "revision": "Rev. F (October 2022)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hct04.pdf",
+    "localFilename": "sn74hct04.pdf",
+    "sha256": "75bcfed061ffcf32d8fb46b04d59b35f7ee6c1c73a6314bd11161795fd4fbc1b"
+  },
+  "probe": {
+    "circuitMode": "gate_logic",
+    "kind": "GATE",
+    "subtype": "NOT",
+    "psuV": 5.0,
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN1",
+      "3": "OUT",
+      "4": "VDD",
+      "5": "VSS"
+    },
+    "catalogEntryId": "dig_ttl_cmos_gates",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 (N) body length (SN74HCT04N)",
+      "unit": "mm",
+      "expected": 19.31,
+      "tolerance": 0.4,
+      "page": 1,
+      "condition": "SN74HCT04N PDIP-14 nominal body length 19.31 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 (N) body width (SN74HCT04N)",
+      "unit": "mm",
+      "expected": 6.35,
+      "tolerance": 0.3,
+      "page": 1,
+      "condition": "SN74HCT04N PDIP-14 nominal body width 6.35 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP (N) package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Logic NOT inverter active symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active inverter symbol pins",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm (0.100 in) JEDEC MS-001 DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "IN1/OUT/VDD/VSS distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active HCT inverter pin connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "HCT VOL at VCC=5 V, VI=HIGH",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.15,
+      "page": 5,
+      "condition": "SN74HCT04 VOL typ 0.001 V, max 0.1 V (IO=20 uA)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "HCT VOH at VCC=5 V, VI=LOW",
+      "unit": "V",
+      "expected": 4.95,
+      "tolerance": 0.2,
+      "page": 5,
+      "condition": "SN74HCT04 VOH near VCC (IO=-20 uA)",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 (N) junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 62.7,
+      "tolerance": 5.0,
+      "page": 4,
+      "condition": "Section 5.3 Thermal Information: N (PDIP-14) RthJA = 62.7 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ci (4.5 V to 5.5 V)",
+      "unit": "F",
+      "expected": 6.5e-12,
+      "tolerance": 3.5e-12,
+      "page": 5,
+      "condition": "Section 5.4 Ci = 3 pF typ, 10 pF max (band 3..10 pF)",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair restoration",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Section 5.1 Absolute Maximum Ratings clamp fault check",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI SCLS042F PDF SHA-256 verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered in CMakeLists.txt",
+      "kind": "exact"
+    }
+  ]
+}

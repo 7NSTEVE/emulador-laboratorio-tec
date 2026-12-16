@@ -1,0 +1,95 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "Sn63Pb37",
+  "expansionItemId": "material-soldaduras-ref",
+  "manufacturer": "MG Chemicals",
+  "document": {
+    "title": "488x-series Sn63/Pb37 Leaded Solder Technical Data Sheet",
+    "documentId": "MG-488x-TDS",
+    "revision": "Ver. 1.03 (09 May 2017)",
+    "url": "https://mgchemicals.com/downloads/tds/tds-4880-s.pdf",
+    "localFilename": "mg-4880-sn60pb40-tds.pdf",
+    "sha256": "ba2f92f865f5c78c9a80b779dcf38d7a91de2f613438c46b5e972e2a747a7d53"
+  },
+  "notApplicableLayers": {
+    "visual3d": "Aleación de soldadura eutéctica en alambre Sn63/Pb37 (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
+    "package": "Material de aporte en carrete/alambre; no posee encapsulado JEDEC ni conteo de patillas.",
+    "symbol": "Aleación metálica consumible; no tiene símbolo esquemático eléctrico propio en KiCad.",
+    "footprint": "Material de unión para soldadura; no define una huella PCB independiente.",
+    "pinout": "Material conductor homogéneo sin terminales numerados.",
+    "parasitics": "Aleación a granel caracterizada por resistividad volumétrica en electrical; no tiene parásitos de encapsulado.",
+    "faults": "Los modos de avería de circuitos electrónicos se modelan sobre uniones/componentes en fault_taxonomy_v4.json, no sobre el carrete."
+  },
+  "probe": {
+    "circuitMode": "solder_alloy",
+    "materialId": "mat_solder_sn63pb37",
+    "materialPropKey": "densityKgM3",
+    "electricalPropKey": "resistivityOhmM",
+    "phaseCheckTempC": 183.0,
+    "phaseKey": "solidusC",
+    "thermalPropKey": "thermalConductivityWmK",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "materialDims",
+      "metric": "Sn63/Pb37 bulk density at 26 C",
+      "unit": "kg/m3",
+      "expected": 8400.0,
+      "tolerance": 100.0,
+      "page": 2,
+      "condition": "MG 488x TDS p.2: Density @26 C = 8.40 g/cm3 = 8400 kg/m3",
+      "kind": "typical"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Sn63/Pb37 volume resistivity",
+      "unit": "Ohm*m",
+      "expected": 1.45e-07,
+      "tolerance": 1.0e-08,
+      "page": 2,
+      "condition": "MG 488x TDS p.2: Volume Resistivity = 14.5 uOhm*cm = 1.45e-7 Ohm*m",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Sn63/Pb37 eutectic melting point (solidus = liquidus)",
+      "unit": "C",
+      "expected": 183.0,
+      "tolerance": 1.0,
+      "page": 2,
+      "condition": "MG 488x TDS p.2 & J-STD-006: Solidus = Liquidus = 183 C",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Sn63/Pb37 thermal conductivity",
+      "unit": "W/(m*K)",
+      "expected": 50.0,
+      "tolerance": 2.0,
+      "page": 2,
+      "condition": "MG 488x TDS p.2: Thermal Conductivity = 50 W/(m*K)",
+      "kind": "typical"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer TDS PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "MG Chemicals 488x TDS Ver. 1.03 PDF SHA-256 verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered in CMakeLists.txt",
+      "kind": "exact"
+    }
+  ]
+}

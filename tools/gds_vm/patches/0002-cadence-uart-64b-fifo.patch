@@ -1,0 +1,13 @@
+--- a/include/hw/char/cadence_uart.h
++++ b/include/hw/char/cadence_uart.h
+@@ -26,8 +26,8 @@
+ #include "qemu/timer.h"
+ #include "qom/object.h"
+ 
+-#define CADENCE_UART_RX_FIFO_SIZE           16
+-#define CADENCE_UART_TX_FIFO_SIZE           16
++#define CADENCE_UART_RX_FIFO_SIZE           64
++#define CADENCE_UART_TX_FIFO_SIZE           64
+ 
+ #define CADENCE_UART_R_MAX (0x48/4)
+ 

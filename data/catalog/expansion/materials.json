@@ -1,0 +1,1004 @@
+{
+  "schema": "tec.catalog-expansion.domain/1",
+  "domain": "materials",
+  "items": [
+    {
+      "id": "material-conductores",
+      "section": 18,
+      "label": "Conductores",
+      "references": [
+        "Cobre",
+        "aluminio",
+        "plata",
+        "oro",
+        "estaño",
+        "níquel"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "La pista de cobre y el modelo de barra son aproximaciones uniformes. Contrastar las seis variantes por pureza y temperatura, incluidas las pérdidas en CA y el acoplamiento térmico.",
+      "materialFamily": "conductors",
+      "generic_tested_references": [
+        "Cobre",
+        "aluminio",
+        "plata",
+        "oro",
+        "estaño",
+        "níquel"
+      ],
+      "sampleScope": "Resistencia de volumen CC a 25 °C y temperatura de referencia de 20 °C."
+    },
+    {
+      "id": "material-resistivos",
+      "section": 18,
+      "label": "Resistivos",
+      "references": [
+        "Nicromo",
+        "manganina",
+        "constantán",
+        "grafito"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "Se dispone de cuatro conjuntos nominales para barras. Faltan curvas por aleación y temperatura, orientación del grafito y verificación frente a muestras reales.",
+      "materialFamily": "resistive",
+      "generic_tested_references": [
+        "Nicromo",
+        "manganina",
+        "constantán",
+        "grafito"
+      ],
+      "sampleScope": "Resistencia en barra uniforme; no equivale a la curva completa del material."
+    },
+    {
+      "id": "material-semiconductores",
+      "section": 18,
+      "label": "Semiconductores",
+      "references": [
+        "Silicio",
+        "germanio",
+        "GaAs",
+        "GaN",
+        "SiC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "Los valores de volumen no modelan las uniones. Incorporar dopaje, movilidad, temperatura y curvas de dispositivos de cada tecnología.",
+      "materialFamily": "semiconductors",
+      "generic_tested_references": [
+        "Silicio",
+        "germanio",
+        "GaAs",
+        "GaN",
+        "SiC"
+      ],
+      "sampleScope": "Conducción térmica estacionaria por una capa homogénea de 0,1 mm. No se simula una unión eléctrica."
+    },
+    {
+      "id": "material-aislantes",
+      "section": 18,
+      "label": "Aislantes",
+      "references": [
+        "PVC",
+        "PTFE",
+        "silicona",
+        "polietileno",
+        "Kapton"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "Los valores nominales no predicen perforación ni envejecimiento. Verificar espesor, tensión y temperatura con el grado y la geometría de cada aislante.",
+      "materialFamily": "insulators",
+      "generic_tested_references": [
+        "PVC",
+        "PTFE",
+        "silicona",
+        "polietileno",
+        "Kapton"
+      ],
+      "sampleScope": "Capacitancia y carga en placas ideales, a −2 V, sin ruptura ni bordes."
+    },
+    {
+      "id": "material-dielectricos",
+      "section": 18,
+      "label": "Dieléctricos",
+      "references": [
+        "Aire",
+        "mica",
+        "cerámica",
+        "vidrio",
+        "papel",
+        "aceite"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "Modelo lineal de placas paralelas; el papel aceitado no distingue papel y aceite. Faltan pérdidas, bordes, humedad y dependencia de frecuencia.",
+      "generic_tested_references": [
+        "Aire",
+        "mica",
+        "cerámica",
+        "vidrio"
+      ],
+      "materialFamily": "dielectrics",
+      "sampleScope": "Capacitancia y carga con aire, mica, X7R y vidrio. El quinto ejemplo usa papel impregnado, no los constituyentes separados."
+    },
+    {
+      "id": "material-magneticos",
+      "section": 18,
+      "label": "Magnéticos",
+      "references": [
+        "Ferrita",
+        "hierro",
+        "acero eléctrico",
+        "neodimio",
+        "AlNiCo"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "Núcleo cerrado lineal sin saturación, remanencia, histéresis o pérdidas. Falta hierro puro; los imanes permanentes no se caracterizan con una sola permeabilidad.",
+      "generic_tested_references": [
+        "Ferrita",
+        "acero eléctrico"
+      ],
+      "materialFamily": "magnetics",
+      "sampleScope": "Inductancia incremental en núcleo lineal sin entrehierro; no predice remanencia ni saturación."
+    },
+    {
+      "id": "material-pcb",
+      "section": 18,
+      "label": "PCB",
+      "references": [
+        "FR-4",
+        "CEM-1",
+        "FR-2",
+        "sustratos Rogers",
+        "poliimida"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "La pista Cu/FR-4 valida un caso de microcinta. Incorporar FR-2, caracterizar poliimida de PCB aparte del film Kapton y verificar laminados y pérdidas por frecuencia.",
+      "materialFamily": "pcb_substrates",
+      "generic_tested_references": [
+        "FR-4",
+        "CEM-1",
+        "sustratos Rogers"
+      ],
+      "sampleScope": "Laminado ideal entre placas y conducción térmica normal; no modela pistas completas."
+    },
+    {
+      "id": "material-termicos",
+      "section": 18,
+      "label": "Térmicos",
+      "references": [
+        "Pasta térmica",
+        "pads térmicos",
+        "grafito",
+        "aluminio",
+        "cobre"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "La resistencia térmica unidimensional no incluye contacto. Verificar presión y espesor de la interfaz, anisotropía del grafito y disipación en el montaje.",
+      "materialFamily": "thermal_interface",
+      "generic_tested_references": [
+        "Pasta térmica",
+        "pads térmicos",
+        "grafito",
+        "aluminio",
+        "cobre"
+      ],
+      "sampleScope": "Conducción estacionaria y contactos indicados en K/W para pasta y pad; barras 1D para grafito, aluminio y cobre."
+    },
+    {
+      "id": "material-soldaduras-ref",
+      "section": 18,
+      "label": "Soldaduras",
+      "references": [
+        "Sn63Pb37"
+      ],
+      "status": "reference_verified",
+      "verified_references": [
+        "Sn63Pb37"
+      ],
+      "evidence": [
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "not_applicable_layers": {
+        "visual3d": "Aleación de soldadura eutéctica en alambre Sn63/Pb37 (J-STD-006); material consumible a granel sin encapsulado 3D fijo.",
+        "package": "Material de aporte en carrete/alambre; no posee encapsulado JEDEC ni conteo de patillas.",
+        "symbol": "Aleación metálica consumible; no tiene símbolo esquemático eléctrico propio en KiCad.",
+        "footprint": "Material de unión para soldadura; no define una huella PCB independiente.",
+        "pinout": "Material conductor homogéneo sin terminales numerados.",
+        "parasitics": "Aleación a granel caracterizada por resistividad volumétrica en electrical; no tiene parásitos de encapsulado.",
+        "faults": "Los modos de avería de circuitos electrónicos se modelan sobre uniones/componentes en fault_taxonomy_v4.json, no sobre el carrete."
+      },
+      "layer_evidence": {
+        "materialDims": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "electrical": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "physicsModel": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "thermalMech": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "datasheet": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ],
+        "automatedTests": [
+          "tests/test_catalog_reference_observations.py",
+          "evidencias/catalog_reference/batch1_observations.json"
+        ]
+      },
+      "remaining": ""
+    },
+    {
+      "id": "material-soldaduras",
+      "section": 18,
+      "label": "Soldaduras",
+      "references": [
+        "Sn60Pb40",
+        "SAC305",
+        "SnBi"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "Sn63Pb37 verificado contra TDS MG Chemicals 488x en material-soldaduras-ref; falta medir perfiles de uniones reales, calor latente y cinética de mojado para Sn60Pb40, SAC305 y SnBi.",
+      "materialFamily": "solders",
+      "generic_tested_references": [
+        "Sn60Pb40",
+        "SAC305",
+        "SnBi"
+      ],
+      "meltingRangeSource": {
+        "manufacturer": "Kester",
+        "document": "Alloy Temperature Chart",
+        "url": "https://www.kester.com/knowledge-base/alloy-temperature-chart",
+        "locator": "Kester Solder Alloys / Melting Range °C, MID-RANGE y LEAD-FREE",
+        "checked": "2026-12-14"
+      },
+      "meltingRanges": {
+        "Sn63Pb37": {"composition": "Sn63Pb37", "solidusC": 183, "liquidusC": 183},
+        "Sn60Pb40": {"composition": "Sn60Pb40", "solidusC": 183, "liquidusC": 190},
+        "SAC305": {"composition": "Sn96.5Ag3Cu0.5", "solidusC": 217, "liquidusC": 220}
+      },
+      "sampleScope": "Intervalo tabulado y tiempo por fase para Sn60Pb40, Sn63Pb37 y SAC305. Calor sensible de 2 g entre 20 y 25 °C solo en los tres registros de materials_v4, no en Sn60Pb40."
+    },
+    {
+      "id": "material-quimicos",
+      "section": 18,
+      "label": "Químicos",
+      "references": [
+        "Flux",
+        "alcohol isopropílico",
+        "limpiadores de PCB"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelo C++23 de activación de flux RMA, presión de vapor Antoine de IPA y reducción de residuos iónicos IPC-J-STD-001; falta verificación química experimental por formulación comercial.",
+      "materialFamily": "chemicals",
+      "generic_tested_references": [
+        "Flux",
+        "alcohol isopropílico",
+        "limpiadores de PCB"
+      ]
+    },
+    {
+      "id": "material-adhesivos",
+      "section": 18,
+      "label": "Adhesivos",
+      "references": [
+        "Epoxi",
+        "silicona",
+        "cianoacrilato"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Modelos separados en C++23 de curado Arrhenius/humedad, esfuerzo cortante, Tg y rigidez dieléctrica para epoxi, silicona RTV y cianoacrilato; mat_adhesive_epoxy_ca en materials_v4.json conserva la ficha agrupada histórica.",
+      "materialFamily": "adhesives",
+      "generic_tested_references": [
+        "Epoxi",
+        "silicona",
+        "cianoacrilato"
+      ]
+    },
+    {
+      "id": "material-encapsulados",
+      "section": 18,
+      "label": "Encapsulados",
+      "references": [
+        "Resina epóxica",
+        "cerámica",
+        "plásticos técnicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "La resina de moldeo está catalogada. Distinguir cerámica de encapsulado de la dieléctrica X7R y caracterizar plásticos técnicos y esfuerzos en el conjunto.",
+      "materialFamily": "encapsulants",
+      "generic_tested_references": [
+        "Resina epóxica"
+      ],
+      "sampleScope": "Resistencia térmica normal de una capa de resina epóxica, sin tensiones de montaje."
+    },
+    {
+      "id": "material-impresion-3d",
+      "section": 18,
+      "label": "Impresión 3D",
+      "references": [
+        "PLA",
+        "PETG",
+        "ABS",
+        "ASA",
+        "TPU",
+        "nylon",
+        "resinas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "Se registran PLA, PETG y ABS. Faltan ASA, TPU, nylon y resinas, así como datos según orientación, proceso y temperatura de impresión.",
+      "materialFamily": "printing_3d",
+      "generic_tested_references": [
+        "PLA",
+        "PETG",
+        "ABS"
+      ],
+      "sampleScope": "Masa, dilatación y calor sensible para polímeros uniformes. No reproduce relleno, orientación ni anisotropía."
+    },
+    {
+      "id": "material-mecanicos",
+      "section": 18,
+      "label": "Mecánicos",
+      "references": [
+        "Acero",
+        "latón",
+        "bronce",
+        "aluminio",
+        "acrílico",
+        "policarbonato"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tools/validate_catalog_v4.py",
+        "tests/tec_v3/test_catalog_expansion.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "Faltan latón, bronce y policarbonato. Validar elasticidad, dilatación y rotura por grado para las seis familias en vez de inferirlas de la densidad.",
+      "materialFamily": "mechanical",
+      "generic_tested_references": [
+        "Acero",
+        "aluminio",
+        "acrílico"
+      ],
+      "sampleScope": "Dilatación térmica libre de barras de acero 304, aluminio 6061 y PMMA. No se comprueba deformación bajo carga."
+    },
+    {
+      "id": "material-opticos",
+      "section": 18,
+      "label": "Ópticos",
+      "references": [
+        "Vidrio",
+        "sílice",
+        "lentes",
+        "espejos",
+        "fibras"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Dispersión Sellmeier exacta (N-BK7 y sílice fundida), número de Abbe, reflexión Fresnel, absorción Beer-Lambert y NA de fibra en C++23; falta trazado de rayos 3D policromático.",
+      "materialFamily": "optical",
+      "generic_tested_references": [
+        "Vidrio",
+        "sílice",
+        "lentes",
+        "espejos",
+        "fibras"
+      ]
+    },
+    {
+      "id": "material-electrolitos",
+      "section": 18,
+      "label": "Electrolitos",
+      "references": [
+        "Modelos de electrolitos líquidos y sólidos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Transporte iónico VFT líquido (1M LiPF6) y Arrhenius sólido cerámico (LLZO, t+~0.99) con ESR de separador en C++23; faltan dendritas y degradación cíclica electroquímica.",
+      "materialFamily": "electrolytes",
+      "generic_tested_references": [
+        "Modelos de electrolitos líquidos y sólidos"
+      ]
+    },
+    {
+      "id": "material-propiedades",
+      "section": 18,
+      "label": "Propiedades parametrizadas",
+      "references": [
+        "densidad",
+        "resistividad",
+        "conductividad térmica",
+        "permitividad",
+        "permeabilidad",
+        "rigidez dieléctrica",
+        "calor específico",
+        "expansión térmica",
+        "punto de fusión"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/material_properties.py",
+        "tests/tec_v3/test_material_properties.py"
+      ],
+      "remaining": "La consulta comprueba campos y unidades, no la exactitud experimental. Completar materiales ausentes y precisar condiciones, aplicabilidad e incertidumbre de cada magnitud."
+    },
+    {
+      "id": "package-through-hole",
+      "section": 19,
+      "label": "Through-hole",
+      "references": [
+        "DIP",
+        "SIP",
+        "TO-92",
+        "TO-126",
+        "TO-220",
+        "TO-247",
+        "TO-3"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "Lectura de DIP-14, SIP-8, TO-92, TO-126, TO-220, TO-247 y TO-3. Sólo se contrasta la holgura nominal de conductores circulares; faltan tolerancias de patilla, montaje y contorno.",
+      "footprintExamples": {
+        "DIP": "Package_DIP:DIP-14_W7.62mm",
+        "SIP": "Package_SIP:SIP-8_19x3mm_P2.54mm",
+        "TO-92": "Package_TO_SOT_THT:TO-92",
+        "TO-126": "Package_TO_SOT_THT:TO-126-3_Vertical",
+        "TO-220": "Package_TO_SOT_THT:TO-220-3_Vertical",
+        "TO-247": "Package_TO_SOT_THT:TO-247-3_Vertical",
+        "TO-3": "Package_TO_SOT_THT:TO-3"
+      },
+      "generic_tested_references": [
+        "DIP",
+        "SIP",
+        "TO-92",
+        "TO-126",
+        "TO-220",
+        "TO-247",
+        "TO-3"
+      ]
+    },
+    {
+      "id": "package-pasivos-smd",
+      "section": 19,
+      "label": "Pasivos SMD",
+      "references": [
+        "01005",
+        "0201",
+        "0402",
+        "0603",
+        "0805",
+        "1206",
+        "1210",
+        "2010",
+        "2512"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "Nueve ejemplos R de biblioteca, de 01005 a 2512, con pads de cobre y aperturas de pasta diferenciados. Pendientes tolerancias del fabricante y revisión del proceso de soldadura.",
+      "footprintExamples": {
+        "01005": "Resistor_SMD:R_01005_0402Metric",
+        "0201": "Resistor_SMD:R_0201_0603Metric",
+        "0402": "Resistor_SMD:R_0402_1005Metric",
+        "0603": "Resistor_SMD:R_0603_1608Metric",
+        "0805": "Resistor_SMD:R_0805_2012Metric",
+        "1206": "Resistor_SMD:R_1206_3216Metric",
+        "1210": "Resistor_SMD:R_1210_3225Metric",
+        "2010": "Resistor_SMD:R_2010_5025Metric",
+        "2512": "Resistor_SMD:R_2512_6332Metric"
+      },
+      "generic_tested_references": [
+        "01005",
+        "0201",
+        "0402",
+        "0603",
+        "0805",
+        "1206",
+        "1210",
+        "2010",
+        "2512"
+      ]
+    },
+    {
+      "id": "package-integrados-smd",
+      "section": 19,
+      "label": "Integrados SMD",
+      "references": [
+        "SOIC",
+        "SOP",
+        "SSOP",
+        "TSSOP",
+        "MSOP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "Un ejemplo de ocho contactos por familia, con giro, posición y asignación de señal. No abarca todos los anchos de cuerpo ni variantes de pinout.",
+      "footprintExamples": {
+        "SOIC": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        "SOP": "Package_SO:SOP-8_3.76x4.96mm_P1.27mm",
+        "SSOP": "Package_SO:SSOP-8_5.3x3mm_P0.65mm",
+        "TSSOP": "Package_SO:TSSOP-8_3x3mm_P0.65mm",
+        "MSOP": "Package_SO:MSOP-8_3x3mm_P0.65mm"
+      },
+      "generic_tested_references": [
+        "SOIC",
+        "SOP",
+        "SSOP",
+        "TSSOP",
+        "MSOP"
+      ]
+    },
+    {
+      "id": "package-transistores-smd",
+      "section": 19,
+      "label": "Transistores SMD",
+      "references": [
+        "SOT-23",
+        "SOT-223",
+        "SOT-89",
+        "DPAK",
+        "D2PAK"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "Cinco huellas concretas; conserva números repetidos de la pestaña en DPAK y D2PAK. En el pad custom del SOT-89 sólo se lee el ancla. Falta verificar disipación y disposición eléctrica de cada referencia.",
+      "footprintExamples": {
+        "SOT-23": "Package_TO_SOT_SMD:SOT-23",
+        "SOT-223": "Package_TO_SOT_SMD:SOT-223",
+        "SOT-89": "Package_TO_SOT_SMD:SOT-89-3",
+        "DPAK": "Package_TO_SOT_SMD:TO-252-3_TabPin2",
+        "D2PAK": "Package_TO_SOT_SMD:TO-263-3_TabPin2"
+      },
+      "generic_tested_references": [
+        "SOT-23",
+        "SOT-223",
+        "SOT-89",
+        "DPAK",
+        "D2PAK"
+      ]
+    },
+    {
+      "id": "package-alta-densidad",
+      "section": 19,
+      "label": "Alta densidad",
+      "references": [
+        "QFN",
+        "DFN",
+        "QFP",
+        "TQFP",
+        "LQFP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "Se leen QFN, DFN, TQFP y LQFP del catálogo KiCad, incluidas ventanas de pasta y pad térmico de este QFN. Falta QFP genérico y validación de registro y tolerancias.",
+      "footprintExamples": {
+        "QFN": "Package_DFN_QFN:QFN-12-1EP_3x3mm_P0.5mm_EP1.45x1.45mm",
+        "DFN": "Package_DFN_QFN:DFN-8_2x2mm_P0.5mm",
+        "TQFP": "Package_QFP:TQFP-32_5x5mm_P0.5mm",
+        "LQFP": "Package_QFP:LQFP-32_7x7mm_P0.8mm"
+      },
+      "generic_tested_references": [
+        "QFN",
+        "DFN",
+        "TQFP",
+        "LQFP"
+      ]
+    },
+    {
+      "id": "package-procesadores",
+      "section": 19,
+      "label": "Procesadores",
+      "references": [
+        "BGA",
+        "FBGA",
+        "LGA",
+        "PGA",
+        "CSP",
+        "WLCSP",
+        "PoP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/schematics/kicad_exporter.cpp",
+        "tools/tec_v3/material_properties.py",
+        "tools/tec_v3/lab_exchange.py",
+        "tests/tec_v3/test_material_properties.py",
+        "tests/tec_v3/test_kicad_footprint_cli.py"
+      ],
+      "remaining": "BGA, FBGA, LGA y WLCSP conservan su numeración alfanumérica y posiciones omitidas. No se deducen contactos ausentes; faltan PGA, CSP genérico y apilado PoP.",
+      "footprintExamples": {
+        "BGA": "Package_BGA:BGA-24_6x8mm_Layout5x5_P1.0mm",
+        "FBGA": "Package_BGA:FBGA-96_8x13mm_Layout9x16_P0.8mm",
+        "LGA": "Package_LGA:LGA-12_2x2mm_P0.5mm",
+        "WLCSP": "Package_CSP:WLCSP-6_1.4x1.0mm_P0.4mm"
+      },
+      "generic_tested_references": [
+        "BGA",
+        "FBGA",
+        "LGA",
+        "WLCSP"
+      ]
+    },
+    {
+      "id": "vlsi-transistores",
+      "section": 21,
+      "label": "Transistores",
+      "references": [
+        "NMOS",
+        "PMOS",
+        "CMOS",
+        "FinFET",
+        "GAAFET"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "src/lab_cli.cpp",
+        "src/importers/universal_format_importers.cpp",
+        "tests/universal_interoperability_v3_tests.cpp"
+      ],
+      "remaining": "El caso --v4-expand-ic CMOS_INV exporta MP1 y MN1 de nivel 1. Con VDD=VIN=5 V, MNA y el barrido ngspice (.dc VIN 0 5 2.5) dan salida baja, no idéntica. Faltan modelos de nodo contrastados y curvas de FinFET y GAAFET."
+    },
+    {
+      "id": "vlsi-estructuras",
+      "section": 21,
+      "label": "Estructuras",
+      "references": [
+        "Pozos N/P",
+        "óxidos",
+        "difusiones",
+        "contactos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.h",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Pozos N/P, óxido Deal-Grove, difusión Crank-Nicolson y GDSII en C++23; falta simulación TCAD 2D/3D completa."
+    },
+    {
+      "id": "vlsi-celdas-estandar",
+      "section": 21,
+      "label": "Celdas estándar",
+      "references": [
+        "Inversores",
+        "NAND",
+        "NOR",
+        "buffers",
+        "flip-flops"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Solo se comprueba el inversor CMOS como celda. Caracterizar NAND, NOR, buffers y flip-flops con carga, esquinas de proceso y vistas físicas y temporales."
+    },
+    {
+      "id": "vlsi-bloques",
+      "section": 21,
+      "label": "Bloques",
+      "references": [
+        "SRAM",
+        "ROM",
+        "ALU",
+        "PLL",
+        "ADC",
+        "DAC"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.h",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "SNM de celda SRAM 6T y potencia dinámica CMOS en C++23; faltan arreglos ROM/ALU completos en layout GDSII."
+    },
+    {
+      "id": "vlsi-diseno-fisico",
+      "section": 21,
+      "label": "Diseño físico",
+      "references": [
+        "Capas metálicas",
+        "vías",
+        "floorplanning",
+        "routing"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "src/importers/universal_format_importers.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp",
+        "tests/universal_interoperability_v3_tests.cpp"
+      ],
+      "remaining": "Generación/verificación binaria GDSII v6.0, DRC/LVS básico, exportación SVG 2D e inspección LEF/DEF verificados en C++23; faltan floorplanning/enrutamiento automático y visor interactivo QML."
+    },
+    {
+      "id": "vlsi-tecnologias",
+      "section": 21,
+      "label": "Tecnologías",
+      "references": [
+        "PDK y nodos tecnológicos configurables"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.h",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Estimador de escalado PDK 180 nm..7 nm (Vdd, tox, FO4) en C++23; faltan archivos PDK comerciales de fundición."
+    },
+    {
+      "id": "vlsi-fabricacion",
+      "section": 21,
+      "label": "Fabricación",
+      "references": [
+        "Obleas",
+        "máscaras",
+        "fotoresist",
+        "deposición"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_advanced.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "TCAD de proceso (oxidación Deal-Grove húmeda/seca, implante LSS, difusión Crank-Nicolson y litografía Rayleigh) verificado en C++23; faltan perfiles 2D/3D FinFET y calibración por foundry."
+    },
+    {
+      "id": "vlsi-procesos",
+      "section": 21,
+      "label": "Procesos",
+      "references": [
+        "Fotolitografía",
+        "grabado",
+        "implantación iónica",
+        "oxidación",
+        "CMP"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.h",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Oxidación térmica, implante LSS, recocido y litografía Rayleigh en C++23; falta grabado isotrópico/anisotrópico 2D."
+    },
+    {
+      "id": "vlsi-inspeccion",
+      "section": 21,
+      "label": "Inspección",
+      "references": [
+        "Microscopía óptica",
+        "SEM",
+        "perfilómetro"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.h",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Límites de resolución óptica Rayleigh, SEM y perfilometría en C++23; falta generación de micrografías sintéticas."
+    },
+    {
+      "id": "vlsi-pruebas",
+      "section": 21,
+      "label": "Pruebas",
+      "references": [
+        "Probe station",
+        "curve tracer",
+        "ATE"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Rendimiento de oblea Poisson y dies por oblea ATE en C++23; falta estación de puntas interactiva."
+    },
+    {
+      "id": "vlsi-encapsulado",
+      "section": 21,
+      "label": "Encapsulado",
+      "references": [
+        "Wire bonding",
+        "flip-chip",
+        "bumping"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_advanced.cpp",
+        "src/physics/multidomain_expansion.cpp",
+        "src/schematics/kicad_exporter.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Inductancia parásita wire-bond vs flip-chip y theta_JA en C++23; falta análisis termomecánico FEM del paquete."
+    },
+    {
+      "id": "vlsi-validacion",
+      "section": 21,
+      "label": "Validación",
+      "references": [
+        "DRC",
+        "LVS",
+        "extracción de parásitos",
+        "timing",
+        "análisis de potencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "src/physics/multidomain_engines.h",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El inversor calcula potencia dinámica y retardo de Elmore con RC suministrado; solo comprueba ancho y separación. Faltan extracción de layout, LVS, DRC de nodo y análisis temporal y de potencia de redes completas."
+    }
+  ]
+}

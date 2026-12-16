@@ -1,0 +1,125 @@
+[
+  {
+    "name": "external_simavr_add",
+    "result": {
+      "schema": "tec.lab-exchange.model/1",
+      "domain": "avr",
+      "ok": true,
+      "scope": "didactic; not device, instrument or vendor parity",
+      "result": {
+        "ok": true,
+        "backend": "simavr",
+        "mcu": "atmega328p",
+        "register": 16,
+        "value": 11,
+        "expected": 11,
+        "pc_bytes": 6,
+        "cycles": 3,
+        "scope": "bounded AVR instruction execution; no live GPIO or circuit cosimulation"
+      }
+    }
+  },
+  {
+    "name": "external_sigrok_uart",
+    "result": {
+      "schema": "tec.lab-exchange.model/1",
+      "domain": "protocol",
+      "ok": true,
+      "scope": "didactic; not device, instrument or vendor parity",
+      "result": {
+        "ok": true,
+        "backend": "libsigrokdecode",
+        "version": "0.5.3-4build5",
+        "bytes": [
+          85,
+          166
+        ],
+        "frames": [
+          {
+            "start_sample": 64,
+            "end_sample": 192,
+            "byte": 85
+          },
+          {
+            "start_sample": 256,
+            "end_sample": 384,
+            "byte": 166
+          }
+        ],
+        "sample_rate_hz": 153600,
+        "baudrate": 9600,
+        "scope": "UART 8N1 sampled logic, independent of live acquisition"
+      }
+    }
+  },
+  {
+    "name": "external_verilator_adder",
+    "result": {
+      "schema": "tec.lab-exchange.model/1",
+      "domain": "hdl",
+      "ok": true,
+      "scope": "didactic; not device, instrument or vendor parity",
+      "result": {
+        "ok": true,
+        "backend": "Verilator",
+        "version": "Verilator 5.032 2025-01-01 rev (Debian 5.032-1)",
+        "width": 8,
+        "a": 250,
+        "b": 17,
+        "sum": 267,
+        "expected_sum": 267,
+        "low_bits": 11,
+        "carry": 1,
+        "scope": "generated unsigned adder RTL; not full HDL import or live bench"
+      }
+    }
+  },
+  {
+    "name": "external_openems_waveguide",
+    "result": {
+      "schema": "tec.lab-exchange.model/1",
+      "domain": "em",
+      "ok": true,
+      "scope": "didactic; not device, instrument or vendor parity",
+      "result": {
+        "ok": true,
+        "backend": "openEMS",
+        "version": "0.37.0",
+        "model": {
+          "kind": "wr42_te10",
+          "frequency_hz": 24000000000.0
+        },
+        "cutoff_hz": 14008993364.485983,
+        "s11_magnitude": 0.005392367269992195,
+        "s21_magnitude": 1.0000003787680085,
+        "impedance_real_ohm": 468.8131863038297,
+        "impedance_imag_ohm": 1.3734065635843982,
+        "analytic_impedance_ohm": 463.9743812579488,
+        "relative_impedance_error": 0.010429034966891331,
+        "scope": "ideal PEC WR42 TE10 FDTD reference; not live circuit or RF device parity"
+      }
+    }
+  },
+  {
+    "name": "external_modelica_decay",
+    "result": {
+      "schema": "tec.lab-exchange.model/1",
+      "domain": "modelica",
+      "ok": true,
+      "scope": "didactic; not device, instrument or vendor parity",
+      "result": {
+        "ok": true,
+        "backend": "OpenModelica",
+        "version": "OpenModelica 1.27.2",
+        "tau_s": 0.01,
+        "initial": 5.0,
+        "stop_s": 0.05,
+        "time_s": 0.05,
+        "value": 0.03368973547881352,
+        "analytic": 0.03368973499542734,
+        "absolute_error": 4.833861852460153e-10,
+        "scope": "first-order decay ODE, independent reference; not arbitrary Modelica or live cosimulation"
+      }
+    }
+  }
+]

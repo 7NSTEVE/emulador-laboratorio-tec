@@ -1,0 +1,13 @@
+{
+  "Product": "Icarus Verilog (mingw-w64-ucrt-x86_64-iverilog)",
+  "Version": "13.0 (stable, MSYS2 package 1~13.0-2)",
+  "OfficialSource": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-iverilog-1~13.0-2-any.pkg.tar.zst",
+  "InstallerPath": "D:\\DevTools\\installers\\mingw-w64-ucrt-x86_64-iverilog-1~13.0-2-any.pkg.tar.zst",
+  "InstallerSHA256": "fd4d7d7cb60cda1eb437f5476673503d92964cf47ce6c11b460eb3bd05c43582",
+  "SignatureStatus": "ValidPGP+SHA256 (gpgv exit=0, Good signature from 'Christoph Reiter (MSYS2 development key) <reiter.christoph@gmail.com>', RSA key 5F944B027F7FE2091985AA2EFA11531AA0AA7F57; SHA-256 matched official ucrt64.db)",
+  "Publisher": "MSYS2 Project / Stephen Williams (Icarus Verilog)",
+  "InstallPath": "D:\\DevTools\\msys64\\ucrt64",
+  "PathChangeScope": "User",
+  "ExitCode": 0,
+  "VerificationCommand": "\"D:\\DevTools\\msys64\\ucrt64\\bin\\iverilog.exe\" -V && \"D:\\DevTools\\msys64\\ucrt64\\bin\\vvp.exe\" -V"
+}

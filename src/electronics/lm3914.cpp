@@ -789,7 +789,7 @@ std::string exportLm3914SpiceSubcircuit(const Lm3914Config& cfg) {
     std::ostringstream os;
     os.imbue(std::locale::classic());
 
-    os << "* LM3914 Optical Voltmeter (TEC EL-2110 Proyecto 1) - ngspice-47 Netlist & Subcircuit\n";
+    os << "* LM3914 Optical Voltmeter (EL-2110 Proyecto 1) - ngspice-47 Netlist & Subcircuit\n";
     os << "* AppVersion: " << kAppVersion << "\n";
     os << "* Mode: " << toString(cfg.displayMode) << " | Scale: " << toString(cfg.scaleMode)
        << " (" << res.scaleLabel << ")\n";

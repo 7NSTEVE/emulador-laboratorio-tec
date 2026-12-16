@@ -1,0 +1,168 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "1N5817",
+  "expansionItemId": "electronics-3-schottky-ref",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "Axial Lead Schottky Barrier Rectifiers 1N5817, 1N5818, 1N5819",
+    "documentId": "1N5817/D",
+    "revision": "Rev. 11 (August 2021)",
+    "url": "https://www.onsemi.com/pdf/datasheet/1n5817-d.pdf",
+    "localFilename": "1N5817-D.pdf",
+    "sha256": "142286a5b8961ce2b06ed2e1dd2af51e3f79413aef381692435f3a32627e6cd8"
+  },
+  "probe": {
+    "circuitMode": "diode_forward",
+    "kind": "SCHOTTKY",
+    "subtype": "1N5817",
+    "psuV": 10.4,
+    "seriesR": 10.0,
+    "secondaryPsuV": 1.35,
+    "secondarySeriesR": 10.0,
+    "package3dClass": "DO-41",
+    "visual3dDimKey": "diameterMm",
+    "materialDimKey": "lengthMm",
+    "kicadFootprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "K",
+      "2": "A"
+    },
+    "catalogEntryId": "diode_schottky_1n5819",
+    "parasiticKey": "cjoF",
+    "v4FaultId": "fault_solder_bridge",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "DO-41 body diameter",
+      "unit": "mm",
+      "expected": 2.35,
+      "tolerance": 0.36,
+      "page": 7,
+      "condition": "CASE 59-10 DIM B: 2.00-2.70 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "DO-41 body length",
+      "unit": "mm",
+      "expected": 4.65,
+      "tolerance": 0.55,
+      "page": 7,
+      "condition": "CASE 59-10 DIM A: 4.10-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "DO-41 axial lead count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "CASE 59-10 2-lead axial",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Schottky symbol pin count",
+      "unit": "pins",
+      "expected": 2.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "2-pin Schottky barrier diode",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "DO-41 horizontal pad pitch",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.1,
+      "page": 7,
+      "condition": "DO-41 10.16 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "Pad 1 Cathode / Pad 2 Anode connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "Polarity band cathode",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Forward voltage VF at IF~1.0 A",
+      "unit": "V",
+      "expected": 0.32,
+      "tolerance": 0.13,
+      "page": 2,
+      "condition": "IF=1.0 A, TJ=25 C (1N5817<=0.45V, 1N5819<=0.60V)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Forward voltage VF at IF~0.1 A",
+      "unit": "V",
+      "expected": 0.25,
+      "tolerance": 0.1,
+      "page": 4,
+      "condition": "Typical Forward Voltage curve at 0.1 A, 25 C",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 10.0,
+      "page": 2,
+      "condition": "RthJA PCB mounting spec (50-80 C/W)",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Junction capacitance Cj at VR=4 V",
+      "unit": "F",
+      "expected": 1.1e-10,
+      "tolerance": 3e-11,
+      "page": 6,
+      "condition": "Fig. 10 Typical Capacitance ~110 pF",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Short-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Short junction fault detection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi 1N5817/D Rev. 11",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

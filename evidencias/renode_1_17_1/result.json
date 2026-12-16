@@ -1,0 +1,17 @@
+{
+  "domain": "embedded",
+  "ok": true,
+  "result": {
+    "backend": "Renode",
+    "console": "[17:29:00.2768] [INFO] Loaded monitor commands from: D:\\Lenguajes de Programaci�n y Herramientas de Desarrollo\\Renode\\1.17.1\\renode_1.17.1-portable\\scripts/monitor.py\nRenode, version 1.17.1 (1.17.1+20261123gite91f8232b)\n\n\n(monitor) mach create;  machine LoadPlatformDescription @platforms/cpus/stm32f4.repl;  sysbus WriteDoubleWord 0x20000000 0x2101202a;  sysbus WriteDoubleWord 0x20000004 0xe7fe1840;  cpu PC 0x20000001;  cpu Step 3;  cpu GetRegister 0;  quit\n\n[17:29:01.6775] [INFO] System bus created.\n[17:29:43.0099] [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32\n[17:29:43.6771] [INFO] Reading cache\n[17:29:45.4181] [INFO] sysbus: Loaded SVD: D:\\Temp\\renode-34108\\73ea44f9-f6b9-476b-a71b-3bb9ade27936.tmp. Name: STM32F40x. Description: STM32F40x.\n[17:29:48.0194] [INFO] machine-0: Machine started.\n0x0000000020000006\n\n0x2b\n\nRenode is quitting\n\n[17:29:48.5605] [INFO] machine-0: Machine paused.\n[17:29:48.8039] [INFO] machine-0: Disposed.\n\n",
+    "expected_r0": 43,
+    "ok": true,
+    "pc_after": "0x0000000020000006",
+    "platform": "STM32F4",
+    "r0": 43,
+    "scope": "bounded Thumb instruction execution in SRAM",
+    "steps": 3
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

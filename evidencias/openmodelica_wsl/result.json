@@ -1,0 +1,19 @@
+{
+  "domain": "modelica",
+  "ok": true,
+  "result": {
+    "absolute_error": 4.833861852460153e-10,
+    "analytic": 0.03368973499542734,
+    "backend": "OpenModelica",
+    "initial": 5.0,
+    "ok": true,
+    "scope": "first-order decay ODE, independent reference; not arbitrary Modelica or live cosimulation",
+    "stop_s": 0.05,
+    "tau_s": 0.01,
+    "time_s": 0.05,
+    "value": 0.03368973547881352,
+    "version": "OpenModelica 1.27.2"
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

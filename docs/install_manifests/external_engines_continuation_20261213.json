@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-13",
+  "fritzing_parts": {
+    "revision": "27535f2fd02097be9bed229b75aa8e9be282a4a0",
+    "source": "https://github.com/fritzing/fritzing-parts",
+    "archive_sha256_local": "7e556f4b8efb3c2210e39c7d5061e84a39673bbb5814ddc81f812da43f9da13b",
+    "root": "D:\\DevTools\\FritzingParts\\27535f2f\\fritzing-parts-27535f2fd02097be9bed229b75aa8e9be282a4a0",
+    "core_fzp_count": 1796,
+    "scope": "CLI inventory and exact part lookup; MCP exact part lookup; FZP properties, connectors, buses, view assets, pin references and unexecuted SPICE templates",
+    "evidence": "evidencias/fritzing_parts_27535f2f/resistor.json",
+    "sample_parts": [
+      {
+        "file": "resistor.fzp",
+        "connectors": 2,
+        "buses": 0,
+        "missing_svg_pin_refs": 0
+      },
+      {
+        "file": "diode_1N4001_300mil.fzp",
+        "connectors": 2,
+        "buses": 0,
+        "missing_svg_pin_refs": 0
+      },
+      {
+        "file": "capacitor_ceramic_100mil.fzp",
+        "connectors": 2,
+        "buses": 0,
+        "missing_svg_pin_refs": 0
+      },
+      {
+        "file": "arduino_Uno_Rev3(fix).fzp",
+        "connectors": 44,
+        "buses": 8,
+        "missing_svg_pin_refs": 12
+      },
+      {
+        "file": "breadboard.fzp",
+        "connectors": 840,
+        "buses": 136,
+        "missing_svg_pin_refs": 0
+      }
+    ],
+    "full_inventory": {
+      "files": 2569,
+      "parsed": 2569,
+      "connectors": 46074,
+      "buses": 3795,
+      "unresolved_pin_refs": 5764,
+      "unresolved_views": 302,
+      "parse_errors": 0,
+      "duplicate_module_ids": 0
+    },
+    "native_overlay": {
+      "file": "data/catalog/external_fritzing_index.json",
+      "entries": 2569,
+      "family_candidates": 5,
+      "symmetric_passive_pin_maps": 2,
+      "placement_enabled": false,
+      "verified_mcp_lookup": "core/resistor.fzp"
+    }
+  },
+  "fftw": {
+    "distribution": "pyFFTW 0.15.1",
+    "source": "https://pypi.org/project/pyFFTW/0.15.1/",
+    "path": "D:\\DevTools\\FFTW\\pyfftw-0.15.1",
+    "scope": "CLI/MCP independent FFTW spectral analysis, one thread, bounded real samples",
+    "evidence": "evidencias/fftw_0_15_1/result.json",
+    "peak_frequency_hz": 64.0,
+    "peak_amplitude": 2.5,
+    "max_complex_error_vs_numpy": 1.07868258532047e-14,
+    "native_fftw_version": "not reported by wheel",
+    "native_scope_fft_replaced": false
+  },
+  "mcp": {
+    "external_devsim_plate": "real stdio solve verified in previous intervention",
+    "external_renode_thumb": "previous real CLI success; current original platform and experimental CPU-only retries timed out; original platform restored; regression unresolved",
+    "external_fftw_spectrum": "real stdio analysis verified",
+    "external_fritzing_part": "real stdio lookup verified"
+  },
+  "tests": {
+    "fritzing_adapter": 3,
+    "fftw_adapter": 2,
+    "catalog_spectrum_mcp": 2,
+    "lab_exchange_regression": 5,
+    "previous_external_mcp": 4,
+    "full_ctest": "not run",
+    "advanced_external_mcp": "2/2 passed, five real MCP engines; evidence evidencias/advanced_external_mcp_20261213.json",
+    "wsl_backends": "1/2 passed; full integration failed at Renode timeout, separately verified simavr/sigrok/verilator through advanced_external_mcp"
+  },
+  "pending": [
+    "Renode timeout regression and full peripheral execution",
+    "Fritzing unresolved assets/pin refs and native runtime placement",
+    "general HDL/firmware/netlist imports and broader model coverage",
+    "FFTW native scope integration and benchmark",
+    "GUI external analysis integration",
+    "continuous multidomain cosimulation",
+    "pure open-source Xyce build if required",
+    "meshoptimizer visual and runtime parity",
+    "full CTest and rebuild release"
+  ],
+  "wsl": {
+    "distribution": "Ubuntu 26.04 LTS",
+    "mode": "WSL2; tools invoked on demand",
+    "transaction": {
+      "new": 25,
+      "upgraded": 0,
+      "removed": 0,
+      "additional_disk_mb": 84.7
+    },
+    "packages": {
+      "verilator": "5.032-1",
+      "simavr": "1.6+dfsg-3build2",
+      "libsimavr-dev": "1.6+dfsg-3build2",
+      "sigrok-cli": "0.7.2-1build3",
+      "libsigrokdecode-dev": "0.5.3-4build5"
+    },
+    "verilator": {
+      "cli": "verified compiled RTL: 250+17=267, low_bits=11, carry=1",
+      "evidence": "evidencias/verilator_wsl/result.json",
+      "mcp": "real stdio verified",
+      "unit_tests": 2
+    },
+    "simavr": {
+      "installed": true,
+      "cli": "ATmega328P R16=11, 3 cycles",
+      "mcp": "real stdio verified",
+      "evidence": "evidencias/simavr_wsl/result.json"
+    },
+    "libsigrokdecode": {
+      "installed": true,
+      "cli": "UART 8N1 9600 baud decoded 55 A6",
+      "mcp": "real stdio verified",
+      "evidence": "evidencias/sigrok_wsl/result.json"
+    }
+  },
+  "openems": {
+    "version": "0.37.0",
+    "path": "D:\\DevTools\\openEMS\\0.37.0",
+    "archive_sha256": "e4f14fd6e9be7d0c1fd9c244768c21c1c2b62b8aa81f08253ebf6e06040cda5a",
+    "python": "3.14 isolated target; CSXCAD 0.7.0; h5py 3.16.0",
+    "cli": "WR42 24GHz FDTD test passed",
+    "mcp": "real stdio verified",
+    "evidence": "evidencias/openems_037/result.json"
+  },
+  "openmodelica": {
+    "version": "1.27.2",
+    "path_wsl": "/root/.local/share/tec-openmodelica",
+    "updater_sha256": "b23c1c05dcc3c79bd818fa258b8f4d038d3fe72ba35d78ebe28fa44afa5d5ebb",
+    "cli": "first order decay with GCC passed",
+    "mcp": "real stdio verified",
+    "evidence": "evidencias/openmodelica_wsl/result.json"
+  },
+  "xyce": {
+    "version": "XyceNF Release 7.10.0",
+    "path": "D:\\DevTools\\Xyce\\7.10\\portable",
+    "source": "https://xyce.sandia.gov/downloads/executables/",
+    "archive_sha256_local": "e3073b6335a43ecc732f56944806005c99b1a378c7d21e293779ae05453b955a",
+    "scope": "official serial Windows binary includes proprietary models; external reference only; pure open-source source build not installed",
+    "cli": "3-point divider sweep passed",
+    "mcp": "real stdio verified",
+    "evidence": "evidencias/xyce_710/mcp_result.json"
+  }
+}

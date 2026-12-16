@@ -29,7 +29,7 @@
 | `build/` | Salida temporal de compilación | Ignorado |
 | `Simulador de laboratorio de electrónica/` (subrepo `c1f009b`) | Prototipo histórico Electron/React GDS-1202B | Conservado en disco, ignorado en Git |
 | `Simulador-GDS-1202B - copia/` (subrepo `c1f009b`, duplicado del anterior) | Copia histórica del prototipo Electron/React | Conservado en disco, ignorado en Git |
-| `Simulador_Unity_Pro/` | Prototipo Unity 6000.5.1f1 (requiere licencia) | Conservado en disco, ignorado en Git |
+| `Simulador_Unity_Pro/` | Prototipo Unity 6000.5.1f1 | Conservado en disco, ignorado en Git |
 | `Voltimetro-LM3914-3D/` y `_backups_codex/` | Proyecto auxiliar LM3914 3D web | Conservado en disco, ignorado en Git |
 | `AI_BROWSER_ORCHESTRATOR/` | Herramienta externa Python | Conservado en disco, ignorado en Git |
 | `Instructivos/`, `Laboratorios_A_Completar/`, `cIRUCITOS A ARMAR/`, `lab 3/`, `Lab 4/`, `Lab 9/`, `Libros/`, `FOTOS DE LOS LABS/`, `GPT PERSONALIZADO/` | Material docente y referencias EL-2110 | Conservado en disco, ignorado en Git |

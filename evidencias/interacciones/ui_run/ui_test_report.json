@@ -391,7 +391,7 @@
             "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/13_hold.png"
         },
         {
-            "detail": "hold > 2s; GDM_BTN_HOLD 2001ms / 2001ms; last=GDM_BTN_HOLD; hold=0",
+            "detail": "hold > 2s; GDM_BTN_HOLD 2014ms / 2001ms; last=GDM_BTN_HOLD; hold=0",
             "name": "gdm_hold_timed_release",
             "pass": true
         },
@@ -648,7 +648,7 @@
             "screenshot": "D:/Proyectos/Emulador Electrónica/evidencias/interacciones/ui_run/38_ntc_board.png"
         },
         {
-            "detail": "Qt dispatch: 93/93, not parity",
+            "detail": "Qt dispatch: 114/114, not parity",
             "name": "panel_3d_click_dispatch",
             "pass": true
         }
@@ -657,7 +657,7 @@
     "fails": 0,
     "input_source": "QCoreApplication::sendEvent (Qt window; no OS mouse automation)",
     "isolated_capture": true,
-    "load_ms": 2042.3746,
+    "load_ms": 2141.3758,
     "panel_clicks": [
         {
             "dispatched": "GDS_KNOB_CH1_VDIV",
@@ -884,12 +884,44 @@
             "y": 651.66
         },
         {
+            "dispatched": "GDS_SK_F5",
+            "id": "GDS_SK_F5",
+            "picked": "GDS_SK_F5",
+            "qt_reached": true,
+            "x": 526.5,
+            "y": 651.66
+        },
+        {
+            "dispatched": "GDS_SK_F6",
+            "id": "GDS_SK_F6",
+            "picked": "GDS_SK_F6",
+            "qt_reached": true,
+            "x": 592.78,
+            "y": 651.66
+        },
+        {
             "dispatched": "GDS_BTN_MATH",
             "id": "GDS_BTN_MATH",
             "picked": "GDS_BTN_MATH",
             "qt_reached": true,
             "x": 1003.89,
             "y": 443.87
+        },
+        {
+            "dispatched": "GDS_BTN_REF",
+            "id": "GDS_BTN_REF",
+            "picked": "GDS_BTN_REF",
+            "qt_reached": true,
+            "x": 1004.04,
+            "y": 482.11
+        },
+        {
+            "dispatched": "GDS_BTN_BUS",
+            "id": "GDS_BTN_BUS",
+            "picked": "GDS_BTN_BUS",
+            "qt_reached": true,
+            "x": 1004.19,
+            "y": 521.93
         },
         {
             "dispatched": "GDS_BTN_MENU_OFF",
@@ -906,6 +938,142 @@
             "qt_reached": true,
             "x": 899.58,
             "y": 309.61
+        },
+        {
+            "dispatched": "GDS_BTN_DISPLAY",
+            "id": "GDS_BTN_DISPLAY",
+            "picked": "GDS_BTN_DISPLAY",
+            "qt_reached": true,
+            "x": 994.03,
+            "y": 260.93
+        },
+        {
+            "dispatched": "GDS_BTN_HELP",
+            "id": "GDS_BTN_HELP",
+            "picked": "GDS_BTN_HELP",
+            "qt_reached": true,
+            "x": 1064.19,
+            "y": 260.93
+        },
+        {
+            "dispatched": "GDS_BTN_SAVE_RECALL",
+            "id": "GDS_BTN_SAVE_RECALL",
+            "picked": "GDS_BTN_SAVE_RECALL",
+            "qt_reached": true,
+            "x": 1134.35,
+            "y": 260.93
+        },
+        {
+            "dispatched": "GDS_BTN_UTILITY",
+            "id": "GDS_BTN_UTILITY",
+            "picked": "GDS_BTN_UTILITY",
+            "qt_reached": true,
+            "x": 1204.51,
+            "y": 260.93
+        },
+        {
+            "dispatched": "GDS_BTN_ZOOM",
+            "id": "GDS_BTN_ZOOM",
+            "picked": "GDS_BTN_ZOOM",
+            "qt_reached": true,
+            "x": 1134.71,
+            "y": 321.8
+        },
+        {
+            "dispatched": "GDS_BTN_PLAY_PAUSE",
+            "id": "GDS_BTN_PLAY_PAUSE",
+            "picked": "GDS_BTN_PLAY_PAUSE",
+            "qt_reached": true,
+            "x": 1134.93,
+            "y": 359.9
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH",
+            "id": "GDS_BTN_SEARCH",
+            "picked": "GDS_BTN_SEARCH",
+            "qt_reached": true,
+            "x": 1003.41,
+            "y": 320.27
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH_LEFT",
+            "id": "GDS_BTN_SEARCH_LEFT",
+            "picked": "GDS_BTN_SEARCH_LEFT",
+            "qt_reached": true,
+            "x": 969.89,
+            "y": 340.08
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH_RIGHT",
+            "id": "GDS_BTN_SEARCH_RIGHT",
+            "picked": "GDS_BTN_SEARCH_RIGHT",
+            "qt_reached": true,
+            "x": 1037.08,
+            "y": 340.08
+        },
+        {
+            "dispatched": "GDS_BTN_SET_CLEAR",
+            "id": "GDS_BTN_SET_CLEAR",
+            "picked": "GDS_BTN_SET_CLEAR",
+            "qt_reached": true,
+            "x": 1003.57,
+            "y": 361.42
+        },
+        {
+            "dispatched": "GDS_BTN_HARDCOPY",
+            "id": "GDS_BTN_HARDCOPY",
+            "picked": "GDS_BTN_HARDCOPY",
+            "qt_reached": true,
+            "x": 791.38,
+            "y": 272.11
+        },
+        {
+            "dispatched": "GDS_BTN_OPTION",
+            "id": "GDS_BTN_OPTION",
+            "picked": "GDS_BTN_OPTION",
+            "qt_reached": true,
+            "x": 791.61,
+            "y": 647.03
+        },
+        {
+            "dispatched": "GDS_JACK_EXT_TRIG",
+            "id": "GDS_JACK_EXT_TRIG",
+            "picked": "GDS_JACK_EXT_TRIG",
+            "qt_reached": true,
+            "x": 1238.29,
+            "y": 768.94
+        },
+        {
+            "dispatched": "GDS_TERM_PROBE_COMP",
+            "id": "GDS_TERM_PROBE_COMP",
+            "picked": "GDS_TERM_PROBE_COMP",
+            "qt_reached": true,
+            "x": 620.74,
+            "y": 740.67
+        },
+        {
+            "dispatched": "GDS_TERM_GND",
+            "id": "GDS_TERM_GND",
+            "picked": "GDS_TERM_GND",
+            "qt_reached": true,
+            "x": 620.68,
+            "y": 768.49
+        },
+        {
+            "dispatched": "GDS_PORT_USB_HOST",
+            "id": "GDS_PORT_USB_HOST",
+            "picked": "GDS_PORT_USB_HOST",
+            "qt_reached": true,
+            "x": 553.12,
+            "y": 754.39
+        },
+        {
+            "dispatched": "GDS_BTN_POWER",
+            "id": "GDS_BTN_POWER",
+            "picked": "GDS_BTN_POWER",
+            "qt_reached": true,
+            "x": 294.3,
+            "y": 754.64
         },
         {
             "dispatched": "GDS_SIDE_1",
@@ -1404,6 +1572,6 @@
             "y": 515.6
         }
     ],
-    "static_pick_areas": 35,
-    "timestamp": "2026-12-12T15:55:46Z"
+    "static_pick_areas": 56,
+    "timestamp": "2026-12-13T04:34:53Z"
 }

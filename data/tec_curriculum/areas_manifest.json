@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "institution": "Ingeniería Electrónica",
+  "defaultCourse": "EL-2110",
+  "areas": [
+    { "code": "01", "name": "01 Circuitos", "courses": ["EL-2110", "EL-2113", "EL-4201"] },
+    { "code": "02", "name": "02 Electrónica Analógica", "courses": ["EL-2207", "EL-3212", "CIA", "PEP", "EL-3217"] },
+    { "code": "03", "name": "03 Sistemas Digitales", "courses": ["Diseño Lógico", "Diseño de Sistemas Digitales", "Arquitectura de Computadoras", "Taller de Diseño Digital"] },
+    { "code": "04", "name": "04 Señales y Comunicaciones", "courses": ["Señales y Sistemas", "Comunicaciones Eléctricas I", "Comunicaciones Eléctricas II", "Teoría Electromagnética I", "Teoría Electromagnética II"] },
+    { "code": "05", "name": "05 Control", "courses": ["EL-4419", "Control Automático", "EL-5409"] },
+    { "code": "06", "name": "06 Electivas", "courses": ["EL-5854", "EL-5807", "Verificación Funcional de Circuitos Integrados"] },
+    { "code": "07", "name": "07 Cursos de Servicio", "courses": ["Cursos de Servicio"] },
+    { "code": "08", "name": "08 Software", "courses": ["Compatibilidad de Formatos y Herramientas"] },
+    { "code": "09", "name": "09 Aportes de la Comunidad", "courses": ["Instrumentación Biomédica PPG/BPM", "Modelos 3D STL"] }
+  ]
+}

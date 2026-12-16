@@ -1,0 +1,25 @@
+{
+  "domain": "tcad",
+  "ok": true,
+  "result": {
+    "absolute_error_C": 3.308722450212111e-24,
+    "analytic_charge_C": 1.726566623496e-08,
+    "backend": "DEVSIM",
+    "charge_balance_C": 0.0,
+    "charge_left_C": 1.7265666234960004e-08,
+    "charge_right_C": -1.7265666234960004e-08,
+    "model": {
+      "area_m2": 0.0001,
+      "cells": 40,
+      "kind": "parallel_plate_1d",
+      "length_m": 1e-06,
+      "relative_permittivity": 3.9,
+      "voltage_V": 5.0
+    },
+    "ok": true,
+    "scope": "1D linear dielectric electrostatics",
+    "version": "2.13.0"
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

@@ -45,6 +45,10 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
         ch1_trace = state.get("trace") or [state.get("v_mid_dc", 0.0)]
         ch2_trace = []
     ch2_on = bool(sc.get("ch2_on", False)) and len(ch2_trace) >= 2
+    math_trace = sc.get("math_trace") or []
+    math_on = len(math_trace) >= 2 and sc.get("math_unit") in {"V", "V2"}
+    math_vdiv = float(sc.get("math_vdiv", 1.))
+    math_on = math_on and math_vdiv > 0.
     vdiv1 = float(sc.get("vdiv1", vdiv)) if sc else vdiv
     vdiv2 = float(sc.get("vdiv2", 2.0)) if sc else 2.0
     sdiv = float(sc.get("sdiv", 0.001)) if sc else 0.001
@@ -96,6 +100,11 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
         draw_vpo_trace(ch2_trace, vdiv2, (74, 208, 255), (28, 125, 188), (10, 56, 98))
     draw_vpo_trace(ch1_trace, vdiv1, (255, 224, 62), (168, 142, 24), (72, 60, 12), scale_f=scale1)
 
+    if math_on:
+        math_offset = float(sc.get("math_y", 0.)) * math_vdiv
+        draw_vpo_trace([v + math_offset for v in math_trace], math_vdiv,
+                       (255, 145, 207), (178, 70, 133), (92, 28, 75))
+
     # Marcadores de tierra / nivel en el borde izquierdo (1=amarillo, 2=cian, fiel a GDS-1202B)
     y0_1 = y_of(0, vdiv1)
     d.polygon([(gx0 - 32, y0_1 - 11), (gx0 - 6, y0_1 - 11), (gx0 + 2, y0_1), (gx0 - 6, y0_1 + 11), (gx0 - 32, y0_1 + 11)],
@@ -146,15 +155,15 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
     d.text((gx0 + 560, gy1 - 38), f"1 RMS {vrms:.3f}V", fill=(250, 235, 110), font=f_sm)
     if freq > 0:
         d.text((gx0 + 820, gy1 - 38), f"F {fmt_si(freq, 'Hz')}", fill=(230, 240, 255), font=f_sm)
-    if not ch2_on:
-        d.text((gx0 + 820, gy1 - 38), "2 --- 0.0000V", fill=(170, 190, 130), font=f_sm)
-    d.text((gx0 + 10, gy0 + 8), "Trig CH1 up 0.00V  DC 50%", fill=(150, 190, 240), font=f_xs)
-    d.text((gx0 + 10, gy0 + 86), "TrigLvl 0.00V", fill=(150, 190, 240), font=f_xs)
+    if not ch2_on and not freq:
+        d.text((gx0 + 820, gy1 - 38), "CH2 ---", fill=(170, 190, 130), font=f_sm)
+    # Keep the cursor and Math cards clear of the trigger overlay, and do
+    # not print a 10k sample count on a shorter acquisition.
+    if not sc.get("cursors_on") and not math_on:
+        trigger = f"Trig CH{sc.get('trig_source',1)}  {sc.get('trig_level',0.):.5g} V"
+        d.text((gx0 + 10, gy0 + 8), trigger, fill=(150, 190, 240), font=f_xs)
     d.text((gx1 - 150, gy0 + 8), "MENU", fill=(150, 190, 240), font=f_xs)
     d.polygon([(gx1 - 2, cy - 10), (gx1 - 28, cy), (gx1 - 2, cy + 10)], fill=(235, 180, 60))
-    d.text((gx0 + 10, gy0 + 34), "Acq Normal 10kpts  XY OFF", fill=(150, 190, 240), font=f_xs)
-    d.text((gx0 + 10, gy0 + 60), "Wfm Upd", fill=(150, 190, 240), font=f_xs)
-    d.text((gx0 + 10, gy0 + 86), "TrigLvl 0.00V", fill=(150, 190, 240), font=f_xs)
 
     # Barra inferior de canales + base de tiempo + trigger
     d.rounded_rectangle([gx0, gy1 + 10, 620, gy1 + 56], 8, fill=(14, 24, 52), outline=(78, 118, 195), width=2)
@@ -191,15 +200,39 @@ def render_scope_screen(state: dict, out: Path, vdiv: float = 2.0,
         cx2_px = gx0 + (float(sc.get("cx2_div", 2.0)) + 5.0) / 10.0 * gw
         cy1_px = cy - float(sc.get("cy1_div", -1.0)) * (gh / 8.0)
         cy2_px = cy - float(sc.get("cy2_div", 1.0)) * (gh / 8.0)
-        d.line([(cx1_px, gy0), (cx1_px, gy1)], fill=(255, 195, 72), width=2)
-        d.line([(cx2_px, gy0), (cx2_px, gy1)], fill=(255, 195, 72), width=2)
-        d.line([(gx0, cy1_px), (gx1, cy1_px)], fill=(120, 235, 190), width=2)
-        d.line([(gx0, cy2_px), (gx1, cy2_px)], fill=(120, 235, 190), width=2)
-        cdt = float(sc.get("cursor_dt", 0.0))
-        cdv = float(sc.get("cursor_dv", 0.0))
+        mode = sc.get("cursor_mode", "BOTH")
+        show_x = mode in {"BOTH", "HORIZONTAL"}
+        show_y = mode in {"BOTH", "VERTICAL"}
+        if show_x:
+            d.line([(cx1_px, gy0), (cx1_px, gy1)], fill=(255, 195, 72), width=2)
+            d.line([(cx2_px, gy0), (cx2_px, gy1)], fill=(255, 195, 72), width=2)
+        if show_y:
+            d.line([(gx0, cy1_px), (gx1, cy1_px)], fill=(120, 235, 190), width=2)
+            d.line([(gx0, cy2_px), (gx1, cy2_px)], fill=(120, 235, 190), width=2)
         d.rectangle([gx0 + 16, gy0 + 12, gx0 + 470, gy0 + 68], fill=(12, 22, 46), outline=(120, 180, 240), width=1)
-        d.text((gx0 + 24, gy0 + 16), f"dT={fmt_si(cdt, 's')}  1/dT={fmt_si(sc.get('cursor_freq_hz', 0.0), 'Hz')}", fill=(255, 224, 130), font=f_xs)
-        d.text((gx0 + 24, gy0 + 42), f"dV={cdv:.3f}V", fill=(150, 245, 200), font=f_xs)
+        if show_x:
+            dt, hz = sc.get("cursor_dt"), sc.get("cursor_freq_hz")
+            a = fmt_si(dt, "s") if dt is not None else "---"
+            b = fmt_si(hz, "Hz") if hz is not None else "---"
+            d.text((gx0 + 24, gy0 + 16), f"dT={a}  1/dT={b}", fill=(255, 224, 130), font=f_xs)
+        if show_y:
+            qty = sc.get("cursor_delta", sc.get("cursor_dv"))
+            unit = {"V": "V", "V2": "V²"}.get(sc.get("cursor_unit", "V"))
+            val = f"{qty:.6g} {unit}" if qty is not None and unit else "---"
+            d.text((gx0 + 24, gy0 + 42), f"{sc.get('cursor_source', 'CH1')} dY={val}", fill=(150, 245, 200), font=f_xs)
+
+    if math_on:
+        mode = sc.get("math_mode")
+        op = {1: "−", 2: "+", 3: "×"}.get(mode, "?")
+        unit = "V²" if sc.get("math_unit") == "V2" else "V"
+        label = (f"M  CH{sc.get('math_a',1)} {op} CH{sc.get('math_b',2)}"
+                 f"    {math_vdiv:.5g} {unit}/div")
+        if sc.get("math_vpp") is not None:
+            label += f"    {sc['math_vpp']:.5g} {unit}pp"
+        y_math = gy0 + (76 if sc.get("cursors_on") else 12)
+        d.rectangle([gx0 + 16, y_math, gx0 + 38 + d.textlength(label, font=f_xs), y_math + 28],
+                    fill=(12, 22, 46))
+        d.text((gx0 + 24, y_math + 2), label, fill=(255, 145, 207), font=f_xs)
 
     # 7 softkeys inferiores (fiel a IMG_0073: 7 botones físicos bajo la pantalla)
     atten_txt = f"Voltage {sc.get('screen_attn1', 1)}x"

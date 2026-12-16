@@ -1,0 +1,3632 @@
+{
+  "schema": "tec.catalog-expansion.scope/1",
+  "source": {
+    "title": "Expansión integral del catálogo maestro de la Suite de Laboratorio de Ingeniería Electrónica TEC",
+    "attachment": "Texto pegado(10).txt",
+    "lines": 884,
+    "context": "Auditoría de planes; la especificación acumulativa de 27 secciones coincide con la propuesta al final de la conversación enlazada."
+  },
+  "sections": [
+    {
+      "section": 1,
+      "title": "Laboratorios que debería contener la aplicación",
+      "line": 13,
+      "table_rows": [],
+      "requirements": [
+        {
+          "line": 15,
+          "label": "Circuitos CC y CA",
+          "statement": "Circuitos CC y CA"
+        },
+        {
+          "line": 17,
+          "label": "Mediciones eléctricas",
+          "statement": "Mediciones eléctricas"
+        },
+        {
+          "line": 19,
+          "label": "Electrónica analógica",
+          "statement": "Electrónica analógica"
+        },
+        {
+          "line": 21,
+          "label": "Electrónica digital",
+          "statement": "Electrónica digital"
+        },
+        {
+          "line": 23,
+          "label": "Microcontroladores",
+          "statement": "Microcontroladores"
+        },
+        {
+          "line": 25,
+          "label": "Arquitectura de computadoras",
+          "statement": "Arquitectura de computadoras"
+        },
+        {
+          "line": 27,
+          "label": "Electrónica de potencia",
+          "statement": "Electrónica de potencia"
+        },
+        {
+          "line": 29,
+          "label": "Control automático",
+          "statement": "Control automático"
+        },
+        {
+          "line": 31,
+          "label": "Telecomunicaciones",
+          "statement": "Telecomunicaciones"
+        },
+        {
+          "line": 33,
+          "label": "Electromagnetismo",
+          "statement": "Electromagnetismo"
+        },
+        {
+          "line": 35,
+          "label": "Señales y sistemas",
+          "statement": "Señales y sistemas"
+        },
+        {
+          "line": 37,
+          "label": "Fabricación de PCB",
+          "statement": "Fabricación de PCB"
+        },
+        {
+          "line": 39,
+          "label": "Robótica y automatización",
+          "statement": "Robótica y automatización"
+        },
+        {
+          "line": 41,
+          "label": "Energías renovables",
+          "statement": "Energías renovables"
+        },
+        {
+          "line": 43,
+          "label": "Electrónica biomédica",
+          "statement": "Electrónica biomédica"
+        },
+        {
+          "line": 45,
+          "label": "Microelectrónica y VLSI",
+          "statement": "Microelectrónica y VLSI"
+        },
+        {
+          "line": 47,
+          "label": "Reparación electrónica",
+          "statement": "Reparación electrónica"
+        },
+        {
+          "line": 49,
+          "label": "Diseño mecánico y CAD",
+          "statement": "Diseño mecánico y CAD"
+        }
+      ]
+    },
+    {
+      "section": 2,
+      "title": "Componentes electrónicos pasivos",
+      "line": 53,
+      "table_rows": [
+        {
+          "line": 65,
+          "label": "Resistencias",
+          "fields": [
+            "Carbón, película metálica, película gruesa, bobinadas, cerámicas, SMD, cementadas, de precisión"
+          ]
+        },
+        {
+          "line": 66,
+          "label": "Resistencias especiales",
+          "fields": [
+            "Shunt, fusibles, de alta potencia, redes resistivas"
+          ]
+        },
+        {
+          "line": 67,
+          "label": "Resistencias variables",
+          "fields": [
+            "Potenciómetros lineales y logarítmicos, trimmers, reóstatos, potenciómetros digitales"
+          ]
+        },
+        {
+          "line": 68,
+          "label": "Resistencias sensibles",
+          "fields": [
+            "LDR, NTC, PTC, varistores MOV, galgas extensométricas"
+          ]
+        },
+        {
+          "line": 69,
+          "label": "Capacitores",
+          "fields": [
+            "Cerámicos, electrolíticos, tantalio, poliéster, polipropileno, mica, papel, polímero"
+          ]
+        },
+        {
+          "line": 70,
+          "label": "Capacitores especiales",
+          "fields": [
+            "Supercapacitores, variables, trimmers, X1, X2, Y1, Y2"
+          ]
+        },
+        {
+          "line": 71,
+          "label": "Inductores",
+          "fields": [
+            "Axiales, SMD, toroidales, de núcleo de aire, ferrita, hierro, inductores de potencia"
+          ]
+        },
+        {
+          "line": 72,
+          "label": "Bobinas especiales",
+          "fields": [
+            "Chokes, inductores acoplados, filtros de modo común, bobinas ajustables"
+          ]
+        },
+        {
+          "line": 73,
+          "label": "Transformadores",
+          "fields": [
+            "Red eléctrica, aislamiento, elevadores, reductores, toma central, audio, RF, flyback, trifásicos"
+          ]
+        },
+        {
+          "line": 74,
+          "label": "Elementos piezoeléctricos",
+          "fields": [
+            "Cristales de cuarzo, resonadores cerámicos, piezoeléctricos, resonadores SAW"
+          ]
+        },
+        {
+          "line": 75,
+          "label": "Líneas de retardo",
+          "fields": [
+            "Eléctricas, acústicas y digitales"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 79,
+          "statement": "No debería fabricar un modelo 3D independiente para cada valor comercial. Debería generar componentes paramétricos que puedan adoptar:"
+        },
+        {
+          "line": 81,
+          "statement": "- Series comerciales E3, E6, E12, E24, E48, E96 y E192."
+        },
+        {
+          "line": 82,
+          "statement": "- Tolerancias desde 0,01 % hasta 20 %."
+        },
+        {
+          "line": 83,
+          "statement": "- Potencias nominales desde milivatios hasta cientos de vatios."
+        },
+        {
+          "line": 84,
+          "statement": "- Capacitancias desde picofaradios hasta faradios."
+        },
+        {
+          "line": 85,
+          "statement": "- Inductancias desde nanohenrios hasta henrios."
+        },
+        {
+          "line": 86,
+          "statement": "- Temperatura, envejecimiento, resistencia parásita, ruido, pérdidas y averías."
+        },
+        {
+          "line": 88,
+          "statement": "Por ejemplo, una resistencia de 1 kΩ de ¼ W no debe comportarse exactamente igual que una resistencia de 1 kΩ de 10 W cuando se produce sobrecalentamiento."
+        }
+      ]
+    },
+    {
+      "section": 3,
+      "title": "Diodos y semiconductores",
+      "line": 90,
+      "table_rows": [
+        {
+          "line": 102,
+          "label": "Diodos rectificadores",
+          "fields": [
+            "1N4001–1N4007, 1N5400–1N5408"
+          ]
+        },
+        {
+          "line": 103,
+          "label": "Diodos rápidos",
+          "fields": [
+            "1N4148, 1N914, UF4007, FR107"
+          ]
+        },
+        {
+          "line": 104,
+          "label": "Schottky",
+          "fields": [
+            "1N5817, 1N5819, SS14, SS34"
+          ]
+        },
+        {
+          "line": 105,
+          "label": "Zener",
+          "fields": [
+            "1N4733A, BZX55, BZX84"
+          ]
+        },
+        {
+          "line": 106,
+          "label": "TVS",
+          "fields": [
+            "SMBJ, SMAJ, SMCJ"
+          ]
+        },
+        {
+          "line": 107,
+          "label": "Diodos especiales",
+          "fields": [
+            "Varicap, túnel, PIN, Gunn, avalancha, recuperación ultrarrápida"
+          ]
+        },
+        {
+          "line": 108,
+          "label": "LED",
+          "fields": [
+            "Rojo, verde, azul, blanco, amarillo, RGB, UV, infrarrojo"
+          ]
+        },
+        {
+          "line": 109,
+          "label": "Fotodiodos",
+          "fields": [
+            "BPW34, fotodiodos PIN, APD"
+          ]
+        },
+        {
+          "line": 110,
+          "label": "Diodos láser",
+          "fields": [
+            "Láser semiconductor, VCSEL"
+          ]
+        },
+        {
+          "line": 111,
+          "label": "Puentes rectificadores",
+          "fields": [
+            "Puentes monofásicos y trifásicos"
+          ]
+        },
+        {
+          "line": 112,
+          "label": "BJT NPN",
+          "fields": [
+            "2N2222, 2N3904, BC547, BC337, TIP31, 2N3055"
+          ]
+        },
+        {
+          "line": 113,
+          "label": "BJT PNP",
+          "fields": [
+            "2N2907, 2N3906, BC557, BC327, TIP32, MJ2955"
+          ]
+        },
+        {
+          "line": 114,
+          "label": "Darlington",
+          "fields": [
+            "TIP120, TIP122, TIP127"
+          ]
+        },
+        {
+          "line": 115,
+          "label": "JFET",
+          "fields": [
+            "J201, 2N5457, J113"
+          ]
+        },
+        {
+          "line": 116,
+          "label": "MOSFET canal N",
+          "fields": [
+            "2N7000, BS170, IRF540N, IRLZ44N, AO3400A"
+          ]
+        },
+        {
+          "line": 117,
+          "label": "MOSFET canal P",
+          "fields": [
+            "BS250, IRF9540N, AO3401A"
+          ]
+        },
+        {
+          "line": 118,
+          "label": "IGBT",
+          "fields": [
+            "Dispositivos discretos y módulos de potencia"
+          ]
+        },
+        {
+          "line": 119,
+          "label": "SCR",
+          "fields": [
+            "2N5060, C106, TYN612"
+          ]
+        },
+        {
+          "line": 120,
+          "label": "TRIAC",
+          "fields": [
+            "BT136, BTA16, BTA41"
+          ]
+        },
+        {
+          "line": 121,
+          "label": "DIAC",
+          "fields": [
+            "DB3, DB4"
+          ]
+        },
+        {
+          "line": 122,
+          "label": "Semiconductores avanzados",
+          "fields": [
+            "MOSFET SiC, transistores GaN, MESFET, HEMT, FinFET"
+          ]
+        },
+        {
+          "line": 123,
+          "label": "Dispositivos especiales",
+          "fields": [
+            "UJT, PUT, fototransistores, fototiristores"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 125,
+          "statement": "Cada semiconductor debería incluir su modelo físico y eléctrico: polarización, curvas características, temperatura, capacitancias internas, tiempos de conmutación, ruptura, potencia máxima y comportamiento fuera de las condiciones nominales."
+        }
+      ]
+    },
+    {
+      "section": 4,
+      "title": "Circuitos integrados analógicos",
+      "line": 127,
+      "table_rows": [
+        {
+          "line": 139,
+          "label": "Amplificadores operacionales",
+          "fields": [
+            "LM741, LM358, LM324, TL071, TL072, TL074, NE5532, OP07, OP27, OPA2134, MCP6002"
+          ]
+        },
+        {
+          "line": 140,
+          "label": "Operacionales de precisión",
+          "fields": [
+            "Amplificadores de bajo offset, bajo ruido y deriva reducida"
+          ]
+        },
+        {
+          "line": 141,
+          "label": "Operacionales especiales",
+          "fields": [
+            "Rail-to-rail, alta velocidad, alta tensión, corriente de realimentación"
+          ]
+        },
+        {
+          "line": 142,
+          "label": "Comparadores",
+          "fields": [
+            "LM311, LM339, LM393"
+          ]
+        },
+        {
+          "line": 143,
+          "label": "Amplificadores de instrumentación",
+          "fields": [
+            "AD620, INA128, INA126, INA333"
+          ]
+        },
+        {
+          "line": 144,
+          "label": "Amplificadores de audio",
+          "fields": [
+            "LM386, TDA2030, TDA2050, TDA7294, PAM8403, TPA3116"
+          ]
+        },
+        {
+          "line": 145,
+          "label": "Temporizadores",
+          "fields": [
+            "NE555, NE556, TLC555"
+          ]
+        },
+        {
+          "line": 146,
+          "label": "Reguladores positivos",
+          "fields": [
+            "LM7805, LM7809, LM7812, LM7815, LM317"
+          ]
+        },
+        {
+          "line": 147,
+          "label": "Reguladores negativos",
+          "fields": [
+            "LM7905, LM7912, LM7915, LM337"
+          ]
+        },
+        {
+          "line": 148,
+          "label": "Reguladores LDO",
+          "fields": [
+            "AMS1117, LM1117, MCP1700"
+          ]
+        },
+        {
+          "line": 149,
+          "label": "Referencias de tensión",
+          "fields": [
+            "TL431, LM4040, REF02"
+          ]
+        },
+        {
+          "line": 150,
+          "label": "Convertidores ADC",
+          "fields": [
+            "ADC0804, ADC0808, MCP3008, MCP3208, ADS1115, ADS1256"
+          ]
+        },
+        {
+          "line": 151,
+          "label": "Convertidores DAC",
+          "fields": [
+            "DAC0808, MCP4725, DAC0832"
+          ]
+        },
+        {
+          "line": 152,
+          "label": "Multiplicadores analógicos",
+          "fields": [
+            "AD633, MPY634"
+          ]
+        },
+        {
+          "line": 153,
+          "label": "PLL y VCO",
+          "fields": [
+            "CD4046, LM565, LM566"
+          ]
+        },
+        {
+          "line": 154,
+          "label": "Generadores de funciones",
+          "fields": [
+            "XR2206, ICL8038, AD9833"
+          ]
+        },
+        {
+          "line": 155,
+          "label": "Controladores de pantalla",
+          "fields": [
+            "LM3914, LM3915, LM3916"
+          ]
+        },
+        {
+          "line": 156,
+          "label": "Interruptores analógicos",
+          "fields": [
+            "CD4066, CD4051, CD4052, CD4053"
+          ]
+        },
+        {
+          "line": 157,
+          "label": "Filtros integrados",
+          "fields": [
+            "Filtros activos, de capacitor conmutado y programables"
+          ]
+        },
+        {
+          "line": 158,
+          "label": "Amplificadores especiales",
+          "fields": [
+            "Transimpedancia, transconductancia, logarítmicos, exponenciales"
+          ]
+        },
+        {
+          "line": 159,
+          "label": "Detección",
+          "fields": [
+            "RMS-DC, detectores de pico, detectores de envolvente, sample-and-hold"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 161,
+          "statement": "Además, debería permitir construir estos circuitos integrados internamente mediante transistores individuales, para estudiar su funcionamiento desde el nivel semiconductor."
+        }
+      ]
+    },
+    {
+      "section": 5,
+      "title": "Componentes digitales TTL y CMOS",
+      "line": 163,
+      "table_rows": [
+        {
+          "line": 177,
+          "label": "NAND",
+          "fields": [
+            "7400, 7410, 7420, 7430"
+          ]
+        },
+        {
+          "line": 178,
+          "label": "NOR",
+          "fields": [
+            "7402, 7427, 4001"
+          ]
+        },
+        {
+          "line": 179,
+          "label": "NOT",
+          "fields": [
+            "7404, 7414, 4069"
+          ]
+        },
+        {
+          "line": 180,
+          "label": "AND",
+          "fields": [
+            "7408, 7411, 7421, 4081"
+          ]
+        },
+        {
+          "line": 181,
+          "label": "OR",
+          "fields": [
+            "7432, 4071"
+          ]
+        },
+        {
+          "line": 182,
+          "label": "XOR",
+          "fields": [
+            "7486, 4070"
+          ]
+        },
+        {
+          "line": 183,
+          "label": "XNOR",
+          "fields": [
+            "74266, 4077"
+          ]
+        },
+        {
+          "line": 184,
+          "label": "Schmitt Trigger",
+          "fields": [
+            "7414, 4093"
+          ]
+        },
+        {
+          "line": 185,
+          "label": "Flip-flop D",
+          "fields": [
+            "7474, 4013"
+          ]
+        },
+        {
+          "line": 186,
+          "label": "Flip-flop JK",
+          "fields": [
+            "7476, 74112, 4027"
+          ]
+        },
+        {
+          "line": 187,
+          "label": "Latches",
+          "fields": [
+            "7475, 74373, 74573"
+          ]
+        },
+        {
+          "line": 188,
+          "label": "Registros",
+          "fields": [
+            "74164, 74165, 74194, 74595"
+          ]
+        },
+        {
+          "line": 189,
+          "label": "Contadores",
+          "fields": [
+            "7490, 7493, 74161, 74163, 74192, 74193, 4017"
+          ]
+        },
+        {
+          "line": 190,
+          "label": "Multiplexores",
+          "fields": [
+            "74150, 74151, 74153, 74157"
+          ]
+        },
+        {
+          "line": 191,
+          "label": "Demultiplexores",
+          "fields": [
+            "74138, 74139, 74154"
+          ]
+        },
+        {
+          "line": 192,
+          "label": "Codificadores",
+          "fields": [
+            "74147, 74148"
+          ]
+        },
+        {
+          "line": 193,
+          "label": "Decodificadores",
+          "fields": [
+            "7447, 7448, CD4511"
+          ]
+        },
+        {
+          "line": 194,
+          "label": "Sumadores",
+          "fields": [
+            "7483, 74283"
+          ]
+        },
+        {
+          "line": 195,
+          "label": "Comparadores",
+          "fields": [
+            "7485"
+          ]
+        },
+        {
+          "line": 196,
+          "label": "ALU",
+          "fields": [
+            "74181"
+          ]
+        },
+        {
+          "line": 197,
+          "label": "Buffers",
+          "fields": [
+            "74244, 74125, 74126"
+          ]
+        },
+        {
+          "line": 198,
+          "label": "Transceptores",
+          "fields": [
+            "74245"
+          ]
+        },
+        {
+          "line": 199,
+          "label": "Adaptadores de nivel",
+          "fields": [
+            "TXS0108E, TXB0108, 74LVC245"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 173,
+          "statement": "74xx, 74LS, 74ALS, 74S, 74F, 74HC, 74HCT, 74AC, 74ACT, 74LVC, 74AHC, 74AUC y CD4000."
+        },
+        {
+          "line": 201,
+          "statement": "También debe contener bloques digitales configurables: máquinas de estados finitos, memorias, registros de desplazamiento, contadores Gray, divisores de frecuencia, multiplicadores, divisores binarios y generadores PWM."
+        },
+        {
+          "line": 203,
+          "statement": "**Importante:** no basta con simular unos y ceros. El motor digital debe contemplar estados X y Z, retardos de propagación, metastabilidad, tiempos de setup y hold, contención de buses y glitches."
+        }
+      ]
+    },
+    {
+      "section": 6,
+      "title": "Microcontroladores, microprocesadores y FPGA",
+      "line": 205,
+      "table_rows": [
+        {
+          "line": 217,
+          "label": "Arduino",
+          "fields": [
+            "Uno R3, Uno R4, Nano, Mega 2560, Leonardo, Micro, Due"
+          ]
+        },
+        {
+          "line": 218,
+          "label": "AVR",
+          "fields": [
+            "ATmega328P, ATmega2560, ATmega32U4, ATtiny85"
+          ]
+        },
+        {
+          "line": 219,
+          "label": "PIC",
+          "fields": [
+            "PIC16F84A, PIC16F877A, PIC18F4550, PIC18F4520, dsPIC"
+          ]
+        },
+        {
+          "line": 220,
+          "label": "STM32",
+          "fields": [
+            "F103, F401, F407, G0, G4, H7"
+          ]
+        },
+        {
+          "line": 221,
+          "label": "ESP",
+          "fields": [
+            "ESP8266, ESP32, ESP32-S3, ESP32-C3, ESP32-C6"
+          ]
+        },
+        {
+          "line": 222,
+          "label": "Raspberry Pi",
+          "fields": [
+            "Pico, Pico 2, Raspberry Pi 3, 4 y 5"
+          ]
+        },
+        {
+          "line": 223,
+          "label": "TI MSP430",
+          "fields": [
+            "MSP430G2553 y familias relacionadas"
+          ]
+        },
+        {
+          "line": 224,
+          "label": "RISC-V",
+          "fields": [
+            "RV32I, RV32IM, RV32IMAC, RV64"
+          ]
+        },
+        {
+          "line": 225,
+          "label": "ARM",
+          "fields": [
+            "Cortex-M0, M0+, M3, M4, M7, M33"
+          ]
+        },
+        {
+          "line": 226,
+          "label": "Procesadores clásicos",
+          "fields": [
+            "8051, 8085, 8086, Z80, 6502, Motorola 68000"
+          ]
+        },
+        {
+          "line": 227,
+          "label": "FPGA AMD/Xilinx",
+          "fields": [
+            "Spartan, Artix-7, Zynq"
+          ]
+        },
+        {
+          "line": 228,
+          "label": "FPGA Altera/Intel",
+          "fields": [
+            "Cyclone, MAX 10, Arria"
+          ]
+        },
+        {
+          "line": 229,
+          "label": "FPGA Lattice",
+          "fields": [
+            "iCE40, ECP5"
+          ]
+        },
+        {
+          "line": 230,
+          "label": "CPLD",
+          "fields": [
+            "XC9500, MAX II, ATF150x"
+          ]
+        },
+        {
+          "line": 231,
+          "label": "DSP",
+          "fields": [
+            "TI C2000, dsPIC, procesadores de señal dedicados"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 235,
+          "statement": "GPIO, ADC, DAC, PWM, DMA, timers, watchdog, interrupciones, RTC, memoria Flash, EEPROM, UART, USART, SPI, I²C, CAN, USB, Ethernet, JTAG, SWD, I²S y controladores de pantalla."
+        },
+        {
+          "line": 237,
+          "statement": "La idea es que se puedan cargar programas reales, compilados en C, C++, ensamblador, Verilog y VHDL, y que interactúen con los componentes del banco virtual."
+        }
+      ]
+    },
+    {
+      "section": 7,
+      "title": "Memorias y almacenamiento",
+      "line": 239,
+      "table_rows": [
+        {
+          "line": 243,
+          "label": "ROM",
+          "fields": [
+            "PROM, EPROM, EEPROM"
+          ]
+        },
+        {
+          "line": 244,
+          "label": "EEPROM serial",
+          "fields": [
+            "24C02, 24C256, 93C46"
+          ]
+        },
+        {
+          "line": 245,
+          "label": "SRAM",
+          "fields": [
+            "6116, 6264, 62256"
+          ]
+        },
+        {
+          "line": 246,
+          "label": "DRAM",
+          "fields": [
+            "SDRAM, DDR, DDR2, DDR3, DDR4, DDR5"
+          ]
+        },
+        {
+          "line": 247,
+          "label": "Flash",
+          "fields": [
+            "NOR, NAND, W25Q32, W25Q128"
+          ]
+        },
+        {
+          "line": 248,
+          "label": "Memorias modernas",
+          "fields": [
+            "FRAM, MRAM"
+          ]
+        },
+        {
+          "line": 249,
+          "label": "Tarjetas",
+          "fields": [
+            "SD, microSD, eMMC"
+          ]
+        },
+        {
+          "line": 250,
+          "label": "Almacenamiento",
+          "fields": [
+            "SSD SATA, NVMe, unidades USB"
+          ]
+        },
+        {
+          "line": 251,
+          "label": "Memoria interna",
+          "fields": [
+            "Registros, caché L1/L2/L3, memoria virtual"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 253,
+          "statement": "Para Arquitectura de Computadoras, también incorporaría bancos de registros, ALU, unidad de control, buses, pipeline, predicción de saltos y jerarquías de memoria."
+        }
+      ]
+    },
+    {
+      "section": 8,
+      "title": "Sensores y transductores",
+      "line": 255,
+      "table_rows": [
+        {
+          "line": 267,
+          "label": "Temperatura",
+          "fields": [
+            "LM35, TMP36, DS18B20, PT100, PT1000, NTC, termopares"
+          ]
+        },
+        {
+          "line": 268,
+          "label": "Humedad",
+          "fields": [
+            "DHT11, DHT22, SHT31"
+          ]
+        },
+        {
+          "line": 269,
+          "label": "Presión",
+          "fields": [
+            "BMP280, BME280, MPX5010"
+          ]
+        },
+        {
+          "line": 270,
+          "label": "Distancia",
+          "fields": [
+            "HC-SR04, sensores IR, VL53L0X, LiDAR"
+          ]
+        },
+        {
+          "line": 271,
+          "label": "Luz",
+          "fields": [
+            "LDR, BH1750, fotodiodos, fototransistores"
+          ]
+        },
+        {
+          "line": 272,
+          "label": "Color",
+          "fields": [
+            "TCS3200, TCS34725"
+          ]
+        },
+        {
+          "line": 273,
+          "label": "Movimiento",
+          "fields": [
+            "PIR, acelerómetros, giroscopios"
+          ]
+        },
+        {
+          "line": 274,
+          "label": "Orientación",
+          "fields": [
+            "MPU6050, MPU9250, BNO055, magnetómetros"
+          ]
+        },
+        {
+          "line": 275,
+          "label": "Fuerza",
+          "fields": [
+            "Celdas de carga, FSR, galgas extensométricas, HX711"
+          ]
+        },
+        {
+          "line": 276,
+          "label": "Corriente",
+          "fields": [
+            "ACS712, ACS758, INA219, INA226"
+          ]
+        },
+        {
+          "line": 277,
+          "label": "Tensión",
+          "fields": [
+            "Divisores resistivos y sensores aislados"
+          ]
+        },
+        {
+          "line": 278,
+          "label": "Posición",
+          "fields": [
+            "Potenciómetros, encoders absolutos e incrementales, resolvers"
+          ]
+        },
+        {
+          "line": 279,
+          "label": "Proximidad",
+          "fields": [
+            "Inductivos, capacitivos, Hall, ópticos"
+          ]
+        },
+        {
+          "line": 280,
+          "label": "Sonido",
+          "fields": [
+            "Micrófonos electret, MEMS y piezoeléctricos"
+          ]
+        },
+        {
+          "line": 281,
+          "label": "Gas",
+          "fields": [
+            "MQ-2, MQ-7, MQ-135, sensores de CO₂"
+          ]
+        },
+        {
+          "line": 282,
+          "label": "Líquidos",
+          "fields": [
+            "Caudalímetros, nivel, conductividad, pH, turbidez"
+          ]
+        },
+        {
+          "line": 283,
+          "label": "Velocidad",
+          "fields": [
+            "Tacómetros, sensores Hall"
+          ]
+        },
+        {
+          "line": 284,
+          "label": "Vibración",
+          "fields": [
+            "Acelerómetros industriales, sensores piezoeléctricos"
+          ]
+        },
+        {
+          "line": 285,
+          "label": "Navegación",
+          "fields": [
+            "GPS/GNSS"
+          ]
+        },
+        {
+          "line": 286,
+          "label": "Imagen",
+          "fields": [
+            "Cámaras CCD, CMOS, cámaras térmicas"
+          ]
+        },
+        {
+          "line": 287,
+          "label": "Ambiente",
+          "fields": [
+            "Radiación UV, partículas, calidad del aire"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 289,
+          "statement": "Cada sensor debería tener una magnitud física configurable en el entorno 3D, incluyendo ruido, saturación, calibración, resolución y errores de medición."
+        }
+      ]
+    },
+    {
+      "section": 9,
+      "title": "Actuadores y máquinas eléctricas",
+      "line": 291,
+      "table_rows": [
+        {
+          "line": 303,
+          "label": "Motores CC",
+          "fields": [
+            "Con escobillas, sin escobillas, imanes permanentes"
+          ]
+        },
+        {
+          "line": 304,
+          "label": "Motores CA",
+          "fields": [
+            "Monofásicos, trifásicos, inducción, síncronos, universales"
+          ]
+        },
+        {
+          "line": 305,
+          "label": "Motores paso a paso",
+          "fields": [
+            "Unipolares, bipolares, 28BYJ-48, NEMA 17, NEMA 23"
+          ]
+        },
+        {
+          "line": 306,
+          "label": "Servomotores",
+          "fields": [
+            "SG90, MG996R, servos industriales"
+          ]
+        },
+        {
+          "line": 307,
+          "label": "Actuadores lineales",
+          "fields": [
+            "Electromecánicos, hidráulicos, neumáticos"
+          ]
+        },
+        {
+          "line": 308,
+          "label": "Solenoides",
+          "fields": [
+            "Electroválvulas, cerraduras, electroimanes"
+          ]
+        },
+        {
+          "line": 309,
+          "label": "Generadores",
+          "fields": [
+            "CC, alternadores monofásicos y trifásicos"
+          ]
+        },
+        {
+          "line": 310,
+          "label": "Elementos térmicos",
+          "fields": [
+            "Resistencias calefactoras, módulos Peltier"
+          ]
+        },
+        {
+          "line": 311,
+          "label": "Refrigeración",
+          "fields": [
+            "Ventiladores, bombas, disipadores activos"
+          ]
+        },
+        {
+          "line": 312,
+          "label": "Audio",
+          "fields": [
+            "Parlantes, buzzer activo y pasivo, auriculares"
+          ]
+        },
+        {
+          "line": 313,
+          "label": "Iluminación",
+          "fields": [
+            "Bombillos, lámparas LED, tubos, luminarias"
+          ]
+        },
+        {
+          "line": 314,
+          "label": "Robótica",
+          "fields": [
+            "Brazos articulados, ruedas, pinzas, plataformas móviles"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 316,
+          "statement": "Los motores necesitan simulación mecánica acoplada a la eléctrica: torque, inercia, carga, velocidad, posición, fricción, fuerza contraelectromotriz y temperatura."
+        }
+      ]
+    },
+    {
+      "section": 10,
+      "title": "Electrónica de potencia y energías renovables",
+      "line": 318,
+      "table_rows": [
+        {
+          "line": 330,
+          "label": "Convertidores CC-CC",
+          "fields": [
+            "Buck, Boost, Buck-Boost, Ćuk, SEPIC, Zeta"
+          ]
+        },
+        {
+          "line": 331,
+          "label": "Convertidores aislados",
+          "fields": [
+            "Flyback, Forward, Push-Pull, medio puente, puente completo, LLC"
+          ]
+        },
+        {
+          "line": 332,
+          "label": "Rectificadores",
+          "fields": [
+            "Media onda, onda completa, monofásicos, trifásicos, controlados"
+          ]
+        },
+        {
+          "line": 333,
+          "label": "Inversores",
+          "fields": [
+            "Monofásicos, trifásicos, multinivel, fuente de tensión y corriente"
+          ]
+        },
+        {
+          "line": 334,
+          "label": "Controladores PWM",
+          "fields": [
+            "TL494, SG3525, UC3842"
+          ]
+        },
+        {
+          "line": 335,
+          "label": "Gate drivers",
+          "fields": [
+            "IR2110, IR2104, TC4420, UCC21520"
+          ]
+        },
+        {
+          "line": 336,
+          "label": "Controladores de motores",
+          "fields": [
+            "L293D, L298N, DRV8825, A4988, TB6600, BTS7960"
+          ]
+        },
+        {
+          "line": 337,
+          "label": "Variadores",
+          "fields": [
+            "VFD, arrancadores suaves, ESC"
+          ]
+        },
+        {
+          "line": 338,
+          "label": "Protección",
+          "fields": [
+            "Fusibles, disyuntores, limitadores, snubbers RC y RCD"
+          ]
+        },
+        {
+          "line": 339,
+          "label": "Almacenamiento",
+          "fields": [
+            "Baterías Li-ion, LiPo, LiFePO₄, NiMH, plomo-ácido"
+          ]
+        },
+        {
+          "line": 340,
+          "label": "Administración de baterías",
+          "fields": [
+            "BMS, balanceadores, cargadores, medidores de carga"
+          ]
+        },
+        {
+          "line": 341,
+          "label": "Energía solar",
+          "fields": [
+            "Celdas, paneles, cadenas y arreglos fotovoltaicos"
+          ]
+        },
+        {
+          "line": 342,
+          "label": "Energía eólica",
+          "fields": [
+            "Turbinas, generadores y rectificadores"
+          ]
+        },
+        {
+          "line": 343,
+          "label": "Control solar",
+          "fields": [
+            "PWM, MPPT, inversores fotovoltaicos"
+          ]
+        },
+        {
+          "line": 344,
+          "label": "Redes eléctricas",
+          "fields": [
+            "Fuentes trifásicas, cargas estrella y delta"
+          ]
+        },
+        {
+          "line": 345,
+          "label": "Otros",
+          "fields": [
+            "UPS, PFC, bancos de capacitores, filtros EMI"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 11,
+      "title": "Instrumentos de medición y equipos de laboratorio",
+      "line": 347,
+      "table_rows": [
+        {
+          "line": 361,
+          "label": "Multímetro digital",
+          "fields": [
+            "CC, CA, resistencia, continuidad, diodos, capacitancia, frecuencia"
+          ]
+        },
+        {
+          "line": 362,
+          "label": "Multímetro analógico",
+          "fields": [
+            "Aguja física, escalas, paralaje y resistencia interna"
+          ]
+        },
+        {
+          "line": 363,
+          "label": "Osciloscopio digital",
+          "fields": [
+            "2, 4 y 8 canales, trigger, cursores, matemáticas, FFT"
+          ]
+        },
+        {
+          "line": 364,
+          "label": "Osciloscopio analógico",
+          "fields": [
+            "Tubo CRT, persistencia, disparo y barrido"
+          ]
+        },
+        {
+          "line": 365,
+          "label": "Osciloscopio de señales mixtas",
+          "fields": [
+            "Canales analógicos y digitales"
+          ]
+        },
+        {
+          "line": 366,
+          "label": "Fuente DC",
+          "fields": [
+            "Regulación CV/CC, canales independientes, seguimiento"
+          ]
+        },
+        {
+          "line": 367,
+          "label": "Fuente AC",
+          "fields": [
+            "Tensión, frecuencia y fase configurables"
+          ]
+        },
+        {
+          "line": 368,
+          "label": "Fuente trifásica",
+          "fields": [
+            "Magnitud, frecuencia, secuencia y desequilibrio"
+          ]
+        },
+        {
+          "line": 369,
+          "label": "Generador de funciones",
+          "fields": [
+            "Senoidal, triangular, cuadrada, pulso, ruido, DC"
+          ]
+        },
+        {
+          "line": 370,
+          "label": "Generador arbitrario AWG",
+          "fields": [
+            "Formas de onda personalizadas"
+          ]
+        },
+        {
+          "line": 371,
+          "label": "Generador RF",
+          "fields": [
+            "Portadora, modulación, frecuencia y potencia"
+          ]
+        },
+        {
+          "line": 372,
+          "label": "Generador de patrones",
+          "fields": [
+            "Tramas digitales y secuencias de prueba"
+          ]
+        },
+        {
+          "line": 373,
+          "label": "Analizador lógico",
+          "fields": [
+            "Captura multicanal, trigger y decodificación de buses"
+          ]
+        },
+        {
+          "line": 374,
+          "label": "Analizador de espectro",
+          "fields": [
+            "Span, RBW, VBW, marcadores, nivel de referencia"
+          ]
+        },
+        {
+          "line": 375,
+          "label": "Analizador de redes VNA",
+          "fields": [
+            "S11, S21, S12, S22, Carta de Smith"
+          ]
+        },
+        {
+          "line": 376,
+          "label": "Analizador de impedancia",
+          "fields": [
+            "Magnitud, fase, ESR y factor Q"
+          ]
+        },
+        {
+          "line": 377,
+          "label": "Medidor LCR",
+          "fields": [
+            "Inductancia, capacitancia y resistencia"
+          ]
+        },
+        {
+          "line": 378,
+          "label": "Medidor ESR",
+          "fields": [
+            "Resistencia serie equivalente"
+          ]
+        },
+        {
+          "line": 379,
+          "label": "Frecuencímetro",
+          "fields": [
+            "Frecuencia, período, intervalo temporal"
+          ]
+        },
+        {
+          "line": 380,
+          "label": "Vatímetro",
+          "fields": [
+            "Potencia activa, reactiva y aparente"
+          ]
+        },
+        {
+          "line": 381,
+          "label": "Analizador de potencia",
+          "fields": [
+            "Factor de potencia, armónicos, eficiencia"
+          ]
+        },
+        {
+          "line": 382,
+          "label": "Carga electrónica",
+          "fields": [
+            "CC, CV, CR, CP"
+          ]
+        },
+        {
+          "line": 383,
+          "label": "SMU",
+          "fields": [
+            "Fuente y medición simultánea de tensión y corriente"
+          ]
+        },
+        {
+          "line": 384,
+          "label": "Electrómetro",
+          "fields": [
+            "Medición de corrientes extremadamente pequeñas"
+          ]
+        },
+        {
+          "line": 385,
+          "label": "Picoamperímetro",
+          "fields": [
+            "Corrientes de muy baja magnitud"
+          ]
+        },
+        {
+          "line": 386,
+          "label": "Trazador de curvas",
+          "fields": [
+            "Curvas I-V de transistores y diodos"
+          ]
+        },
+        {
+          "line": 387,
+          "label": "Megóhmetro",
+          "fields": [
+            "Resistencia de aislamiento"
+          ]
+        },
+        {
+          "line": 388,
+          "label": "Pinza amperimétrica",
+          "fields": [
+            "Corriente sin interrumpir el circuito"
+          ]
+        },
+        {
+          "line": 389,
+          "label": "Gaussímetro",
+          "fields": [
+            "Campo magnético"
+          ]
+        },
+        {
+          "line": 390,
+          "label": "Luxómetro",
+          "fields": [
+            "Intensidad luminosa"
+          ]
+        },
+        {
+          "line": 391,
+          "label": "Sonómetro",
+          "fields": [
+            "Nivel de presión sonora"
+          ]
+        },
+        {
+          "line": 392,
+          "label": "Tacómetro",
+          "fields": [
+            "Velocidad angular"
+          ]
+        },
+        {
+          "line": 393,
+          "label": "Cámara térmica",
+          "fields": [
+            "Distribución espacial de temperatura"
+          ]
+        },
+        {
+          "line": 394,
+          "label": "Termómetro infrarrojo",
+          "fields": [
+            "Temperatura superficial"
+          ]
+        },
+        {
+          "line": 395,
+          "label": "TDR",
+          "fields": [
+            "Discontinuidades en líneas de transmisión"
+          ]
+        },
+        {
+          "line": 396,
+          "label": "OTDR",
+          "fields": [
+            "Caracterización de fibra óptica"
+          ]
+        },
+        {
+          "line": 397,
+          "label": "Probador de componentes",
+          "fields": [
+            "Identificación de pines y parámetros"
+          ]
+        },
+        {
+          "line": 403,
+          "label": "GW Instek GDS-1202B",
+          "fields": [
+            "Máxima"
+          ]
+        },
+        {
+          "line": 404,
+          "label": "Familia GW Instek GDS-1000B",
+          "fields": [
+            "Muy alta"
+          ]
+        },
+        {
+          "line": 405,
+          "label": "Hantek HDG3000B",
+          "fields": [
+            "Muy alta"
+          ]
+        },
+        {
+          "line": 406,
+          "label": "Rigol DS1054Z",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 407,
+          "label": "Siglent SDS1104X-E",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 408,
+          "label": "Tektronix TBS/TDS",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 409,
+          "label": "Keysight InfiniiVision",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 410,
+          "label": "Fluke 87V y 117",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 411,
+          "label": "Keysight 34461A",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 412,
+          "label": "Saleae Logic",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 413,
+          "label": "Analog Discovery 2 y 3",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 414,
+          "label": "NanoVNA",
+          "fields": [
+            "Alta"
+          ]
+        },
+        {
+          "line": 415,
+          "label": "tinySA",
+          "fields": [
+            "Media"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 349,
+          "statement": "Esta es una de las categorías más importantes para el realismo de su proyecto."
+        },
+        {
+          "line": 417,
+          "statement": "El objetivo para estos equipos debe ser recrear el panel frontal, pantalla, botones, conectores, perillas, menús, respuesta eléctrica, tiempos de actualización y comportamiento operativo."
+        },
+        {
+          "line": 419,
+          "statement": "Usted ya viene trabajando la paridad del GDS-1202B. Extendería esa misma filosofía al resto de instrumentos, no simplemente ponerles una textura fotográfica encima de un modelo genérico."
+        }
+      ]
+    },
+    {
+      "section": 12,
+      "title": "Protoboards, cables y conectores",
+      "line": 421,
+      "table_rows": [
+        {
+          "line": 433,
+          "label": "Protoboards",
+          "fields": [
+            "170, 400, 830, 1.660 puntos y configuraciones personalizadas"
+          ]
+        },
+        {
+          "line": 434,
+          "label": "Placas universales",
+          "fields": [
+            "Perfboard, stripboard, placas perforadas"
+          ]
+        },
+        {
+          "line": 435,
+          "label": "Cables",
+          "fields": [
+            "Rígidos, flexibles, trenzados, esmaltados, coaxiales"
+          ]
+        },
+        {
+          "line": 436,
+          "label": "Jumpers",
+          "fields": [
+            "Macho-macho, macho-hembra, hembra-hembra"
+          ]
+        },
+        {
+          "line": 437,
+          "label": "Banana",
+          "fields": [
+            "2 mm, 4 mm, apilables"
+          ]
+        },
+        {
+          "line": 438,
+          "label": "Pinzas",
+          "fields": [
+            "Cocodrilo, gancho, microgancho, Kelvin"
+          ]
+        },
+        {
+          "line": 439,
+          "label": "Coaxiales",
+          "fields": [
+            "BNC, TNC, SMA, SMB, SMC, MCX, MMCX, tipo N"
+          ]
+        },
+        {
+          "line": 440,
+          "label": "Conectores de PCB",
+          "fields": [
+            "Dupont, JST, Molex, IDC, FFC, FPC"
+          ]
+        },
+        {
+          "line": 441,
+          "label": "Alimentación",
+          "fields": [
+            "Barril DC, XT30, XT60, Anderson"
+          ]
+        },
+        {
+          "line": 442,
+          "label": "Terminales",
+          "fields": [
+            "Borneras, tornillo, resorte, faston, ojales"
+          ]
+        },
+        {
+          "line": 443,
+          "label": "USB",
+          "fields": [
+            "A, B, Mini, Micro, USB-C"
+          ]
+        },
+        {
+          "line": 444,
+          "label": "Redes",
+          "fields": [
+            "RJ45, RJ11, fibra óptica LC, SC y ST"
+          ]
+        },
+        {
+          "line": 445,
+          "label": "Audio",
+          "fields": [
+            "Jack 3,5 mm, 6,35 mm, RCA, XLR"
+          ]
+        },
+        {
+          "line": 446,
+          "label": "Video",
+          "fields": [
+            "HDMI, DisplayPort, VGA"
+          ]
+        },
+        {
+          "line": 447,
+          "label": "Industriales",
+          "fields": [
+            "DB9, DB25, M8, M12, conectores circulares"
+          ]
+        },
+        {
+          "line": 448,
+          "label": "Antenas",
+          "fields": [
+            "U.FL, IPEX, conectores RF"
+          ]
+        },
+        {
+          "line": 449,
+          "label": "Sockets",
+          "fields": [
+            "DIP, ZIF, PGA, LGA, BGA"
+          ]
+        },
+        {
+          "line": 450,
+          "label": "Sondas",
+          "fields": [
+            "1×, 10×, 100×, diferenciales, corriente y alta tensión"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 452,
+          "statement": "**Los cables tampoco deben ser ideales obligatoriamente.** Deben poder modelar resistencia, inductancia, capacitancia, impedancia característica, falsos contactos, cortocircuitos y conexiones abiertas."
+        }
+      ]
+    },
+    {
+      "section": 13,
+      "title": "Interruptores, relés y protección",
+      "line": 454,
+      "table_rows": [
+        {
+          "line": 458,
+          "label": "Interruptores",
+          "fields": [
+            "SPST, SPDT, DPST, DPDT, rotativos"
+          ]
+        },
+        {
+          "line": 459,
+          "label": "Pulsadores",
+          "fields": [
+            "Normalmente abiertos y cerrados"
+          ]
+        },
+        {
+          "line": 460,
+          "label": "Selectores",
+          "fields": [
+            "DIP, deslizantes, codificadores rotativos"
+          ]
+        },
+        {
+          "line": 461,
+          "label": "Relés",
+          "fields": [
+            "Electromecánicos, reed, estado sólido SSR"
+          ]
+        },
+        {
+          "line": 462,
+          "label": "Contactores",
+          "fields": [
+            "Monofásicos y trifásicos"
+          ]
+        },
+        {
+          "line": 463,
+          "label": "Finales de carrera",
+          "fields": [
+            "Mecánicos, ópticos e inductivos"
+          ]
+        },
+        {
+          "line": 464,
+          "label": "Fusibles",
+          "fields": [
+            "Rápidos, lentos, térmicos, SMD, vidrio y cerámicos"
+          ]
+        },
+        {
+          "line": 465,
+          "label": "Fusibles rearmables",
+          "fields": [
+            "PTC resettable"
+          ]
+        },
+        {
+          "line": 466,
+          "label": "Disyuntores",
+          "fields": [
+            "Termomagnéticos, diferenciales"
+          ]
+        },
+        {
+          "line": 467,
+          "label": "Protección eléctrica",
+          "fields": [
+            "MOV, TVS, GDT, limitadores de corriente"
+          ]
+        },
+        {
+          "line": 468,
+          "label": "Aislamiento",
+          "fields": [
+            "PC817, 4N25, 6N137, aisladores digitales"
+          ]
+        },
+        {
+          "line": 469,
+          "label": "Optotriacs",
+          "fields": [
+            "MOC3021, MOC3063"
+          ]
+        },
+        {
+          "line": 470,
+          "label": "Seguridad",
+          "fields": [
+            "Paro de emergencia, enclavamientos, relés de seguridad"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 14,
+      "title": "Pantallas e interfaces de usuario",
+      "line": 472,
+      "table_rows": [
+        {
+          "line": 484,
+          "label": "LCD",
+          "fields": [
+            "16×2, 20×4, HD44780, PCF8574"
+          ]
+        },
+        {
+          "line": 485,
+          "label": "LCD gráficos",
+          "fields": [
+            "Nokia 5110, 128×64"
+          ]
+        },
+        {
+          "line": 486,
+          "label": "OLED",
+          "fields": [
+            "SSD1306, SH1106"
+          ]
+        },
+        {
+          "line": 487,
+          "label": "TFT",
+          "fields": [
+            "ILI9341, ST7735, ST7789"
+          ]
+        },
+        {
+          "line": 488,
+          "label": "LED",
+          "fields": [
+            "Displays de 7 y 14 segmentos, ánodo y cátodo común"
+          ]
+        },
+        {
+          "line": 489,
+          "label": "Matrices",
+          "fields": [
+            "8×8, 16×16, MAX7219"
+          ]
+        },
+        {
+          "line": 490,
+          "label": "RGB",
+          "fields": [
+            "WS2812B, SK6812, APA102"
+          ]
+        },
+        {
+          "line": 491,
+          "label": "Pantallas avanzadas",
+          "fields": [
+            "E-paper, touchscreen, HMI industrial"
+          ]
+        },
+        {
+          "line": 492,
+          "label": "Teclados",
+          "fields": [
+            "Matriciales 3×4, 4×4, membrana"
+          ]
+        },
+        {
+          "line": 493,
+          "label": "Entradas",
+          "fields": [
+            "Joysticks, trackballs, encoders, sensores capacitivos"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 15,
+      "title": "Telecomunicaciones y radiofrecuencia",
+      "line": 495,
+      "table_rows": [
+        {
+          "line": 507,
+          "label": "Antenas",
+          "fields": [
+            "Dipolo, monopolo, Yagi-Uda, log-periódica, patch, helicoidal, bocina, parabólica"
+          ]
+        },
+        {
+          "line": 508,
+          "label": "Arreglos",
+          "fields": [
+            "Phased arrays, MIMO"
+          ]
+        },
+        {
+          "line": 509,
+          "label": "Líneas",
+          "fields": [
+            "Coaxiales, bifilares, microstrip, stripline, coplanares"
+          ]
+        },
+        {
+          "line": 510,
+          "label": "Guías de onda",
+          "fields": [
+            "Rectangulares y circulares"
+          ]
+        },
+        {
+          "line": 511,
+          "label": "Filtros RF",
+          "fields": [
+            "LC, SAW, BAW, cavidad, microstrip"
+          ]
+        },
+        {
+          "line": 512,
+          "label": "Amplificadores",
+          "fields": [
+            "LNA, PA, IF, ganancia variable"
+          ]
+        },
+        {
+          "line": 513,
+          "label": "Mezcladores",
+          "fields": [
+            "Activos, pasivos, balanceados y doblemente balanceados"
+          ]
+        },
+        {
+          "line": 514,
+          "label": "Osciladores",
+          "fields": [
+            "LC, cristal, VCO, PLL, sintetizadores"
+          ]
+        },
+        {
+          "line": 515,
+          "label": "Moduladores",
+          "fields": [
+            "AM, FM, PM, ASK, FSK, PSK, QAM, IQ"
+          ]
+        },
+        {
+          "line": 516,
+          "label": "Demoduladores",
+          "fields": [
+            "Coherentes, no coherentes, detectores de envolvente"
+          ]
+        },
+        {
+          "line": 517,
+          "label": "Redes RF",
+          "fields": [
+            "Balun, diplexor, duplexor, triplexor"
+          ]
+        },
+        {
+          "line": 518,
+          "label": "Accesorios",
+          "fields": [
+            "Atenuadores, terminaciones, acopladores direccionales"
+          ]
+        },
+        {
+          "line": 519,
+          "label": "Componentes no recíprocos",
+          "fields": [
+            "Circuladores, aisladores"
+          ]
+        },
+        {
+          "line": 520,
+          "label": "Radio digital",
+          "fields": [
+            "SDR, RTL-SDR, HackRF, USRP"
+          ]
+        },
+        {
+          "line": 521,
+          "label": "Comunicaciones inalámbricas",
+          "fields": [
+            "Wi-Fi, Bluetooth, Zigbee, LoRa, NFC, RFID"
+          ]
+        },
+        {
+          "line": 522,
+          "label": "Módulos",
+          "fields": [
+            "NRF24L01, HC-05, SX1276, CC1101"
+          ]
+        },
+        {
+          "line": 523,
+          "label": "Fibra óptica",
+          "fields": [
+            "Transmisores, receptores, conectores, splitters, amplificadores ópticos"
+          ]
+        },
+        {
+          "line": 524,
+          "label": "Canales",
+          "fields": [
+            "AWGN, Rayleigh, Rician, multitrayectoria"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 16,
+      "title": "Electromagnetismo",
+      "line": 526,
+      "table_rows": [
+        {
+          "line": 538,
+          "label": "Cargas puntuales",
+          "fields": [
+            "Campo eléctrico y potencial"
+          ]
+        },
+        {
+          "line": 539,
+          "label": "Placas conductoras",
+          "fields": [
+            "Capacitores y campos electrostáticos"
+          ]
+        },
+        {
+          "line": 540,
+          "label": "Esferas y cilindros",
+          "fields": [
+            "Ley de Gauss"
+          ]
+        },
+        {
+          "line": 541,
+          "label": "Alambres",
+          "fields": [
+            "Ley de Biot-Savart"
+          ]
+        },
+        {
+          "line": 542,
+          "label": "Espiras",
+          "fields": [
+            "Campo magnético tridimensional"
+          ]
+        },
+        {
+          "line": 543,
+          "label": "Solenoides",
+          "fields": [
+            "Campo interno y externo"
+          ]
+        },
+        {
+          "line": 544,
+          "label": "Toroides",
+          "fields": [
+            "Flujo magnético e inductancia"
+          ]
+        },
+        {
+          "line": 545,
+          "label": "Bobinas Helmholtz",
+          "fields": [
+            "Campos uniformes"
+          ]
+        },
+        {
+          "line": 546,
+          "label": "Imanes permanentes",
+          "fields": [
+            "Campo y fuerza magnética"
+          ]
+        },
+        {
+          "line": 547,
+          "label": "Materiales dieléctricos",
+          "fields": [
+            "Polarización y permitividad"
+          ]
+        },
+        {
+          "line": 548,
+          "label": "Materiales magnéticos",
+          "fields": [
+            "Permeabilidad, histéresis y saturación"
+          ]
+        },
+        {
+          "line": 549,
+          "label": "Líneas de transmisión",
+          "fields": [
+            "Reflexión, impedancia, VSWR"
+          ]
+        },
+        {
+          "line": 550,
+          "label": "Antenas",
+          "fields": [
+            "Patrón de radiación, directividad, ganancia"
+          ]
+        },
+        {
+          "line": 551,
+          "label": "Guías de onda",
+          "fields": [
+            "Modos TE y TM"
+          ]
+        },
+        {
+          "line": 552,
+          "label": "Blindajes",
+          "fields": [
+            "Atenuación y compatibilidad electromagnética"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 554,
+          "statement": "Aquí sí incorporaría como objetivo un solver electromagnético 2D y 3D, con métodos FEM, FDTD o equivalentes, generación de mallas, visualización vectorial y líneas de campo."
+        },
+        {
+          "line": 556,
+          "statement": "Esto ampliaría considerablemente lo que Antigravity plantea actualmente con su modelo analítico 1D."
+        }
+      ]
+    },
+    {
+      "section": 17,
+      "title": "Control automático, robótica y automatización industrial",
+      "line": 558,
+      "table_rows": [
+        {
+          "line": 570,
+          "label": "Control de posición",
+          "fields": [
+            "Motor DC, servomotor, mesa XY"
+          ]
+        },
+        {
+          "line": 571,
+          "label": "Control de velocidad",
+          "fields": [
+            "Motores DC, CA y BLDC"
+          ]
+        },
+        {
+          "line": 572,
+          "label": "Sistemas mecánicos",
+          "fields": [
+            "Masa-resorte-amortiguador"
+          ]
+        },
+        {
+          "line": 573,
+          "label": "Sistemas inestables",
+          "fields": [
+            "Péndulo invertido"
+          ]
+        },
+        {
+          "line": 574,
+          "label": "Sistemas experimentales",
+          "fields": [
+            "Bola y viga, levitación magnética"
+          ]
+        },
+        {
+          "line": 575,
+          "label": "Sistemas térmicos",
+          "fields": [
+            "Hornos, cámaras, intercambiadores"
+          ]
+        },
+        {
+          "line": 576,
+          "label": "Sistemas hidráulicos",
+          "fields": [
+            "Tanques, bombas, tuberías, válvulas"
+          ]
+        },
+        {
+          "line": 577,
+          "label": "Sistemas multivariables",
+          "fields": [
+            "TRMS 33-942, doble rotor, doble tanque"
+          ]
+        },
+        {
+          "line": 578,
+          "label": "Robótica",
+          "fields": [
+            "Brazos de 3, 4 y 6 ejes"
+          ]
+        },
+        {
+          "line": 579,
+          "label": "Transporte",
+          "fields": [
+            "Bandas transportadoras, clasificadores"
+          ]
+        },
+        {
+          "line": 580,
+          "label": "PLC",
+          "fields": [
+            "Siemens S7-1200/S7-1500, Allen-Bradley, Schneider"
+          ]
+        },
+        {
+          "line": 581,
+          "label": "HMI",
+          "fields": [
+            "Pantallas táctiles y paneles de operador"
+          ]
+        },
+        {
+          "line": 582,
+          "label": "SCADA",
+          "fields": [
+            "Supervisión, alarmas, adquisición de datos"
+          ]
+        },
+        {
+          "line": 583,
+          "label": "Neumática",
+          "fields": [
+            "Compresores, cilindros, electroválvulas"
+          ]
+        },
+        {
+          "line": 584,
+          "label": "Hidráulica",
+          "fields": [
+            "Bombas, acumuladores, cilindros"
+          ]
+        },
+        {
+          "line": 585,
+          "label": "Sistemas autónomos",
+          "fields": [
+            "Robots móviles, drones, vehículos AGV"
+          ]
+        },
+        {
+          "line": 586,
+          "label": "Visión artificial",
+          "fields": [
+            "Cámaras industriales, iluminación y detección"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 18,
+      "title": "Materiales físicos y eléctricos",
+      "line": 588,
+      "table_rows": [
+        {
+          "line": 594,
+          "label": "Conductores",
+          "fields": [
+            "Cobre, aluminio, plata, oro, estaño, níquel"
+          ]
+        },
+        {
+          "line": 595,
+          "label": "Resistivos",
+          "fields": [
+            "Nicromo, manganina, constantán, grafito"
+          ]
+        },
+        {
+          "line": 596,
+          "label": "Semiconductores",
+          "fields": [
+            "Silicio, germanio, GaAs, GaN, SiC"
+          ]
+        },
+        {
+          "line": 597,
+          "label": "Aislantes",
+          "fields": [
+            "PVC, PTFE, silicona, polietileno, Kapton"
+          ]
+        },
+        {
+          "line": 598,
+          "label": "Dieléctricos",
+          "fields": [
+            "Aire, mica, cerámica, vidrio, papel, aceite"
+          ]
+        },
+        {
+          "line": 599,
+          "label": "Magnéticos",
+          "fields": [
+            "Ferrita, hierro, acero eléctrico, neodimio, AlNiCo"
+          ]
+        },
+        {
+          "line": 600,
+          "label": "PCB",
+          "fields": [
+            "FR-4, CEM-1, FR-2, sustratos Rogers, poliimida"
+          ]
+        },
+        {
+          "line": 601,
+          "label": "Térmicos",
+          "fields": [
+            "Pasta térmica, pads térmicos, grafito, aluminio, cobre"
+          ]
+        },
+        {
+          "line": 602,
+          "label": "Soldaduras",
+          "fields": [
+            "Sn63Pb37, Sn60Pb40, SAC305, SnBi"
+          ]
+        },
+        {
+          "line": 603,
+          "label": "Químicos",
+          "fields": [
+            "Flux, alcohol isopropílico, limpiadores de PCB"
+          ]
+        },
+        {
+          "line": 604,
+          "label": "Adhesivos",
+          "fields": [
+            "Epoxi, silicona, cianoacrilato"
+          ]
+        },
+        {
+          "line": 605,
+          "label": "Encapsulados",
+          "fields": [
+            "Resina epóxica, cerámica, plásticos técnicos"
+          ]
+        },
+        {
+          "line": 606,
+          "label": "Impresión 3D",
+          "fields": [
+            "PLA, PETG, ABS, ASA, TPU, nylon, resinas"
+          ]
+        },
+        {
+          "line": 607,
+          "label": "Mecánicos",
+          "fields": [
+            "Acero, latón, bronce, aluminio, acrílico, policarbonato"
+          ]
+        },
+        {
+          "line": 608,
+          "label": "Ópticos",
+          "fields": [
+            "Vidrio, sílice, lentes, espejos, fibras"
+          ]
+        },
+        {
+          "line": 609,
+          "label": "Electrolitos",
+          "fields": [
+            "Modelos de electrolitos líquidos y sólidos"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 590,
+          "statement": "Esta sección suele olvidarse en los simuladores, pero es fundamental para representar fenómenos térmicos, mecánicos y electromagnéticos."
+        },
+        {
+          "line": 611,
+          "statement": "Cada material debe disponer de propiedades parametrizadas: densidad, resistividad, conductividad térmica, permitividad, permeabilidad, rigidez dieléctrica, calor específico, expansión térmica y punto de fusión."
+        }
+      ]
+    },
+    {
+      "section": 19,
+      "title": "Diseño y fabricación de circuitos impresos PCB",
+      "line": 613,
+      "table_rows": [
+        {
+          "line": 625,
+          "label": "Placas",
+          "fields": [
+            "Una cara, doble cara, multicapa, flexible y rigid-flex"
+          ]
+        },
+        {
+          "line": 626,
+          "label": "Pistas",
+          "fields": [
+            "Cobre, impedancia controlada, pares diferenciales"
+          ]
+        },
+        {
+          "line": 627,
+          "label": "Vías",
+          "fields": [
+            "Pasantes, ciegas, enterradas, microvías"
+          ]
+        },
+        {
+          "line": 628,
+          "label": "Máscaras",
+          "fields": [
+            "Soldermask, serigrafía, pasta de soldadura"
+          ]
+        },
+        {
+          "line": 629,
+          "label": "Fabricación",
+          "fields": [
+            "Fresado CNC, taladrado, fotolitografía, grabado"
+          ]
+        },
+        {
+          "line": 630,
+          "label": "Ensamblaje",
+          "fields": [
+            "Stencil, dispensadores, pick-and-place"
+          ]
+        },
+        {
+          "line": 631,
+          "label": "Soldadura",
+          "fields": [
+            "Horno reflow, soldadura por ola, soldadura selectiva"
+          ]
+        },
+        {
+          "line": 632,
+          "label": "Inspección",
+          "fields": [
+            "AOI, rayos X, inspección microscópica"
+          ]
+        },
+        {
+          "line": 633,
+          "label": "Pruebas",
+          "fields": [
+            "Flying probe, bed of nails, ICT"
+          ]
+        },
+        {
+          "line": 634,
+          "label": "Diseño",
+          "fields": [
+            "DRC, ERC, autorouter, análisis de integridad de señal"
+          ]
+        },
+        {
+          "line": 635,
+          "label": "Integración",
+          "fields": [
+            "Esquemático 2D, PCB 2D, PCB 3D, netlist y BOM"
+          ]
+        },
+        {
+          "line": 641,
+          "label": "Through-hole",
+          "fields": [
+            "DIP, SIP, TO-92, TO-126, TO-220, TO-247, TO-3"
+          ]
+        },
+        {
+          "line": 642,
+          "label": "Pasivos SMD",
+          "fields": [
+            "01005, 0201, 0402, 0603, 0805, 1206, 1210, 2010, 2512"
+          ]
+        },
+        {
+          "line": 643,
+          "label": "Integrados SMD",
+          "fields": [
+            "SOIC, SOP, SSOP, TSSOP, MSOP"
+          ]
+        },
+        {
+          "line": 644,
+          "label": "Transistores SMD",
+          "fields": [
+            "SOT-23, SOT-223, SOT-89, DPAK, D2PAK"
+          ]
+        },
+        {
+          "line": 645,
+          "label": "Alta densidad",
+          "fields": [
+            "QFN, DFN, QFP, TQFP, LQFP"
+          ]
+        },
+        {
+          "line": 646,
+          "label": "Procesadores",
+          "fields": [
+            "BGA, FBGA, LGA, PGA, CSP, WLCSP, PoP"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 20,
+      "title": "Herramientas manuales y de reparación electrónica",
+      "line": 648,
+      "table_rows": [
+        {
+          "line": 660,
+          "label": "Soldadura",
+          "fields": [
+            "Cautín, estación digital, puntas intercambiables"
+          ]
+        },
+        {
+          "line": 661,
+          "label": "Aire caliente",
+          "fields": [
+            "Estación de retrabajo, boquillas"
+          ]
+        },
+        {
+          "line": 662,
+          "label": "Desoldadura",
+          "fields": [
+            "Bomba manual, pistola de vacío, malla de cobre"
+          ]
+        },
+        {
+          "line": 663,
+          "label": "Soldadura avanzada",
+          "fields": [
+            "Estación infrarroja, estación BGA, precalentador"
+          ]
+        },
+        {
+          "line": 664,
+          "label": "Reballing",
+          "fields": [
+            "Stencils, esferas de soldadura, soportes"
+          ]
+        },
+        {
+          "line": 665,
+          "label": "Corte",
+          "fields": [
+            "Alicates de corte, tijeras, bisturí, cortadores"
+          ]
+        },
+        {
+          "line": 666,
+          "label": "Sujeción",
+          "fields": [
+            "Pinzas, prensas, tercera mano, soportes PCB"
+          ]
+        },
+        {
+          "line": 667,
+          "label": "Crimpado",
+          "fields": [
+            "Crimpadoras JST, Dupont, terminales y coaxiales"
+          ]
+        },
+        {
+          "line": 668,
+          "label": "Cableado",
+          "fields": [
+            "Pelacables, enrolladores, herramientas de inserción"
+          ]
+        },
+        {
+          "line": 669,
+          "label": "Inspección",
+          "fields": [
+            "Microscopio binocular, trinocular y digital"
+          ]
+        },
+        {
+          "line": 670,
+          "label": "Medición mecánica",
+          "fields": [
+            "Calibrador Vernier, micrómetro, regla, galgas"
+          ]
+        },
+        {
+          "line": 671,
+          "label": "Montaje",
+          "fields": [
+            "Destornilladores Phillips, Torx, Pentalobe, Tri-point"
+          ]
+        },
+        {
+          "line": 672,
+          "label": "Limpieza",
+          "fields": [
+            "Cepillos, ultrasonido, extractor de humo"
+          ]
+        },
+        {
+          "line": 673,
+          "label": "Programación",
+          "fields": [
+            "PICkit, ST-Link, J-Link, USBasp, programadores EEPROM"
+          ]
+        },
+        {
+          "line": 674,
+          "label": "Diagnóstico",
+          "fields": [
+            "Probadores USB, medidores de consumo, inyectores de señales"
+          ]
+        },
+        {
+          "line": 675,
+          "label": "Seguridad",
+          "fields": [
+            "Tapete ESD, pulsera ESD, guantes, gafas, extracción de humo"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 677,
+          "statement": "Incluso estas herramientas deberían ser funcionales dentro del entorno 3D, permitiendo cortar cables, pelarlos, soldar, desoldar, desmontar, manipular, medir y fabricar prototipos."
+        }
+      ]
+    },
+    {
+      "section": 21,
+      "title": "Microelectrónica, VLSI y fabricación de chips",
+      "line": 679,
+      "table_rows": [
+        {
+          "line": 691,
+          "label": "Transistores",
+          "fields": [
+            "NMOS, PMOS, CMOS, FinFET, GAAFET"
+          ]
+        },
+        {
+          "line": 692,
+          "label": "Estructuras",
+          "fields": [
+            "Pozos N/P, óxidos, difusiones, contactos"
+          ]
+        },
+        {
+          "line": 693,
+          "label": "Celdas estándar",
+          "fields": [
+            "Inversores, NAND, NOR, buffers, flip-flops"
+          ]
+        },
+        {
+          "line": 694,
+          "label": "Bloques",
+          "fields": [
+            "SRAM, ROM, ALU, PLL, ADC, DAC"
+          ]
+        },
+        {
+          "line": 695,
+          "label": "Diseño físico",
+          "fields": [
+            "Capas metálicas, vías, floorplanning, routing"
+          ]
+        },
+        {
+          "line": 696,
+          "label": "Tecnologías",
+          "fields": [
+            "PDK y nodos tecnológicos configurables"
+          ]
+        },
+        {
+          "line": 697,
+          "label": "Fabricación",
+          "fields": [
+            "Obleas, máscaras, fotoresist, deposición"
+          ]
+        },
+        {
+          "line": 698,
+          "label": "Procesos",
+          "fields": [
+            "Fotolitografía, grabado, implantación iónica, oxidación, CMP"
+          ]
+        },
+        {
+          "line": 699,
+          "label": "Inspección",
+          "fields": [
+            "Microscopía óptica, SEM, perfilómetro"
+          ]
+        },
+        {
+          "line": 700,
+          "label": "Pruebas",
+          "fields": [
+            "Probe station, curve tracer, ATE"
+          ]
+        },
+        {
+          "line": 701,
+          "label": "Encapsulado",
+          "fields": [
+            "Wire bonding, flip-chip, bumping"
+          ]
+        },
+        {
+          "line": 702,
+          "label": "Validación",
+          "fields": [
+            "DRC, LVS, extracción de parásitos, timing, análisis de potencia"
+          ]
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "section": 22,
+      "title": "Electrónica biomédica",
+      "line": 704,
+      "table_rows": [
+        {
+          "line": 716,
+          "label": "ECG",
+          "fields": [
+            "Electrodos, AD8232, amplificadores de instrumentación"
+          ]
+        },
+        {
+          "line": 717,
+          "label": "EMG",
+          "fields": [
+            "Sensores musculares"
+          ]
+        },
+        {
+          "line": 718,
+          "label": "EEG",
+          "fields": [
+            "Adquisición de señales cerebrales"
+          ]
+        },
+        {
+          "line": 719,
+          "label": "PPG",
+          "fields": [
+            "MAX30100, MAX30102, sensores ópticos"
+          ]
+        },
+        {
+          "line": 720,
+          "label": "Presión arterial",
+          "fields": [
+            "Transductores y modelos educativos"
+          ]
+        },
+        {
+          "line": 721,
+          "label": "Respiración",
+          "fields": [
+            "Sensores de flujo y presión"
+          ]
+        },
+        {
+          "line": 722,
+          "label": "Temperatura",
+          "fields": [
+            "Sondas corporales virtuales"
+          ]
+        },
+        {
+          "line": 723,
+          "label": "Adquisición",
+          "fields": [
+            "ADS1115, ADS1292, ADS1299"
+          ]
+        },
+        {
+          "line": 724,
+          "label": "Procesamiento",
+          "fields": [
+            "Filtros de ruido, detección QRS, BPM"
+          ]
+        },
+        {
+          "line": 725,
+          "label": "Equipos",
+          "fields": [
+            "Monitores de signos vitales, simuladores de paciente"
+          ]
+        },
+        {
+          "line": 726,
+          "label": "Aislamiento",
+          "fields": [
+            "Barreras de aislamiento y protección eléctrica"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 728,
+          "statement": "Las simulaciones biomédicas deben plantearse como herramientas educativas, no como sistemas clínicamente validados."
+        }
+      ]
+    },
+    {
+      "section": 23,
+      "title": "Banco de Física General II y III",
+      "line": 730,
+      "table_rows": [
+        {
+          "line": 744,
+          "label": "Electrostática",
+          "fields": [
+            "Electroscopio, Van de Graaff, cargas, capacitores"
+          ]
+        },
+        {
+          "line": 745,
+          "label": "Corriente eléctrica",
+          "fields": [
+            "Resistencias, conductores, fuentes"
+          ]
+        },
+        {
+          "line": 746,
+          "label": "Magnetismo",
+          "fields": [
+            "Brújulas, imanes, bobinas"
+          ]
+        },
+        {
+          "line": 747,
+          "label": "Inducción",
+          "fields": [
+            "Solenoides, transformadores, generadores"
+          ]
+        },
+        {
+          "line": 748,
+          "label": "Movimiento armónico",
+          "fields": [
+            "Resortes, péndulos, masas"
+          ]
+        },
+        {
+          "line": 749,
+          "label": "Fluidos",
+          "fields": [
+            "Manómetros, Venturi, tubos, bombas, recipientes"
+          ]
+        },
+        {
+          "line": 750,
+          "label": "Calorimetría",
+          "fields": [
+            "Calorímetros, termómetros, materiales térmicos"
+          ]
+        },
+        {
+          "line": 751,
+          "label": "Termodinámica",
+          "fields": [
+            "Pistones, gases, cilindros, máquinas térmicas"
+          ]
+        },
+        {
+          "line": 752,
+          "label": "Ondas",
+          "fields": [
+            "Cuerdas, tubos acústicos, generadores"
+          ]
+        },
+        {
+          "line": 753,
+          "label": "Óptica",
+          "fields": [
+            "Lentes, prismas, espejos, láseres educativos"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 732,
+          "statement": "Como usted quiere cubrir toda la carrera, incluiría también un laboratorio de física para conectar las ecuaciones que estudia con los circuitos reales."
+        }
+      ]
+    },
+    {
+      "section": 24,
+      "title": "Herramientas de software que debe integrar o reproducir funcionalmente",
+      "line": 755,
+      "table_rows": [
+        {
+          "line": 759,
+          "label": "Simulación de circuitos",
+          "fields": [
+            "Multisim, LTspice, PSpice, ngspice"
+          ]
+        },
+        {
+          "line": 760,
+          "label": "Microcontroladores",
+          "fields": [
+            "Proteus, Arduino IDE, MPLAB X"
+          ]
+        },
+        {
+          "line": 761,
+          "label": "Diseño PCB",
+          "fields": [
+            "KiCad, Altium, EAGLE"
+          ]
+        },
+        {
+          "line": 762,
+          "label": "Matemática",
+          "fields": [
+            "MATLAB, GNU Octave, SymPy"
+          ]
+        },
+        {
+          "line": 763,
+          "label": "Control",
+          "fields": [
+            "Simulink, Scilab/Xcos"
+          ]
+        },
+        {
+          "line": 764,
+          "label": "Geometría matemática",
+          "fields": [
+            "GeoGebra"
+          ]
+        },
+        {
+          "line": 765,
+          "label": "HDL",
+          "fields": [
+            "ModelSim, Questa, Icarus Verilog, Verilator, GHDL"
+          ]
+        },
+        {
+          "line": 766,
+          "label": "FPGA",
+          "fields": [
+            "Vivado, Quartus"
+          ]
+        },
+        {
+          "line": 767,
+          "label": "Formas de onda",
+          "fields": [
+            "GTKWave"
+          ]
+        },
+        {
+          "line": 768,
+          "label": "Arquitectura",
+          "fields": [
+            "RARS, Venus, Logisim Evolution"
+          ]
+        },
+        {
+          "line": 769,
+          "label": "CAD mecánico",
+          "fields": [
+            "Fusion 360, FreeCAD, SolidWorks"
+          ]
+        },
+        {
+          "line": 770,
+          "label": "Electromagnetismo",
+          "fields": [
+            "HFSS, CST, COMSOL, openEMS"
+          ]
+        },
+        {
+          "line": 771,
+          "label": "Señales",
+          "fields": [
+            "GNU Radio"
+          ]
+        },
+        {
+          "line": 772,
+          "label": "Automatización",
+          "fields": [
+            "TIA Portal, CODESYS"
+          ]
+        },
+        {
+          "line": 773,
+          "label": "VLSI",
+          "fields": [
+            "Cadence Virtuoso, Magic VLSI, KLayout, OpenROAD"
+          ]
+        },
+        {
+          "line": 774,
+          "label": "Diseño 3D",
+          "fields": [
+            "Blender"
+          ]
+        },
+        {
+          "line": 775,
+          "label": "Instrumentación",
+          "fields": [
+            "LabVIEW, NI-VISA, SCPI"
+          ]
+        },
+        {
+          "line": 776,
+          "label": "Desarrollo",
+          "fields": [
+            "GCC, Clang, CMake, GDB, LLVM"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 778,
+          "statement": "Esto no significa que deba copiar literalmente esos programas. Significa que constituyen referencias para establecer capacidades funcionales y compatibilidad de proyectos."
+        }
+      ]
+    },
+    {
+      "section": 25,
+      "title": "Cómo distribuirlo según los cursos del TEC",
+      "line": 780,
+      "table_rows": [
+        {
+          "line": 784,
+          "label": "EL2110 Mediciones Eléctricas",
+          "fields": [
+            "Instrumentación, multímetros, fuentes y protoboards"
+          ]
+        },
+        {
+          "line": 785,
+          "label": "EL2113 Circuitos CC",
+          "fields": [
+            "Resistencias, fuentes, redes y leyes de Kirchhoff"
+          ]
+        },
+        {
+          "line": 786,
+          "label": "EL2111 Laboratorio de Circuitos",
+          "fields": [
+            "Instrumentación CA y CC"
+          ]
+        },
+        {
+          "line": 787,
+          "label": "EL2114 Circuitos CA",
+          "fields": [
+            "RLC, fasores, resonancia, transformadores"
+          ]
+        },
+        {
+          "line": 788,
+          "label": "EL2207 Elementos Activos",
+          "fields": [
+            "Diodos, BJT, MOSFET, JFET"
+          ]
+        },
+        {
+          "line": 789,
+          "label": "EL3212 Circuitos Discretos",
+          "fields": [
+            "Amplificadores y circuitos multietapa"
+          ]
+        },
+        {
+          "line": 790,
+          "label": "EL3215 Laboratorio Analógico",
+          "fields": [
+            "Montaje, medición y diagnóstico"
+          ]
+        },
+        {
+          "line": 791,
+          "label": "EL3307 Diseño Lógico",
+          "fields": [
+            "TTL, CMOS, lógica combinacional y secuencial"
+          ]
+        },
+        {
+          "line": 792,
+          "label": "EL3216 Integrados Analógicos",
+          "fields": [
+            "Operacionales, filtros, osciladores, ADC/DAC"
+          ]
+        },
+        {
+          "line": 793,
+          "label": "EL3310 Diseño de Sistemas Digitales",
+          "fields": [
+            "HDL, FPGA, FSM"
+          ]
+        },
+        {
+          "line": 794,
+          "label": "EL4513 Electromagnetismo I",
+          "fields": [
+            "Campos eléctricos y magnéticos"
+          ]
+        },
+        {
+          "line": 795,
+          "label": "EL4703 Señales y Sistemas",
+          "fields": [
+            "Fourier, Laplace, convolución, filtros"
+          ]
+        },
+        {
+          "line": 796,
+          "label": "EL3217 Taller Analógico",
+          "fields": [
+            "Diseño, fabricación PCB y pruebas"
+          ]
+        },
+        {
+          "line": 797,
+          "label": "EL3313 Taller Digital",
+          "fields": [
+            "Sistemas embebidos y FPGA"
+          ]
+        },
+        {
+          "line": 798,
+          "label": "EL4201 Procesamiento de Potencia",
+          "fields": [
+            "Convertidores, máquinas, semiconductores de potencia"
+          ]
+        },
+        {
+          "line": 799,
+          "label": "EL4419 Control de Sistemas Lineales",
+          "fields": [
+            "Plantas y espacio de estados"
+          ]
+        },
+        {
+          "line": 800,
+          "label": "EL4514 Electromagnetismo II",
+          "fields": [
+            "Ondas, propagación y líneas"
+          ]
+        },
+        {
+          "line": 801,
+          "label": "EL4314 Arquitectura de Computadoras I",
+          "fields": [
+            "CPU, memoria, buses, RISC-V"
+          ]
+        },
+        {
+          "line": 802,
+          "label": "EL5408 Control Automático",
+          "fields": [
+            "PID, estabilidad, realimentación"
+          ]
+        },
+        {
+          "line": 803,
+          "label": "EL5409 Laboratorio de Control",
+          "fields": [
+            "Plantas experimentales"
+          ]
+        },
+        {
+          "line": 804,
+          "label": "EL5513 Comunicaciones I",
+          "fields": [
+            "Modulación y comunicaciones analógicas"
+          ]
+        },
+        {
+          "line": 805,
+          "label": "EL5521 Comunicaciones II",
+          "fields": [
+            "Comunicaciones digitales"
+          ]
+        },
+        {
+          "line": 806,
+          "label": "EL5522 Taller de Comunicaciones",
+          "fields": [
+            "RF, antenas, SDR e instrumentación"
+          ]
+        },
+        {
+          "line": 807,
+          "label": "EL5610 Taller Integrador",
+          "fields": [
+            "Todos los módulos interconectados"
+          ]
+        },
+        {
+          "line": 808,
+          "label": "Electivas y graduación",
+          "fields": [
+            "VLSI, biomédica, robótica, renovables y especialidades"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 810,
+          "statement": "Los códigos y nombres se basan en el [plan oficial 809 del TEC](https://www.tec.ac.cr/licenciatura-ingenieria-electronica-0?utm_source=chatgpt.com). La asignación de componentes es mi propuesta de cobertura, no un inventario institucional obligatorio."
+        }
+      ]
+    },
+    {
+      "section": 26,
+      "title": "El nivel de realismo que debe exigir para cada componente",
+      "line": 812,
+      "table_rows": [
+        {
+          "line": 824,
+          "label": "Resistencia quemada",
+          "fields": [
+            "Cambio de valor, sobrecalentamiento, circuito abierto"
+          ]
+        },
+        {
+          "line": 825,
+          "label": "Capacitor dañado",
+          "fields": [
+            "ESR elevada, fuga, cortocircuito"
+          ]
+        },
+        {
+          "line": 826,
+          "label": "Transistor averiado",
+          "fields": [
+            "Cortos internos, fuga, degradación"
+          ]
+        },
+        {
+          "line": 827,
+          "label": "Fusible abierto",
+          "fields": [
+            "Interrupción del circuito"
+          ]
+        },
+        {
+          "line": 828,
+          "label": "Soldadura fría",
+          "fields": [
+            "Resistencia variable y contacto intermitente"
+          ]
+        },
+        {
+          "line": 829,
+          "label": "Pista partida",
+          "fields": [
+            "Circuito abierto"
+          ]
+        },
+        {
+          "line": 830,
+          "label": "Puente de soldadura",
+          "fields": [
+            "Cortocircuito"
+          ]
+        },
+        {
+          "line": 831,
+          "label": "Batería degradada",
+          "fields": [
+            "Menor capacidad, mayor resistencia interna"
+          ]
+        },
+        {
+          "line": 832,
+          "label": "Transformador dañado",
+          "fields": [
+            "Espiras en corto, saturación, pérdidas"
+          ]
+        },
+        {
+          "line": 833,
+          "label": "Motor bloqueado",
+          "fields": [
+            "Sobrecorriente y calentamiento"
+          ]
+        },
+        {
+          "line": 834,
+          "label": "MOSFET sobrecalentado",
+          "fields": [
+            "Falla térmica"
+          ]
+        },
+        {
+          "line": 835,
+          "label": "Ruido eléctrico",
+          "fields": [
+            "Acoplamiento EMI y errores de medición"
+          ]
+        },
+        {
+          "line": 836,
+          "label": "Descarga electrostática",
+          "fields": [
+            "Daño semiconductor"
+          ]
+        },
+        {
+          "line": 837,
+          "label": "Polaridad invertida",
+          "fields": [
+            "Comportamiento según protección y componente"
+          ]
+        }
+      ],
+      "requirements": [
+        {
+          "line": 814,
+          "statement": "No quiero que Antigravity simplemente genere miles de modelos bonitos que no funcionen."
+        },
+        {
+          "line": 816,
+          "statement": "Cada componente debe disponer de las siguientes capas:"
+        },
+        {
+          "line": 818,
+          "statement": "Por ejemplo, un MOSFET debe tener modelo visual, símbolo eléctrico, conexiones, parámetros de hoja de datos, curvas características, comportamiento de conmutación, disipación térmica y simulación de fallas."
+        }
+      ]
+    },
+    {
+      "section": 27,
+      "title": "Instrucción maestra para Antigravity",
+      "line": 839,
+      "table_rows": [],
+      "requirements": [
+        {
+          "line": 841,
+          "statement": "Le dejaría esta orden para establecer el catálogo anterior como parte permanente de la arquitectura."
+        },
+        {
+          "line": 845,
+          "statement": "El objetivo del proyecto deja de limitarse al laboratorio EL-2110 y pasa a abarcar todas las áreas técnicas de la carrera de Ingeniería Electrónica, incluyendo cursos obligatorios, electivas, investigación y proyectos de graduación."
+        },
+        {
+          "line": 847,
+          "statement": "Incorpore la totalidad del catálogo maestro de componentes, materiales, instrumentos, herramientas, equipos, máquinas y sistemas descrito en esta conversación como especificación acumulativa del proyecto."
+        },
+        {
+          "line": 851,
+          "label": "Requisito 1",
+          "statement": "Conservar todas las funcionalidades existentes y garantizar ausencia de regresiones."
+        },
+        {
+          "line": 852,
+          "label": "Requisito 2",
+          "statement": "Construir una biblioteca paramétrica extensible de componentes electrónicos, evitando implementaciones rígidas limitadas a unos pocos valores o referencias."
+        },
+        {
+          "line": 853,
+          "label": "Requisito 3",
+          "statement": "Incorporar componentes pasivos, semiconductores, circuitos integrados analógicos y digitales, microcontroladores, microprocesadores, FPGA, sensores, actuadores, memorias, máquinas eléctricas, telecomunicaciones, potencia y automatización."
+        },
+        {
+          "line": 854,
+          "label": "Requisito 4",
+          "statement": "Implementar bancos especializados de instrumentación, control automático, RF, microelectrónica, PCB, robótica, electromagnetismo, reparación electrónica y electrónica biomédica."
+        },
+        {
+          "line": 855,
+          "label": "Requisito 5",
+          "statement": "Cada componente deberá disponer, cuando corresponda, de:"
+        },
+        {
+          "line": 856,
+          "statement": "- Modelo tridimensional detallado."
+        },
+        {
+          "line": 857,
+          "statement": "- Materiales y dimensiones físicas."
+        },
+        {
+          "line": 858,
+          "statement": "- Encapsulado realista."
+        },
+        {
+          "line": 859,
+          "statement": "- Símbolo esquemático."
+        },
+        {
+          "line": 860,
+          "statement": "- Footprint PCB."
+        },
+        {
+          "line": 861,
+          "statement": "- Pinout completo."
+        },
+        {
+          "line": 862,
+          "statement": "- Parámetros eléctricos."
+        },
+        {
+          "line": 863,
+          "statement": "- Modelo físico y matemático."
+        },
+        {
+          "line": 864,
+          "statement": "- Modelo térmico y mecánico."
+        },
+        {
+          "line": 865,
+          "statement": "- Tolerancias y efectos parásitos."
+        },
+        {
+          "line": 866,
+          "statement": "- Comportamiento ante fallas."
+        },
+        {
+          "line": 867,
+          "statement": "- Hoja de datos de referencia."
+        },
+        {
+          "line": 868,
+          "statement": "- Pruebas automatizadas de validación."
+        },
+        {
+          "line": 869,
+          "label": "Requisito 6",
+          "statement": "Permitir la comunicación entre todos los laboratorios mediante un núcleo de simulación común que admita dominios eléctricos, digitales, térmicos, mecánicos, electromagnéticos y de control."
+        },
+        {
+          "line": 870,
+          "label": "Requisito 7",
+          "statement": "Incorporar un sistema de importación de modelos SPICE, modelos HDL, geometrías CAD, bibliotecas de componentes, esquemáticos y proyectos multifichero."
+        },
+        {
+          "line": 871,
+          "label": "Requisito 8",
+          "statement": "Implementar herramientas de fabricación y reparación funcionales dentro del entorno 3D, no solamente representaciones decorativas."
+        },
+        {
+          "line": 872,
+          "label": "Requisito 9",
+          "statement": "Mantener como objetivo la máxima fidelidad física, visual, eléctrica, temporal y funcional."
+        },
+        {
+          "line": 873,
+          "label": "Requisito 10",
+          "statement": "No sustituir silenciosamente componentes reales por modelos genéricos ni declarar un componente completamente soportado si todavía faltan propiedades, pines o comportamientos."
+        },
+        {
+          "line": 874,
+          "label": "Requisito 11",
+          "statement": "Toda limitación deberá registrarse con evidencia, impacto, causa, alternativas y estrategia de resolución. Las limitaciones pendientes no deberán eliminarse del alcance maestro."
+        },
+        {
+          "line": 875,
+          "label": "Requisito 12",
+          "statement": "Elaborar una matriz de trazabilidad entre cada componente, instrumento, herramienta y curso del plan oficial 809 del TEC."
+        },
+        {
+          "line": 876,
+          "label": "Requisito 13",
+          "statement": "Crear una base de datos versionada del catálogo, con identificadores únicos, variantes, fabricantes, parámetros, procedencia, dependencias y estados de implementación."
+        },
+        {
+          "line": 877,
+          "label": "Requisito 14",
+          "statement": "Utilizar hojas de datos, modelos y recursos de referencia con procedencia verificable, respetando las condiciones de utilización aplicables."
+        },
+        {
+          "line": 878,
+          "label": "Requisito 15",
+          "statement": "No considerar terminada una familia de componentes hasta validar su comportamiento mediante pruebas funcionales, físicas, eléctricas, visuales y de regresión."
+        },
+        {
+          "line": 880,
+          "statement": "El resultado final debe constituir una suite integral de ingeniería electrónica, ampliable durante toda la carrera, y no una colección de demostraciones aisladas o componentes exclusivamente visuales."
+        },
+        {
+          "line": 882,
+          "statement": "**Mi recomendación final:** haga que el catálogo sea una base de datos extensible, no una lista cerrada de componentes programados manualmente. Así podrá alcanzar miles de referencias comerciales, incorporar nuevos fabricantes y agregar tecnologías futuras sin rediseñar todo el emulador."
+        },
+        {
+          "line": 884,
+          "statement": "La lista anterior es deliberadamente más amplia que el currículo obligatorio del TEC. No existe una lista literalmente absoluta de todos los componentes electrónicos del mundo, y todavía no he cotejado cada referencia contra todas las guías de prácticas de su copia local. Sin embargo, esta estructura cubre las principales familias que utilizaría como especificación maestra para desarrollar su laboratorio durante toda la carrera."
+        }
+      ]
+    }
+  ]
+}

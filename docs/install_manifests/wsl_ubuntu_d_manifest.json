@@ -1,0 +1,13 @@
+{
+  "Product": "Ubuntu 24.04 LTS WSL2 (on D:\\WSL\\Ubuntu) + simavr, sigrok-cli/libsigrokdecode4, Verilator, OpenModelica omc",
+  "Version": "Ubuntu 24.04 LTS (Noble Numbat) | simavr 1.6+dfsg-3build2 | sigrok-cli 0.7.2 | libsigrokdecode4 0.5.3-4build3 | Verilator 5.020 | OpenModelica 1.27.2",
+  "OfficialSource": "https://cloud-images.ubuntu.com/wsl/noble/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz + https://build.openmodelica.org/apt (noble release)",
+  "InstallerPath": "D:\\DevTools\\WSL\\downloads\\ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz",
+  "InstallerSHA256": "2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934",
+  "SignatureStatus": "SHA-256 matched official Canonical SHA256SUMS (2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934); OpenModelica APT signed-by /usr/share/keyrings/openmodelica.gpg (openmodelica.asc); Ubuntu APT signed archives",
+  "Publisher": "Canonical Ltd. (Ubuntu 24.04 LTS) & Open Source Modelica Consortium (OpenModelica)",
+  "InstallPath": "D:\\WSL\\Ubuntu",
+  "PathChangeScope": "None (HKCU Lxss BasePath = D:\\WSL\\Ubuntu; %LOCALAPPDATA%\\wsl verified empty = 0 files)",
+  "ExitCode": 0,
+  "VerificationCommand": "wsl.exe --distribution Ubuntu --exec bash -lc \"omc --version && verilator --version && sigrok-cli --version | head -n 1 && dpkg-query -W -f='${Package}=${Version}\\n' simavr libsigrokdecode4\""
+}

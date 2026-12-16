@@ -1,0 +1,9 @@
+{
+  "profile": "tinysa_ultra",
+  "lcd": { "width": 480, "height": 320, "format": "RGB565" },
+  "controls": {
+    "SA_BTN_LEFT":  { "ctl": "BTN left" },
+    "SA_BTN_PUSH":  { "ctl": "BTN push" },
+    "SA_BTN_RIGHT": { "ctl": "BTN right" }
+  }
+}

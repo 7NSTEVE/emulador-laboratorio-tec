@@ -7,6 +7,7 @@
 
 #include "lab_circuit.h"
 #include "electronics/lm3914.h"
+#include "numerics/cmos_vtc.h"
 
 #include <expected>
 #include <optional>
@@ -48,6 +49,61 @@ struct TecLabCheckResult {
     std::string unit;
 };
 
+struct TecVtcSample {
+    double vinV = 0.0;       // GPE CH2 at the common gate net
+    double voutV = 0.0;      // GDM DCV reading at the joined drains
+    double gdmRangeV = 0.0;
+    double gdmInputOhms = 0.0;
+};
+
+struct TecVtcSweep {
+    bool acquired = false;  // every requested sample exists, not a rubric verdict
+    int requestedSamples = 0;
+    double elapsedMs = 0.0;
+    std::string backend;
+    std::string reason;
+    std::vector<TecVtcSample> samples;
+    std::optional<lab::numerics::VtcMargins> margins;
+};
+
+struct TecAcLoadPower {
+    double vRms = 0.0;
+    double iRms = 0.0;
+    double pW = 0.0;
+    double qVar = 0.0;  // signed, 60 Hz fundamental; positive is inductive
+    double sVA = 0.0;   // total RMS, including ADC noise and distortion
+    double pf = 0.0;    // pW/sVA, not displacement cos(phi)
+    double sampleRateHz = 0.0;
+    int cycles = 0;
+};
+
+struct TecPowerFactorComparison {
+    double shuntOhms = 0.0;
+    double frequencyHz = 0.0;
+    double elapsedMs = 0.0;
+    std::string backend;
+    std::string reason;
+    std::optional<TecAcLoadPower> before;
+    std::optional<TecAcLoadPower> after;
+};
+
+struct TecFilterPoint {
+    double frequencyHz = 0.0;
+    double gain = 0.0;
+    double phaseDeg = 0.0;
+};
+
+struct TecFilterResponse {
+    std::string scopeBackend;
+    std::string acBackend;
+    std::string reason;
+    double elapsedMs = 0.0;
+    std::optional<TecFilterPoint> scopeStopband;
+    std::optional<TecFilterPoint> scopePassband;
+    std::optional<TecFilterPoint> scopeUpperPassband;
+    std::vector<TecFilterPoint> ac;
+};
+
 struct TecLabEvaluation {
     std::string labId;
     std::string title;
@@ -56,6 +112,9 @@ struct TecLabEvaluation {
     int totalCount = 0;
     std::vector<TecLabCheckResult> checks;
     std::string summary;
+    std::optional<TecVtcSweep> vtc;
+    std::optional<TecPowerFactorComparison> powerFactor;
+    std::optional<TecFilterResponse> filterResponse;
 };
 
 const std::vector<TecLabInfo>& tecLabsCatalog();

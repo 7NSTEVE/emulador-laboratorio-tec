@@ -1,0 +1,1280 @@
+{
+  "schema": "tec.catalog-expansion.domain/1",
+  "domain": "curriculum",
+  "items": [
+    {
+      "id": "curriculum-lab-dc-ac-circuits",
+      "section": 1,
+      "label": "Circuitos CC y CA",
+      "references": [
+        "lab_dc_ac_circuits",
+        "EL2113",
+        "EL2114",
+        "EL2111",
+        "EL2110"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp",
+        "tests/ac_bode_power_pv_tests.cpp"
+      ],
+      "remaining": "MNA en CC, transitorios y barridos CA. Falta comparar montajes no lineales y tolerancias con resultados de prácticas reales."
+    },
+    {
+      "id": "curriculum-lab-electrical-measurements",
+      "section": 1,
+      "label": "Mediciones eléctricas",
+      "references": [
+        "lab_electrical_measurements",
+        "EL2110",
+        "EL2111"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp",
+        "tests/test_gds_menu_model.cpp"
+      ],
+      "remaining": "Instrumentos con carga y controles GDS. Falta cotejar todos los rangos, incertidumbres y combinaciones de sondas contra el banco físico."
+    },
+    {
+      "id": "curriculum-lab-analog-electronics",
+      "section": 1,
+      "label": "Electrónica analógica",
+      "references": [
+        "lab_analog_electronics",
+        "EL2207",
+        "EL3212",
+        "EL3215",
+        "EL3216",
+        "EL3217"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp",
+        "tests/fases3_5_physics_tests.cpp",
+        "tests/lm3914_tests.cpp"
+      ],
+      "remaining": "Diodo, polarización BJT, amplificador y LM3914 de prueba. Faltan curvas y transitorios por encapsulado, temperatura y lote."
+    },
+    {
+      "id": "curriculum-lab-digital-electronics",
+      "section": 1,
+      "label": "Electrónica digital",
+      "references": [
+        "lab_digital_electronics",
+        "EL3307",
+        "EL3310",
+        "EL3313"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Lógica multivalor y casos de temporización. Falta validar retardos, carga y umbrales de cada familia TTL/CMOS."
+    },
+    {
+      "id": "curriculum-lab-microcontrollers",
+      "section": 1,
+      "label": "Microcontroladores",
+      "references": [
+        "lab_microcontrollers",
+        "EL3313",
+        "EL5610"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "ATmega328P y periféricos de ejemplo. Faltan mapas y pruebas de interrupciones y E/S por las demás familias de MCU."
+    },
+    {
+      "id": "curriculum-lab-computer-architecture",
+      "section": 1,
+      "label": "Arquitectura de computadoras",
+      "references": [
+        "lab_computer_architecture",
+        "EL4314",
+        "EL3310"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Subconjunto RV32IM con registros y pipeline. Falta contrastar memoria, buses y excepciones por arquitectura."
+    },
+    {
+      "id": "curriculum-lab-power-electronics",
+      "section": 1,
+      "label": "Electrónica de potencia",
+      "references": [
+        "lab_power_electronics",
+        "EL4201"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Buck, boost y redes trifásicas de prueba. Faltan pérdidas y conmutación cotejadas con dispositivos, cargas y medidas reales."
+    },
+    {
+      "id": "curriculum-lab-automatic-control",
+      "section": 1,
+      "label": "Control automático",
+      "references": [
+        "lab_automatic_control",
+        "EL4419",
+        "EL5408",
+        "EL5409"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Plantas lineales y lazos discretos de prueba. Falta identificar y cotejar plantas reales con saturación, ruido y retardo."
+    },
+    {
+      "id": "curriculum-lab-telecommunications",
+      "section": 1,
+      "label": "Telecomunicaciones",
+      "references": [
+        "lab_telecommunications",
+        "EL5513",
+        "EL5521",
+        "EL5522",
+        "EL4514"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Modulación y tasas de error simuladas. Falta enlazar una cadena de RF con SDR, antenas e instrumentación caracterizada."
+    },
+    {
+      "id": "curriculum-lab-electromagnetism",
+      "section": 1,
+      "label": "Electromagnetismo",
+      "references": [
+        "lab_electromagnetism",
+        "EL4513",
+        "EL4514",
+        "EL5522",
+        "FI1102",
+        "FI2103"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Líneas 1D y geometrías 2D acotadas. Falta un modelo volumétrico de radiación con convergencia de malla."
+    },
+    {
+      "id": "curriculum-lab-signals-systems",
+      "section": 1,
+      "label": "Señales y sistemas",
+      "references": [
+        "lab_signals_systems",
+        "EL4703",
+        "EL5513"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "FFT, convolución y filtrado discretos. Faltan comparaciones de espectro y fase con capturas de cada práctica."
+    },
+    {
+      "id": "curriculum-lab-pcb-fabrication",
+      "section": 1,
+      "label": "Fabricación de PCB",
+      "references": [
+        "lab_pcb_fabrication",
+        "EL3217",
+        "EL5610"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Esquemas KiCad y cálculo de pistas. Falta la cadena de diseño, fabricación e inspección de una placa completa."
+    },
+    {
+      "id": "curriculum-lab-robotics-automation",
+      "section": 1,
+      "label": "Robótica y automatización",
+      "references": [
+        "lab_robotics_automation",
+        "EL5409",
+        "EL5610",
+        "ELECTIVAS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Motor CC acoplado y servos de ejemplo. Falta enlazar cinemática de robot, E/S de PLC y control de planta."
+    },
+    {
+      "id": "curriculum-lab-renewable-energy",
+      "section": 1,
+      "label": "Energías renovables",
+      "references": [
+        "lab_renewable_energy",
+        "EL4201",
+        "ELECTIVAS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/ac_bode_power_pv_tests.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Celda fotovoltaica y convertidores por separado. Falta validar MPPT, almacenamiento y balance de energía de un sistema."
+    },
+    {
+      "id": "curriculum-lab-biomedical-electronics",
+      "section": 1,
+      "label": "Electrónica biomédica",
+      "references": [
+        "lab_biomedical_electronics",
+        "ELECTIVAS",
+        "EL5610"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/electronics/ads1115_bpm.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Señales y frecuencia cardíaca sintéticas para docencia. Faltan sensores, aislamiento y ruido por canal; no existe validación clínica."
+    },
+    {
+      "id": "curriculum-lab-microelectronics-vlsi",
+      "section": 1,
+      "label": "Microelectrónica y VLSI",
+      "references": [
+        "lab_microelectronics_vlsi",
+        "ELECTIVAS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Inversor CMOS, márgenes y reglas geométricas de ejemplo. Falta contrastar extracción, LVS y temporización con un PDK concreto."
+    },
+    {
+      "id": "curriculum-lab-electronic-repair",
+      "section": 1,
+      "label": "Reparación electrónica",
+      "references": [
+        "lab_electronic_repair",
+        "EL3215",
+        "EL3217",
+        "EL5610"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "data/catalog/fault_taxonomy_v4.json"
+      ],
+      "remaining": "Escenarios de avería y recuperación numérica. Falta aplicar herramientas sobre conexiones 3D elegidas por el usuario y verificar el cambio."
+    },
+    {
+      "id": "curriculum-lab-mechanical-cad",
+      "section": 1,
+      "label": "Diseño mecánico y CAD",
+      "references": [
+        "lab_mechanical_cad",
+        "EL5610",
+        "ELECTIVAS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/f3d_importer.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "Inspección de contenedores F3D. Falta reconstruir cuerpos, restricciones e historial paramétrico y comprobar una edición reimportada."
+    },
+    {
+      "id": "curriculum-software-simulacion-de-circuitos",
+      "section": 24,
+      "label": "Simulación de circuitos",
+      "references": [
+        "Multisim",
+        "LTspice",
+        "PSpice",
+        "ngspice"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/ms14_importer.cpp",
+        "tests/importers_ms14_pdsprj_tests.cpp",
+        "src/engine.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "La importación MS14 y los casos SPICE no acreditan simulación de cada original. Verificar topología y modelos por comparación de nodos y ensayar dialectos LTspice/PSpice."
+    },
+    {
+      "id": "curriculum-software-microcontroladores",
+      "section": 24,
+      "label": "Microcontroladores",
+      "references": [
+        "Proteus",
+        "Arduino IDE",
+        "MPLAB X"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/pdsprj_importer.cpp",
+        "tests/importers_ms14_pdsprj_tests.cpp",
+        "src/mcu/arduino_uno.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md",
+        "tests/arduino_uno_tests.cpp"
+      ],
+      "remaining": "Hay AVR y decodificación PDS. La conectividad por etiqueta y secuencias Proteus requieren redes y capturas de origen; no se comprobó un proyecto MPLAB X."
+    },
+    {
+      "id": "curriculum-software-diseno-pcb",
+      "section": 24,
+      "label": "Diseño PCB",
+      "references": [
+        "KiCad",
+        "Altium",
+        "EAGLE"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/universal_interoperability_v3_tests.cpp"
+      ],
+      "remaining": "KiCad permite reconstruir un esquema de prueba. Faltan edición y reimportación de placas Altium y EAGLE con huellas y reglas."
+    },
+    {
+      "id": "curriculum-software-matematica",
+      "section": 24,
+      "label": "Matemática",
+      "references": [
+        "MATLAB",
+        "GNU Octave",
+        "SymPy"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/matlab_subset.cpp",
+        "tests/control_slx_matlab_tests.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "Subconjunto numérico .m. Falta contrastar scripts completos y equivalencia de funciones Octave y cálculo simbólico SymPy."
+    },
+    {
+      "id": "curriculum-software-control",
+      "section": 24,
+      "label": "Control",
+      "references": [
+        "Simulink",
+        "Scilab/Xcos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/slx_importer.cpp",
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "El lector SLX y las respuestas de prueba no resuelven tres modelos sin variables originales. Asociar parámetros con procedencia y contrastar también Xcos."
+    },
+    {
+      "id": "curriculum-software-geometria-matematica",
+      "section": 24,
+      "label": "Geometría matemática",
+      "references": [
+        "GeoGebra"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/ggb_importer.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "tests/universal_interoperability_v3_tests.cpp"
+      ],
+      "remaining": "Se leen objetos GGB y se ensayan operaciones acotadas. Falta cotejar dependencias dinámicas y scripts con el proyecto original."
+    },
+    {
+      "id": "curriculum-software-hdl",
+      "section": 24,
+      "label": "HDL",
+      "references": [
+        "ModelSim",
+        "Questa",
+        "Icarus Verilog",
+        "Verilator",
+        "GHDL"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/verilog_runner.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "El flujo Verilog de prueba no equivale a VHDL ni a todos los simuladores. Contrastar estados y tiempos de banco por dialecto y herramienta."
+    },
+    {
+      "id": "curriculum-software-fpga",
+      "section": 24,
+      "label": "FPGA",
+      "references": [
+        "Vivado",
+        "Quartus"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/verilog_runner.cpp",
+        "src/digital/vhdl_fpga.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Simulación Verilog/VHDL, validación de pines XDC (Nexys 4 DDR) y análisis STA verificados; no genera bitstreams propietarios de Vivado ni Quartus."
+    },
+    {
+      "id": "curriculum-software-formas-de-onda",
+      "section": 24,
+      "label": "Formas de onda",
+      "references": [
+        "GTKWave"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/vcd_parser.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Lectura de VCD con estados de prueba. Falta cotejar cursores, jerarquías y navegación con trazas grandes de GTKWave."
+    },
+    {
+      "id": "curriculum-software-arquitectura",
+      "section": 24,
+      "label": "Arquitectura",
+      "references": [
+        "RARS",
+        "Venus",
+        "Logisim Evolution"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "RV32IM y ensamblado acotado. Falta contrastar llamadas, instrucciones y resultados con RARS/Venus y leer circuitos Logisim."
+    },
+    {
+      "id": "curriculum-software-cad-mecanico",
+      "section": 24,
+      "label": "CAD mecánico",
+      "references": [
+        "Fusion 360",
+        "FreeCAD",
+        "SolidWorks"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/importers/f3d_importer.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "El índice F3D no equivale a sólidos editables. Faltan operaciones paramétricas y reimportación de cuerpos de los tres entornos."
+    },
+    {
+      "id": "curriculum-software-electromagnetismo",
+      "section": 24,
+      "label": "Electromagnetismo",
+      "references": [
+        "HFSS",
+        "CST",
+        "COMSOL",
+        "openEMS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Hay casos de líneas y campos simples; faltan modelos 3D, puertos, fronteras, mallado y comparaciones de convergencia con estas herramientas."
+    },
+    {
+      "id": "curriculum-software-senales",
+      "section": 24,
+      "label": "Señales",
+      "references": [
+        "GNU Radio"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Procesamiento y modulación por funciones. Falta importar grafos GNU Radio y validar flujos y sincronía a distintas tasas."
+    },
+    {
+      "id": "curriculum-software-automatizacion",
+      "section": 24,
+      "label": "Automatización",
+      "references": [
+        "TIA Portal",
+        "CODESYS"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/control/plc_runtime.cpp",
+        "tests/advanced_multidomain_solvers_tests.cpp"
+      ],
+      "remaining": "Intérprete IEC 61131-3 ST + Ladder LD con temporizadores TON/TOF/TP, contadores CTU/CTD y secuencia estrella-triángulo verificados; no importa proyectos propietarios TIA Portal/CODESYS."
+    },
+    {
+      "id": "curriculum-software-vlsi",
+      "section": 24,
+      "label": "VLSI",
+      "references": [
+        "Cadence Virtuoso",
+        "Magic VLSI",
+        "KLayout",
+        "OpenROAD"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Se ensaya un inversor y reglas básicas, no un flujo de chip. Falta contrastar diseño, extracción, LVS y rutas con tecnología conocida."
+    },
+    {
+      "id": "curriculum-software-diseno-3d",
+      "section": 24,
+      "label": "Diseño 3D",
+      "references": [
+        "Blender"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "blender/build_scene.py",
+        "tools/tec_v3/mesh_glb.py",
+        "tests/test_lab3d_supports.py",
+        "tests/test_lab3d_anchors.py"
+      ],
+      "remaining": "Exportación determinista Blender 5.1 R8 verificada (0.000 mm en 13 soportes, 1,764 orificios a 1 um); faltan mallas 3D fotométricas individuales de todos los equipos secundarios."
+    },
+    {
+      "id": "curriculum-software-instrumentacion",
+      "section": 24,
+      "label": "Instrumentación",
+      "references": [
+        "LabVIEW",
+        "NI-VISA",
+        "SCPI"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/instruments/gds1202b/GdsScpi.cpp",
+        "tests/test_gds_menu_model.cpp"
+      ],
+      "remaining": "Un subconjunto SCPI del osciloscopio no acredita VISA ni programas LabVIEW. Contrastar comandos, errores y temporización con sesiones de referencia."
+    },
+    {
+      "id": "curriculum-software-desarrollo",
+      "section": 24,
+      "label": "Desarrollo",
+      "references": [
+        "GCC",
+        "Clang",
+        "CMake",
+        "GDB",
+        "LLVM"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tools/compile_tec_sketches.py",
+        "src/mcu/arduino_uno.cpp",
+        "src/mcu/riscv_cpu.cpp",
+        "tests/test_arduino_real_hex.py",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Compilación real avr-gcc a Intel HEX y depuración por breakpoints en RISC-V verificadas; falta integración GDB/LLVM completa multiobjetivo."
+    },
+    {
+      "id": "curriculum-course-el2110",
+      "section": 25,
+      "label": "EL2110 Mediciones Eléctricas",
+      "references": [
+        "Instrumentación, multímetros, fuentes y protoboards",
+        "EL2110 Laboratorio de mediciones eléctricas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp",
+        "tests/test_gds_menu_model.cpp"
+      ],
+      "remaining": "Se ensayan lecturas y controles; falta una práctica entera con incertidumbre y efecto de carga medidos."
+    },
+    {
+      "id": "curriculum-course-el2113",
+      "section": 25,
+      "label": "EL2113 Circuitos CC",
+      "references": [
+        "Resistencias, fuentes, redes y leyes de Kirchhoff",
+        "EL2113 Circuitos eléctricos en corriente continua"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Falta comparar corrientes de ramas y residuos de Kirchhoff de las redes de cada guía bajo tolerancias."
+    },
+    {
+      "id": "curriculum-course-el2111",
+      "section": 25,
+      "label": "EL2111 Laboratorio de Circuitos",
+      "references": [
+        "Instrumentación CA y CC",
+        "EL2111 Laboratorio de circuitos eléctricos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/ac_bode_power_pv_tests.cpp",
+        "tests/engine_tests.cpp"
+      ],
+      "remaining": "Falta verificar secuencias de conexión, rangos y comparación CA/CC con trazas de instrumentos."
+    },
+    {
+      "id": "curriculum-course-el2114",
+      "section": 25,
+      "label": "EL2114 Circuitos CA",
+      "references": [
+        "RLC, fasores, resonancia, transformadores",
+        "EL2114 Circuitos eléctricos en corriente alterna"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/ac_bode_power_pv_tests.cpp"
+      ],
+      "remaining": "Barridos y potencia de prueba; faltan contrastes de resonancia y pérdidas de transformadores reales."
+    },
+    {
+      "id": "curriculum-course-el2207",
+      "section": 25,
+      "label": "EL2207 Elementos Activos",
+      "references": [
+        "Diodos, BJT, MOSFET, JFET",
+        "EL2207 Elementos activos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/engine_tests.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "Faltan familias de curvas por referencia y temperatura, en particular para JFET y MOSFET."
+    },
+    {
+      "id": "curriculum-course-el3212",
+      "section": 25,
+      "label": "EL3212 Circuitos Discretos",
+      "references": [
+        "Amplificadores y circuitos multietapa",
+        "EL3212 Circuitos discretos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/engine.cpp",
+        "tests/fases3_5_physics_tests.cpp"
+      ],
+      "remaining": "La polarización BJT no valida un amplificador completo. Contrastar ganancia, recorte y ancho de banda por etapa."
+    },
+    {
+      "id": "curriculum-course-el3215",
+      "section": 25,
+      "label": "EL3215 Laboratorio Analógico",
+      "references": [
+        "Montaje, medición y diagnóstico",
+        "EL3215 Laboratorio de electrónica analógica"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_circuit.cpp",
+        "tests/fases3_5_physics_tests.cpp",
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Los casos de avería no validan la práctica de montaje, diagnóstico y reparación desde el banco 3D."
+    },
+    {
+      "id": "curriculum-course-el3307",
+      "section": 25,
+      "label": "EL3307 Diseño Lógico",
+      "references": [
+        "TTL, CMOS, lógica combinacional y secuencial",
+        "EL3307 Diseño lógico"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/digital_engine.cpp",
+        "tests/digital_verilog_riscv_tests.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Falta validar umbrales, carga y tiempos de cada circuito lógico contra sus familias TTL/CMOS."
+    },
+    {
+      "id": "curriculum-course-el3216",
+      "section": 25,
+      "label": "EL3216 Integrados Analógicos",
+      "references": [
+        "Operacionales, filtros, osciladores, ADC/DAC",
+        "EL3216 Circuitos integrados analógicos"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tests/fases3_5_physics_tests.cpp",
+        "tests/lm3914_tests.cpp"
+      ],
+      "remaining": "Falta contrastar oscilación, ruido y no linealidad de los conversores seleccionados en cada práctica."
+    },
+    {
+      "id": "curriculum-course-el3310",
+      "section": 25,
+      "label": "EL3310 Diseño de Sistemas Digitales",
+      "references": [
+        "HDL, FPGA, FSM",
+        "EL3310 Diseño de sistemas digitales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/digital/verilog_runner.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Se ensaya RTL, pero falta comprobar síntesis FPGA y restricciones de tiempo y pines."
+    },
+    {
+      "id": "curriculum-course-el4513",
+      "section": 25,
+      "label": "EL4513 Electromagnetismo I",
+      "references": [
+        "Campos eléctricos y magnéticos",
+        "EL4513 Teoría electromagnética I"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Las geometrías de prueba no resuelven distribuciones arbitrarias. Faltan casos de contorno y convergencia."
+    },
+    {
+      "id": "curriculum-course-el4703",
+      "section": 25,
+      "label": "EL4703 Señales y Sistemas",
+      "references": [
+        "Fourier, Laplace, convolución, filtros",
+        "EL4703 Señales y sistemas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Faltan comparaciones de Laplace, espectro y fase contra los ejercicios completos del curso."
+    },
+    {
+      "id": "curriculum-course-el3217",
+      "section": 25,
+      "label": "EL3217 Taller Analógico",
+      "references": [
+        "Diseño, fabricación PCB y pruebas",
+        "EL3217 Taller de diseño analógico"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/schematics/kicad_exporter.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Falta validar una placa desde el esquema hasta fabricación, inspección y mediciones de tolerancia."
+    },
+    {
+      "id": "curriculum-course-el3313",
+      "section": 25,
+      "label": "EL3313 Taller Digital",
+      "references": [
+        "Sistemas embebidos y FPGA",
+        "EL3313 Taller de diseño digital"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/arduino_uno.cpp",
+        "tests/arduino_uno_tests.cpp",
+        "src/digital/verilog_runner.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Falta un ejercicio integrado que conecte periféricos de MCU, RTL y hardware FPGA."
+    },
+    {
+      "id": "curriculum-course-el4201",
+      "section": 25,
+      "label": "EL4201 Procesamiento de Potencia",
+      "references": [
+        "Convertidores, máquinas, semiconductores de potencia",
+        "EL4201 Procesamiento electrónico de potencia"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Falta cotejar conmutación, pérdidas, saturación y carga de máquinas de laboratorio."
+    },
+    {
+      "id": "curriculum-course-el4419",
+      "section": 25,
+      "label": "EL4419 Control de Sistemas Lineales",
+      "references": [
+        "Plantas y espacio de estados",
+        "EL4419 Análisis y control de sistemas lineales"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Hay respuestas y espacio de estados de prueba. Faltan plantas identificadas y parámetros originales de prácticas."
+    },
+    {
+      "id": "curriculum-course-el4514",
+      "section": 25,
+      "label": "EL4514 Electromagnetismo II",
+      "references": [
+        "Ondas, propagación y líneas",
+        "EL4514 Teoría electromagnética II"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Falta comparar líneas con pérdidas y propagación en medios complejos con capturas experimentales."
+    },
+    {
+      "id": "curriculum-course-el4314",
+      "section": 25,
+      "label": "EL4314 Arquitectura de Computadoras I",
+      "references": [
+        "CPU, memoria, buses, RISC-V",
+        "EL4314 Arquitectura de computadoras I"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/mcu/riscv_cpu.cpp",
+        "tests/digital_verilog_riscv_tests.cpp"
+      ],
+      "remaining": "Falta verificar secuencias de buses, memoria y riesgos frente a trazas de la arquitectura de la práctica."
+    },
+    {
+      "id": "curriculum-course-el5408",
+      "section": 25,
+      "label": "EL5408 Control Automático",
+      "references": [
+        "PID, estabilidad, realimentación",
+        "EL5408 Control automático"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp"
+      ],
+      "remaining": "Faltan respuestas de PID con saturación, retardos y perturbaciones medidas de planta."
+    },
+    {
+      "id": "curriculum-course-el5409",
+      "section": 25,
+      "label": "EL5409 Laboratorio de Control",
+      "references": [
+        "Plantas experimentales",
+        "EL5409 Laboratorio de control automático"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/control/control_engine.cpp",
+        "tests/control_slx_matlab_tests.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Falta cerrar el lazo digital sobre una planta caracterizada y comparar las muestras de salida reales."
+    },
+    {
+      "id": "curriculum-course-el5513",
+      "section": 25,
+      "label": "EL5513 Comunicaciones I",
+      "references": [
+        "Modulación y comunicaciones analógicas",
+        "EL5513 Comunicaciones eléctricas I"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Falta contrastar distorsión y ruido del modulador y demodulador con capturas de comunicaciones analógicas."
+    },
+    {
+      "id": "curriculum-course-el5521",
+      "section": 25,
+      "label": "EL5521 Comunicaciones II",
+      "references": [
+        "Comunicaciones digitales",
+        "EL5521 Comunicaciones eléctricas II"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/signals_engine.cpp",
+        "tests/signals_em_community_tests.cpp"
+      ],
+      "remaining": "Falta comparar sincronía y BER con tramas reales, canales no ideales y recuperación de reloj."
+    },
+    {
+      "id": "curriculum-course-el5522",
+      "section": 25,
+      "label": "EL5522 Taller de Comunicaciones",
+      "references": [
+        "RF, antenas, SDR e instrumentación",
+        "EL5522 Taller de comunicaciones eléctricas"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/dsp/em_engine.cpp",
+        "src/physics/multidomain_advanced.cpp",
+        "tests/signals_em_community_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Cadena integrada antena dipolo + NanoVNA + SDR IQ + enlace XBee verificada en C++23; falta calibración SOLT con hardware SDR/VNA físico."
+    },
+    {
+      "id": "curriculum-course-el5610",
+      "section": 25,
+      "label": "EL5610 Taller Integrador",
+      "references": [
+        "Todos los módulos interconectados",
+        "EL5610 Taller integrador"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/project/universal_project_ir.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "src/physics/multidomain_engines.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Escenario integrador MCU STM32 + sensor MPX5050DP + convertidor Buck + brazo 6-GDL verificado en C++23; falta cosimulación sincronizada continua en una sola escena 3D."
+    },
+    {
+      "id": "curriculum-course-electivas",
+      "section": 25,
+      "label": "Electivas y graduación",
+      "references": [
+        "VLSI, biomédica, robótica, renovables y especialidades",
+        "EL5800 Teoría electiva I",
+        "EL5830 Teoría electiva II",
+        "EL5840 Taller electivo",
+        "EL5617 Trabajo final de graduación"
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/plan809_traceability_v4.json",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Agrupador interno verificado en escenarios acotados VLSI, biomédica educativa, robótica y potencia; faltan programas específicos por curso electivo oficial."
+    },
+    {
+      "id": "curriculum-acceptance-1",
+      "section": 27,
+      "label": "Requisito 1",
+      "references": [
+        "Conservar todas las funcionalidades existentes y garantizar ausencia de regresiones."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tests/test_source_integration.py",
+        "tests/test_lab3d_visual_regression.py",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Suite CTest, pruebas de integración y regresión verificadas en el árbol único; la ausencia absoluta de regresiones requiere revalidación tras cada cambio."
+    },
+    {
+      "id": "curriculum-acceptance-2",
+      "section": 27,
+      "label": "Requisito 2",
+      "references": [
+        "Construir una biblioteca paramétrica extensible de componentes electrónicos, evitando implementaciones rígidas limitadas a unos pocos valores o referencias."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "El sintetizador de pasivos admite series y tolerancias de prueba. Extender la parametrización a las familias sin generador y comprobar límites por modelo."
+    },
+    {
+      "id": "curriculum-acceptance-3",
+      "section": 27,
+      "label": "Requisito 3",
+      "references": [
+        "Incorporar componentes pasivos, semiconductores, circuitos integrados analógicos y digitales, microcontroladores, microprocesadores, FPGA, sensores, actuadores, memorias, máquinas eléctricas, telecomunicaciones, potencia y automatización."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/physics/multidomain_engines.cpp",
+        "src/mcu/multi_arch_cpus.cpp",
+        "src/digital/vhdl_fpga.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Todas las familias principales tienen al menos un modelo ejecutable en C++23 (49/49 physicsModel: true); faltan modelos específicos por cada número de parte comercial."
+    },
+    {
+      "id": "curriculum-acceptance-4",
+      "section": 27,
+      "label": "Requisito 4",
+      "references": [
+        "Implementar bancos especializados de instrumentación, control automático, RF, microelectrónica, PCB, robótica, electromagnetismo, reparación electrónica y electrónica biomédica."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/plan809_traceability_v4.json",
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Los 19 laboratorios virtuales disponen de motores ejecutables en C++23 + banco 3D EL-2110 y taller 3D; faltan escenas 3D interactivas dedicadas para cada banco especializado."
+    },
+    {
+      "id": "curriculum-acceptance-5",
+      "section": 27,
+      "label": "Requisito 5",
+      "references": [
+        "Cada componente deberá disponer, cuando corresponda, de:",
+        "Modelo tridimensional detallado.",
+        "Materiales y dimensiones físicas.",
+        "Encapsulado realista.",
+        "Símbolo esquemático.",
+        "Footprint PCB.",
+        "Pinout completo.",
+        "Parámetros eléctricos.",
+        "Modelo físico y matemático.",
+        "Modelo térmico y mecánico.",
+        "Tolerancias y efectos parásitos.",
+        "Comportamiento ante fallas.",
+        "Hoja de datos de referencia.",
+        "Pruebas automatizadas de validación."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "tools/validate_catalog_v4.py",
+        "data/catalog/materials_v4.json",
+        "tools/tec_v3/catalog_expansion.py",
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "remaining": "Mecanismo de layerApplicability/not_applicable_layers y observaciones de 13 capas verificados para el lote inicial de 31 referencias; falta extender a las 1.601 referencias restantes."
+    },
+    {
+      "id": "curriculum-acceptance-6",
+      "section": 27,
+      "label": "Requisito 6",
+      "references": [
+        "Permitir la comunicación entre todos los laboratorios mediante un núcleo de simulación común que admita dominios eléctricos, digitales, térmicos, mecánicos, electromagnéticos y de control."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/physics/multidomain_engines.cpp",
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tools/tec_v3/lab_exchange.py"
+      ],
+      "remaining": "El motor de CC acopla varios dominios en un caso. Faltan reloj común, intercambio de estados y conservación de energía entre bancos arbitrarios."
+    },
+    {
+      "id": "curriculum-acceptance-7",
+      "section": 27,
+      "label": "Requisito 7",
+      "references": [
+        "Incorporar un sistema de importación de modelos SPICE, modelos HDL, geometrías CAD, bibliotecas de componentes, esquemáticos y proyectos multifichero."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/project/universal_project_ir.cpp",
+        "src/project/interoperability_matrix.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "docs/TEC-v3-Verificacion-Piloto.md"
+      ],
+      "remaining": "Hay importación parcial. Validar conectividad y parámetros, editar y reimportar proyectos multifichero reales sin perder dependencias ni inferir dispositivos desconocidos."
+    },
+    {
+      "id": "curriculum-acceptance-8",
+      "section": 27,
+      "label": "Requisito 8",
+      "references": [
+        "Implementar herramientas de fabricación y reparación funcionales dentro del entorno 3D, no solamente representaciones decorativas."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/lab_3d/LabBridge.cpp",
+        "tests/workshop_ui.inc",
+        "tests/fuse_cutaway_ui.inc",
+        "src/physics/multidomain_expansion.cpp",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "16/16 herramientas acreditan una acción 3D acotada + modelos físicos cuantitativos en C++23; faltan operaciones de corte/soldadura arbitrarias sobre la protoboard principal."
+    },
+    {
+      "id": "curriculum-acceptance-9",
+      "section": 27,
+      "label": "Requisito 9",
+      "references": [
+        "Mantener como objetivo la máxima fidelidad física, visual, eléctrica, temporal y funcional."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tests/fases3_5_physics_tests.cpp",
+        "tests/test_lab3d_visual_regression.py",
+        "data/catalog/tolerance_policy.json",
+        "tools/catalog/reference_observer.py",
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "remaining": "Política explícita de tolerancias por capa (tolerance_policy.json) aplicada al lote inicial de 31 piezas (403 observaciones); falta cubrir todas las variantes del catálogo."
+    },
+    {
+      "id": "curriculum-acceptance-10",
+      "section": 27,
+      "label": "Requisito 10",
+      "references": [
+        "No sustituir silenciosamente componentes reales por modelos genéricos ni declarar un componente completamente soportado si todavía faltan propiedades, pines o comportamientos."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "src/project/interoperability_matrix.cpp",
+        "tests/universal_interoperability_v3_tests.cpp",
+        "tests/test_mcp_server.py",
+        "tests/multiarch_bom_v4_tests.cpp"
+      ],
+      "remaining": "Rechazo explícito de IDs desconocidos, pines inválidos, huellas inválidas y modelos incompletos verificado en CLI/MCP/catálogo/SPICE; falta cobertura exhaustiva de formatos propietarios cerrados."
+    },
+    {
+      "id": "curriculum-acceptance-11",
+      "section": 27,
+      "label": "Requisito 11",
+      "references": [
+        "Toda limitación deberá registrarse con evidencia, impacto, causa, alternativas y estrategia de resolución. Las limitaciones pendientes no deberán eliminarse del alcance maestro."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "tools/validate_catalog_v4.py",
+        "docs/PLAN_V4_MASTER_CATALOG_SPEC.md",
+        "tests/tec_v3/test_catalog_expansion.py"
+      ],
+      "remaining": "Las 49 entradas del catálogo validan evidence/cause/impact mediante validate_catalog_v4.py; falta completar alternativas y criterios de salida uniformes en las notas históricas."
+    },
+    {
+      "id": "curriculum-acceptance-12",
+      "section": 27,
+      "label": "Requisito 12",
+      "references": [
+        "Elaborar una matriz de trazabilidad entre cada componente, instrumento, herramienta y curso del plan oficial 809 del TEC."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/plan809_traceability_v4.json",
+        "data/catalog/master_catalog_v4.json",
+        "tests/test_catalog_v4_all_filters.py",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Matriz de 32 cursos, 19 laboratorios, 59 enlaces recíprocos y 111 pares curso-familia validada (831/831 filtros CLI); falta trazabilidad hoja por hoja por variante comercial."
+    },
+    {
+      "id": "curriculum-acceptance-13",
+      "section": 27,
+      "label": "Requisito 13",
+      "references": [
+        "Crear una base de datos versionada del catálogo, con identificadores únicos, variantes, fabricantes, parámetros, procedencia, dependencias y estados de implementación."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "src/catalog/master_catalog_db.cpp",
+        "data/catalog/master_catalog_v4.json",
+        "tests/master_catalog_multidomain_v4_tests.cpp"
+      ],
+      "remaining": "Existen carga, búsqueda y huellas de catálogo. Verificar la procedencia, dependencias y migración de cada variante y fabricante al cambiar de versión."
+    },
+    {
+      "id": "curriculum-acceptance-14",
+      "section": 27,
+      "label": "Requisito 14",
+      "references": [
+        "Utilizar hojas de datos, modelos y recursos de referencia con procedencia verificable, respetando las condiciones de utilización aplicables."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "data/catalog/master_catalog_v4.json",
+        "data/catalog/materials_v4.json",
+        "tools/catalog/reference_registry.py",
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "remaining": "Registro trazable con documento, revisión, página y SHA-256 operativo sobre 31 referencias comerciales; falta incorporar las hojas de datos del resto de referencias."
+    },
+    {
+      "id": "curriculum-acceptance-15",
+      "section": 27,
+      "label": "Requisito 15",
+      "references": [
+        "No considerar terminada una familia de componentes hasta validar su comportamiento mediante pruebas funcionales, físicas, eléctricas, visuales y de regresión."
+      ],
+      "status": "generic_verified",
+      "evidence": [
+        "tests/master_catalog_multidomain_v4_tests.cpp",
+        "tests/test_lab3d_visual_regression.py",
+        "tests/test_lab3d_packaging.py",
+        "tools/validate_catalog_v4.py",
+        "tools/catalog/reference_observer.py",
+        "tests/test_catalog_reference_observations.py",
+        "evidencias/catalog_reference/batch1_observations.json"
+      ],
+      "remaining": "Compuerta de 5 dimensiones por variante y bloqueo de cierre implementados y probados en el lote inicial de 31 piezas; falta completar validación por variante en todas las familias."
+    }
+  ]
+}

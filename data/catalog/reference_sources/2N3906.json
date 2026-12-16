@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "2N3906",
+  "expansionItemId": "electronics-3-bjt-pnp-ref",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "General Purpose Transistors PNP Silicon 2N3906",
+    "documentId": "2N3906/D",
+    "revision": "Rev. 4 (February 2010)",
+    "url": "https://www.onsemi.com/pdf/datasheet/2n3906-d.pdf",
+    "localFilename": "2N3906-D.pdf",
+    "sha256": "e9b65f73a19f0b7a22c631996a6b9b500d1f48be0e4b022d71d64c6924695d23"
+  },
+  "probe": {
+    "circuitMode": "bjt_pnp_ce",
+    "kind": "BJT_PNP",
+    "subtype": "2N3906",
+    "psuV": 10.0,
+    "baseR": 470000.0,
+    "secondaryBaseR": 1000000.0,
+    "collectorR": 1000.0,
+    "extract": "bjt_beta",
+    "secondaryExtract": "bjt_beta",
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "C",
+      "2": "B",
+      "3": "E"
+    },
+    "catalogEntryId": "bjt_pnp_2n3906_darlington",
+    "parasiticKey": "cjcF",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 7,
+      "condition": "CASE 29-11 DIM A: 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 7,
+      "condition": "CASE 29-11 DIM B: 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "TO-92 3-lead package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "BJT schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin C/B/E BJT symbol",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 7,
+      "condition": "CASE 29-11 DIM G: 1.15-1.39 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal C/B/E distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "TO-92 pinout verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "DC current gain hFE in active region (RB=470k)",
+      "unit": "A/A",
+      "expected": 160.0,
+      "tolerance": 100.0,
+      "page": 2,
+      "condition": "Active region IC~3-5 mA, TA=25 C",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "DC current gain hFE at lower IB (RB=1M)",
+      "unit": "A/A",
+      "expected": 160.0,
+      "tolerance": 100.0,
+      "page": 2,
+      "condition": "Linearity of beta_F across decade IC",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 200.0,
+      "tolerance": 20.0,
+      "page": 1,
+      "condition": "RthJA=200 C/W max TO-92",
+      "kind": "max"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Collector-base output capacitance Cjc/Cobo",
+      "unit": "F",
+      "expected": 4.5e-12,
+      "tolerance": 4e-12,
+      "page": 2,
+      "condition": "Output capacitance Cobo @ VCB=5-10 V",
+      "kind": "max"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "Open BJT terminal fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi 2N3906 datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

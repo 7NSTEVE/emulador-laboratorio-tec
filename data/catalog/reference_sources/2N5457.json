@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "2N5457",
+  "expansionItemId": "electronics-3-jfet-ref",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "JFETs General Purpose N-Channel Depletion 2N5457, 2N5458",
+    "documentId": "2N5457/D",
+    "revision": "Rev. 6 (February 2010)",
+    "url": "https://www.onsemi.com/pdf/datasheet/2n5457-d.pdf",
+    "localFilename": "2N5457-D.pdf",
+    "sha256": "d547280c34509502772575b907afb58426da1e4795766b036d3a3e46eefcaf66"
+  },
+  "probe": {
+    "circuitMode": "jfet_bias",
+    "kind": "JFET",
+    "subtype": "2N5457",
+    "psuV": 12.0,
+    "drainR": 2200.0,
+    "sourceR": 0.1,
+    "secondarySourceR": 1000.0,
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "G",
+      "3": "S"
+    },
+    "catalogEntryId": "jfet_2n5457_j201",
+    "parasiticKey": "cissF",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 6,
+      "condition": "CASE 29-10 TO-92 width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 6,
+      "condition": "CASE 29-10 TO-92 height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 6,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "JFET symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "3-pin D/G/S N-JFET",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 6,
+      "condition": "TO-92 1.27 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal D/G/S distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "D/G/S net mapping",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Drain voltage at VGS=0 (IDSS=3.0 mA typ, RD=2.2k -> VD~5.4 V)",
+      "unit": "V",
+      "expected": 5.4,
+      "tolerance": 0.8,
+      "page": 3,
+      "condition": "IDSS=3.0 mA typ (1-5 mA), VGS=0",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Self-biased drain voltage with RS=1 kOhm",
+      "unit": "V",
+      "expected": 9.6,
+      "tolerance": 0.9,
+      "page": 3,
+      "condition": "VGS(off)=-2.5 V typ self-bias operating point",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 200.0,
+      "tolerance": 20.0,
+      "page": 2,
+      "condition": "TO-92 RthJA ~200 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss",
+      "unit": "F",
+      "expected": 7e-12,
+      "tolerance": 2e-12,
+      "page": 3,
+      "condition": "Ciss = 7.0 pF max @ VDS=15V, f=1MHz",
+      "kind": "max"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Open JFET channel fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi 2N5457/D Rev. 6",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

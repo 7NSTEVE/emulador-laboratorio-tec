@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "LM7812",
+  "expansionItemId": "electronics-4-reguladores-positivos",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "LM340, LM340A and LM7805 Family Wide VIN 1.5-A Fixed Voltage Regulators",
+    "documentId": "SNOSBT0L",
+    "revision": "LM340/LM7805 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
+    "localFilename": "lm340.pdf",
+    "sha256": "49391342cf3b05f89ae94607257ef03f678ae9f1a3bdd388252adb8b00da043d"
+  },
+  "probe": {
+    "circuitMode": "regulator_dc",
+    "kind": "REGULATOR",
+    "subtype": "LM7812",
+    "nominal": 12.0,
+    "psuV": 17.0,
+    "secondaryPsuV": 22.0,
+    "loadR": 100.0,
+    "package3dClass": "TO-220-3",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN",
+      "2": "GND",
+      "3": "OUT"
+    },
+    "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
+    "parasiticKey": "psrrDb",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-220 body width",
+      "unit": "mm",
+      "expected": 10.16,
+      "tolerance": 0.35,
+      "page": 3,
+      "condition": "TO-220 3-pin width ~10.16 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-220 body height",
+      "unit": "mm",
+      "expected": 9.0,
+      "tolerance": 0.5,
+      "page": 3,
+      "condition": "TO-220 epoxy body height ~9.0 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-220-3 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "3-pin TO-220 package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Regulator schematic symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin linear regulator",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-220-3 vertical pad pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "TO-220 2.54 mm pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal IN/GND/OUT distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "TO-220 3-pin net mapping",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Regulated output voltage VOUT at VIN=17.0 V",
+      "unit": "V",
+      "expected": 12.0,
+      "tolerance": 0.48,
+      "page": 7,
+      "condition": "VIN=17.0 V, RL=100 Ohm, TJ=25 C",
+      "kind": "nominal"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Line regulation VOUT at VIN=22.0 V",
+      "unit": "V",
+      "expected": 12.0,
+      "tolerance": 0.48,
+      "page": 7,
+      "condition": "Line regulation check at VIN=22.0 V",
+      "kind": "nominal"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "TO-220 junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 8.0,
+      "page": 4,
+      "condition": "TO-220 RthJA ~50-54 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Ripple rejection PSRR",
+      "unit": "dB",
+      "expected": 78.0,
+      "tolerance": 10.0,
+      "page": 7,
+      "condition": "Typical ripple rejection @ 120 Hz",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 7,
+      "condition": "Open regulator pass element fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "LM7812 official datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

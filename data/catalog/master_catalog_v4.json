@@ -1,0 +1,3929 @@
+{
+  "schema": "tec.catalog-db/4.0",
+  "version": "4.0.1",
+  "updated": "2026-12-15",
+  "eSeriesSupported": [
+    "E3",
+    "E6",
+    "E12",
+    "E24",
+    "E48",
+    "E96",
+    "E192"
+  ],
+  "entries": [
+    {
+      "id": "res_metal_film_param",
+      "name": "Resistencia parametrica pelicula metalica / carbon / SMD (E3-E192)",
+      "family": "passive_resistors",
+      "category": "passive",
+      "manufacturers": [
+        "Vishay",
+        "Yageo",
+        "KOA Speer"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_electrical_measurements",
+        "lab_analog_electronics"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2113",
+        "EL2111",
+        "EL3212",
+        "EL1100",
+        "EL1200"
+      ],
+      "package3d": "Axial_0207 / SMD_01005..2512",
+      "footprintPcb": "Resistor_THT:R_Axial_DIN0207_L6.3mm",
+      "schematicSymbol": "Device:R",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "series": "E3,E6,E12,E24,E48,E96,E192",
+        "minOhms": 0.001,
+        "maxOhms": 1000000000.0,
+        "tolerancePctMin": 0.01,
+        "tolerancePctMax": 20.0,
+        "powerWMin": 0.0625,
+        "powerWMax": 100.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 180.0,
+        "tMaxC": 155.0,
+        "tcrPpmK": 50.0
+      },
+      "parasitics": {
+        "eslH": 2.5e-09,
+        "cpF": 4e-13
+      },
+      "faultModes": [
+        "fault_resistor_burned",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "IEC 60063 / Vishay MRS25",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Resistencia axial con bandas. No representa todos los tamaños SMD ni el acabado de cada serie comercial.",
+          "impact": "No representa todos los tamaños SMD ni el acabado de cada serie comercial.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "res_power_wirewound",
+      "name": "Resistencia bobinada / cementada / ceramica de potencia (5-100 W)",
+      "family": "passive_resistors",
+      "category": "passive",
+      "manufacturers": [
+        "Vishay Dale",
+        "Ohmite",
+        "TE Connectivity"
+      ],
+      "labIds": [
+        "lab_power_electronics",
+        "lab_dc_ac_circuits"
+      ],
+      "plan809Courses": [
+        "EL4201",
+        "EL2113",
+        "EL1100",
+        "EL1200"
+      ],
+      "package3d": "Axial_Ceramic_10W / TO-247",
+      "footprintPcb": "Resistor_THT:R_Axial_Power_L25.0mm",
+      "schematicSymbol": "Device:R",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "minOhms": 0.1,
+        "maxOhms": 100000.0,
+        "powerW": 10.0,
+        "tolerancePct": 5.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 22.0,
+        "tMaxC": 275.0,
+        "tcrPpmK": 20.0
+      },
+      "parasitics": {
+        "eslH": 4.5e-08,
+        "cpF": 1.2e-12
+      },
+      "faultModes": [
+        "fault_resistor_burned"
+      ],
+      "datasheetRef": "Vishay RH/NH Wirewound",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "El banco representa la potencia nominal y usa un cuerpo cerámico genérico a partir de 5 W.",
+          "impact": "Esa geometría no acredita las dimensiones exactas de una carcasa comercial ni de un TO-247.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "res_shunt_manganin",
+      "name": "Resistencia shunt 4 hilos / redes resistivas / resistencia fusible",
+      "family": "passive_special",
+      "category": "passive",
+      "manufacturers": [
+        "Vishay",
+        "Isabellenhutte",
+        "Bourns"
+      ],
+      "labIds": [
+        "lab_electrical_measurements",
+        "lab_power_electronics",
+        "lab_dc_ac_circuits"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL4201",
+        "EL2113"
+      ],
+      "package3d": "SMD_2512 / Kelvin_4T",
+      "footprintPcb": "Resistor_SMD:R_Shunt_4T",
+      "schematicSymbol": "Device:R_Shunt",
+      "pinout": [
+        "I+",
+        "S+",
+        "S-",
+        "I-"
+      ],
+      "electricalParams": {
+        "minOhms": 0.001,
+        "maxOhms": 100.0,
+        "tolerancePct": 0.1,
+        "powerW": 3.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 35.0,
+        "tMaxC": 170.0,
+        "tcrPpmK": 15.0
+      },
+      "parasitics": {
+        "eslH": 1e-09
+      },
+      "faultModes": [
+        "fault_resistor_burned",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Vishay WSLP Kelvin Shunt",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Puente SHUNT visible con dos terminales; el banco usa una resistencia entre a y b.",
+          "impact": "La lectura no separa fuerza y sensado Kelvin. El cuerpo visible no certifica la unión superior de las patillas.",
+          "cause": "Faltan dos terminales de sensado independientes en el modelo del banco.",
+          "mitigation": "Usar la caída entre a y b como medida de dos hilos.",
+          "resolutionStrategy": "Añadir cuatro nodos y comprobar la continuidad de cada terminal."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "res_pot_lin_log",
+      "name": "Potenciometro lineal / logaritmico / trimmer / reostato / digipot",
+      "family": "passive_variable",
+      "category": "passive",
+      "manufacturers": [
+        "Bourns",
+        "Alps Alpine",
+        "Microchip"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2113",
+        "EL3215"
+      ],
+      "package3d": "RV16 / Trimmer_3296W",
+      "footprintPcb": "Potentiometer_THT:Potentiometer_Bourns_3296W",
+      "schematicSymbol": "Device:R_Potentiometer",
+      "pinout": [
+        "CW",
+        "WIPER",
+        "CCW"
+      ],
+      "electricalParams": {
+        "minOhms": 100.0,
+        "maxOhms": 1000000.0,
+        "powerW": 0.5
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 120.0,
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "wiperOhms": 2.0
+      },
+      "faultModes": [
+        "fault_resistor_burned",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Bourns PTV09 / 3296 / MCP41010",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Trimmer de tres contactos. El ajuste del cursor no representa el eje de un RV16 ni el control digital de un MCP41010.",
+          "impact": "El ajuste del cursor no representa el eje de un RV16 ni el control digital de un MCP41010.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "res_ntc_ptc_ldr_mov",
+      "name": "Resistencias sensibles: NTC, PTC, LDR (GL5528), Varistor MOV, Galgas",
+      "family": "passive_sensitive",
+      "category": "passive",
+      "manufacturers": [
+        "TDK Epcos",
+        "Murata",
+        "Littelfuse"
+      ],
+      "labIds": [
+        "lab_electrical_measurements",
+        "lab_analog_electronics",
+        "lab_microcontrollers",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3313",
+        "EL4201",
+        "EL3215"
+      ],
+      "package3d": "Radial_Disc_5mm",
+      "footprintPcb": "Resistor_THT:R_Disc_D5mm",
+      "schematicSymbol": "Device:Thermistor_NTC",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "r25Ohms": 10000.0,
+        "betaK": 3950.0,
+        "ldrR500Lux": 10000.0,
+        "movVclamp": 275.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 140.0,
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "cpF": 1.5e-11
+      },
+      "faultModes": [
+        "fault_resistor_burned"
+      ],
+      "datasheetRef": "TDK B57164K / GL5528 / Littelfuse V275LA",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Modelos de NTC y LDR. Las variantes PTC y MOV no se identifican por la geometría del disco.",
+          "impact": "Las variantes PTC y MOV no se identifican por la geometría del disco.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "cap_ceramic_film_mica",
+      "name": "Capacitor ceramico / poliester / polipropileno / mica / papel / polimero (pF-uF)",
+      "family": "passive_capacitors",
+      "category": "passive",
+      "manufacturers": [
+        "Murata",
+        "TDK",
+        "KEMET",
+        "WIMA"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics",
+        "lab_telecommunications"
+      ],
+      "plan809Courses": [
+        "EL2111",
+        "EL2114",
+        "EL3216",
+        "EL5522",
+        "EL1200",
+        "EL3212"
+      ],
+      "package3d": "Radial_5mm / SMD_0402..1206",
+      "footprintPcb": "Capacitor_THT:C_Disc_D5.0mm",
+      "schematicSymbol": "Device:C",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "minF": 1e-12,
+        "maxF": 0.0001,
+        "vRatedV": 50.0
+      },
+      "thermalParams": {
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "esrOhms": 0.05,
+        "eslH": 1.2e-09,
+        "rLeakOhms": 10000000000.0
+      },
+      "faultModes": [
+        "fault_capacitor_damaged"
+      ],
+      "datasheetRef": "Murata GRM / WIMA MKP2",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Cuerpo de disco o radial según el valor. La forma no identifica el dieléctrico, la familia de película ni el tamaño SMD.",
+          "impact": "La forma no identifica el dieléctrico, la familia de película ni el tamaño SMD.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "cap_electrolytic_super_x2",
+      "name": "Capacitor electrolitico / tantalio / supercapacitor / variable / X1-X2-Y1-Y2",
+      "family": "passive_capacitors",
+      "category": "passive",
+      "manufacturers": [
+        "Nichicon",
+        "Panasonic",
+        "Rubycon",
+        "Maxwell"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics",
+        "lab_renewable_energy",
+        "lab_dc_ac_circuits"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3215",
+        "EL4201",
+        "EL1200",
+        "EL3212"
+      ],
+      "package3d": "CP_Radial_D10mm",
+      "footprintPcb": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm",
+      "schematicSymbol": "Device:C_Polarized",
+      "pinout": [
+        "+",
+        "-"
+      ],
+      "electricalParams": {
+        "minF": 1e-06,
+        "maxF": 100.0,
+        "vRatedV": 25.0
+      },
+      "thermalParams": {
+        "tMaxC": 105.0
+      },
+      "parasitics": {
+        "esrOhms": 0.18,
+        "eslH": 8e-09,
+        "rLeakOhms": 1000000.0
+      },
+      "faultModes": [
+        "fault_capacitor_damaged",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "Nichicon UHE / Panasonic FR / IEC 60384-14",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Electrolítico radial polarizado. La funda y la polaridad no acreditan un supercapacitor ni la construcción de un X2.",
+          "impact": "La funda y la polaridad no acreditan un supercapacitor ni la construcción de un X2.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ind_power_toroid_choke",
+      "name": "Inductor axial / SMD / toroidal / ferrita / aire / choke modo comun / acoplado",
+      "family": "passive_inductors",
+      "category": "passive",
+      "manufacturers": [
+        "Wurth Elektronik",
+        "Bourns",
+        "Coilcraft",
+        "TDK"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_power_electronics",
+        "lab_telecommunications"
+      ],
+      "plan809Courses": [
+        "EL2114",
+        "EL4201",
+        "EL5522",
+        "EL2111"
+      ],
+      "package3d": "L_Toroid_14mm / SMD_1210",
+      "footprintPcb": "Inductor_THT:L_Toroid_Vertical",
+      "schematicSymbol": "Device:L",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "minH": 1e-09,
+        "maxH": 10.0,
+        "iSatA": 5.0
+      },
+      "thermalParams": {
+        "tMaxC": 130.0
+      },
+      "parasitics": {
+        "dcrOhms": 0.12,
+        "cpF": 4e-12
+      },
+      "faultModes": [
+        "fault_transformer_damaged"
+      ],
+      "datasheetRef": "Wurth WE-PD / Coilcraft XAL",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Bobina axial. El bobinado visible no reproduce todos los núcleos toroidales ni encapsulados SMD.",
+          "impact": "El bobinado visible no reproduce todos los núcleos toroidales ni encapsulados SMD.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "xfmr_power_rf_flyback_3ph",
+      "name": "Transformador red / aislamiento / toma central / audio / RF / flyback / trifasico",
+      "family": "passive_transformers",
+      "category": "passive",
+      "manufacturers": [
+        "Hammond",
+        "Triad Magnetics",
+        "Wurth Elektronik"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL2114",
+        "EL4201"
+      ],
+      "package3d": "Transformer_EI48",
+      "footprintPcb": "Transformer_THT:Transformer_Breve",
+      "schematicSymbol": "Device:Transformer_1P_1S",
+      "pinout": [
+        "P1",
+        "P2",
+        "S1",
+        "S2"
+      ],
+      "electricalParams": {
+        "turnsRatio": 0.5,
+        "kCoupling": 0.995,
+        "lPriH": 2.0,
+        "rWindingOhms": 0.2
+      },
+      "thermalParams": {
+        "tMaxC": 130.0
+      },
+      "parasitics": {
+        "rWindingOhms": 0.2,
+        "cInterwindingF": 2.5e-11
+      },
+      "faultModes": [
+        "fault_transformer_damaged"
+      ],
+      "datasheetRef": "Triad F-25X / Wurth MID-FLB",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Transformador de cuatro terminales. No identifica una pieza con toma central, tres fases o devanados de RF específicos.",
+          "impact": "No identifica una pieza con toma central, tres fases o devanados de RF específicos.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "xtal_quartz_saw_delay",
+      "name": "Cristal de cuarzo / resonador ceramico / piezo / SAW / linea de retardo",
+      "family": "passive_piezo",
+      "category": "passive",
+      "manufacturers": [
+        "Abracon",
+        "Epson",
+        "Murata"
+      ],
+      "labIds": [
+        "lab_microcontrollers",
+        "lab_telecommunications"
+      ],
+      "plan809Courses": [
+        "EL3313",
+        "EL5522"
+      ],
+      "package3d": "HC49S / SMD_3225",
+      "footprintPcb": "Crystal:Crystal_HC49-4H_Vertical",
+      "schematicSymbol": "Device:Crystal",
+      "pinout": [
+        "1",
+        "2"
+      ],
+      "electricalParams": {
+        "freqHz": 16000000.0,
+        "loadCapF": 1.8e-11,
+        "qFactor": 50000.0
+      },
+      "thermalParams": {
+        "tMaxC": 85.0
+      },
+      "parasitics": {
+        "esrOhms": 40.0,
+        "c0F": 5e-12
+      },
+      "faultModes": [
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Abracon ABL-16.000MHZ",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "XTAL tiene cápsula metálica en la escena y no se identifica una rama eléctrica XTAL directa en el banco.",
+          "impact": "Ver la cápsula no acredita resonancia, oscilación ni continuidad física de las patillas.",
+          "cause": "El equivalente RLC se construye por separado.",
+          "mitigation": "Usar la red RLC equivalente en AC o SPICE.",
+          "resolutionStrategy": "Contrastar frecuencia y factor de calidad con un caso de referencia."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "diode_1n4004_rectifier",
+      "name": "Diodo rectificador 1N4001-1N4007 / 1N5400-1N5408 / Puentes 1F y 3F",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ON Semiconductor",
+        "Vishay",
+        "Diodes Inc"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics",
+        "lab_electrical_measurements"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2207",
+        "EL4201",
+        "EL1200"
+      ],
+      "package3d": "DO-41",
+      "footprintPcb": "Diode_THT:D_DO-41_SOD81_P10.16mm",
+      "schematicSymbol": "Device:D",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "isA": 7.69e-11,
+        "n": 1.45,
+        "vrrmV": 400.0,
+        "ifAvgA": 1.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 50.0,
+        "tMaxC": 150.0
+      },
+      "parasitics": {
+        "rsOhms": 0.042,
+        "cjoF": 2.6e-11,
+        "trrS": 2e-06
+      },
+      "faultModes": [
+        "fault_transistor_failed",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "onsemi 1N4001-1N4007 DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Rectificador axial con marca de cátodo. El dibujo del 1N4004 no verifica las curvas ni dimensiones de toda la serie.",
+          "impact": "El dibujo del 1N4004 no verifica las curvas ni dimensiones de toda la serie.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "diode_1n4148_fast",
+      "name": "Diodo rapido 1N4148 / 1N914 / UF4007 / FR107",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Vishay",
+        "ON Semiconductor",
+        "Nexperia"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_digital_electronics",
+        "lab_electrical_measurements"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2207",
+        "EL3215",
+        "EL1200",
+        "EL3307"
+      ],
+      "package3d": "DO-35",
+      "footprintPcb": "Diode_THT:D_DO-35_SOD27_P7.62mm",
+      "schematicSymbol": "Device:D",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "isA": 2.52e-09,
+        "n": 1.752,
+        "vrrmV": 100.0,
+        "ifAvgA": 0.3
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 300.0,
+        "tMaxC": 175.0
+      },
+      "parasitics": {
+        "rsOhms": 0.568,
+        "cjoF": 4e-12,
+        "trrS": 4e-09
+      },
+      "faultModes": [
+        "fault_transistor_failed"
+      ],
+      "datasheetRef": "Vishay 1N4148 DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Diodo axial de vidrio. La cápsula compartida no distingue un 1N4148 de todos los diodos rápidos.",
+          "impact": "La cápsula compartida no distingue un 1N4148 de todos los diodos rápidos.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "diode_schottky_1n5819",
+      "name": "Diodo Schottky 1N5817 / 1N5819 / SS14 / SS34",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ON Semiconductor",
+        "Vishay",
+        "ST"
+      ],
+      "labIds": [
+        "lab_power_electronics",
+        "lab_analog_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL4201",
+        "EL1200"
+      ],
+      "package3d": "DO-41 / SMA",
+      "footprintPcb": "Diode_THT:D_DO-41_SOD81_P10.16mm",
+      "schematicSymbol": "Device:D_Schottky",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "isA": 3.17e-05,
+        "n": 1.08,
+        "vrrmV": 40.0,
+        "ifAvgA": 1.0,
+        "vfTypV": 0.32
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 50.0,
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "rsOhms": 0.08,
+        "cjoF": 1.1e-10
+      },
+      "faultModes": [
+        "fault_transistor_failed"
+      ],
+      "datasheetRef": "onsemi 1N5819 DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "SCHOTTKY comparte cápsula axial; el banco usa una rama SchottkyDiode.",
+          "impact": "La representación no identifica la serigrafía ni acredita todos los parámetros de cada variante.",
+          "cause": "Biblioteca GLB en expansion",
+          "mitigation": "Ver parametros en panel de catalogo",
+          "resolutionStrategy": "Anadir textura dedicada 1N5819/SMA"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "diode_zener_1n4733a_tvs",
+      "name": "Diodo Zener 1N4733A / BZX55 / BZX84 y TVS (SMBJ / SMAJ / SMCJ)",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Vishay",
+        "ON Semiconductor",
+        "Littelfuse"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL3215",
+        "EL4201",
+        "EL1200"
+      ],
+      "package3d": "DO-41 / SMB",
+      "footprintPcb": "Diode_THT:D_DO-41_SOD81_P10.16mm",
+      "schematicSymbol": "Device:D_Zener",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "vzV": 5.1,
+        "rzOhms": 7.0,
+        "pzMaxW": 1.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 100.0,
+        "tMaxC": 175.0
+      },
+      "parasitics": {
+        "cjoF": 1.8e-10
+      },
+      "faultModes": [
+        "fault_transistor_failed",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Vishay 1N4733A / Littelfuse SMBJ",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Zener axial. El encapsulado de un supresor TVS SMB no se deduce de esta vista.",
+          "impact": "El encapsulado de un supresor TVS SMB no se deduce de esta vista.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "diode_special_rf_opto",
+      "name": "Diodos especiales: Varicap, Tunel, PIN, Gunn, Avalancha, Fotodiodo BPW34, Laser VCSEL",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Vishay",
+        "Skyworks",
+        "Infineon",
+        "Hamamatsu"
+      ],
+      "labIds": [
+        "lab_telecommunications",
+        "lab_analog_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL5522",
+        "EL1200"
+      ],
+      "package3d": "SOD-323 / TO-18 / DIL-BPW34",
+      "footprintPcb": "Diode_SMD:D_SOD-323",
+      "schematicSymbol": "Device:D_Photo",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "bpw34ResponsivityAW": 0.62,
+        "varicapMinPf": 4.0,
+        "varicapMaxPf": 45.0
+      },
+      "thermalParams": {
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "cjoF": 7e-11
+      },
+      "faultModes": [
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Vishay BPW34 / Infineon BB833",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Varicap C_j(V_R), Fotodiodo BPW34 y Diodo Tunel Esaki NDR implementados y verificados nativamente en engine.cpp + spice_netlist.cpp; Gunn, avalancha IMPATT y laser VCSEL con emision optica 3D siguen fuera de alcance",
+          "impact": "VARACTOR usa una cápsula axial compartida. No se identifican por esta malla un fotodiodo BPW34 ni los otros dispositivos de la familia.",
+          "cause": "Priorizacion de dispositivos semiconductores del curriculo EL2207/EL5522",
+          "mitigation": "Usar subcircuitos SPICE externos para Gunn/VCSEL",
+          "resolutionStrategy": "Anadir mallas 3D SOD-323/BPW34 y modelos Gunn/VCSEL"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "led_rgb_uv_ir",
+      "name": "LED Rojo / Verde / Azul / Blanco / Amarillo / RGB / UV / Infrarrojo",
+      "family": "diodes",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Kingbright",
+        "Cree",
+        "Wurth Elektronik"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_digital_electronics",
+        "lab_microcontrollers",
+        "lab_electrical_measurements"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2207",
+        "EL3307",
+        "EL3313",
+        "EL1200"
+      ],
+      "package3d": "LED_5mm / RGB_5mm",
+      "footprintPcb": "LED_THT:LED_D5.0mm",
+      "schematicSymbol": "Device:LED",
+      "pinout": [
+        "A",
+        "K"
+      ],
+      "electricalParams": {
+        "vfRedV": 1.85,
+        "vfGreenV": 2.15,
+        "vfBlueV": 3.1,
+        "ifMaxA": 0.025
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 280.0,
+        "tMaxC": 100.0
+      },
+      "parasitics": {
+        "rsOhms": 12.0
+      },
+      "faultModes": [
+        "fault_resistor_burned",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "Kingbright WP7113",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "LED radial o RGB de cátodo común. El color en pantalla no valida la emisión espectral UV o infrarroja.",
+          "impact": "El color en pantalla no valida la emisión espectral UV o infrarroja.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "bjt_npn_2n2222_family",
+      "name": "BJT NPN: 2N2222 / 2N3904 / BC547 / BC337 / TIP31 / 2N3055",
+      "family": "transistors_bjt",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ON Semiconductor",
+        "Nexperia",
+        "ST"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL3212",
+        "EL3215",
+        "EL4201"
+      ],
+      "package3d": "TO-92 / TO-18 / TO-220 / TO-3",
+      "footprintPcb": "Package_TO_SOT_THT:TO-92_Inline",
+      "schematicSymbol": "Transistor_BJT:2N2222",
+      "pinout": [
+        "C",
+        "B",
+        "E"
+      ],
+      "electricalParams": {
+        "betaF": 150.0,
+        "betaR": 2.0,
+        "vceoV": 40.0,
+        "icMaxA": 0.8,
+        "isA": 1.43e-14
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 200.0,
+        "tMaxC": 150.0,
+        "pdMaxW": 0.625
+      },
+      "parasitics": {
+        "cjcF": 8e-12,
+        "cjeF": 2.5e-11,
+        "ftHz": 300000000.0
+      },
+      "faultModes": [
+        "fault_transistor_failed",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "onsemi PN2222A / 2N3055",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "NPN con cuerpo TO-92 compartido. No se infiere el orden de terminales ni la geometría TO-3 de un transistor de potencia.",
+          "impact": "No se infiere el orden de terminales ni la geometría TO-3 de un transistor de potencia.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "bjt_pnp_2n3906_darlington",
+      "name": "BJT PNP (2N3906 / 2N2907 / BC557 / TIP32 / MJ2955) y Darlington (TIP120 / TIP122 / TIP127)",
+      "family": "transistors_bjt",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ON Semiconductor",
+        "Nexperia",
+        "ST"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL3212",
+        "EL3215",
+        "EL4201"
+      ],
+      "package3d": "TO-92 / TO-220",
+      "footprintPcb": "Package_TO_SOT_THT:TO-92_Inline",
+      "schematicSymbol": "Transistor_BJT:2N3906",
+      "pinout": [
+        "C",
+        "B",
+        "E"
+      ],
+      "electricalParams": {
+        "betaF": 150.0,
+        "betaR": 2.0,
+        "vceoV": -40.0,
+        "icMaxA": -0.2
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 200.0,
+        "tMaxC": 150.0,
+        "pdMaxW": 0.625
+      },
+      "parasitics": {
+        "cjcF": 4.5e-12,
+        "ftHz": 250000000.0
+      },
+      "faultModes": [
+        "fault_transistor_failed"
+      ],
+      "datasheetRef": "onsemi 2N3906 / TIP120",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "PNP con cuerpo TO-92 compartido. No representa por sí solo un par Darlington ni su encapsulado de potencia.",
+          "impact": "No representa por sí solo un par Darlington ni su encapsulado de potencia.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "jfet_2n5457_j201",
+      "name": "JFET Canal N: J201 / 2N5457 / J113",
+      "family": "transistors_jfet",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ON Semiconductor",
+        "InterFET"
+      ],
+      "labIds": [
+        "lab_analog_electronics"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL3212"
+      ],
+      "package3d": "TO-92",
+      "footprintPcb": "Package_TO_SOT_THT:TO-92_Inline",
+      "schematicSymbol": "Device:Q_NJFET_DGS",
+      "pinout": [
+        "D",
+        "G",
+        "S"
+      ],
+      "electricalParams": {
+        "vpV": -1.8,
+        "idssA": 0.003,
+        "vdsMaxV": 25.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 200.0,
+        "tMaxC": 150.0
+      },
+      "parasitics": {
+        "cissF": 7e-12
+      },
+      "faultModes": [
+        "fault_transistor_failed",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "onsemi 2N5457 DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "JFET comparte cuerpo TO-92. El ensayo de 2N5457 compara un punto de operación con ngspice; no valida una serigrafía dedicada.",
+          "impact": "El cotejo no acredita todas las curvas de las demás referencias ni la paridad en cada régimen.",
+          "cause": "Biblioteca GLB en expansion",
+          "mitigation": "Usar vista esquematica y exportacion KiCad/SPICE",
+          "resolutionStrategy": "Anadir textura TO-92 dedicada 2N5457/J201"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "mosfet_n_2n7000_irf540n",
+      "name": "MOSFET Canal N: 2N7000 / BS170 / IRF540N / IRLZ44N / AO3400A",
+      "family": "transistors_mosfet",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Infineon",
+        "Vishay",
+        "ON Semiconductor"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics",
+        "lab_microelectronics_vlsi"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL3212",
+        "EL4201",
+        "ELECTIVAS"
+      ],
+      "package3d": "TO-92 / TO-220 / SOT-23",
+      "footprintPcb": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "schematicSymbol": "Device:Q_NMOS_GDS",
+      "pinout": [
+        "G",
+        "D",
+        "S"
+      ],
+      "electricalParams": {
+        "vthV": 2.0,
+        "kpAV2": 0.2,
+        "lambda": 0.02,
+        "rdsOnOhms": 0.044,
+        "vdsMaxV": 100.0,
+        "idMaxA": 33.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 62.0,
+        "rThetaJC_KW": 1.15,
+        "tMaxC": 175.0
+      },
+      "parasitics": {
+        "cissF": 1.96e-09,
+        "qgC": 7.1e-08
+      },
+      "faultModes": [
+        "fault_mosfet_overheat",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Infineon IRF540N / onsemi 2N7000",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "MOSFET N con cuerpo TO-92 compartido. No se identifica un IRF540N en TO-220 ni una pieza SOT-23 por esta malla.",
+          "impact": "No se identifica un IRF540N en TO-220 ni una pieza SOT-23 por esta malla.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "mosfet_p_irf9540n_bs250",
+      "name": "MOSFET Canal P: BS250 / IRF9540N / AO3401A",
+      "family": "transistors_mosfet",
+      "category": "semiconductor",
+      "manufacturers": [
+        "Infineon",
+        "Vishay",
+        "ON Semiconductor"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics",
+        "lab_microelectronics_vlsi"
+      ],
+      "plan809Courses": [
+        "EL2207",
+        "EL4201",
+        "ELECTIVAS"
+      ],
+      "package3d": "TO-220 / TO-92 / SOT-23",
+      "footprintPcb": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "schematicSymbol": "Device:Q_PMOS_GDS",
+      "pinout": [
+        "G",
+        "D",
+        "S"
+      ],
+      "electricalParams": {
+        "vthV": -2.5,
+        "kpAV2": 0.15,
+        "rdsOnOhms": 0.117,
+        "vdsMaxV": -100.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 62.0,
+        "tMaxC": 175.0
+      },
+      "parasitics": {
+        "cissF": 1.3e-09
+      },
+      "faultModes": [
+        "fault_mosfet_overheat",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Infineon IRF9540N DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "MOSFET P con cuerpo TO-92 compartido. La apariencia no identifica un IRF9540N ni un AO3401A.",
+          "impact": "La apariencia no identifica un IRF9540N ni un AO3401A.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "power_scr_triac_igbt_sic_gan",
+      "name": "Potencia: SCR (2N5060/C106/TYN612), TRIAC (BT136/BTA16/BTA41), DIAC (DB3), IGBT, SiC, GaN, UJT/PUT",
+      "family": "power_semiconductors",
+      "category": "semiconductor",
+      "manufacturers": [
+        "ST",
+        "Infineon",
+        "Littelfuse",
+        "Wolfspeed",
+        "EPC"
+      ],
+      "labIds": [
+        "lab_power_electronics",
+        "lab_renewable_energy"
+      ],
+      "plan809Courses": [
+        "EL4201"
+      ],
+      "package3d": "TO-220 / TO-247",
+      "footprintPcb": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "schematicSymbol": "Device:Q_SCR_KAG",
+      "pinout": [
+        "K",
+        "A",
+        "G"
+      ],
+      "electricalParams": {
+        "iGateTrigA": 0.0005,
+        "iHoldA": 0.005,
+        "vdrmV": 600.0,
+        "itRmsA": 16.0
+      },
+      "thermalParams": {
+        "rThetaJC_KW": 1.2,
+        "tMaxC": 150.0
+      },
+      "parasitics": {
+        "dvDtVus": 500.0
+      },
+      "faultModes": [
+        "fault_mosfet_overheat",
+        "fault_transistor_failed"
+      ],
+      "datasheetRef": "ST BTA16 / TYN612 / Infineon IKW40N120",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "SCR, TRIAC e IGBT tienen ramas en lab_circuit.cpp; los dos últimos comparten la representación TO-220.",
+          "impact": "El funcionamiento de estos casos no calibra componentes SiC o GaN individuales.",
+          "cause": "La familia combina tecnologías y modelos diferentes.",
+          "mitigation": "Revisar los parámetros y los casos de conmutación de engine_tests.",
+          "resolutionStrategy": "Validar cada tecnología y sus curvas con una referencia específica."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_opamp_lm741_tl072_lm358",
+      "name": "Operacionales: LM741 / LM358 / LM324 / TL071-074 / NE5532 / OP07 / OP27 / OPA2134 / MCP6002",
+      "family": "analog_opamps",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "ST",
+        "Analog Devices",
+        "Microchip"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_automatic_control"
+      ],
+      "plan809Courses": [
+        "EL3215",
+        "EL3216",
+        "EL3217",
+        "EL5409"
+      ],
+      "package3d": "DIP-8 / SOIC-8",
+      "footprintPcb": "Package_DIP:DIP-8_W7.62mm",
+      "schematicSymbol": "Amplifier_Operational:LM741",
+      "pinout": [
+        "OFF1",
+        "IN-",
+        "IN+",
+        "V-",
+        "OFF2",
+        "OUT",
+        "V+",
+        "NC"
+      ],
+      "electricalParams": {
+        "aol": 100000.0,
+        "rinOhms": 2000000.0,
+        "routOhms": 75.0,
+        "gbwHz": 1000000.0,
+        "slewRateVus": 0.5,
+        "transistorLevelExpansion": 1
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 100.0,
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "vosV": 0.001,
+        "ibA": 8e-08
+      },
+      "faultModes": [
+        "fault_transistor_failed",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "TI LM741 / TL072 / LM358 DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Operacional DIP-8 con adaptación según conexiones. No garantiza el pinout de cada operacional doble ni un encapsulado SOIC.",
+          "impact": "No garantiza el pinout de cada operacional doble ni un encapsulado SOIC.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_comp_inamp_audio",
+      "name": "Comparadores (LM311/339/393), Instrumentacion (AD620/INA128/INA333) y Audio (LM386/TDA2030/TPA3116)",
+      "family": "analog_opamps",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Analog Devices",
+        "Texas Instruments",
+        "ST"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_biomedical_electronics"
+      ],
+      "plan809Courses": [
+        "EL3216",
+        "EL3217",
+        "ELECTIVAS"
+      ],
+      "package3d": "DIP-8 / SOIC-8 / Pentawatt-5",
+      "footprintPcb": "Package_DIP:DIP-8_W7.62mm",
+      "schematicSymbol": "Amplifier_Instrumentation:AD620",
+      "pinout": [
+        "RG1",
+        "IN-",
+        "IN+",
+        "V-",
+        "REF",
+        "OUT",
+        "V+",
+        "RG2"
+      ],
+      "electricalParams": {
+        "cmrrDb": 100.0,
+        "bwHz": 120000.0,
+        "lm386Gain": 20.0
+      },
+      "thermalParams": {
+        "tMaxC": 125.0,
+        "rThetaJA_KW": 55.0
+      },
+      "parasitics": {
+        "vosV": 5e-05
+      },
+      "faultModes": [
+        "fault_emi_noise",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "ADI AD620 / TI LM393 / LM386",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Macro-modelos operacionales/comparador simulables; malla 3D dedicada Pentawatt pendiente",
+          "impact": "Exactitud electrica en MNA y ECG AD8232/AD620",
+          "cause": "Expansion progresiva de encapsulados 3D",
+          "mitigation": "Usar encapsulado DIP-8 o exportacion KiCad",
+          "resolutionStrategy": "Anadir mallas Pentawatt y SOIC-8"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_timer_ne555_family",
+      "name": "Temporizadores NE555 / NE556 / TLC555",
+      "family": "analog_timers",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "ST",
+        "Nexperia"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_digital_electronics",
+        "lab_electrical_measurements"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3216",
+        "EL3307"
+      ],
+      "package3d": "DIP-8",
+      "footprintPcb": "Package_DIP:DIP-8_W7.62mm",
+      "schematicSymbol": "Timer:NE555P",
+      "pinout": [
+        "GND",
+        "TRIG",
+        "OUT",
+        "RESET",
+        "CTRL",
+        "THRES",
+        "DISCH",
+        "VCC"
+      ],
+      "electricalParams": {
+        "vccMinV": 4.5,
+        "vccMaxV": 16.0,
+        "iOutMaxA": 0.2,
+        "transistorLevelExpansion": 1
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 100.0,
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "rDivInternalOhms": 5000.0
+      },
+      "faultModes": [
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "TI NE555 Datasheet",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Temporizador de ocho patillas o adaptador. No representa la disposición física de un NE556 doble.",
+          "impact": "No representa la disposición física de un NE556 doble.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_reg_lm78xx_lm317_tl431",
+      "name": "Reguladores LM7805-7815 / LM7905-7915 / LM317 / LM337 / LDO AMS1117 / Referencias TL431-REF02",
+      "family": "analog_regulators",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "ST",
+        "ON Semiconductor"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_power_electronics"
+      ],
+      "plan809Courses": [
+        "EL3215",
+        "EL3216",
+        "EL3217",
+        "EL4201"
+      ],
+      "package3d": "TO-220 / SOT-223",
+      "footprintPcb": "Package_TO_SOT_THT:TO-220-3_Vertical",
+      "schematicSymbol": "Regulator_Linear:L7805",
+      "pinout": [
+        "IN",
+        "GND/ADJ",
+        "OUT"
+      ],
+      "electricalParams": {
+        "vOutV": 5.0,
+        "vRefV": 1.25,
+        "vDropV": 2.0,
+        "iMaxA": 1.5
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 50.0,
+        "tMaxC": 150.0
+      },
+      "parasitics": {
+        "psrrDb": 78.0
+      },
+      "faultModes": [
+        "fault_mosfet_overheat",
+        "fault_reverse_polarity"
+      ],
+      "datasheetRef": "TI LM7805 / LM317 / TL431",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Elemento nativo Regulator (LM7805/LM317 con dropout suave y corriente de reposo) implementado y verificado en engine.cpp + spice_netlist.cpp; asset 3D TO-220 serigrafiado pendiente",
+          "impact": "REGULATOR comparte encapsulado TO-220. No se verifica la geometría ni la disipación de todas las variantes.",
+          "cause": "Biblioteca GLB en expansion",
+          "mitigation": "Usar vista esquematica y disipador CAD STEP/STL",
+          "resolutionStrategy": "Anadir malla 3D TO-220 serigrafiada para LM7805/LM317"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_adc_dac_ads1115_mcp4725",
+      "name": "ADC/DAC: ADS1115 / ADC0804 / MCP3008 / ADS1256 / DAC0808 / MCP4725 / LM3914-3916",
+      "family": "analog_adc_dac",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "Microchip"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_microcontrollers",
+        "lab_biomedical_electronics",
+        "lab_electrical_measurements",
+        "lab_signals_systems"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3216",
+        "EL3313",
+        "EL4703",
+        "ELECTIVAS",
+        "EL4702"
+      ],
+      "package3d": "DIP-18 / MSOP-10",
+      "footprintPcb": "Package_DIP:DIP-18_W7.62mm",
+      "schematicSymbol": "Analog_ADC:ADS1115IDGS",
+      "pinout": [
+        "VDD",
+        "GND",
+        "SDA",
+        "SCL",
+        "AIN0",
+        "AIN1",
+        "AIN2",
+        "AIN3",
+        "ADDR",
+        "ALERT"
+      ],
+      "electricalParams": {
+        "bits": 16,
+        "spsMax": 860.0,
+        "lm3914VrefV": 1.25
+      },
+      "thermalParams": {
+        "tMaxC": 125.0
+      },
+      "parasitics": {
+        "inlLsb": 1.0
+      },
+      "faultModes": [
+        "fault_emi_noise",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "TI ADS1115 / TI LM3914 / Microchip MCP4725",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Indicador LM3914 con adaptador didáctico. La barra no demuestra el cableado individual de diez LED ni un módulo ADS1115 o MCP4725.",
+          "impact": "La barra no demuestra el cableado individual de diez LED ni un módulo ADS1115 o MCP4725.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "ic_pll_dds_mux_ad633",
+      "name": "Analogicos avanzados: AD633, PLL CD4046/LM565, DDS AD9833/XR2206, Switches CD4051-4066, Filtros SCF, RMS-DC",
+      "family": "analog_special",
+      "category": "analog_ic",
+      "manufacturers": [
+        "Analog Devices",
+        "Texas Instruments",
+        "Exar"
+      ],
+      "labIds": [
+        "lab_analog_electronics",
+        "lab_telecommunications"
+      ],
+      "plan809Courses": [
+        "EL3216",
+        "EL5513",
+        "EL5522"
+      ],
+      "package3d": "DIP-16 / MSOP-10",
+      "footprintPcb": "Package_DIP:DIP-16_W7.62mm",
+      "schematicSymbol": "Analog_Switch:CD4051B",
+      "pinout": [
+        "CH0",
+        "CH1",
+        "CH2",
+        "CH3",
+        "COM",
+        "A",
+        "B",
+        "C",
+        "INH",
+        "VDD",
+        "VSS"
+      ],
+      "electricalParams": {
+        "ad9833MclkHz": 25000000.0,
+        "cd4066RonOhms": 125.0
+      },
+      "thermalParams": {
+        "tMaxC": 125.0,
+        "rThetaJA_KW": 85.0
+      },
+      "parasitics": {
+        "cOffF": 8e-12
+      },
+      "faultModes": [
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "ADI AD633 / AD9833 / TI CD4046",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Switch analogico CD4066 nativo en engine.cpp + solvers dedicados PLL CD4046 (Tipo II), DDS AD9833 (28-bit/10-bit DAC) y Multiplicador AD633 (AM/duplicador/DC) verificados en C++23; filtros SCF conmutados y mallas 3D dedicadas pendientes",
+          "impact": "PLL, DDS, AD633 y CD4066 simulables desde CLI, MCP y UI",
+          "cause": "Filtros de capacitor conmutado (SCF) en fase posterior",
+          "mitigation": "Usar signals_engine o ngspice para filtros SCF",
+          "resolutionStrategy": "Anadir encapsulados 3D DIP-16/MSOP-10 y filtro SCF dedicado"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "dig_ttl_cmos_gates",
+      "name": "Familias TTL/CMOS (74xx/74LS/74HC/74HCT/74LVC/CD4000): 7400, 7402, 7404, 7408, 7414, 7432, 7486, 74LS386, 4093",
+      "family": "digital_ttl_cmos",
+      "category": "digital_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "Nexperia",
+        "ON Semiconductor"
+      ],
+      "labIds": [
+        "lab_digital_electronics"
+      ],
+      "plan809Courses": [
+        "EL3307",
+        "EL3310"
+      ],
+      "package3d": "DIP-14 / SOIC-14",
+      "footprintPcb": "Package_DIP:DIP-14_W7.62mm",
+      "schematicSymbol": "74xx:74LS00",
+      "pinout": [
+        "1A",
+        "1B",
+        "1Y",
+        "2A",
+        "2B",
+        "2Y",
+        "GND",
+        "3Y",
+        "3A",
+        "3B",
+        "4Y",
+        "4A",
+        "4B",
+        "VCC"
+      ],
+      "electricalParams": {
+        "tpLH_ns": 9.0,
+        "tpHL_ns": 10.0,
+        "fourStateXZ": 1,
+        "transistorLevelExpansion": 1
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 60.0,
+        "tMaxC": 70.0
+      },
+      "parasitics": {
+        "cInF": 5e-12
+      },
+      "faultModes": [
+        "fault_esd_damage",
+        "fault_solder_bridge"
+      ],
+      "datasheetRef": "TI SN74LS00 / SN74HC00",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Puerta lógica sobre DIP-14 o adaptador. No equivale al pinout de cada circuito de las familias 74xx y CD4000.",
+          "impact": "No equivale al pinout de cada circuito de las familias 74xx y CD4000.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "dig_ff_counters_msi_alu",
+      "name": "Secuenciales y MSI: FF D/JK (7474/4013/7476), Contadores (7490/74161/74193/4017), Registros (74595), MUX/DEMUX/Decod/ALU 74181/Buffers 74245/TXS0108E",
+      "family": "digital_ttl_cmos",
+      "category": "digital_ic",
+      "manufacturers": [
+        "Texas Instruments",
+        "Nexperia"
+      ],
+      "labIds": [
+        "lab_digital_electronics",
+        "lab_computer_architecture"
+      ],
+      "plan809Courses": [
+        "EL3307",
+        "EL3310",
+        "EL4314"
+      ],
+      "package3d": "DIP-14 / DIP-16 / DIP-20",
+      "footprintPcb": "Package_DIP:DIP-16_W7.62mm",
+      "schematicSymbol": "74xx:74LS193",
+      "pinout": [
+        "CLK",
+        "D/J/K",
+        "SET",
+        "CLR",
+        "Q",
+        "Qn",
+        "OE",
+        "GND",
+        "VCC"
+      ],
+      "electricalParams": {
+        "tSetup_ns": 20.0,
+        "tHold_ns": 5.0,
+        "tpClkQ_ns": 25.0,
+        "metastabilityAndContention": 1
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 62.0,
+        "tMaxC": 70.0
+      },
+      "parasitics": {
+        "cInF": 6e-12
+      },
+      "faultModes": [
+        "fault_esd_damage",
+        "fault_solder_bridge"
+      ],
+      "datasheetRef": "TI SN74LS74A / SN74LS193 / SN74LS181",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Modelo digital de secuenciales y contadores; sin encapsulado secuencial dedicado. Una puerta DIP-14 no acredita la representación física de un contador, registro o ALU.",
+          "impact": "Una puerta DIP-14 no acredita la representación física de un contador, registro o ALU.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "mcu_arduino_uno_atmega328p",
+      "name": "Arduino Uno R3 / Nano (ATmega328P AVR 16 MHz, Intel HEX real)",
+      "family": "mcu_fpga",
+      "category": "mcu",
+      "manufacturers": [
+        "Arduino",
+        "Microchip"
+      ],
+      "labIds": [
+        "lab_microcontrollers",
+        "lab_robotics_automation"
+      ],
+      "plan809Courses": [
+        "EL3313",
+        "EL5610"
+      ],
+      "package3d": "Module_Arduino_UNO_R3",
+      "footprintPcb": "Module:Arduino_UNO_R3",
+      "schematicSymbol": "MCU_Module:Arduino_UNO_R3",
+      "pinout": [
+        "D0..D13",
+        "A0..A5",
+        "SDA",
+        "SCL",
+        "5V",
+        "3V3",
+        "VIN",
+        "GND",
+        "RESET"
+      ],
+      "electricalParams": {
+        "clockHz": 16000000.0,
+        "flashBytes": 32768,
+        "sramBytes": 2048,
+        "adcBits": 10
+      },
+      "thermalParams": {
+        "tMaxC": 85.0
+      },
+      "parasitics": {
+        "pinRthOhms": 25.0
+      },
+      "faultModes": [
+        "fault_reverse_polarity",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Microchip ATmega328P DS",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "ATmega328P verificado con .hex reales (avr-gcc 7.3.0) incluyendo GPIO, Timer0/1/2, ADC, UART, TWI/I2C (PCF8574+HD44780, 24C256, MPU6050, BME280, SSD1306), SPI hardware (SPCR/SPSR/SPDR + W25Q128), EEPROM 1 KB persistente (EECR/EEDR/EEAR) y PCINT0..2 + INT0/1; Watchdog Timer reset y modos Sleep de bajo consumo pendientes",
+          "impact": "Todos los perifericos docentes y de comunicaciones serie/memoria operativos",
+          "cause": "Modos de ahorro energetico no prioritarios en practicas de banco",
+          "mitigation": "Operar en modo activo 16 MHz",
+          "resolutionStrategy": "Anadir WDT y sleep_cpu() en AvrCore"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "cpu_riscv_rv32im",
+      "name": "Procesador RISC-V RV32IMF + Zicsr + Sv32 MMU (Pipeline 5 etapas, BHT 2-bit, L1 I/D, privilegios M/S/U)",
+      "family": "mcu_fpga",
+      "category": "cpu",
+      "manufacturers": [
+        "RISC-V International",
+        "SiFive"
+      ],
+      "labIds": [
+        "lab_computer_architecture",
+        "lab_digital_electronics"
+      ],
+      "plan809Courses": [
+        "EL4314",
+        "EL3310"
+      ],
+      "package3d": "Softcore_RV32IM",
+      "footprintPcb": "Package_QFP:LQFP-64",
+      "schematicSymbol": "CPU:RISCV_RV32IM",
+      "pinout": [
+        "CLK",
+        "RST",
+        "IMEM_ADDR",
+        "IMEM_DATA",
+        "DMEM_ADDR",
+        "DMEM_DATA"
+      ],
+      "electricalParams": {
+        "pipelineStages": 5,
+        "registers": 32,
+        "fpRegisters": 32,
+        "mmuSv32": 1
+      },
+      "thermalParams": {
+        "tMaxC": 85.0,
+        "rThetaJA_KW": 48.0
+      },
+      "parasitics": {
+        "cPinF": 7e-12,
+        "lLeadH": 4.5e-09
+      },
+      "faultModes": [
+        "fault_esd_damage",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "RISC-V Unprivileged & Privileged Spec (RV32IMF/Zicsr/Sv32)",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "RV32IMF + Zicsr + privilegios M/S/U + MMU Sv32 con TLB/trampas + BHT 2-bit + L1 I/D verificados; extension comprimida RVC (16-bit), SMP multinucleo y syscalls bitmap graficos de RARS siguen fuera de alcance",
+          "impact": "Cubre arquitectura de computadores EL4314 incluyendo memoria virtual Sv32 y punto flotante IEEE-754",
+          "cause": "Alcance uninucleo didactico",
+          "mitigation": "Usar ensamblador RV32IMF/Zicsr y ecall 1/2/4/10/11/34/35/36",
+          "resolutionStrategy": "Anadir decodificador RVC y coherencia MESI multinucleo"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "mcu_stm32_esp32_rp2040_pic_fpga",
+      "name": "Ecosistema MCU/FPGA/CPU: STM32, ESP32/S3/C3, RP2040/RPi, PIC16/18/dsPIC, MSP430, 8051/Z80/6502, Artix-7/Zynq/Cyclone/iCE40",
+      "family": "mcu_fpga",
+      "category": "mcu_fpga",
+      "manufacturers": [
+        "ST",
+        "Espressif",
+        "Raspberry Pi",
+        "Microchip",
+        "AMD/Xilinx",
+        "Intel/Altera",
+        "Lattice"
+      ],
+      "labIds": [
+        "lab_microcontrollers",
+        "lab_digital_electronics",
+        "lab_computer_architecture"
+      ],
+      "plan809Courses": [
+        "EL3310",
+        "EL3313",
+        "EL4314",
+        "EL5610"
+      ],
+      "package3d": "LQFP-64 / QFN-48 / CSG324",
+      "footprintPcb": "Package_QFP:LQFP-64_10x10mm",
+      "schematicSymbol": "MCU_ST_STM32F4:STM32F407VETx",
+      "pinout": [
+        "VDD",
+        "VSS",
+        "GPIO",
+        "SWD/JTAG",
+        "UART",
+        "SPI",
+        "I2C",
+        "CAN",
+        "USB"
+      ],
+      "electricalParams": {
+        "clockMHzMin": 16.0,
+        "clockMHzMax": 480.0,
+        "artix7Luts": 20800
+      },
+      "thermalParams": {
+        "tMaxC": 85.0,
+        "rThetaJA_KW": 45.0
+      },
+      "parasitics": {
+        "cPinF": 6e-12,
+        "lLeadH": 3.5e-09
+      },
+      "faultModes": [
+        "fault_esd_damage",
+        "fault_reverse_polarity",
+        "fault_cold_solder",
+        "fault_solder_bridge"
+      ],
+      "datasheetRef": "ST RM0090 / Espressif ESP32 TRM / AMD DS181 Artix-7",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Nucleos nativos ATmega328P, RISC-V RV32IMF/Sv32, ARM Cortex-M0/M3 Thumb-16/32 (Flash/SRAM/GPIO/USART1/SysTick + Intel HEX en src/mcu/arm_cortex_m.*) y Verilog RTL (nativo + Icarus 13.0) verificados; Xtensa ESP32, PIC16/18 y sintesis de bitstreams FPGA propietarios siguen fuera de alcance",
+          "impact": "ARM Cortex-M, AVR, RISC-V y Verilog RTL ejecutables en proceso desde CLI/MCP/UI",
+          "cause": "Arquitecturas adicionales requieren nucleos ISA/bitstream dedicados",
+          "mitigation": "Usar ARM Cortex-M Thumb, ATmega328P, RV32IMF o Verilog RTL",
+          "resolutionStrategy": "Expandir soporte a PIC18/Xtensa y puente Verilator/GHDL"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "mem_eeprom_sram_flash_dram",
+      "name": "Memorias: EEPROM (24C02/24C256/93C46), SRAM (6116/62256), Flash (W25Q32/W25Q128), SDRAM/DDR, FRAM/MRAM, microSD",
+      "family": "memories",
+      "category": "memory",
+      "manufacturers": [
+        "Microchip",
+        "Winbond",
+        "Alliance Memory",
+        "Micron"
+      ],
+      "labIds": [
+        "lab_computer_architecture",
+        "lab_microcontrollers"
+      ],
+      "plan809Courses": [
+        "EL4314",
+        "EL3313",
+        "EL3310"
+      ],
+      "package3d": "DIP-8 / SOIC-8 / DIP-28 / BGA",
+      "footprintPcb": "Package_SO:SOIC-8_3.9x4.9mm",
+      "schematicSymbol": "Memory_Flash:W25Q128JVS",
+      "pinout": [
+        "CS",
+        "DO",
+        "WP",
+        "GND",
+        "DI",
+        "CLK",
+        "HOLD",
+        "VCC"
+      ],
+      "electricalParams": {
+        "capacityBytes": 16777216
+      },
+      "thermalParams": {
+        "tMaxC": 85.0,
+        "rThetaJA_KW": 115.0
+      },
+      "parasitics": {
+        "cPinF": 6e-12,
+        "cOutF": 8e-12
+      },
+      "faultModes": [
+        "fault_esd_damage",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Winbond W25Q128JV / Microchip 24LC256",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "W25Q128 SPI NOR Flash 16 MB (JEDEC EF4018), 24C256 I2C EEPROM 32 KB, EEPROM interna AVR 1 KB y simulador de jerarquia de memoria (cache L1/L2 LRU + temporizacion de filas SDRAM AMAT) verificados; temporizacion PHY DDR4/5 y sistema de archivos microSD FAT32 siguen pendientes",
+          "impact": "Perifericos de memoria SPI/I2C y analisis de jerarquia L1/L2+SDRAM operativos",
+          "cause": "PHY DDR de alta velocidad requiere simulacion SI/IBIS",
+          "mitigation": "Usar simulateMemoryHierarchy y esclavos W25Q128/24C256",
+          "resolutionStrategy": "Anadir modelo FAT32 sobre SPI microSD y perfiles DDR4"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "sens_suite_temp_dist_imu_env",
+      "name": "Sensores: Temp (LM35/DS18B20/PT100/NTC), Distancia (HC-SR04/VL53L0X/LiDAR), IMU (MPU6050/BNO055), Fuerza (HX711), Corriente (ACS712/INA219), Humedad/Presion/Gas (BME280/DHT22/MQ-2)",
+      "family": "sensors",
+      "category": "sensor",
+      "manufacturers": [
+        "Texas Instruments",
+        "Bosch",
+        "STMicroelectronics",
+        "TDK InvenSense",
+        "Allegro"
+      ],
+      "labIds": [
+        "lab_microcontrollers",
+        "lab_automatic_control",
+        "lab_robotics_automation",
+        "lab_electrical_measurements"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3313",
+        "EL5409",
+        "EL5610",
+        "EL4419"
+      ],
+      "package3d": "Module_HC-SR04 / TO-92 / QFN-24",
+      "footprintPcb": "Sensor_Distance:HC-SR04",
+      "schematicSymbol": "Sensor_Proximity:HC-SR04",
+      "pinout": [
+        "VCC",
+        "GND",
+        "TRIG/SCL",
+        "ECHO/SDA",
+        "OUT"
+      ],
+      "electricalParams": {
+        "lm35VperC": 0.01,
+        "pt100R0Ohms": 100.0,
+        "hcsr04MaxCm": 400.0,
+        "acs712mVperA": 185.0
+      },
+      "thermalParams": {
+        "tMaxC": 85.0
+      },
+      "parasitics": {
+        "noiseVrms": 0.0001
+      },
+      "faultModes": [
+        "fault_emi_noise",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "HC-SR04 / TI LM35 / Bosch BME280 / InvenSense MPU-6050",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "HC-SR04, NTC, LDR, potenciometro y esclavos I2C hardware MPU6050 (0x68) + BME280 (0x76) verificados con .hex reales en ATmega328P; HX711, GPS NMEA y LiDAR UART siguen en backlog",
+          "impact": "Sensores analogicos e I2C clave de EL2110/EL3313 verificados",
+          "cause": "Expansion gradual de esclavos digitales",
+          "mitigation": "Modelar sensores adicionales por pines analogicos A0..A5 o UART",
+          "resolutionStrategy": "Anadir protocolo bit-bang HX711 y tramas NMEA GPS"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "act_motor_dc_coupled",
+      "name": "Motor CC / BLDC acoplado (electrico + mecanico + termico + falla rotor bloqueado) y Servo SG90 / Stepper NEMA 17",
+      "family": "actuators_machines",
+      "category": "machine",
+      "manufacturers": [
+        "Maxon",
+        "Pololu",
+        "TowerPro",
+        "SteppeOnline"
+      ],
+      "labIds": [
+        "lab_power_electronics",
+        "lab_automatic_control",
+        "lab_robotics_automation",
+        "lab_microcontrollers"
+      ],
+      "plan809Courses": [
+        "EL3313",
+        "EL4201",
+        "EL4419",
+        "EL5409",
+        "EL5610"
+      ],
+      "package3d": "Servo_SG90 / Motor_DC_37D",
+      "footprintPcb": "Connector_PinHeader_2.54mm:PinHeader_1x03",
+      "schematicSymbol": "Motor:Motor_DC",
+      "pinout": [
+        "M+",
+        "M-",
+        "PWM",
+        "GND"
+      ],
+      "electricalParams": {
+        "raOhms": 2.0,
+        "laH": 0.005,
+        "keVsRad": 0.1,
+        "ktNmA": 0.1,
+        "jKgM2": 0.002,
+        "bNmsRad": 0.001,
+        "vNomV": 12.0
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 15.0,
+        "cThJK": 12.0,
+        "tMaxC": 130.0
+      },
+      "parasitics": {
+        "brushDropV": 0.4
+      },
+      "faultModes": [
+        "fault_motor_stalled",
+        "fault_resistor_burned"
+      ],
+      "datasheetRef": "Coupled DC Machine ODE / TowerPro SG90 / NEMA 17",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Motor CC parametrizado y servo representado en el banco Arduino. La posición del brazo no valida el par de un motor 37D ni el movimiento de un motor paso a paso.",
+          "impact": "La posición del brazo no valida el par de un motor 37D ni el movimiento de un motor paso a paso.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "pwr_converters_drivers_renewables",
+      "name": "Potencia y Renovables: Buck/Boost/Buck-Boost/Flyback/Inversor 1F-3F, TL494/UC3842/IR2110/L298N, Panel FV MPPT, Baterias Li-ion/BMS, Red Trifasica Y/Delta",
+      "family": "power_converters",
+      "category": "power",
+      "manufacturers": [
+        "Texas Instruments",
+        "Infineon",
+        "ST",
+        "SunPower",
+        "Samsung SDI"
+      ],
+      "labIds": [
+        "lab_power_electronics",
+        "lab_renewable_energy",
+        "lab_robotics_automation",
+        "lab_microcontrollers"
+      ],
+      "plan809Courses": [
+        "EL4201",
+        "EL3313",
+        "ELECTIVAS"
+      ],
+      "package3d": "Multiwatt-15 / Module_SMPS / PV_Module",
+      "footprintPcb": "Package_TO_SOT_THT:TO-220-15_Multiwatt",
+      "schematicSymbol": "Driver_Motor:L298HN",
+      "pinout": [
+        "VIN+",
+        "GND",
+        "VOUT+",
+        "PWM",
+        "U",
+        "V",
+        "W"
+      ],
+      "electricalParams": {
+        "fSwHz": 50000.0,
+        "lH": 0.00022,
+        "cF": 0.0001,
+        "pvCellsSeries": 36,
+        "vLine3PhV": 208.0
+      },
+      "thermalParams": {
+        "tMaxC": 130.0
+      },
+      "parasitics": {
+        "rL_Ohms": 0.08,
+        "esrC_Ohms": 0.04,
+        "rdsOnOhms": 0.05
+      },
+      "faultModes": [
+        "fault_mosfet_overheat",
+        "fault_capacitor_damaged",
+        "fault_battery_degraded"
+      ],
+      "datasheetRef": "ST L298N / Erickson Power Electronics / IEC 61215 PV",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Panel fotovoltaico y modelos de potencia. La escena del panel no verifica la geometría del puente L298N ni el cableado de todos los convertidores.",
+          "impact": "La escena del panel no verifica la geometría del puente L298N ni el cableado de todos los convertidores.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "inst_gds1202b_gdm8341_gpe2323_hantek",
+      "name": "Banco Oficial TEC 3D: GW Instek GDS-1202B, GDM-8341 (50k cuentas), GPE-2323 (Dual 32V/3A) y Hantek serie HDG3000B",
+      "family": "instruments_scope",
+      "category": "instrument",
+      "manufacturers": [
+        "GW Instek",
+        "Hantek"
+      ],
+      "labIds": [
+        "lab_electrical_measurements",
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics",
+        "lab_power_electronics",
+        "lab_signals_systems"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2111",
+        "EL2113",
+        "EL2114",
+        "EL3215",
+        "EL4201",
+        "EL4703",
+        "EL1100",
+        "EL4607"
+      ],
+      "package3d": "Bench_Lab_Scene_GLB_R8",
+      "footprintPcb": "Bench:TEC_EL2110_Instruments",
+      "schematicSymbol": "Instrument:Bench_Suite",
+      "pinout": [
+        "GDS_CH1",
+        "GDS_CH2",
+        "GDM_V",
+        "GDM_COM",
+        "GDM_mA",
+        "GPE_CH1",
+        "GPE_CH2",
+        "HAN_OUT1",
+        "HAN_OUT2"
+      ],
+      "electricalParams": {
+        "gdsBwHz": 200000000.0,
+        "gdsRinOhms": 1000000.0,
+        "gdmCounts": 50000,
+        "gdmRinOhms": 10000000.0,
+        "gpeVmaxV": 32.0,
+        "hanRoutOhms": 50.0
+      },
+      "thermalParams": {
+        "tOpMaxC": 40.0
+      },
+      "parasitics": {
+        "gdsCin1xF": 4.6e-11,
+        "gdsCin10xF": 1e-11,
+        "gpeRoutOhms": 0.05
+      },
+      "faultModes": [
+        "fault_fuse_blown"
+      ],
+      "datasheetRef": "GW Instek GDS-1000B / GDM-8341 / GPE-x323 / Hantek HDG3000B",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Submodelo exacto Hantek HDG3000B (15-100 MHz) pendiente de fotografia de etiqueta trasera",
+          "impact": "Operacion completa bajo selector de ancho de banda honesto",
+          "cause": "Sin etiqueta trasera fisica",
+          "mitigation": "Selector explicito 15-100 MHz",
+          "resolutionStrategy": "Fijar submodelo exacto al obtener foto trasera"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "inst_advanced_vna_spec_logic_fluke",
+      "name": "Instrumentación avanzada: VNA, espectro, lógica, SMU, LCR/ESR, TDR, gaussímetro, trazador I‑V y generador RF; referencias NanoVNA, tinySA, Saleae Logic, Rigol DS1054Z, Siglent SDS1104X-E, Tektronix, Keysight 34461A, Fluke 87V, Analog Discovery, cámara térmica y OTDR",
+      "family": "instruments_vna",
+      "category": "instrument",
+      "manufacturers": [
+        "Keysight",
+        "Rohde & Schwarz",
+        "Tektronix",
+        "Rigol",
+        "Siglent",
+        "Fluke",
+        "Saleae",
+        "Digilent",
+        "NanoVNA"
+      ],
+      "labIds": [
+        "lab_telecommunications",
+        "lab_digital_electronics",
+        "lab_electronic_repair",
+        "lab_electrical_measurements",
+        "lab_microelectronics_vlsi",
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics",
+        "lab_electromagnetism",
+        "lab_signals_systems"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL3307",
+        "EL3217",
+        "EL4514",
+        "EL5522",
+        "ELECTIVAS",
+        "EL2114",
+        "EL2207",
+        "EL4513",
+        "EL4703",
+        "EL5513",
+        "EL5521"
+      ],
+      "package3d": "Bench_Virtual_Instruments",
+      "footprintPcb": "Bench:Extended_Instruments",
+      "schematicSymbol": "Instrument:VNA_Spectrum_Logic",
+      "pinout": [
+        "PORT1_SMA",
+        "PORT2_SMA",
+        "D0..D15",
+        "SMU_FORCE",
+        "SMU_SENSE",
+        "GND"
+      ],
+      "electricalParams": {
+        "vnaZ0Ohms": 50.0,
+        "fftMaxPts": 16384,
+        "logicChannels": 32
+      },
+      "thermalParams": {
+        "tOpMaxC": 40.0,
+        "rThetaJA_KW": 18.0
+      },
+      "parasitics": {
+        "portR_Ohms": 50.0,
+        "portCinF": 1.5e-12
+      },
+      "faultModes": [
+        "fault_fuse_blown",
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "NanoVNA / Saleae / Rigol DS1054Z / Fluke 87V / Keysight 34461A",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": false,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Funciones de analizador de espectro FFT, VNA/Carta de Smith/Touchstone, analizador logico VCD y diagnostico termico operan en software; paneles frontales 3D dedicados de Rigol/Fluke/Keysight/NanoVNA pendientes",
+          "impact": "Medicion funcional disponible; chasis 3D exclusivo por marca pendiente",
+          "cause": "Priorizacion de los 4 equipos fisicos del laboratorio TEC",
+          "mitigation": "Operar via paneles Analisis, Digital/MCU y MCP",
+          "resolutionStrategy": "Modelar paneles frontales 3D y maquinas de menu dedicadas por equipo"
+        },
+        {
+          "evidence": "El banco didáctico de Python ofrece equivalente LCR serie, sonda Hall de un eje, barridos I-V de diodo/NMOS con límite de corriente y generador RF CW/AM sobre carga resistiva. El barrido espectral tinySA es un modelo nativo independiente.",
+          "cause": "Cada modelo emplea entradas y ecuaciones acotadas; no se ha identificado un instrumento físico específico para los modelos genéricos.",
+          "impact": "Los datos de ejemplo no son lecturas de banco ni implican paneles dedicados, menús o paridad por equipo.",
+          "mitigation": "Consultar la ruta del modelo con lab_exchange.py plan --course CÓDIGO --details.",
+          "resolutionStrategy": "Contrastar la respuesta con mediciones y verificar cada variante de hardware por separado."
+        }
+      ],
+      "referenceParityVerified": false,
+      "teachingModels": {
+        "instruments_lcr": {
+          "domain": "workbench",
+          "requests": [
+            {
+              "mode": "lcr",
+              "frequency_hz": 1000,
+              "real_ohm": 2,
+              "imag_ohm": -10
+            }
+          ]
+        },
+        "instruments_curve_tracer": {
+          "domain": "workbench",
+          "requests": [
+            {
+              "mode": "curve_tracer",
+              "device": "diode",
+              "saturation_a": 1e-12,
+              "ideality": 1,
+              "temperature_k": 300,
+              "start_v": 0,
+              "stop_v": 1,
+              "samples": 11,
+              "current_limit_a": 0.01
+            },
+            {
+              "mode": "curve_tracer",
+              "device": "nmos",
+              "gate_v": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "threshold_v": 1,
+              "beta_a_per_v2": 0.02,
+              "start_v": 0,
+              "stop_v": 3,
+              "samples": 7,
+              "current_limit_a": 0.03
+            }
+          ]
+        },
+        "instruments_gaussmeter": {
+          "domain": "workbench",
+          "requests": [
+            {
+              "mode": "gaussmeter",
+              "field_t": [
+                0.001,
+                0.002,
+                0.003
+              ],
+              "axis": [
+                3,
+                4,
+                0
+              ],
+              "sensitivity_v_per_t": 20,
+              "full_scale_t": 0.05,
+              "zero_field_v": 2.5,
+              "tare_v": 2.5
+            }
+          ]
+        },
+        "instruments_rf_gen": {
+          "domain": "workbench",
+          "requests": [
+            {
+              "mode": "rf_generator",
+              "carrier_hz": 1000000.0,
+              "available_dbm": 0,
+              "source_ohm": 50,
+              "load_ohm": 50,
+              "am_depth": 1,
+              "tone_hz": 1000.0
+            }
+          ]
+        },
+        "instruments_spectrum": {
+          "domain": "lab_cli",
+          "arguments": [
+            "--v4-vinstrument",
+            "tinysa",
+            "--v4-p1",
+            "100",
+            "--v4-p2",
+            "20",
+            "--v4-power-w",
+            "100"
+          ]
+        }
+      },
+      "layerApplicability": {
+        "footprint": {
+          "applicable": false,
+          "justification": "Instrumento de banco o portátil con conectores SMA/BNC/banana externos; no se suelda como huella sobre una PCB."
+        }
+      }
+    },
+    {
+      "id": "conn_breadboard_cables_probes",
+      "name": "Protoboards (170/400/830/1660 pts), Perfboard/Stripboard, Cables no ideales (R/L/C/Z0), Jumpers, Banana, BNC/SMA/USB-C/RJ45/Sockets, Sondas 1x/10x/100x",
+      "family": "breadboards_cables",
+      "category": "interconnect",
+      "manufacturers": [
+        "BusBoard",
+        "3M",
+        "Amphenol",
+        "Molex",
+        "JST"
+      ],
+      "labIds": [
+        "lab_electrical_measurements",
+        "lab_dc_ac_circuits",
+        "lab_analog_electronics",
+        "lab_pcb_fabrication"
+      ],
+      "plan809Courses": [
+        "EL2110",
+        "EL2111",
+        "EL3215",
+        "EL3217",
+        "EL1100"
+      ],
+      "package3d": "Breadboard_1660_GLB",
+      "footprintPcb": "Protoboard:BB1660",
+      "schematicSymbol": "Connector:Breadboard",
+      "pinout": [
+        "A1..J63",
+        "II:A1..II:J63",
+        "RAIL0..RAIL7",
+        "POST_G",
+        "POST_B",
+        "POST_Y"
+      ],
+      "electricalParams": {
+        "holes": 1764,
+        "contactOhms": 0.05,
+        "stripCapF": 2.5e-12,
+        "coaxZ0Ohms": 50.0
+      },
+      "thermalParams": {
+        "tMaxC": 80.0
+      },
+      "parasitics": {
+        "wireR_OhmPerM": 0.085,
+        "wireL_HPerM": 6e-07
+      },
+      "faultModes": [
+        "fault_cold_solder",
+        "fault_broken_trace"
+      ],
+      "datasheetRef": "BusBoard BB1660 / RG-58 Coax / IPC-2221",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Placa de contactos, cables y sondas del laboratorio. No se deduce la topología interna de otras placas ni la respuesta de todos los cables comerciales.",
+          "impact": "No se deduce la topología interna de otras placas ni la respuesta de todos los cables comerciales.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "prot_switches_relays_opto",
+      "name": "Interruptores SPST/DPDT, Pulsadores, Reles/SSR, Contactores, Fusibles, Disyuntores, Optoacopladores PC817/4N25/6N137/MOC3021",
+      "family": "switches_protection",
+      "category": "protection",
+      "manufacturers": [
+        "Omron",
+        "Littelfuse",
+        "Sharp",
+        "Vishay"
+      ],
+      "labIds": [
+        "lab_dc_ac_circuits",
+        "lab_power_electronics",
+        "lab_robotics_automation",
+        "lab_pcb_fabrication"
+      ],
+      "plan809Courses": [
+        "EL2113",
+        "EL4201",
+        "EL5409",
+        "EL4607"
+      ],
+      "package3d": "Fuse_5x20 / DIP-4 / Relay_THT",
+      "footprintPcb": "Fuse:Fuse_5x20",
+      "schematicSymbol": "Device:Fuse",
+      "pinout": [
+        "1",
+        "2",
+        "COIL+",
+        "COIL-"
+      ],
+      "electricalParams": {
+        "fuseRatedA": 0.5,
+        "pc817CtrPct": 100.0,
+        "isolationVrms": 5000.0
+      },
+      "thermalParams": {
+        "tMaxC": 100.0
+      },
+      "parasitics": {
+        "contactOhms": 0.05
+      },
+      "faultModes": [
+        "fault_fuse_blown",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Littelfuse 217 / Sharp PC817 / MOC3021",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Pulsador y fusible de banco. No se verifica la geometría de relés y optoacopladores de toda la familia.",
+          "impact": "No se verifica la geometría de relés y optoacopladores de toda la familia.",
+          "cause": "La ficha reúne varias referencias y usa una representación de familia.",
+          "mitigation": "Contrastar la variante y el pinout con la referencia de la ficha.",
+          "resolutionStrategy": "Verificar cada variante por separado antes de atribuirle cobertura completa."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "disp_lcd_oled_tft_7seg_ws2812",
+      "name": "Pantallas e Interfaces: LCD 16x2/20x4 (HD44780+PCF8574 I2C 0x27), OLED SSD1306, TFT ILI9341, 7/14-Seg, MAX7219, WS2812B, Teclado 4x4",
+      "family": "displays_ui",
+      "category": "display",
+      "manufacturers": [
+        "Hitachi",
+        "Solomon Systech",
+        "Ilitek",
+        "Worldsemi"
+      ],
+      "labIds": [
+        "lab_microcontrollers",
+        "lab_digital_electronics"
+      ],
+      "plan809Courses": [
+        "EL3307",
+        "EL3313",
+        "EL5610"
+      ],
+      "package3d": "LCD_1602_GLB",
+      "footprintPcb": "Display:WC1602A",
+      "schematicSymbol": "Display_Character:WC1602A",
+      "pinout": [
+        "GND",
+        "VCC",
+        "SDA",
+        "SCL"
+      ],
+      "electricalParams": {
+        "cols": 16,
+        "rows": 2,
+        "i2cAddrHex": 39
+      },
+      "thermalParams": {
+        "tMaxC": 70.0
+      },
+      "parasitics": {
+        "cBusF": 1e-11,
+        "rBacklightOhms": 15.0
+      },
+      "faultModes": [
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "Hitachi HD44780 / TI PCF8574 / SSD1306",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "LCD 16x2 I2C 0x27 (HD44780+PCF8574) y OLED SSD1306 128x64 I2C 0x3C (framebuffer 1024 B) verificados en bus TWI AVR; TFT SPI ILI9341 y tiras WS2812B 3D siguen pendientes",
+          "impact": "Displays de caracteres y OLED grafico I2C operativos",
+          "cause": "Expansion gradual de perifericos graficos",
+          "mitigation": "Usar LCD 16x2, framebuffer SSD1306 y terminal UART",
+          "resolutionStrategy": "Anadir renderizador 3D de framebuffer SSD1306 y driver SPI ILI9341"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "rf_telecom_em_2d",
+      "name": "Telecomunicaciones, RF y Electromagnetismo 2D: Antenas, Lineas Microstrip/Coax, Touchstone, Carta de Smith, AM/FM/QPSK/BER, Solver 2D Poisson/Laplace y Biot-Savart/Helmholtz",
+      "family": "rf_telecom",
+      "category": "rf_em",
+      "manufacturers": [
+        "Mini-Circuits",
+        "Ettus USRP",
+        "TEC EM/RF Model"
+      ],
+      "labIds": [
+        "lab_telecommunications",
+        "lab_electromagnetism",
+        "lab_signals_systems"
+      ],
+      "plan809Courses": [
+        "EL4513",
+        "EL4514",
+        "EL4703",
+        "EL5513",
+        "EL5521",
+        "EL5522",
+        "EL4702"
+      ],
+      "package3d": "RF_Module_SMA / EM_2D_Grid",
+      "footprintPcb": "RF_Antenna:Microstrip_Patch",
+      "schematicSymbol": "Device:Antenna_Dipole",
+      "pinout": [
+        "PORT1",
+        "PORT2",
+        "GND"
+      ],
+      "electricalParams": {
+        "z0Ohms": 50.0,
+        "em2dGridMax": 129
+      },
+      "thermalParams": {
+        "tMaxC": 85.0,
+        "rThetaJA_KW": 35.0
+      },
+      "parasitics": {
+        "lossDbPerM": 0.25
+      },
+      "faultModes": [
+        "fault_emi_noise"
+      ],
+      "datasheetRef": "Pozar Microwave Engineering / Sadiku EM / Touchstone v1.1",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Solvers EM 2D SOR, Biot-Savart 3D, Smith/Touchstone, y ahora 3D volumetrico Yee FDTD (cavidad PEC TE101 aire/dielectrico <2% error) + 3D Electrostatico SOR (placas/esfera) verificados; mallador FEM tetraedrico 3D no estructurado para geometrias CAD arbitrarias sigue pendiente",
+          "impact": "Exactitud verificada en 2D y en cavidades/dominios cartesianos 3D",
+          "cause": "Mallado tetraedrico CAD arbitrario requiere motor FEM externo",
+          "mitigation": "Usar solver 3D Yee FDTD integrado o exportar geometria a openEMS/Gmsh",
+          "resolutionStrategy": "Anadir fronteras absorbentes PML 3D y excitacion de guias de onda"
+        }
+      ],
+      "referenceParityVerified": false,
+      "teachingModels": {
+        "materials_dielectrics": {
+          "domain": "materials",
+          "requests": [
+            {
+              "materialId": "mat_mica",
+              "model": "parallel_plate",
+              "lengthM": 0.001,
+              "areaM2": 0.01,
+              "voltageV": 10
+            }
+          ],
+          "materialIds": [
+            "mat_air",
+            "mat_mica",
+            "mat_ceramic_x7r",
+            "mat_glass_sio2",
+            "mat_paper_oil"
+          ]
+        },
+        "materials_magnetics": {
+          "domain": "materials",
+          "requests": [
+            {
+              "materialId": "mat_ferrite_mnzn",
+              "model": "closed_core",
+              "lengthM": 0.1,
+              "areaM2": 0.0001,
+              "turns": 100,
+              "currentA": 0.001
+            }
+          ],
+          "materialIds": [
+            "mat_ferrite_mnzn",
+            "mat_silicon_steel",
+            "mat_ndfeb_n52",
+            "mat_alnico5"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ctrl_robotics_plc_trms",
+      "name": "Control Automatico, Robotica y Automatizacion: TRMS 33-942, Pendulo Invertido, Tanques, Simulink .slx, PLC S7-1200/1500, HMI/SCADA, Neumatica",
+      "family": "control_plants",
+      "category": "control",
+      "manufacturers": [
+        "Feedback Instruments",
+        "Quanser",
+        "Siemens",
+        "Festo"
+      ],
+      "labIds": [
+        "lab_automatic_control",
+        "lab_robotics_automation"
+      ],
+      "plan809Courses": [
+        "EL4419",
+        "EL5408",
+        "EL5409",
+        "ELECTIVAS"
+      ],
+      "package3d": "Plant_TRMS_33_942",
+      "footprintPcb": "Control:Plant_MIMO",
+      "schematicSymbol": "Control:TransferFcn_SS",
+      "pinout": [
+        "U_IN",
+        "Y_OUT",
+        "DISTURB",
+        "ENC_A",
+        "ENC_B"
+      ],
+      "electricalParams": {
+        "scipyMaxErrPct": 0.051
+      },
+      "thermalParams": {
+        "rThetaJA_KW": 12.0,
+        "tMaxC": 70.0
+      },
+      "parasitics": {
+        "coilInductanceH": 0.0025,
+        "cableCapF": 1.2e-10
+      },
+      "faultModes": [
+        "fault_motor_stalled"
+      ],
+      "datasheetRef": "Feedback TRMS 33-942 / Ogata Modern Control Engineering",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": false,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Plantas LTI/SS/PID/TRMS, 9/9 .slx (<=0.051% vs SciPy), MATLAB 2D/control/DSP y runtime PLC IEC 61131-3 (Texto Estructurado ST + Ladder LD + TON/TOF/TP/CTU/CTD/R_TRIG/F_TRIG/SR/RS) verificados; cinematica 3D de brazo robotico 6-ejes y neumatica animada siguen pendientes",
+          "impact": "Control lineal, espacio de estados, automatizacion PLC IEC 61131-3 y motor CC verificados",
+          "cause": "Escena 3D mecatronica en fase posterior",
+          "mitigation": "Simular control y PLC en tiempo determinista via CLI/MCP/UI",
+          "resolutionStrategy": "Anadir visor 3D de brazo 6-ejes y valvulas neumaticas"
+        }
+      ],
+      "referenceParityVerified": false,
+      "layerApplicability": {
+        "footprint": {
+          "applicable": false,
+          "justification": "Planta electromecánica de mesa y módulos PLC en riel DIN; no corresponde a una huella PCB."
+        }
+      }
+    },
+    {
+      "id": "pcb_fab_repair_tools",
+      "name": "Fabricacion PCB (1-8 capas, IPC-2221, Microstrip Z0, KiCad 10 ERC 0, Encapsulados DIP..BGA) y Estacion de Reparacion Funcional (16 herramientas)",
+      "family": "pcb_fabrication",
+      "category": "pcb_repair",
+      "manufacturers": [
+        "IPC",
+        "KiCad",
+        "Hakko",
+        "Yihua",
+        "FLIR"
+      ],
+      "labIds": [
+        "lab_pcb_fabrication",
+        "lab_electronic_repair"
+      ],
+      "plan809Courses": [
+        "EL3215",
+        "EL3217",
+        "EL5610",
+        "EL4607",
+        "EL5609"
+      ],
+      "package3d": "PCB_FR4_2Layer / Rework_Bench",
+      "footprintPcb": "PCB:FR4_2L_1oz",
+      "schematicSymbol": "PCB:Stackup_Rule",
+      "pinout": [
+        "TOP_CU",
+        "BOT_CU",
+        "VIA_PTH",
+        "ESD_GND"
+      ],
+      "electricalParams": {
+        "cuThicknessUm": 35.0,
+        "fr4Er": 4.4,
+        "toolsCount": 16,
+        "faultModesCount": 14
+      },
+      "thermalParams": {
+        "tgC": 140.0,
+        "ironTempMaxC": 480.0
+      },
+      "parasitics": {
+        "traceOhmsPerMm": 0.0005
+      },
+      "faultModes": [
+        "fault_broken_trace",
+        "fault_solder_bridge",
+        "fault_cold_solder"
+      ],
+      "datasheetRef": "IPC-2221A / IPC-7711 / KiCad 10",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Se catalogan 16 herramientas. El calibre mide entre centros de orificios de la protoboard; su indicación decimal no certifica exactitud física.",
+          "impact": "Las acciones de diagnóstico y reparación del motor no demuestran una estación completa de 16 herramientas manipulables.",
+          "cause": "Cada herramienta requiere interacción y evidencia propias.",
+          "mitigation": "Consultar functional3d por herramienta, no el tamaño del catálogo.",
+          "resolutionStrategy": "Verificar los controles y la respuesta de cada herramienta en la escena."
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "vlsi_cmos_pdk_stdcell",
+      "name": "Microelectronica y VLSI: Celdas CMOS (INV/NAND/NOR/DFF), VTC, Margenes de Ruido, Potencia Dinamica, Elmore RC, DRC Basico, FinFET/GAAFET",
+      "family": "vlsi_microelectronics",
+      "category": "vlsi",
+      "manufacturers": [
+        "SkyWater 130nm",
+        "TSMC",
+        "OpenROAD"
+      ],
+      "labIds": [
+        "lab_microelectronics_vlsi"
+      ],
+      "plan809Courses": [
+        "ELECTIVAS"
+      ],
+      "package3d": "Die_CMOS_130nm",
+      "footprintPcb": "VLSI:StdCell_INV",
+      "schematicSymbol": "VLSI:CMOS_Inverter",
+      "pinout": [
+        "VDD",
+        "VSS",
+        "A",
+        "Y"
+      ],
+      "electricalParams": {
+        "nodeNm": 130.0,
+        "vddV": 1.8,
+        "vtnV": 0.42,
+        "vtpV": -0.45
+      },
+      "thermalParams": {
+        "tMaxC": 125.0,
+        "rThetaJC_KW": 2.5
+      },
+      "parasitics": {
+        "cLoadF": 2e-14,
+        "rPolyOhmsSq": 8.0
+      },
+      "faultModes": [
+        "fault_esd_damage"
+      ],
+      "datasheetRef": "Weste & Harris CMOS VLSI Design / Sky130 PDK",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": false,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Modelo CMOS VTC/Elmore/DRC, TCAD de proceso (oxidacion Deal-Grove humeda/seca, implante LSS + difusion Crank-Nicolson conservando dosis <0.5%, litografia optica Rayleigh 193 nm) y serializador/parser binario Calma GDSII v6.0 + DRC/LVS verificados; TCAD 3D FinFET/GAAFET y flujo OASIS/LEF/DEF de SoC completo siguen pendientes",
+          "impact": "Flujo completo educativo de proceso, litografia, celda estandar y GDSII binario DRC/LVS operativo",
+          "cause": "TCAD 3D atomistico y PnR SoC exceden entorno didactico de escritorio",
+          "mitigation": "Exportar netlist SPICE BSIM a ngspice-47 o GDSII binario a KLayout",
+          "resolutionStrategy": "Anadir soporte OASIS y visor de capas GDSII 2D en QML"
+        }
+      ],
+      "referenceParityVerified": false,
+      "layerApplicability": {
+        "footprint": {
+          "applicable": false,
+          "justification": "Celda estándar de silicio en oblea (PDK 130 nm GDSII) sin encapsulado ni huella PCB asignada."
+        }
+      }
+    },
+    {
+      "id": "bio_ecg_ppg_educational",
+      "name": "Electronica Biomedica Educativa: ECG (AD8232 + Notch 60Hz + Pan-Tompkins QRS), PPG (MAX30102 + ADS1115), EMG/EEG, Aislamiento (Exclusivamente Educativo)",
+      "family": "biomedical",
+      "category": "biomedical",
+      "manufacturers": [
+        "Analog Devices",
+        "Maxim",
+        "Texas Instruments"
+      ],
+      "labIds": [
+        "lab_biomedical_electronics"
+      ],
+      "plan809Courses": [
+        "ELECTIVAS",
+        "EL5610"
+      ],
+      "package3d": "Module_AD8232_MAX30102",
+      "footprintPcb": "Bio:AD8232_Eval",
+      "schematicSymbol": "Bio:ECG_PPG_Frontend",
+      "pinout": [
+        "RA",
+        "LA",
+        "RL",
+        "OUT",
+        "SDA",
+        "SCL",
+        "VCC",
+        "GND"
+      ],
+      "electricalParams": {
+        "educationalOnly": 1,
+        "clinicallyValidated": 0,
+        "notchHz": 60.0
+      },
+      "thermalParams": {
+        "tMaxC": 70.0,
+        "rThetaJA_KW": 58.0
+      },
+      "parasitics": {
+        "cmrrDb": 80.0
+      },
+      "faultModes": [
+        "fault_emi_noise"
+      ],
+      "datasheetRef": "ADI AD8232 / Maxim MAX30102 / TI ADS1115",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": true,
+        "faults": true,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Simulacion exclusivamente educativa; no validada clinicamente",
+          "impact": "Modela adquisicion, filtrado Notch 60Hz y deteccion QRS/PPG con fines docentes",
+          "cause": "Alcance academico de ingenieria",
+          "mitigation": "Etiquetado explicito educationalOnly=true",
+          "resolutionStrategy": "Mantener separacion estricta respecto a uso clinico"
+        }
+      ],
+      "referenceParityVerified": false
+    },
+    {
+      "id": "cad_enclosure_f3d_stl",
+      "name": "Diseno Mecanico y CAD: Carcasas 3D (.f3d / .stl / .obj), Disipadores Al 6061, Impresion 3D PLA/PETG/ABS y Tolerancias",
+      "family": "cad_mechanical",
+      "category": "cad",
+      "manufacturers": [
+        "Autodesk Fusion",
+        "FreeCAD",
+        "Prusa",
+        "Wakefield-Vette"
+      ],
+      "labIds": [
+        "lab_mechanical_cad",
+        "lab_pcb_fabrication"
+      ],
+      "plan809Courses": [
+        "EL5610",
+        "ELECTIVAS",
+        "EL5609"
+      ],
+      "package3d": "Enclosure_STL_F3D",
+      "footprintPcb": "MountingHole:MountingHole_3.2mm_M3",
+      "schematicSymbol": "Mechanical:Heatsink_Pad",
+      "pinout": [
+        "CHASSIS_GND",
+        "THERMAL_TAB"
+      ],
+      "electricalParams": {
+        "stlMeshVerified": 1,
+        "f3dZstdVerified": 1
+      },
+      "thermalParams": {
+        "al6061kWmK": 205.0,
+        "plaTgC": 60.0,
+        "absTgC": 105.0
+      },
+      "parasitics": {},
+      "faultModes": [],
+      "datasheetRef": "ISO 2768-m / STL Binary / Fusion 360 F3D Manifest",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": true,
+        "symbol": true,
+        "footprint": true,
+        "pinout": true,
+        "electrical": false,
+        "physicsModel": true,
+        "thermalMech": true,
+        "parasitics": false,
+        "faults": false,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Inspeccion STL, desempaquetado F3D Zstd y kernel CAD B-Rep parametrico nativo (generacion y validacion topologica Euler V-E+F=2*shells en ISO 10303-21 STEP AP214 + STL binario estanco + holgura PCB + resistencia termica R_theta_sa de disipador con aletas) verificados; operaciones booleanas NURBS arbitrarias y formato propietario .smb/.smbh siguen pendientes",
+          "impact": "Las pruebas de cuerpos paramétricos y disipadores no demuestran compatibilidad con cualquier sólido importado.",
+          "cause": "Booleanos NURBS curvos completos requieren kernel OpenCASCADE",
+          "mitigation": "Exportar STEP AP214 / STL hacia FreeCAD o Fusion 360 para operaciones NURBS",
+          "resolutionStrategy": "Integrar visor 3D interactivo de mallas STL/STEP en lab_3d"
+        }
+      ],
+      "referenceParityVerified": false,
+      "layerApplicability": {
+        "electrical": {
+          "applicable": false,
+          "justification": "Carcasa mecánica y disipador térmico sin función de circuito eléctrico activo; su resistencia térmica Rth,sa se verifica en thermalMech y physicsModel."
+        },
+        "parasitics": {
+          "applicable": false,
+          "justification": "Cuerpo mecánico pasivo sin red de puertos eléctricos ni parásitos de terminal."
+        },
+        "faults": {
+          "applicable": false,
+          "justification": "Las categorías eléctricas de fault_taxonomy_v4.json no aplican a carcasas mecánicas puras."
+        }
+      }
+    },
+    {
+      "id": "phys_general_ii_iii_bench",
+      "name": "Banco Fisica General II y III: SHM Amortiguado, Fluidos Bernoulli/Venturi, Termodinamica Carnot/Calorimetria, Optica Snell/Lentes, Electrostatica/Magnetismo",
+      "family": "physics_bench",
+      "category": "physics",
+      "manufacturers": [
+        "Cidepe",
+        "PASCO",
+        "PHYWE"
+      ],
+      "labIds": [
+        "lab_general_physics",
+        "lab_electromagnetism"
+      ],
+      "plan809Courses": [
+        "FI1102",
+        "FI2103"
+      ],
+      "package3d": "Bench_Physics_Kit",
+      "footprintPcb": "Physics:Bench_II_III",
+      "schematicSymbol": "Physics:MultiExperiment",
+      "pinout": [
+        "DRIVE_IN",
+        "SENSOR_OUT"
+      ],
+      "electricalParams": {
+        "experimentModules": 6
+      },
+      "thermalParams": {},
+      "parasitics": {},
+      "faultModes": [],
+      "datasheetRef": "Halliday-Resnick / Sears-Zemansky Physics II-III",
+      "implementationStatus": "SIMULATED_VERIFIED",
+      "layers": {
+        "visual3d": true,
+        "materialDims": true,
+        "package": false,
+        "symbol": true,
+        "footprint": false,
+        "pinout": true,
+        "electrical": true,
+        "physicsModel": true,
+        "thermalMech": false,
+        "parasitics": false,
+        "faults": false,
+        "datasheet": true,
+        "automatedTests": true
+      },
+      "limitations": [
+        {
+          "evidence": "Ecuaciones fisicas y simulacion numerica verificadas en C++23; modelos 3D interactivos de banco optico/fluidos pendientes",
+          "impact": "Resultados didácticos de escenarios acotados; no sustituyen mediciones experimentales.",
+          "cause": "Activos 3D enfocados primero en banco electronico",
+          "mitigation": "Inspeccionar resultados cuantitativos y graficas en la suite",
+          "resolutionStrategy": "Anadir escena 3D dedicada para banco de Fisica II/III"
+        }
+      ],
+      "referenceParityVerified": false,
+      "teachingModels": {
+        "materials_thermal": {
+          "domain": "materials",
+          "requests": [
+            {
+              "materialId": "mat_thermal_pad",
+              "lengthM": 0.001,
+              "areaM2": 0.0001
+            }
+          ],
+          "materialIds": [
+            "mat_thermal_paste",
+            "mat_thermal_pad",
+            "mat_graphite",
+            "mat_aluminum_6061",
+            "mat_copper"
+          ]
+        }
+      },
+      "layerApplicability": {
+        "package": {
+          "applicable": false,
+          "justification": "Banco didáctico macroscópico de Física General II/III (óptica, ondas, electromagnetismo), no un encapsulado JEDEC."
+        },
+        "footprint": {
+          "applicable": false,
+          "justification": "Experimentos macroscópicos de mesa que no se montan sobre una PCB."
+        },
+        "thermalMech": {
+          "applicable": false,
+          "justification": "Parámetros de encapsulado térmico RthJA no aplican a bancos ópticos/ondulatorios macroscópicos."
+        },
+        "parasitics": {
+          "applicable": false,
+          "justification": "Parásitos de patilla/encapsulado de semiconductores no aplican a aparatos de Física General."
+        },
+        "faults": {
+          "applicable": false,
+          "justification": "Modos de avería de circuitos electrónicos PCB no aplican a los aparatos didácticos de Física II/III."
+        }
+      }
+    }
+  ]
+}

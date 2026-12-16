@@ -1,0 +1,17 @@
+{
+  "domain": "avr",
+  "ok": true,
+  "result": {
+    "backend": "simavr",
+    "cycles": 3,
+    "expected": 11,
+    "mcu": "atmega328p",
+    "ok": true,
+    "pc_bytes": 6,
+    "register": 16,
+    "scope": "bounded AVR instruction execution; no live GPIO or circuit cosimulation",
+    "value": 11
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

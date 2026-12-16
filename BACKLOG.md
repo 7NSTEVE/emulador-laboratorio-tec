@@ -12,4 +12,4 @@
 - Confirmar variante exacta del generador **Hantek HDG3000B** desde fotografía de su etiqueta trasera en TEC San Carlos.
 - Evolucionar los macromodelos conductuales de `NE555` y `LM3914` hacia subcircuitos SPICE a nivel de transistor interno si se requiere análisis de conmutación sub-nanosegundo.
 - Añadir análisis AC de barrido en frecuencia (diagramas de Bode en magnitud/fase) directamente sobre el panel del osciloscopio.
-- Re-evaluar emulación de firmware GDS-1000B únicamente si en el futuro se dispone de soporte hardware/FPGA para `gw-lcdc` / `gds_iofpga` (actualmente `BLOCKED`).
+- Continuar perfeccionando el modelado virtual de periféricos PL en la VM QEMU opt-in `xilinx-zynq-gds1000b` (ver `docs/GDS1000B_FIRMWARE_VM_STATUS.md`).

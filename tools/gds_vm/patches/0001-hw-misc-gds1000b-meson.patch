@@ -1,0 +1,11 @@
+--- a/hw/misc/meson.build
++++ b/hw/misc/meson.build
+@@ -90,7 +90,7 @@
+   'bcm2835_powermgt.c',
+ ))
+ system_ss.add(when: 'CONFIG_SLAVIO', if_true: files('slavio_misc.c'))
+-system_ss.add(when: 'CONFIG_ZYNQ', if_true: files('zynq_slcr.c'))
++system_ss.add(when: 'CONFIG_ZYNQ', if_true: files('zynq_slcr.c', 'gds1000b_fpga_core.c', 'gds1000b_lcdc.c', 'gds1000b_iofpga.c'))
+ system_ss.add(when: 'CONFIG_XLNX_ZYNQMP_ARM', if_true: files('xlnx-zynqmp-crf.c'))
+ system_ss.add(when: 'CONFIG_XLNX_ZYNQMP_ARM', if_true: files('xlnx-zynqmp-apu-ctrl.c'))
+ system_ss.add(when: 'CONFIG_XLNX_VERSAL', if_true: files(

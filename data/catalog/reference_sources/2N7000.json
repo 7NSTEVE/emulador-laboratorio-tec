@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "2N7000",
+  "expansionItemId": "electronics-3-mosfet-canal-n-ref",
+  "manufacturer": "onsemi",
+  "document": {
+    "title": "N-Channel Enhancement Mode Field Effect Transistor 2N7000, 2N7002, NDS7002A",
+    "documentId": "NDS7002A/D",
+    "revision": "Rev. 11 (March 2025)",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/nds7002a-d.pdf",
+    "localFilename": "2N7000-onsemi.pdf",
+    "sha256": "89dc9c679dfec2a7da1b68c4364156645a2c9cf669c978cce91e289534f9ae27"
+  },
+  "probe": {
+    "circuitMode": "nmos_switch",
+    "kind": "NMOS",
+    "subtype": "2N7000",
+    "psuV": 10.0,
+    "drainR": 100.0,
+    "gateR1": 10000.0,
+    "gateR2": 90000.0,
+    "secondaryGateR1": 90000.0,
+    "secondaryGateR2": 10000.0,
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-92_Inline",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "D",
+      "2": "G",
+      "3": "S"
+    },
+    "catalogEntryId": "mosfet_n_2n7000_irf540n",
+    "parasiticKey": "cissF",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 body width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 9,
+      "condition": "TO-92 outline width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 body height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 9,
+      "condition": "TO-92 outline height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 9,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "NMOS symbol pin count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin D/G/S NMOS",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "TO-92 inline pad pitch",
+      "unit": "mm",
+      "expected": 1.27,
+      "tolerance": 0.12,
+      "page": 9,
+      "condition": "TO-92 1.27 mm inline pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal D/G/S distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "D/G/S net mapping",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "ON-state VDS at VGS=9 V, RD=100 Ohm",
+      "unit": "V",
+      "expected": 0.15,
+      "tolerance": 0.25,
+      "page": 3,
+      "condition": "RDS(on) ~1.2-5 Ohm -> VDS < 0.4 V",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "OFF-state VDS at VGS=1 V (< VGS(th)=2.1 V)",
+      "unit": "V",
+      "expected": 10.0,
+      "tolerance": 0.05,
+      "page": 2,
+      "condition": "Subthreshold cutoff VGS=1 V < Vth",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "MOSFET family RthJA",
+      "unit": "K/W",
+      "expected": 62.0,
+      "tolerance": 6.2,
+      "page": 2,
+      "condition": "Catalog family thermal model RthJA",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ciss (family)",
+      "unit": "F",
+      "expected": 1.96e-09,
+      "tolerance": 2e-10,
+      "page": 3,
+      "condition": "Gate input capacitance parameter",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 2,
+      "condition": "Open MOSFET channel fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "onsemi NDS7002A/D Rev. 11",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

@@ -1,0 +1,1144 @@
+{
+  "schema_version": 1,
+  "instrument": "GW Instek GDS-1202B",
+  "firmware_version": "V1.32",
+  "generated_utc": "2026-12-13T01:51:49Z",
+  "verification_method": "Live VM sweep (KEY 0..127 + ENC 0..15 x dir 0/1) cross-checked with ELF dispatch tables (0x0032ebbc, 0x0032d18c)",
+  "sweep_metrics": {
+    "total_keycodes_swept": 128,
+    "total_encoders_swept": 16,
+    "bare_reset_avg_s": 0.578,
+    "offset_reset_avg_s": 1.882,
+    "factory_debug_key_raw": 96
+  },
+  "status_counts": {
+    "CONFIRMED": 49,
+    "NOT_AVAILABLE_ON_1202B": 8,
+    "HARDWARE_ONLY": 7
+  },
+  "controls": [
+    {
+      "id": "GDS_SK_F1",
+      "name": "Bottom Softkey F1",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 1,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 1",
+      "kc_hex": "0x42",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SK_F2",
+      "name": "Bottom Softkey F2",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 2,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 2",
+      "kc_hex": "0x43",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_SK_F3",
+      "name": "Bottom Softkey F3",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 3,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 3",
+      "kc_hex": "0x44",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "02679bc2fbc64943",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "74990b8bf1135093",
+        "side_menu": "2f774dd978ae7c4f",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SK_F4",
+      "name": "Bottom Softkey F4",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 4,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 4",
+      "kc_hex": "0x45",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SK_F5",
+      "name": "Bottom Softkey F5",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 5,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 5",
+      "kc_hex": "0x46",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SK_F6",
+      "name": "Bottom Softkey F6",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 6,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 6",
+      "kc_hex": "0x47",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SK_F7",
+      "name": "Bottom Softkey F7",
+      "group": "softkeys_bottom",
+      "kind": "button",
+      "raw": 7,
+      "status": "CONFIRMED",
+      "note": "Dynamic bottom menu slot 7",
+      "kc_hex": "0x48",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "02679bc2fbc64943",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "74990b8bf1135093",
+        "side_menu": "2f774dd978ae7c4f",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SIDE_1",
+      "name": "Side Softkey 1 (Top)",
+      "group": "softkeys_side",
+      "kind": "button",
+      "raw": 14,
+      "status": "CONFIRMED",
+      "note": "Dynamic right side menu slot 1",
+      "kc_hex": "0x4f",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_SIDE_2",
+      "name": "Side Softkey 2",
+      "group": "softkeys_side",
+      "kind": "button",
+      "raw": 13,
+      "status": "CONFIRMED",
+      "note": "Dynamic right side menu slot 2",
+      "kc_hex": "0x4e",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_SIDE_3",
+      "name": "Side Softkey 3",
+      "group": "softkeys_side",
+      "kind": "button",
+      "raw": 12,
+      "status": "CONFIRMED",
+      "note": "Dynamic right side menu slot 3",
+      "kc_hex": "0x4d",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "02679bc2fbc64943",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "74990b8bf1135093",
+        "side_menu": "2f774dd978ae7c4f",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_SIDE_4",
+      "name": "Side Softkey 4",
+      "group": "softkeys_side",
+      "kind": "button",
+      "raw": 11,
+      "status": "CONFIRMED",
+      "note": "Dynamic right side menu slot 4",
+      "kc_hex": "0x4c",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_SIDE_5",
+      "name": "Side Softkey 5 (Bottom)",
+      "group": "softkeys_side",
+      "kind": "button",
+      "raw": 10,
+      "status": "CONFIRMED",
+      "note": "Dynamic right side menu slot 5",
+      "kc_hex": "0x4b",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_BTN_MENU_OFF",
+      "name": "Menu Off",
+      "group": "menu",
+      "kind": "button",
+      "raw": 9,
+      "status": "CONFIRMED",
+      "note": "Hides bottom/side menu",
+      "kc_hex": "0x4a",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_BTN_SELECT",
+      "name": "Select",
+      "group": "variable",
+      "kind": "button",
+      "raw": 16,
+      "status": "CONFIRMED",
+      "note": "Confirms Variable selection / Help topic (0x32f334)",
+      "kc_hex": "0x51",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": false
+    },
+    {
+      "id": "GDS_BTN_HARDCOPY",
+      "name": "Hardcopy",
+      "group": "function",
+      "kind": "button",
+      "raw": 15,
+      "status": "CONFIRMED",
+      "note": "Quick-save or quick-print per Utility->Hardcopy",
+      "kc_hex": "0x50",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "81045f758710c7d9",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "cd5b61f18d3f5bc1",
+        "side_menu": "2f774dd978ae7c4f",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_OPTION",
+      "name": "Option (MSO/LA)",
+      "group": "function",
+      "kind": "button",
+      "raw": 8,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Shows 'Not supported for this model!' popup (0x330c14)",
+      "kc_hex": "0x49",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8715f57e0debd89d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9481b9a60ae01c04",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      },
+      "live_softkey_reacted": true
+    },
+    {
+      "id": "GDS_BTN_MEASURE",
+      "name": "Measure",
+      "group": "function",
+      "kind": "button",
+      "raw": 17,
+      "status": "CONFIRMED",
+      "note": "Opens Automatic Measurement bottom menu",
+      "kc_hex": "0x52",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "1aa00a3e8b2eddb9",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "de202b1a3ff06601"
+      }
+    },
+    {
+      "id": "GDS_BTN_CURSOR",
+      "name": "Cursor",
+      "group": "function",
+      "kind": "button",
+      "raw": 18,
+      "status": "CONFIRMED",
+      "note": "Opens Cursor menu & toggles cursor LED",
+      "kc_hex": "0x53",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "14c06a778fabd022",
+        "status_bar": "8c0fe61cf7818004",
+        "graticule": "e415a5777816f862",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "86c7579e2102b84a"
+      }
+    },
+    {
+      "id": "GDS_BTN_APP",
+      "name": "APP",
+      "group": "function",
+      "kind": "button",
+      "raw": 19,
+      "status": "CONFIRMED",
+      "note": "Opens Applications menu (previously misnamed GDS_BTN_FFT)",
+      "kc_hex": "0x54",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "c28a0d2d42e06d1a",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "4b34d27d2102d172"
+      }
+    },
+    {
+      "id": "GDS_BTN_ACQUIRE",
+      "name": "Acquire",
+      "group": "function",
+      "kind": "button",
+      "raw": 20,
+      "status": "CONFIRMED",
+      "note": "Opens Acquisition menu (Mode, XY, Record Length)",
+      "kc_hex": "0x55",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "f040ca4ffb74607f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "fe5718be2d9ea0dd"
+      }
+    },
+    {
+      "id": "GDS_BTN_AUTOSET",
+      "name": "Autoset",
+      "group": "function",
+      "kind": "button",
+      "raw": 21,
+      "status": "CONFIRMED",
+      "note": "Auto-configures V/div, Time/div, Trigger",
+      "kc_hex": "0x56",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "665b77a811a9425b",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "75cb288a66948d59",
+        "side_menu": "fcbf14e4757fe194",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_SINGLE",
+      "name": "Single",
+      "group": "run_control",
+      "kind": "button",
+      "raw": 22,
+      "status": "CONFIRMED",
+      "note": "Arms single-shot trigger capture",
+      "kc_hex": "0x57",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "8bdedc568be49899",
+        "status_bar": "b380c5d9b80f8a54",
+        "graticule": "28d4a96d0630a73b",
+        "side_menu": "0fe81b59ddebb835",
+        "bottom_menu": "f5dad0a9a80cab6f"
+      }
+    },
+    {
+      "id": "GDS_BTN_RUNSTOP",
+      "name": "Run/Stop",
+      "group": "run_control",
+      "kind": "button",
+      "raw": 23,
+      "status": "CONFIRMED",
+      "note": "Toggles continuous acquisition Run/Stop",
+      "kc_hex": "0x58",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "32a0bd40072a641c",
+        "status_bar": "a8c5876ee52ca50a",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_DEFAULT",
+      "name": "Default",
+      "group": "function",
+      "kind": "button",
+      "raw": 24,
+      "status": "CONFIRMED",
+      "note": "Restores factory default panel setup (~0.48s)",
+      "kc_hex": "0x59",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "ca69ddc7ae12f204",
+        "status_bar": "436c56d8757d2559",
+        "graticule": "562075061d4d0922",
+        "side_menu": "baa4da09501970cc",
+        "bottom_menu": "325969da3424455f"
+      }
+    },
+    {
+      "id": "GDS_BTN_DISPLAY",
+      "name": "Display",
+      "group": "function",
+      "kind": "button",
+      "raw": 33,
+      "status": "CONFIRMED",
+      "note": "Opens Display menu (Dots/Vectors, Persistence, Intensity, Graticule)",
+      "kc_hex": "0x62",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "c2ababa9d37758c0",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "8e00d9cae8f556a4"
+      }
+    },
+    {
+      "id": "GDS_BTN_HELP",
+      "name": "Help",
+      "group": "function",
+      "kind": "button",
+      "raw": 34,
+      "status": "CONFIRMED",
+      "note": "Toggles built-in Help system ON/OFF",
+      "kc_hex": "0x63",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "a5d29fdddbd3f8c1",
+        "status_bar": "dfaa627c36d2b14d",
+        "graticule": "e3de8f2a569da272",
+        "side_menu": "038a5e11b0f4673f",
+        "bottom_menu": "401175baeed5674d"
+      }
+    },
+    {
+      "id": "GDS_BTN_SAVE_RECALL",
+      "name": "Save/Recall",
+      "group": "function",
+      "kind": "button",
+      "raw": 35,
+      "status": "CONFIRMED",
+      "note": "Opens Save/Recall menu (Image, Waveform, Setup, Edit Label)",
+      "kc_hex": "0x64",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "38622f60be2b2b00",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "794e8a7852c10759",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "7227c0f569757ac8"
+      }
+    },
+    {
+      "id": "GDS_BTN_UTILITY",
+      "name": "Utility",
+      "group": "function",
+      "kind": "button",
+      "raw": 36,
+      "status": "CONFIRMED",
+      "note": "Opens Utility menu (Language, System, Hardcopy, File Utilities, I/O, Probe Comp)",
+      "kc_hex": "0x65",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "4632810e2172d683",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "d4e0c06a852a29a8"
+      }
+    },
+    {
+      "id": "GDS_BTN_ZOOM",
+      "name": "Zoom",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 37,
+      "aliases_2ch": [
+        54
+      ],
+      "status": "CONFIRMED",
+      "note": "Toggles Horizontal Zoom split view (2ch xlat 0x32d18c also maps raw 54->37)",
+      "kc_hex": "0x66",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "e6e48bcbf999987c",
+        "status_bar": "6a4cb522d56c23e0",
+        "graticule": "85ebb09981ebd015",
+        "side_menu": "7b8e6982f2ac9377",
+        "bottom_menu": "631d0a543b3ee6c1"
+      }
+    },
+    {
+      "id": "GDS_BTN_PLAY_PAUSE",
+      "name": "Play/Pause",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 38,
+      "status": "CONFIRMED",
+      "note": "Plays/pauses pan through zoomed waveform",
+      "kc_hex": "0x67",
+      "live_pass1_reacted": true,
+      "live_led_changed": true,
+      "live_hashes": {
+        "full": "36eef12b9ef84be4",
+        "status_bar": "ea05cf9e0d8979b3",
+        "graticule": "6d62dd668ab46d3f",
+        "side_menu": "7b8e6982f2ac9377",
+        "bottom_menu": "631d0a543b3ee6c1"
+      }
+    },
+    {
+      "id": "GDS_BTN_SEARCH",
+      "name": "Search",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 41,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Manual p.18 'Not available'; live firmware shows 'Not supported for this model!'",
+      "kc_hex": "0x6a",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8715f57e0debd89d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9481b9a60ae01c04",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_SEARCH_LEFT",
+      "name": "Search Arrow Left",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 42,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Manual p.18 'Not available'; live firmware shows 'Not supported for this model!'",
+      "kc_hex": "0x6b",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8715f57e0debd89d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9481b9a60ae01c04",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_SEARCH_RIGHT",
+      "name": "Search Arrow Right",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 43,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Manual p.18 'Not available'; live firmware shows 'Not supported for this model!'",
+      "kc_hex": "0x6c",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8715f57e0debd89d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9481b9a60ae01c04",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_SET_CLEAR",
+      "name": "Set/Clear",
+      "group": "horizontal",
+      "kind": "button",
+      "raw": 44,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Manual p.18 'Not available'; live firmware shows 'Not supported for this model!'",
+      "kc_hex": "0x6d",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8715f57e0debd89d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9481b9a60ae01c04",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_TRIG_MENU",
+      "name": "Trigger Menu",
+      "group": "trigger",
+      "kind": "button",
+      "raw": 39,
+      "status": "CONFIRMED",
+      "note": "Opens Trigger menu (Type, Source, Coupling, Slope, Mode, Holdoff)",
+      "kc_hex": "0x68",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "07d170320868d35c",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "13d8ad9b3537b598"
+      }
+    },
+    {
+      "id": "GDS_BTN_TRIG_50",
+      "name": "Trigger 50%",
+      "group": "trigger",
+      "kind": "button",
+      "raw": 40,
+      "status": "CONFIRMED",
+      "note": "Sets trigger level to 50% of active trigger channel (verified 24mV->88mV)",
+      "kc_hex": "0x69",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "9614bed8d23f6c0d",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "65784957a039731f",
+        "side_menu": "b6e537803cef1a36",
+        "bottom_menu": "474329ba0a24eb4a"
+      }
+    },
+    {
+      "id": "GDS_BTN_TRIG_FORCE",
+      "name": "Force-Trig",
+      "group": "trigger",
+      "kind": "button",
+      "raw": 56,
+      "status": "CONFIRMED",
+      "note": "Forces immediate trigger acquisition (ELF 0x32fe00 -> 0x40cdf4)",
+      "kc_hex": "0x79",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_BTN_CH1",
+      "name": "CH1",
+      "group": "vertical",
+      "kind": "button",
+      "raw": 45,
+      "status": "CONFIRMED",
+      "note": "Selects/toggles CH1 and opens CH1 menu",
+      "kc_hex": "0x6e",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "e29a296730152f57",
+        "status_bar": "962ec35ca6802be6",
+        "graticule": "a74770418571513c",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "71fb8be310c2e6bd"
+      }
+    },
+    {
+      "id": "GDS_BTN_CH2",
+      "name": "CH2",
+      "group": "vertical",
+      "kind": "button",
+      "raw": 53,
+      "status": "CONFIRMED",
+      "note": "Selects/toggles CH2 and opens CH2 menu",
+      "kc_hex": "0x76",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "97e50c0f012b8e7a",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "9675ec1c54360772",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "0ae04e999249bf51"
+      }
+    },
+    {
+      "id": "GDS_BTN_MATH",
+      "name": "Math",
+      "group": "vertical",
+      "kind": "button",
+      "raw": 46,
+      "status": "CONFIRMED",
+      "note": "Opens Math menu (Dual +/-/x/div, FFT, Advanced Math)",
+      "kc_hex": "0x6f",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "61a6d553279ae33c",
+        "status_bar": "c3366d0048bd481b",
+        "graticule": "f906d2e71dcaa410",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "679326328046d55a"
+      }
+    },
+    {
+      "id": "GDS_BTN_REF",
+      "name": "Ref",
+      "group": "vertical",
+      "kind": "button",
+      "raw": 47,
+      "status": "CONFIRMED",
+      "note": "Opens Reference Waveforms menu (R1..R4)",
+      "kc_hex": "0x70",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "b2734b0551d838cb",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "a5394a76fb3dd4fe",
+        "side_menu": "713a0cdfe41e51f9",
+        "bottom_menu": "9d3b05910a111ffe"
+      }
+    },
+    {
+      "id": "GDS_BTN_BUS",
+      "name": "Bus",
+      "group": "vertical",
+      "kind": "button",
+      "raw": 48,
+      "status": "CONFIRMED",
+      "note": "Opens Serial/Parallel Bus menu (UART/I2C/SPI/CAN/LIN)",
+      "kc_hex": "0x71",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "8073ed54cf86f83e",
+        "status_bar": "93d3fd4bbbd936ee",
+        "graticule": "2b49dd20b25aec12",
+        "side_menu": "cca622d96d73b46f",
+        "bottom_menu": "04667de7d315a745"
+      }
+    },
+    {
+      "id": "GDS_PUSH_VPOS1",
+      "name": "CH1 Position Push-to-Zero",
+      "group": "knob_push",
+      "kind": "knob_push",
+      "raw": 50,
+      "knob_id": "GDS_KNOB_VPOS1",
+      "status": "CONFIRMED",
+      "note": "Resets CH1 vertical position to 0.00V",
+      "kc_hex": "0x73",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "744eb8e009e7bb90",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "0af344cdf87a8546",
+        "side_menu": "2da2cd251dad6206",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_PUSH_VPOS2",
+      "name": "CH2 Position Push-to-Zero",
+      "group": "knob_push",
+      "kind": "knob_push",
+      "raw": 52,
+      "knob_id": "GDS_KNOB_VPOS2",
+      "status": "CONFIRMED",
+      "note": "Resets CH2 vertical position to 0.00V",
+      "kc_hex": "0x75",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "5ca417801ddf3227",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "727a378bc3c4d437",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_PUSH_HPOS",
+      "name": "Horizontal Position Push-to-Zero",
+      "group": "knob_push",
+      "kind": "knob_push",
+      "raw": 68,
+      "knob_id": "GDS_KNOB_HPOS",
+      "status": "CONFIRMED",
+      "note": "Resets horizontal position to 0.000s (verified -400ns->0.00000s)",
+      "kc_hex": "0x85",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "741b97e78236ac3e",
+        "status_bar": "156354d47e39f473",
+        "graticule": "748876323d631a5a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "3a71d40146e36f75"
+      }
+    },
+    {
+      "id": "GDS_PUSH_TRIG",
+      "name": "Trigger Level Push-to-Zero",
+      "group": "knob_push",
+      "kind": "knob_push",
+      "raw": 71,
+      "knob_id": "GDS_KNOB_TRIG",
+      "status": "CONFIRMED",
+      "note": "Resets trigger level to 0.00V (verified 24mV->0V)",
+      "kc_hex": "0x88",
+      "live_pass1_reacted": true,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "486c245365cd438e",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "3adc3775443db220",
+        "side_menu": "47f5c7857b4a6191",
+        "bottom_menu": "8e4ae95e1906e1be"
+      }
+    },
+    {
+      "id": "GDS_BTN_CH4_4CH_ONLY",
+      "name": "CH4 (4-ch models only)",
+      "group": "4ch_only",
+      "kind": "button",
+      "raw": 55,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "Checked against num_channels==2 -> nop",
+      "kc_hex": "0x78",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_PUSH_VPOS3_4CH_ONLY",
+      "name": "VPos3 Push (4-ch only)",
+      "group": "4ch_only",
+      "kind": "knob_push",
+      "raw": 70,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "No effect on 2-channel GDS-1202B",
+      "kc_hex": "0x87",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_PUSH_VPOS4_4CH_ONLY",
+      "name": "VPos4 Push (4-ch only)",
+      "group": "4ch_only",
+      "kind": "knob_push",
+      "raw": 72,
+      "status": "NOT_AVAILABLE_ON_1202B",
+      "note": "No effect on 2-channel GDS-1202B",
+      "kc_hex": "0x89",
+      "live_pass1_reacted": false,
+      "live_led_changed": false,
+      "live_hashes": {
+        "full": "d4a39b271516741f",
+        "status_bar": "1252c2aa0f5dc44d",
+        "graticule": "640f46932fee262a",
+        "side_menu": "506f7b094b444660",
+        "bottom_menu": "279045acac9e9d3f"
+      }
+    },
+    {
+      "id": "GDS_KNOB_VARIABLE",
+      "name": "Variable Knob",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 1,
+      "cw_dir": 1,
+      "ccw_dir": 0,
+      "status": "CONFIRMED",
+      "note": "Scrolls lists / adjusts numeric parameters",
+      "live_dir0_reacted": false,
+      "live_dir1_reacted": false
+    },
+    {
+      "id": "GDS_KNOB_HPOS",
+      "name": "Horizontal Position Knob",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 2,
+      "aliases_2ch": [
+        7
+      ],
+      "cw_dir": 1,
+      "ccw_dir": 0,
+      "push_raw": 68,
+      "status": "CONFIRMED",
+      "note": "2ch xlat 0x32d18c also maps enc 7->2",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_KNOB_SDIV",
+      "name": "Horizontal Scale (Time/div)",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 3,
+      "aliases_2ch": [
+        11
+      ],
+      "coarser_dir": 0,
+      "finer_dir": 1,
+      "status": "CONFIRMED",
+      "note": "dir=0 coarser s/div, dir=1 finer s/div; 2ch xlat maps enc 11->3",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_KNOB_TRIG",
+      "name": "Trigger Level Knob",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 4,
+      "cw_dir": 1,
+      "ccw_dir": 0,
+      "push_raw": 71,
+      "status": "CONFIRMED",
+      "note": "Adjusts trigger voltage threshold",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_KNOB_VPOS1",
+      "name": "CH1 Vertical Position Knob",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 5,
+      "cw_dir": 1,
+      "ccw_dir": 0,
+      "push_raw": 50,
+      "status": "CONFIRMED",
+      "note": "Moves CH1 trace vertically",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_KNOB_VPOS2",
+      "name": "CH2 Vertical Position Knob",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 6,
+      "cw_dir": 1,
+      "ccw_dir": 0,
+      "push_raw": 52,
+      "status": "CONFIRMED",
+      "note": "Moves CH2 trace vertically",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": false
+    },
+    {
+      "id": "GDS_KNOB_CH1_VDIV",
+      "name": "CH1 Vertical Scale (V/div)",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 9,
+      "coarser_dir": 0,
+      "finer_dir": 1,
+      "status": "CONFIRMED",
+      "note": "dir=0 coarser V/div, dir=1 finer V/div",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_KNOB_CH2_VDIV",
+      "name": "CH2 Vertical Scale (V/div)",
+      "group": "encoders",
+      "kind": "encoder",
+      "enc_id": 10,
+      "coarser_dir": 0,
+      "finer_dir": 1,
+      "status": "CONFIRMED",
+      "note": "dir=0 coarser V/div, dir=1 finer V/div",
+      "live_dir0_reacted": true,
+      "live_dir1_reacted": true
+    },
+    {
+      "id": "GDS_JACK_CH1",
+      "name": "CH1 BNC Input",
+      "group": "connectors",
+      "kind": "bnc",
+      "status": "HARDWARE_ONLY",
+      "note": "1 MOhm || 14 pF, CAT I"
+    },
+    {
+      "id": "GDS_JACK_CH2",
+      "name": "CH2 BNC Input",
+      "group": "connectors",
+      "kind": "bnc",
+      "status": "HARDWARE_ONLY",
+      "note": "1 MOhm || 14 pF, CAT I"
+    },
+    {
+      "id": "GDS_JACK_EXT_TRIG",
+      "name": "EXT TRIG BNC Input",
+      "group": "connectors",
+      "kind": "bnc",
+      "status": "HARDWARE_ONLY",
+      "note": "1 MOhm || 14 pF, +/-2.5V peak; unavailable when CH1 & CH2 both active"
+    },
+    {
+      "id": "GDS_TERM_PROBE_COMP",
+      "name": "Probe Comp 2V / 1kHz Output",
+      "group": "connectors",
+      "kind": "terminal",
+      "status": "HARDWARE_ONLY",
+      "note": "2 Vpp square wave, configurable 1 kHz..200 kHz in Utility->Probe Comp"
+    },
+    {
+      "id": "GDS_TERM_GND",
+      "name": "Front Ground Terminal",
+      "group": "connectors",
+      "kind": "terminal",
+      "status": "HARDWARE_ONLY",
+      "note": "Chassis ground reference"
+    },
+    {
+      "id": "GDS_PORT_USB_HOST",
+      "name": "Front USB Host Port",
+      "group": "connectors",
+      "kind": "usb",
+      "status": "HARDWARE_ONLY",
+      "note": "USB mass storage for Save/Recall/Hardcopy"
+    },
+    {
+      "id": "GDS_BTN_POWER",
+      "name": "Power Switch",
+      "group": "power",
+      "kind": "power_switch",
+      "status": "HARDWARE_ONLY",
+      "note": "Mains power toggle (front lower-left)"
+    }
+  ]
+}

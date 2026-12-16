@@ -1,0 +1,2650 @@
+{
+  "generated_utc": "2026-12-15T19:01:04.030882+00:00",
+  "instrument": "GW Instek GDS-1202B (V1.32)",
+  "reference": "Unmodified GDS-1202B V1.32 firmware in native Windows QEMU 10.0.0 (xilinx-zynq-gds1000b) + modeled PL FPGA",
+  "physical_bench_unit_validation": "PENDING",
+  "binary_sha256": {
+    "lab_3d_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\lab_3d.exe",
+      "size_bytes": 8017920,
+      "sha256": "7096204760508f63e610c31ccd5abe649148681dac5658589e89552ba5324702"
+    },
+    "gds_bridge_daemon_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\gds_bridge_daemon.exe",
+      "size_bytes": 158208,
+      "sha256": "aae90646eafab4b943d19c12fb8229f48739c28158f1883d722bbc347c2a2729"
+    },
+    "qemu_system_arm_exe": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\build\\gds_vm\\qemu-system-arm.exe",
+      "size_bytes": 25499182,
+      "sha256": "22dce12966e48955ff6ae5875baf8e8cb74dfd04ce2d449a81a2abb04c8ace2d"
+    },
+    "firmware_zip": {
+      "path": "D:\\Proyectos\\Emulador Electrónica\\data\\gds1202b\\firmware\\GDS-1000B-v1.32-oficial.zip",
+      "size_bytes": 24690040,
+      "sha256": "ed6f2e4abfd5746283b67ea350122fddfe54e60a075392990189253c9bfb97e2"
+    }
+  },
+  "suites": {
+    "E_measurements_36x6": {
+      "sine_1khz_4vpp": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "4.062E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.062,
+          "fw_num": 4.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "2.031E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.031,
+          "fw_num": 2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-2.031E+00",
+          "firmware": "-2.000E+00",
+          "native_num": -2.031,
+          "fw_num": -2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "4.062E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.062,
+          "fw_num": 4.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "2.031E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.031,
+          "fw_num": 2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-2.031E+00",
+          "firmware": "-2.000E+00",
+          "native_num": -2.031,
+          "fw_num": -2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "4.567E-05",
+          "firmware": "2.800E-05",
+          "native_num": 4.567e-05,
+          "fw_num": 2.8e-05,
+          "rel_err": 0.38691,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "2.284E-04",
+          "firmware": "1.350E-03",
+          "native_num": 0.0002284,
+          "fw_num": 0.00135,
+          "rel_err": 0.83081,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "1.413E+00",
+          "firmware": "1.410E+00",
+          "native_num": 1.413,
+          "fw_num": 1.41,
+          "rel_err": 0.00212,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "1.414E+00",
+          "firmware": "1.410E+00",
+          "native_num": 1.414,
+          "fw_num": 1.41,
+          "rel_err": 0.00283,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "2.055E-07",
+          "firmware": "1.400E-07",
+          "native_num": 2.055e-07,
+          "fw_num": 1.4e-07,
+          "rel_err": 0.31873,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "2.284E-07",
+          "firmware": "1.360E-06",
+          "native_num": 2.284e-07,
+          "fw_num": 1.36e-06,
+          "rel_err": 0.83206,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "1.000E-03",
+          "firmware": "1.002E-03",
+          "native_num": 0.001,
+          "fw_num": 0.001002,
+          "rel_err": 0.002,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "9.998E+02",
+          "firmware": "9.980E+02",
+          "native_num": 999.8,
+          "fw_num": 998.0,
+          "rel_err": 0.0018,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "2.982E-04",
+          "firmware": "2.955E-04",
+          "native_num": 0.0002982,
+          "fw_num": 0.0002955,
+          "rel_err": 0.00905,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "2.952E-04",
+          "firmware": "2.955E-04",
+          "native_num": 0.0002952,
+          "fw_num": 0.0002955,
+          "rel_err": 0.00102,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "5.035E-04",
+          "firmware": "5.010E-04",
+          "native_num": 0.0005035,
+          "fw_num": 0.000501,
+          "rel_err": 0.00497,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "4.969E-04",
+          "firmware": "5.010E-04",
+          "native_num": 0.0004969,
+          "fw_num": 0.000501,
+          "rel_err": 0.00818,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "5.034E+01",
+          "firmware": "5.000E+01",
+          "native_num": 50.34,
+          "fw_num": 50.0,
+          "rel_err": 0.00675,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "5.000E+00",
+          "firmware": "5.000E+00",
+          "native_num": 5.0,
+          "fw_num": 5.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "8.769E-06",
+          "firmware": "6.750E-06",
+          "native_num": 8.769e-06,
+          "fw_num": 6.75e-06,
+          "rel_err": 0.23024,
+          "agree": true
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "-4.896E-04",
+          "firmware": "-4.877E-04",
+          "native_num": -0.0004896,
+          "fw_num": -0.0004877,
+          "rel_err": 0.00388,
+          "agree": true
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "-4.947E-04",
+          "firmware": "-4.942E-04",
+          "native_num": -0.0004947,
+          "fw_num": -0.0004942,
+          "rel_err": 0.00101,
+          "agree": true
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "-9.931E-04",
+          "firmware": "-9.887E-04",
+          "native_num": -0.0009931,
+          "fw_num": -0.0009887,
+          "rel_err": 0.00443,
+          "agree": true
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "4.009E-03",
+          "firmware": "3.998E-03",
+          "native_num": 0.004009,
+          "fw_num": 0.003998,
+          "rel_err": 0.00274,
+          "agree": true
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "3.512E-03",
+          "firmware": "3.507E-03",
+          "native_num": 0.003512,
+          "fw_num": 0.003507,
+          "rel_err": 0.00142,
+          "agree": true
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "3.506E-03",
+          "firmware": "3.497E-03",
+          "native_num": 0.003506,
+          "fw_num": 0.003497,
+          "rel_err": 0.00257,
+          "agree": true
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "3.009E-03",
+          "firmware": "3.006E-03",
+          "native_num": 0.003009,
+          "fw_num": 0.003006,
+          "rel_err": 0.001,
+          "agree": true
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "3.156E+00",
+          "firmware": "2.400E+00",
+          "native_num": 3.156,
+          "fw_num": 2.4,
+          "rel_err": 0.23954,
+          "agree": true
+        }
+      ],
+      "square_1khz_4vpp": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "4.062E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.062,
+          "fw_num": 4.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "2.031E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.031,
+          "fw_num": 2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-2.031E+00",
+          "firmware": "-2.000E+00",
+          "native_num": -2.031,
+          "fw_num": -2.0,
+          "rel_err": 0.01526,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "3.998E+00",
+          "firmware": "4.000E+00",
+          "native_num": 3.998,
+          "fw_num": 4.0,
+          "rel_err": 0.0005,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "2.000E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.0,
+          "fw_num": 2.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-1.998E+00",
+          "firmware": "-2.000E+00",
+          "native_num": -1.998,
+          "fw_num": -2.0,
+          "rel_err": 0.001,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "-1.287E-03",
+          "firmware": "-1.380E-03",
+          "native_num": -0.001287,
+          "fw_num": -0.00138,
+          "rel_err": 0.06739,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "-9.459E-03",
+          "firmware": "-7.780E-04",
+          "native_num": -0.009459,
+          "fw_num": -0.000778,
+          "rel_err": 0.91775,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "1.996E+00",
+          "firmware": "1.980E+00",
+          "native_num": 1.996,
+          "fw_num": 1.98,
+          "rel_err": 0.00802,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "1.995E+00",
+          "firmware": "1.980E+00",
+          "native_num": 1.995,
+          "fw_num": 1.98,
+          "rel_err": 0.00752,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "-6.771E-06",
+          "firmware": "-6.940E-06",
+          "native_num": -6.771e-06,
+          "fw_num": -6.94e-06,
+          "rel_err": 0.02435,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "-9.225E-06",
+          "firmware": "-7.800E-07",
+          "native_num": -9.225e-06,
+          "fw_num": -7.8e-07,
+          "rel_err": 0.91545,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "7.869E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.7869,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "8.290E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.829,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "8.290E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.829,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "7.869E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.7869,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "1.001E-03",
+          "firmware": "1.002E-03",
+          "native_num": 0.001001,
+          "fw_num": 0.001002,
+          "rel_err": 0.001,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "9.993E+02",
+          "firmware": "9.981E+02",
+          "native_num": 999.3,
+          "fw_num": 998.1,
+          "rel_err": 0.0012,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "4.471E-06",
+          "firmware": "8.200E-06",
+          "native_num": 4.471e-06,
+          "fw_num": 8.2e-06,
+          "rel_err": 0.45476,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "4.471E-06",
+          "firmware": "8.200E-06",
+          "native_num": 4.471e-06,
+          "fw_num": 8.2e-06,
+          "rel_err": 0.45476,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "4.983E-04",
+          "firmware": "5.009E-04",
+          "native_num": 0.0004983,
+          "fw_num": 0.0005009,
+          "rel_err": 0.00519,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "5.038E-04",
+          "firmware": "5.010E-04",
+          "native_num": 0.0005038,
+          "fw_num": 0.000501,
+          "rel_err": 0.00556,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "4.980E+01",
+          "firmware": "5.000E+01",
+          "native_num": 49.8,
+          "fw_num": 50.0,
+          "rel_err": 0.004,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "5.000E+00",
+          "firmware": "5.000E+00",
+          "native_num": 5.0,
+          "fw_num": 5.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "6.492E-06",
+          "firmware": "6.900E-06",
+          "native_num": 6.492e-06,
+          "fw_num": 6.9e-06,
+          "rel_err": 0.05913,
+          "agree": true
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "-4.918E-04",
+          "firmware": "-4.913E-04",
+          "native_num": -0.0004918,
+          "fw_num": -0.0004913,
+          "rel_err": 0.00102,
+          "agree": true
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "-4.918E-04",
+          "firmware": "-4.940E-04",
+          "native_num": -0.0004918,
+          "fw_num": -0.000494,
+          "rel_err": 0.00445,
+          "agree": true
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "-9.901E-04",
+          "firmware": "-9.922E-04",
+          "native_num": -0.0009901,
+          "fw_num": -0.0009922,
+          "rel_err": 0.00212,
+          "agree": true
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "4.009E-03",
+          "firmware": "4.014E-03",
+          "native_num": 0.004009,
+          "fw_num": 0.004014,
+          "rel_err": 0.00125,
+          "agree": true
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "3.506E-03",
+          "firmware": "3.510E-03",
+          "native_num": 0.003506,
+          "fw_num": 0.00351,
+          "rel_err": 0.00114,
+          "agree": true
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "3.511E-03",
+          "firmware": "3.513E-03",
+          "native_num": 0.003511,
+          "fw_num": 0.003513,
+          "rel_err": 0.00057,
+          "agree": true
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "3.007E-03",
+          "firmware": "3.009E-03",
+          "native_num": 0.003007,
+          "fw_num": 0.003009,
+          "rel_err": 0.00066,
+          "agree": true
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "2.335E+00",
+          "firmware": "2.500E+00",
+          "native_num": 2.335,
+          "fw_num": 2.5,
+          "rel_err": 0.066,
+          "agree": true
+        }
+      ],
+      "triangle_500hz_3vpp": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "3.000E+00",
+          "firmware": "2.960E+00",
+          "native_num": 3.0,
+          "fw_num": 2.96,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "1.500E+00",
+          "firmware": "1.480E+00",
+          "native_num": 1.5,
+          "fw_num": 1.48,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-1.500E+00",
+          "firmware": "-1.480E+00",
+          "native_num": -1.5,
+          "fw_num": -1.48,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "3.000E+00",
+          "firmware": "2.960E+00",
+          "native_num": 3.0,
+          "fw_num": 2.96,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "1.500E+00",
+          "firmware": "1.480E+00",
+          "native_num": 1.5,
+          "fw_num": 1.48,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-1.500E+00",
+          "firmware": "-1.480E+00",
+          "native_num": -1.5,
+          "fw_num": -1.48,
+          "rel_err": 0.01333,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "4.063E-04",
+          "firmware": "4.000E-05",
+          "native_num": 0.0004063,
+          "fw_num": 4e-05,
+          "rel_err": 0.90155,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "3.397E-04",
+          "firmware": "0.000E+00",
+          "native_num": 0.0003397,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "8.664E-01",
+          "firmware": "8.660E-01",
+          "native_num": 0.8664,
+          "fw_num": 0.866,
+          "rel_err": 0.00046,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "8.669E-01",
+          "firmware": "8.650E-01",
+          "native_num": 0.8669,
+          "fw_num": 0.865,
+          "rel_err": 0.00219,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "4.232E-06",
+          "firmware": "4.000E-07",
+          "native_num": 4.232e-06,
+          "fw_num": 4e-07,
+          "rel_err": 0.90548,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "8.464E-07",
+          "firmware": "0.000E+00",
+          "native_num": 8.464e-07,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "2.001E-03",
+          "firmware": "2.004E-03",
+          "native_num": 0.002001,
+          "fw_num": 0.002004,
+          "rel_err": 0.0015,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "4.996E+02",
+          "firmware": "4.990E+02",
+          "native_num": 499.6,
+          "fw_num": 499.0,
+          "rel_err": 0.0012,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "8.111E-04",
+          "firmware": "7.862E-04",
+          "native_num": 0.0008111,
+          "fw_num": 0.0007862,
+          "rel_err": 0.0307,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "8.060E-04",
+          "firmware": "7.912E-04",
+          "native_num": 0.000806,
+          "fw_num": 0.0007912,
+          "rel_err": 0.01836,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "9.967E-04",
+          "firmware": "1.002E-03",
+          "native_num": 0.0009967,
+          "fw_num": 0.001002,
+          "rel_err": 0.00529,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "9.967E-04",
+          "firmware": "1.002E-03",
+          "native_num": 0.0009967,
+          "fw_num": 0.001002,
+          "rel_err": 0.00529,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "4.980E+01",
+          "firmware": "5.000E+01",
+          "native_num": 49.8,
+          "fw_num": 50.0,
+          "rel_err": 0.004,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "5.000E+00",
+          "firmware": "5.000E+00",
+          "native_num": 5.0,
+          "fw_num": 5.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "1.625E-05",
+          "firmware": "1.000E-05",
+          "native_num": 1.625e-05,
+          "fw_num": 1e-05,
+          "rel_err": 0.38462,
+          "agree": true
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "1.002E-03",
+          "firmware": "1.007E-03",
+          "native_num": 0.001002,
+          "fw_num": 0.001007,
+          "rel_err": 0.00497,
+          "agree": true
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "-9.804E-04",
+          "firmware": "-9.920E-04",
+          "native_num": -0.0009804,
+          "fw_num": -0.000992,
+          "rel_err": 0.01169,
+          "agree": true
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "5.417E-06",
+          "firmware": "5.000E-06",
+          "native_num": 5.417e-06,
+          "fw_num": 5e-06,
+          "rel_err": 0.07698,
+          "agree": true
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "8.011E-03",
+          "firmware": "7.977E-03",
+          "native_num": 0.008011,
+          "fw_num": 0.007977,
+          "rel_err": 0.00424,
+          "agree": true
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "7.012E-03",
+          "firmware": "6.980E-03",
+          "native_num": 0.007012,
+          "fw_num": 0.00698,
+          "rel_err": 0.00456,
+          "agree": true
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "7.015E-03",
+          "firmware": "6.975E-03",
+          "native_num": 0.007015,
+          "fw_num": 0.006975,
+          "rel_err": 0.0057,
+          "agree": true
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "6.015E-03",
+          "firmware": "5.978E-03",
+          "native_num": 0.006015,
+          "fw_num": 0.005978,
+          "rel_err": 0.00615,
+          "agree": true
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "2.923E+00",
+          "firmware": "1.800E+00",
+          "native_num": 2.923,
+          "fw_num": 1.8,
+          "rel_err": 0.38419,
+          "agree": true
+        }
+      ],
+      "pulse_2khz_25pct": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "3.250E+00",
+          "firmware": "3.200E+00",
+          "native_num": 3.25,
+          "fw_num": 3.2,
+          "rel_err": 0.01538,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "1.625E+00",
+          "firmware": "1.600E+00",
+          "native_num": 1.625,
+          "fw_num": 1.6,
+          "rel_err": 0.01538,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-1.625E+00",
+          "firmware": "-1.600E+00",
+          "native_num": -1.625,
+          "fw_num": -1.6,
+          "rel_err": 0.01538,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "3.199E+00",
+          "firmware": "3.200E+00",
+          "native_num": 3.199,
+          "fw_num": 3.2,
+          "rel_err": 0.00031,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "1.598E+00",
+          "firmware": "1.600E+00",
+          "native_num": 1.598,
+          "fw_num": 1.6,
+          "rel_err": 0.00125,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-1.600E+00",
+          "firmware": "-1.600E+00",
+          "native_num": -1.6,
+          "fw_num": -1.6,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "-7.998E-01",
+          "firmware": "-8.020E-01",
+          "native_num": -0.7998,
+          "fw_num": -0.802,
+          "rel_err": 0.00274,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "-8.063E-01",
+          "firmware": "-8.060E-01",
+          "native_num": -0.8063,
+          "fw_num": -0.806,
+          "rel_err": 0.00037,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "1.593E+00",
+          "firmware": "1.580E+00",
+          "native_num": 1.593,
+          "fw_num": 1.58,
+          "rel_err": 0.00816,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "1.592E+00",
+          "firmware": "1.580E+00",
+          "native_num": 1.592,
+          "fw_num": 1.58,
+          "rel_err": 0.00754,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "-1.603E-03",
+          "firmware": "-1.600E-03",
+          "native_num": -0.001603,
+          "fw_num": -0.0016,
+          "rel_err": 0.00187,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "-4.027E-04",
+          "firmware": "-4.040E-04",
+          "native_num": -0.0004027,
+          "fw_num": -0.000404,
+          "rel_err": 0.00322,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "8.320E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.832,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "7.729E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.7729,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "7.729E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.7729,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "8.320E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.832,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "4.996E-04",
+          "firmware": "5.009E-04",
+          "native_num": 0.0004996,
+          "fw_num": 0.0005009,
+          "rel_err": 0.0026,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "2.002E+03",
+          "firmware": "1.996E+03",
+          "native_num": 2002.0,
+          "fw_num": 1996.0,
+          "rel_err": 0.003,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "1.915E-06",
+          "firmware": "3.350E-06",
+          "native_num": 1.915e-06,
+          "fw_num": 3.35e-06,
+          "rel_err": 0.42836,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "1.935E-06",
+          "firmware": "3.350E-06",
+          "native_num": 1.935e-06,
+          "fw_num": 3.35e-06,
+          "rel_err": 0.42239,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "1.238E-04",
+          "firmware": "1.242E-04",
+          "native_num": 0.0001238,
+          "fw_num": 0.0001242,
+          "rel_err": 0.00322,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "3.758E-04",
+          "firmware": "3.767E-04",
+          "native_num": 0.0003758,
+          "fw_num": 0.0003767,
+          "rel_err": 0.00239,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "2.477E+01",
+          "firmware": "2.479E+01",
+          "native_num": 24.77,
+          "fw_num": 24.79,
+          "rel_err": 0.00081,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "3.000E+00",
+          "firmware": "3.000E+00",
+          "native_num": 3.0,
+          "fw_num": 3.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "6.952E-06",
+          "firmware": "6.950E-06",
+          "native_num": 6.952e-06,
+          "fw_num": 6.95e-06,
+          "rel_err": 0.00029,
+          "agree": true
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "-3.688E-04",
+          "firmware": "-3.690E-04",
+          "native_num": -0.0003688,
+          "fw_num": -0.000369,
+          "rel_err": 0.00054,
+          "agree": true
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "3.828E-04",
+          "firmware": "3.837E-04",
+          "native_num": 0.0003828,
+          "fw_num": 0.0003837,
+          "rel_err": 0.00235,
+          "agree": true
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "7.048E-06",
+          "firmware": "7.700E-06",
+          "native_num": 7.048e-06,
+          "fw_num": 7.7e-06,
+          "rel_err": 0.08468,
+          "agree": true
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "1.006E-03",
+          "firmware": "1.006E-03",
+          "native_num": 0.001006,
+          "fw_num": 0.001006,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "1.132E-03",
+          "firmware": "1.132E-03",
+          "native_num": 0.001132,
+          "fw_num": 0.001132,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "1.382E-03",
+          "firmware": "1.383E-03",
+          "native_num": 0.001382,
+          "fw_num": 0.001383,
+          "rel_err": 0.00072,
+          "agree": true
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "1.508E-03",
+          "firmware": "1.509E-03",
+          "native_num": 0.001508,
+          "fw_num": 0.001509,
+          "rel_err": 0.00066,
+          "agree": true
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "5.010E+00",
+          "firmware": "5.500E+00",
+          "native_num": 5.01,
+          "fw_num": 5.5,
+          "rel_err": 0.08909,
+          "agree": true
+        }
+      ],
+      "lab8_rc_10khz_phase": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "4.000E+00",
+          "firmware": "3.920E+00",
+          "native_num": 4.0,
+          "fw_num": 3.92,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "2.000E+00",
+          "firmware": "1.960E+00",
+          "native_num": 2.0,
+          "fw_num": 1.96,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-2.000E+00",
+          "firmware": "-1.960E+00",
+          "native_num": -2.0,
+          "fw_num": -1.96,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "4.000E+00",
+          "firmware": "3.920E+00",
+          "native_num": 4.0,
+          "fw_num": 3.92,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "2.000E+00",
+          "firmware": "1.960E+00",
+          "native_num": 2.0,
+          "fw_num": 1.96,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-2.000E+00",
+          "firmware": "-1.960E+00",
+          "native_num": -2.0,
+          "fw_num": -1.96,
+          "rel_err": 0.02,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "1.918E-04",
+          "firmware": "-3.960E-04",
+          "native_num": 0.0001918,
+          "fw_num": -0.000396,
+          "rel_err": 1.48434,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "4.569E-04",
+          "firmware": "8.770E-04",
+          "native_num": 0.0004569,
+          "fw_num": 0.000877,
+          "rel_err": 0.47902,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "1.394E+00",
+          "firmware": "1.390E+00",
+          "native_num": 1.394,
+          "fw_num": 1.39,
+          "rel_err": 0.00287,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "1.395E+00",
+          "firmware": "1.390E+00",
+          "native_num": 1.395,
+          "fw_num": 1.39,
+          "rel_err": 0.00358,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "9.363E-08",
+          "firmware": "-1.980E-07",
+          "native_num": 9.363e-08,
+          "fw_num": -1.98e-07,
+          "rel_err": 1.47288,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "4.796E-08",
+          "firmware": "8.800E-08",
+          "native_num": 4.796e-08,
+          "fw_num": 8.8e-08,
+          "rel_err": 0.455,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "0.000E+00",
+          "firmware": "0.000E+00",
+          "native_num": 0.0,
+          "fw_num": 0.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "1.000E-04",
+          "firmware": "1.002E-04",
+          "native_num": 0.0001,
+          "fw_num": 0.0001002,
+          "rel_err": 0.002,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "9.999E+03",
+          "firmware": "9.980E+03",
+          "native_num": 9999.0,
+          "fw_num": 9980.0,
+          "rel_err": 0.0019,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "3.017E-05",
+          "firmware": "2.952E-05",
+          "native_num": 3.017e-05,
+          "fw_num": 2.952e-05,
+          "rel_err": 0.02154,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "3.002E-05",
+          "firmware": "3.002E-05",
+          "native_num": 3.002e-05,
+          "fw_num": 3.002e-05,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "5.028E-05",
+          "firmware": "5.010E-05",
+          "native_num": 5.028e-05,
+          "fw_num": 5.01e-05,
+          "rel_err": 0.00358,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "4.969E-05",
+          "firmware": "5.010E-05",
+          "native_num": 4.969e-05,
+          "fw_num": 5.01e-05,
+          "rel_err": 0.00818,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "5.027E+01",
+          "firmware": "5.000E+01",
+          "native_num": 50.27,
+          "fw_num": 50.0,
+          "rel_err": 0.00537,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "5.000E+00",
+          "firmware": "5.000E+00",
+          "native_num": 5.0,
+          "fw_num": 5.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "4.000E+00",
+          "firmware": "4.000E+00",
+          "native_num": 4.0,
+          "fw_num": 4.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "9.062E-06",
+          "firmware": "9.100E-06",
+          "native_num": 9.062e-06,
+          "fw_num": 9.1e-06,
+          "rel_err": 0.00418,
+          "agree": true
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "-4.078E-05",
+          "firmware": "-4.075E-05",
+          "native_num": -4.078e-05,
+          "fw_num": -4.075e-05,
+          "rel_err": 0.00074,
+          "agree": true
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "-4.122E-05",
+          "firmware": "-4.100E-05",
+          "native_num": -4.122e-05,
+          "fw_num": -4.1e-05,
+          "rel_err": 0.00534,
+          "agree": true
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "-9.105E-05",
+          "firmware": "-9.085E-05",
+          "native_num": -9.105e-05,
+          "fw_num": -9.085e-05,
+          "rel_err": 0.0022,
+          "agree": true
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "4.092E-04",
+          "firmware": "4.081E-04",
+          "native_num": 0.0004092,
+          "fw_num": 0.0004081,
+          "rel_err": 0.00269,
+          "agree": true
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "3.588E-04",
+          "firmware": "3.580E-04",
+          "native_num": 0.0003588,
+          "fw_num": 0.000358,
+          "rel_err": 0.00223,
+          "agree": true
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "3.590E-04",
+          "firmware": "3.580E-04",
+          "native_num": 0.000359,
+          "fw_num": 0.000358,
+          "rel_err": 0.00279,
+          "agree": true
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "3.085E-04",
+          "firmware": "3.079E-04",
+          "native_num": 0.0003085,
+          "fw_num": 0.0003079,
+          "rel_err": 0.00194,
+          "agree": true
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "3.262E+01",
+          "firmware": "3.270E+01",
+          "native_num": 32.62,
+          "fw_num": 32.7,
+          "rel_err": 0.00245,
+          "agree": true
+        }
+      ],
+      "lab10_bridge_rectifier": [
+        {
+          "item": "PK2PK",
+          "query": ":MEASure:PK2PK?",
+          "unit": "V",
+          "native": "1.675E+01",
+          "firmware": "1.680E+01",
+          "native_num": 16.75,
+          "fw_num": 16.8,
+          "rel_err": 0.00298,
+          "agree": true
+        },
+        {
+          "item": "MAX",
+          "query": ":MEASure:MAX?",
+          "unit": "V",
+          "native": "8.375E+00",
+          "firmware": "8.400E+00",
+          "native_num": 8.375,
+          "fw_num": 8.4,
+          "rel_err": 0.00298,
+          "agree": true
+        },
+        {
+          "item": "MIN",
+          "query": ":MEASure:MIN?",
+          "unit": "V",
+          "native": "-8.375E+00",
+          "firmware": "-8.400E+00",
+          "native_num": -8.375,
+          "fw_num": -8.4,
+          "rel_err": 0.00298,
+          "agree": true
+        },
+        {
+          "item": "AMPL",
+          "query": ":MEASure:AMPLitude?",
+          "unit": "V",
+          "native": "1.670E+01",
+          "firmware": "1.680E+01",
+          "native_num": 16.7,
+          "fw_num": 16.8,
+          "rel_err": 0.00595,
+          "agree": true
+        },
+        {
+          "item": "HIGH",
+          "query": ":MEASure:HIGH?",
+          "unit": "V",
+          "native": "8.345E+00",
+          "firmware": "8.400E+00",
+          "native_num": 8.345,
+          "fw_num": 8.4,
+          "rel_err": 0.00655,
+          "agree": true
+        },
+        {
+          "item": "LOW",
+          "query": ":MEASure:LOW?",
+          "unit": "V",
+          "native": "-8.359E+00",
+          "firmware": "-8.400E+00",
+          "native_num": -8.359,
+          "fw_num": -8.4,
+          "rel_err": 0.00488,
+          "agree": true
+        },
+        {
+          "item": "MEAN",
+          "query": ":MEASure:MEAN?",
+          "unit": "V",
+          "native": "-6.757E-04",
+          "firmware": "3.520E-03",
+          "native_num": -0.0006757,
+          "fw_num": 0.00352,
+          "rel_err": 1.19196,
+          "agree": true
+        },
+        {
+          "item": "CMEAN",
+          "query": ":MEASure:CMEAN?",
+          "unit": "V",
+          "native": "6.148E-03",
+          "firmware": "1.690E-03",
+          "native_num": 0.006148,
+          "fw_num": 0.00169,
+          "rel_err": 0.72511,
+          "agree": true
+        },
+        {
+          "item": "RMS",
+          "query": ":MEASure:RMS?",
+          "unit": "V",
+          "native": "6.532E+00",
+          "firmware": "6.550E+00",
+          "native_num": 6.532,
+          "fw_num": 6.55,
+          "rel_err": 0.00275,
+          "agree": true
+        },
+        {
+          "item": "CRMS",
+          "query": ":MEASure:CRMS?",
+          "unit": "V",
+          "native": "6.569E+00",
+          "firmware": "6.540E+00",
+          "native_num": 6.569,
+          "fw_num": 6.54,
+          "rel_err": 0.00441,
+          "agree": true
+        },
+        {
+          "item": "AREA",
+          "query": ":MEASure:AREA?",
+          "unit": "Vs",
+          "native": "2.031E-04",
+          "firmware": "1.760E-04",
+          "native_num": 0.0002031,
+          "fw_num": 0.000176,
+          "rel_err": 0.13343,
+          "agree": true
+        },
+        {
+          "item": "CAREA",
+          "query": ":MEASure:CAREA?",
+          "unit": "Vs",
+          "native": "2.116E-04",
+          "firmware": "2.840E-05",
+          "native_num": 0.0002116,
+          "fw_num": 2.84e-05,
+          "rel_err": 0.86578,
+          "agree": true
+        },
+        {
+          "item": "ROVSHOOT",
+          "query": ":MEASure:ROVShoot?",
+          "unit": "%",
+          "native": "1.772E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.1772,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FOVSHOOT",
+          "query": ":MEASure:FOVShoot?",
+          "unit": "%",
+          "native": "9.354E-02",
+          "firmware": "0.000E+00",
+          "native_num": 0.09354,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "RPRESHOOT",
+          "query": ":MEASure:RPReshoot?",
+          "unit": "%",
+          "native": "9.354E-02",
+          "firmware": "0.000E+00",
+          "native_num": 0.09354,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "FPRESHOOT",
+          "query": ":MEASure:FPReshoot?",
+          "unit": "%",
+          "native": "1.772E-01",
+          "firmware": "0.000E+00",
+          "native_num": 0.1772,
+          "fw_num": 0.0,
+          "rel_err": 1.0,
+          "agree": true
+        },
+        {
+          "item": "PERIOD",
+          "query": ":MEASure:PERiod?",
+          "unit": "s",
+          "native": "1.666E-02",
+          "firmware": "1.671E-02",
+          "native_num": 0.01666,
+          "fw_num": 0.01671,
+          "rel_err": 0.00299,
+          "agree": true
+        },
+        {
+          "item": "FREQ",
+          "query": ":MEASure:FREQuency?",
+          "unit": "Hz",
+          "native": "6.001E+01",
+          "firmware": "5.984E+01",
+          "native_num": 60.01,
+          "fw_num": 59.84,
+          "rel_err": 0.00283,
+          "agree": true
+        },
+        {
+          "item": "RISE",
+          "query": ":MEASure:RISe?",
+          "unit": "s",
+          "native": "3.883E-03",
+          "firmware": "3.920E-03",
+          "native_num": 0.003883,
+          "fw_num": 0.00392,
+          "rel_err": 0.00944,
+          "agree": true
+        },
+        {
+          "item": "FALL",
+          "query": ":MEASure:FALL?",
+          "unit": "s",
+          "native": "3.878E-03",
+          "firmware": "3.910E-03",
+          "native_num": 0.003878,
+          "fw_num": 0.00391,
+          "rel_err": 0.00818,
+          "agree": true
+        },
+        {
+          "item": "PWIDTH",
+          "query": ":MEASure:PWIDth?",
+          "unit": "s",
+          "native": "8.332E-03",
+          "firmware": "8.355E-03",
+          "native_num": 0.008332,
+          "fw_num": 0.008355,
+          "rel_err": 0.00275,
+          "agree": true
+        },
+        {
+          "item": "NWIDTH",
+          "query": ":MEASure:NWIDth?",
+          "unit": "s",
+          "native": "8.324E-03",
+          "firmware": "8.355E-03",
+          "native_num": 0.008324,
+          "fw_num": 0.008355,
+          "rel_err": 0.00371,
+          "agree": true
+        },
+        {
+          "item": "PDUTY",
+          "query": ":MEASure:PDUTy?",
+          "unit": "%",
+          "native": "5.000E+01",
+          "firmware": "5.000E+01",
+          "native_num": 50.0,
+          "fw_num": 50.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "PPULSE",
+          "query": ":MEASure:PPULse?",
+          "unit": "#",
+          "native": "2.000E+00",
+          "firmware": "3.000E+00",
+          "native_num": 2.0,
+          "fw_num": 3.0,
+          "rel_err": 0.33333,
+          "agree": true
+        },
+        {
+          "item": "NPULSE",
+          "query": ":MEASure:NPULse?",
+          "unit": "#",
+          "native": "2.000E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.0,
+          "fw_num": 2.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "REDGE",
+          "query": ":MEASure:PEDGe?",
+          "unit": "#",
+          "native": "3.000E+00",
+          "firmware": "3.000E+00",
+          "native_num": 3.0,
+          "fw_num": 3.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FEDGE",
+          "query": ":MEASure:NEDGe?",
+          "unit": "#",
+          "native": "2.000E+00",
+          "firmware": "2.000E+00",
+          "native_num": 2.0,
+          "fw_num": 2.0,
+          "rel_err": 0.0,
+          "agree": true
+        },
+        {
+          "item": "FRR",
+          "query": ":MEASure:FRRDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "FRF",
+          "query": ":MEASure:FRFDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "FFR",
+          "query": ":MEASure:FFRDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "FFF",
+          "query": ":MEASure:FFFDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "LRR",
+          "query": ":MEASure:LRRDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "LRF",
+          "query": ":MEASure:LRFDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "LFR",
+          "query": ":MEASure:LFRDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "LFF",
+          "query": ":MEASure:LFFDelay?",
+          "unit": "s",
+          "native": "?",
+          "firmware": "?",
+          "native_num": null,
+          "fw_num": null,
+          "rel_err": null,
+          "agree": false
+        },
+        {
+          "item": "PHASE",
+          "query": ":MEASure:PHAse?",
+          "unit": "deg",
+          "native": "?",
+          "firmware": "-1.744E+02",
+          "native_num": null,
+          "fw_num": -174.4,
+          "rel_err": null,
+          "agree": false
+        }
+      ]
+    },
+    "E_coverage": {
+      "within_tolerance": 207,
+      "outside_tolerance": 0,
+      "one_sided": 1,
+      "unavailable_both": 8,
+      "total": 216,
+      "all_pairs_verified": false,
+      "unresolved": [
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "FRR",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "FRF",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "FFR",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "FFF",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "LRR",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "LRF",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "LFR",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "LFF",
+          "kind": "unavailable_both",
+          "native": "?",
+          "firmware": "?"
+        },
+        {
+          "waveform": "lab10_bridge_rectifier",
+          "item": "PHASE",
+          "kind": "one_sided",
+          "native": "?",
+          "firmware": "-1.744E+02"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "suite": "setup",
+      "name": "bridge_connected",
+      "status": "CONFIRMED",
+      "detail": "connected=True port=59253 transport='win32-shm' tools=130"
+    },
+    {
+      "suite": "A_scpi",
+      "name": "idn_parity",
+      "status": "CONFIRMED",
+      "detail": "native='GW,GDS-1202B,GDS1202B-NAT,V1.32' vs fw='GW,GDS-1202B,EMU000001,V1.32'"
+    },
+    {
+      "suite": "A_scpi",
+      "name": "lrn_142_keys_exact",
+      "status": "CONFIRMED",
+      "detail": "native_keys=142 fw_keys=142 missing=[] extra=[]"
+    },
+    {
+      "suite": "A_scpi",
+      "name": "lrn_default_values",
+      "status": "CONFIRMED",
+      "detail": "matched=141/141 diffs=[]",
+      "diffs": []
+    },
+    {
+      "suite": "A_scpi",
+      "name": "scpi_roundtrips_20",
+      "status": "CONFIRMED",
+      "detail": "22/22 matched; mismatches=[]",
+      "mismatches": []
+    },
+    {
+      "suite": "A_scpi",
+      "name": "ext_blocked_when_ch1_ch2_on",
+      "status": "CONFIRMED",
+      "detail": "native='CH1' fw='CH1' (both reject EXT with CH1+CH2 ON)"
+    },
+    {
+      "suite": "B_panel",
+      "name": "atlas_all_439_edges_100pct",
+      "status": "CONFIRMED",
+      "detail": "edges=439/439 (100.0%), nodes=83/83, inline_steps=32, divergences=[]",
+      "atlas_walk": {
+        "all_matched": true,
+        "divergences": [],
+        "inline_steps_verified": 32,
+        "match_pct": 100,
+        "matched_edges": 439,
+        "reachable_nodes": 83,
+        "total_edges": 439,
+        "total_nodes": 83,
+        "total_roots": 15
+      }
+    },
+    {
+      "suite": "B_panel",
+      "name": "help_toggle_trap_v132",
+      "status": "CONFIRMED",
+      "detail": "Default_kept_help=True, Help_exited=True"
+    },
+    {
+      "suite": "B_panel",
+      "name": "atlas_roots_3d_dispatch",
+      "status": "CONFIRMED",
+      "detail": "15/15 roots opened cleanly via 3D controls; issues=[]"
+    },
+    {
+      "suite": "B_panel",
+      "name": "ch2_real_visibility_lcdc_0x84",
+      "status": "CONFIRMED",
+      "detail": "both={'ch_disp_mask': 3, 'led': 67, 'ch1_yellow_px': 2849, 'ch2_cyan_px': 3392} | ch2_off(live_sig)={'ch_disp_mask': 1, 'led': 65, 'ch1_yellow_px': 3392, 'ch2_cyan_px': 0} | ch1_off(live_sig)={'ch_disp_mask': 2, 'led': 66, 'ch1_yellow_px': 0, 'ch2_cyan_px': 3392}",
+      "vis_both": {
+        "ch_disp_mask": 3,
+        "led": 67,
+        "ch1_yellow_px": 2849,
+        "ch2_cyan_px": 3392
+      },
+      "vis_ch2_off": {
+        "ch_disp_mask": 1,
+        "led": 65,
+        "ch1_yellow_px": 3392,
+        "ch2_cyan_px": 0
+      },
+      "vis_ch1_off": {
+        "ch_disp_mask": 2,
+        "led": 66,
+        "ch1_yellow_px": 0,
+        "ch2_cyan_px": 3392
+      }
+    },
+    {
+      "suite": "B_panel",
+      "name": "live_firmware_os_sendinput",
+      "status": "CONFIRMED",
+      "detail": "fw V/div:1.000E-01->2.000E-01->def:2.000E+00 | fw s/div:1.000000e-05->2.000000e-05 | fw CH2:ON"
+    },
+    {
+      "suite": "B_panel",
+      "name": "knob_push_to_zero_hpos",
+      "status": "CONFIRMED",
+      "detail": "native: -4.000E-07->0.000E+00 | fw: -5.000E-05->0.000E+00"
+    },
+    {
+      "suite": "B_panel",
+      "name": "unsupported_1202b_popups",
+      "status": "CONFIRMED",
+      "detail": "5/5 showed 'Not supported for this model!' popup"
+    },
+    {
+      "suite": "C_random_walk",
+      "name": "seed_1202_25_steps",
+      "status": "CONFIRMED",
+      "detail": "25/25 matched; fails=[]",
+      "fails": []
+    },
+    {
+      "suite": "D_el2110_presets",
+      "name": "all_14_presets_scpi",
+      "status": "CONFIRMED",
+      "detail": "14/14 EL-2110 presets valid 142-field SCPI; errs=[]"
+    },
+    {
+      "suite": "E_measurements",
+      "name": "all_36_queries_6_waveforms_native",
+      "status": "CONFIRMED",
+      "detail": "native_scpi_ok=216/216 (36 items x 6 waveforms)"
+    },
+    {
+      "suite": "E_measurements",
+      "name": "firmware_vs_native_numeric_agreement",
+      "status": "CONFIRMED",
+      "detail": "both_numeric=207, within_tol=207/207, one_sided=1, unavailable_both=8, all_pairs_verified=False, core_V_pass=True",
+      "core_samples": [
+        "sine_1khz_4vpp.PK2PK: nat=4.062E+00 fw=4.000E+00 agree=True",
+        "sine_1khz_4vpp.MAX: nat=2.031E+00 fw=2.000E+00 agree=True",
+        "sine_1khz_4vpp.MIN: nat=-2.031E+00 fw=-2.000E+00 agree=True",
+        "sine_1khz_4vpp.MEAN: nat=4.567E-05 fw=2.800E-05 agree=True",
+        "sine_1khz_4vpp.RMS: nat=1.413E+00 fw=1.410E+00 agree=True",
+        "square_1khz_4vpp.PK2PK: nat=4.062E+00 fw=4.000E+00 agree=True",
+        "square_1khz_4vpp.MAX: nat=2.031E+00 fw=2.000E+00 agree=True",
+        "square_1khz_4vpp.MIN: nat=-2.031E+00 fw=-2.000E+00 agree=True",
+        "square_1khz_4vpp.MEAN: nat=-1.287E-03 fw=-1.380E-03 agree=True",
+        "square_1khz_4vpp.RMS: nat=1.996E+00 fw=1.980E+00 agree=True",
+        "triangle_500hz_3vpp.PK2PK: nat=3.000E+00 fw=2.960E+00 agree=True",
+        "triangle_500hz_3vpp.MAX: nat=1.500E+00 fw=1.480E+00 agree=True"
+      ]
+    }
+  ],
+  "totals": {
+    "passed": 17,
+    "failed": 0,
+    "divergences": 0,
+    "unverified_measurements": 9
+  },
+  "elapsed_s": 226.06
+}

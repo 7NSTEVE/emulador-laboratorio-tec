@@ -1,0 +1,166 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "7404",
+  "expansionItemId": "digital-not-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SNx4HC04 Hex Inverters",
+    "documentId": "SCLS078H",
+    "revision": "Rev. H (April 2021)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc04.pdf",
+    "localFilename": "sn74hc04.pdf",
+    "sha256": "e86dde2d0d4189820f270b3fb60085f1e5a1d654aad946953a9bcde30edae3fe"
+  },
+  "probe": {
+    "circuitMode": "gate_logic",
+    "kind": "GATE",
+    "subtype": "NOT",
+    "psuV": 5.0,
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN1",
+      "3": "OUT",
+      "4": "VDD",
+      "5": "VSS"
+    },
+    "catalogEntryId": "dig_ttl_cmos_gates",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 (N) body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 1,
+      "condition": "SN74HC04N PDIP-14 nominal body length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 (N) body width",
+      "unit": "mm",
+      "expected": 6.4,
+      "tolerance": 0.3,
+      "page": 1,
+      "condition": "SN74HC04N PDIP-14 body width 6.40 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP (N) package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Logic NOT inverter active symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active inverter symbol pins",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm (0.100 in) JEDEC MS-001 DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "IN1/OUT/VDD/VSS distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active inverter pin connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "NOT VOL at VCC=5 V, A=HIGH",
+      "unit": "V",
+      "expected": 0.05,
+      "tolerance": 0.15,
+      "page": 5,
+      "condition": "SN74HC04 VOL <= 0.1 V at light load",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "NOT VOH at VCC=5 V, A=LOW",
+      "unit": "V",
+      "expected": 4.95,
+      "tolerance": 0.2,
+      "page": 5,
+      "condition": "SN74HC04 VOH >= 4.9 V at light load",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 (N) junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 60.7,
+      "tolerance": 5.0,
+      "page": 5,
+      "condition": "Section 6.4 Thermal Information: N (PDIP-14) RthJA = 60.7 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ci (2 V to 6 V)",
+      "unit": "F",
+      "expected": 6.5e-12,
+      "tolerance": 3.5e-12,
+      "page": 5,
+      "condition": "Section 6.5 Ci = 3 pF typ, 10 pF max (band 3..10 pF)",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair restoration",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Absolute Maximum Ratings ESD / clamp fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI SCLS078H PDF SHA-256 verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "catalog_reference_observations_tests registered in CMakeLists.txt",
+      "kind": "exact"
+    }
+  ]
+}

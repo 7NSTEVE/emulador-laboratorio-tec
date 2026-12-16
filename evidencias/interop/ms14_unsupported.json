@@ -1,0 +1,450 @@
+{
+  "schema": "lab.interop.ms14-unsupported-inventory/1",
+  "filesScanned": 39,
+  "totalMapped": 2770,
+  "totalUnsupported": 52,
+  "byReason": {
+    "Sin terminales conectados": 41,
+    "Sección digital incompleta (faltan entradas o salida)": 5,
+    "Sección digital incompleta (74LS374 sin pares D/Q)": 2,
+    "Sección digital incompleta (74LS374 sin reloj CLK)": 2,
+    "Terminal abierto o cortocircuitado": 1,
+    "Sección digital incompleta (7482 sin A1/B1/A2/B2/S1/S2)": 1
+  },
+  "byPartAndReason": {
+    "::74LS08N | Sin terminales conectados": 12,
+    "::GROUND | Sin terminales conectados": 8,
+    "::74LS32N | Sin terminales conectados": 7,
+    "::74LS04N | Sin terminales conectados": 4,
+    ":: | Sin terminales conectados": 4,
+    "::74LS374N | Sección digital incompleta (74LS374 sin pares D/Q)": 2,
+    "::DSWPK_3 | Sin terminales conectados": 2,
+    "::DSWPK_4 | Sin terminales conectados": 2,
+    "::74LS374N | Sección digital incompleta (74LS374 sin reloj CLK)": 2,
+    "::74LS32D | Sección digital incompleta (faltan entradas o salida)": 2,
+    "::74LS08J | Sección digital incompleta (faltan entradas o salida)": 2,
+    "::LED_blue | Terminal abierto o cortocircuitado": 1,
+    "::DIPSW1 | Sin terminales conectados": 1,
+    "::74LS374N | Sin terminales conectados": 1,
+    "::74LS08N | Sección digital incompleta (faltan entradas o salida)": 1,
+    "::7482J | Sección digital incompleta (7482 sin A1/B1/A2/B2/S1/S2)": 1
+  },
+  "instances": [
+    {
+      "file": "02 Electrónica Analógica/Circuitos Integrados Analógicos/Simulaciones/1-2018-Triangular.ms14",
+      "id": "121700312",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "119249120",
+      "ref": "LED1",
+      "family": "",
+      "part": "LED_blue",
+      "reason": "Terminal abierto o cortocircuitado"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "119251360",
+      "ref": "U13",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122284160",
+      "ref": "U6",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122288864",
+      "ref": "U8",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122291664",
+      "ref": "U12",
+      "family": "",
+      "part": "74LS04N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122292672",
+      "ref": "U10",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122294800",
+      "ref": "U1",
+      "family": "",
+      "part": "74LS374N",
+      "reason": "Sección digital incompleta (74LS374 sin pares D/Q)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122296032",
+      "ref": "U2",
+      "family": "",
+      "part": "74LS04N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "122297824",
+      "ref": "U5",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Circuito secuencial/Circuito secuencial_v2_GUIA MONTAJE.ms14",
+      "id": "377449472",
+      "ref": "U3",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "342058440",
+      "ref": "S6",
+      "family": "",
+      "part": "DSWPK_3",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "342669504",
+      "ref": "U30",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "342672624",
+      "ref": "U27",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "344541024",
+      "ref": "U26",
+      "family": "",
+      "part": "74LS04N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "344541960",
+      "ref": "U29",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "344546640",
+      "ref": "U25",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "345348104",
+      "ref": "U21",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "345352056",
+      "ref": "U22",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "345352784",
+      "ref": "S7",
+      "family": "",
+      "part": "DSWPK_3",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "345353304",
+      "ref": "U20",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346472776",
+      "ref": "U28",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346474440",
+      "ref": "U24",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346475272",
+      "ref": "U23",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346479224",
+      "ref": "S8",
+      "family": "",
+      "part": "DIPSW1",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346632080",
+      "ref": "U15",
+      "family": "",
+      "part": "74LS32N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346633952",
+      "ref": "U16",
+      "family": "",
+      "part": "74LS04N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346635200",
+      "ref": "U17",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346635928",
+      "ref": "S4",
+      "family": "",
+      "part": "DSWPK_4",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346637384",
+      "ref": "U18",
+      "family": "",
+      "part": "74LS374N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346641440",
+      "ref": "S5",
+      "family": "",
+      "part": "DSWPK_4",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P2/Temporizador/Prueba/SIMULACION TEMPORIZADOR.ms14",
+      "id": "346646952",
+      "ref": "U19",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Circuito Multiplicador_Completo.ms14",
+      "id": "311620840",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Circuito Multiplicador_Completo.ms14",
+      "id": "313902344",
+      "ref": "A2",
+      "family": "",
+      "part": "",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Circuito Multiplicador_Completo.ms14",
+      "id": "313902968",
+      "ref": "A3",
+      "family": "",
+      "part": "",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Circuito Multiplicador_Completo.ms14",
+      "id": "313903072",
+      "ref": "A4",
+      "family": "",
+      "part": "",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Circuito Multiplicador_Completo_Copias.ms14",
+      "id": "108244832",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/COPIAS/Circuito Multiplicador_Completo.ms14",
+      "id": "281964488",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Registro_3 bits_Simple_Con Reset.ms14",
+      "id": "113249272",
+      "ref": "U1",
+      "family": "",
+      "part": "74LS374N",
+      "reason": "Sección digital incompleta (74LS374 sin pares D/Q)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Archivos Multisin/Registro_3 bits_Simple_Con Reset.ms14",
+      "id": "113249944",
+      "ref": "U2",
+      "family": "",
+      "part": "74LS08N",
+      "reason": "Sección digital incompleta (faltan entradas o salida)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Entregable Final/Circuito Multiplicador_Completo_Máquina_Estados.ms14",
+      "id": "380933696",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Entregable Final/Circuito Multiplicador_Completo_ROM.ms14",
+      "id": "381854680",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Implementación Física/DATAPATH.ms14",
+      "id": "485491320",
+      "ref": "U8",
+      "family": "",
+      "part": "74LS374N",
+      "reason": "Sección digital incompleta (74LS374 sin reloj CLK)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/Implementación Física/DATAPATH.ms14",
+      "id": "485504648",
+      "ref": "U7",
+      "family": "",
+      "part": "74LS374N",
+      "reason": "Sección digital incompleta (74LS374 sin reloj CLK)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "376886016",
+      "ref": "U129",
+      "family": "",
+      "part": "74LS32D",
+      "reason": "Sección digital incompleta (faltan entradas o salida)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "376890384",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "459075816",
+      "ref": "U33",
+      "family": "",
+      "part": "74LS32D",
+      "reason": "Sección digital incompleta (faltan entradas o salida)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "459076824",
+      "ref": "U30",
+      "family": "",
+      "part": "74LS08J",
+      "reason": "Sección digital incompleta (faltan entradas o salida)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "459085560",
+      "ref": "U38",
+      "family": "",
+      "part": "74LS08J",
+      "reason": "Sección digital incompleta (faltan entradas o salida)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Registro.ms14",
+      "id": "459091048",
+      "ref": "SADD",
+      "family": "",
+      "part": "",
+      "reason": "Sin terminales conectados"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/Prueba Sumador.ms14",
+      "id": "464774528",
+      "ref": "U27",
+      "family": "",
+      "part": "7482J",
+      "reason": "Sección digital incompleta (7482 sin A1/B1/A2/B2/S1/S2)"
+    },
+    {
+      "file": "03 Sistemas Digitales/Diseño Lógico/Proyectos/P3/PRUEBAS/sUMADOR.ms14",
+      "id": "292481952",
+      "ref": "0",
+      "family": "",
+      "part": "GROUND",
+      "reason": "Sin terminales conectados"
+    }
+  ]
+}

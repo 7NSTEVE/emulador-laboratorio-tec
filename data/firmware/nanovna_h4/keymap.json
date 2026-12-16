@@ -1,0 +1,37 @@
+{
+  "schema": "instrument-firmware-keymap/1",
+  "profile_id": "nanovna_h4",
+  "instrument": "NanoVNA-H4",
+  "mcu": "STM32F303CCT6 (ARM Cortex-M4F, 256 KiB Flash, 40 KiB SRAM, 8 KiB CCM)",
+  "firmware": {
+    "upstream": "https://github.com/DiSlord/NanoVNA-D/releases/tag/v1.2.46",
+    "filename": "NanoVNA.H4.v1.2.46.bin",
+    "version": "1.2.46",
+    "sha256": "01e5f051cc606d62d56165db7d65547b0ca5393f7086e28d7a65c4202266fbf2",
+    "bytes": 90076
+  },
+  "lcd": {
+    "controller": "ST7796S",
+    "width": 480,
+    "height": 320,
+    "native_format": "RGB565",
+    "shm_format": "RGB888"
+  },
+  "controls": {
+    "jog_left": { "gpio": "PA1", "active_low": true, "ctl_cmd": "BTN left" },
+    "jog_push": { "gpio": "PA2", "active_low": true, "ctl_cmd": "BTN push" },
+    "jog_right": { "gpio": "PA3", "active_low": true, "ctl_cmd": "BTN right" }
+  },
+  "shell_commands": [
+    "version",
+    "info",
+    "sweep",
+    "frequencies",
+    "data 0",
+    "data 1",
+    "cal off",
+    "marker",
+    "trace",
+    "capture"
+  ]
+}

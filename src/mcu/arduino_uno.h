@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -43,11 +44,20 @@ struct SensorEnvironment {
 };
 
 struct ActuatorState {
-    double servoAngleDeg = 90.0;    // 0..180 deg
+    double servoAngleDeg = 90.0;    // 0..180 deg (primary / last updated servo)
+    std::map<int, double> servoAnglesByPin; // Multi-servo map: Arduino pin -> angle (0..180 deg)
     bool buzzerOn = false;
     double buzzerFreqHz = 0.0;
     std::string lcdLine0;           // 16-char LCD row 0
     std::string lcdLine1;           // 16-char LCD row 1
+    bool i2cActive = false;         // Bus I2C activo (Wire.h / LiquidCrystal_I2C)
+    std::uint8_t lcdI2cAddr = 0x27; // Dirección I2C LCD 16x2 por defecto (0x27)
+    bool lcdBacklight = true;       // Retroiluminación LCD I2C
+    std::map<std::uint8_t, std::vector<std::uint8_t>> i2cBusLog; // Transacciones Wire por dirección
+    bool l298nIn1 = false;          // Puente H L298N IN1
+    bool l298nIn2 = false;          // Puente H L298N IN2
+    double l298nPwm = 0.0;          // Ciclo de trabajo ENA (0..1)
+    std::string l298nDirection = "STOP"; // "STOP" | "CW" | "CCW" | "BRAKE"
     std::string serialLog;          // Capped cleanly at 8192 bytes
 };
 
@@ -57,6 +67,7 @@ public:
     static constexpr std::size_t kFlashWords = 16384; // 32 KB Flash (16-bit words)
     static constexpr std::size_t kFlashBytes = 32768;
     static constexpr std::size_t kSramBytes = 2048;   // 2 KB SRAM (0x0100..0x08FF)
+    static constexpr std::size_t kEepromBytes = 1024; // 1 KB internal persistent EEPROM (ATmega328P)
     static constexpr std::size_t kIoSize = 224;       // 0x0020..0x00FF
     static constexpr std::uint16_t kRamStart = 0x0100;
     static constexpr std::uint16_t kRamEnd = 0x08FF;
@@ -87,15 +98,42 @@ public:
     static constexpr std::uint16_t REG_TIFR1  = 0x36;
     static constexpr std::uint16_t REG_TIFR2  = 0x37;
 
+    // Pin-change & External Interrupt registers (ATmega328P)
+    static constexpr std::uint16_t REG_PCIFR  = 0x3B;
+    static constexpr std::uint16_t REG_EIFR   = 0x3C;
+    static constexpr std::uint16_t REG_EIMSK  = 0x3D;
+
+    // Internal EEPROM registers (ATmega328P)
+    static constexpr std::uint16_t REG_EECR   = 0x3F;
+    static constexpr std::uint16_t REG_EEDR   = 0x40;
+    static constexpr std::uint16_t REG_EEARL  = 0x41;
+    static constexpr std::uint16_t REG_EEARH  = 0x42;
+
     static constexpr std::uint16_t REG_TCCR0A = 0x44;
     static constexpr std::uint16_t REG_TCCR0B = 0x45;
     static constexpr std::uint16_t REG_TCNT0  = 0x46;
     static constexpr std::uint16_t REG_OCR0A  = 0x47;
     static constexpr std::uint16_t REG_OCR0B  = 0x48;
 
+    // Hardware SPI registers (ATmega328P)
+    static constexpr std::uint16_t REG_SPCR   = 0x4C;
+    static constexpr std::uint16_t REG_SPSR   = 0x4D;
+    static constexpr std::uint16_t REG_SPDR   = 0x4E;
+
+    // Analog Comparator, Sleep Mode Control, MCU Status & Watchdog Timer (ATmega328P)
+    static constexpr std::uint16_t REG_ACSR   = 0x50;
+    static constexpr std::uint16_t REG_SMCR   = 0x53;
+    static constexpr std::uint16_t REG_MCUSR  = 0x54;
     static constexpr std::uint16_t REG_SPL    = 0x5D;
     static constexpr std::uint16_t REG_SPH    = 0x5E;
     static constexpr std::uint16_t REG_SREG   = 0x5F;
+    static constexpr std::uint16_t REG_WDTCSR = 0x60;
+
+    static constexpr std::uint16_t REG_PCICR  = 0x68;
+    static constexpr std::uint16_t REG_EICRA  = 0x69;
+    static constexpr std::uint16_t REG_PCMSK0 = 0x6B;
+    static constexpr std::uint16_t REG_PCMSK1 = 0x6C;
+    static constexpr std::uint16_t REG_PCMSK2 = 0x6D;
 
     static constexpr std::uint16_t REG_TIMSK0 = 0x6E;
     static constexpr std::uint16_t REG_TIMSK1 = 0x6F;
@@ -125,12 +163,38 @@ public:
     static constexpr std::uint16_t REG_OCR2A  = 0xB3;
     static constexpr std::uint16_t REG_OCR2B  = 0xB4;
 
+    // Hardware TWI (I2C) registers (ATmega328P)
+    static constexpr std::uint16_t REG_TWBR   = 0xB8;
+    static constexpr std::uint16_t REG_TWSR   = 0xB9;
+    static constexpr std::uint16_t REG_TWAR   = 0xBA;
+    static constexpr std::uint16_t REG_TWDR   = 0xBB;
+    static constexpr std::uint16_t REG_TWCR   = 0xBC;
+    static constexpr std::uint16_t REG_TWAMR  = 0xBD;
+
     static constexpr std::uint16_t REG_UCSR0A = 0xC0;
     static constexpr std::uint16_t REG_UCSR0B = 0xC1;
     static constexpr std::uint16_t REG_UCSR0C = 0xC2;
     static constexpr std::uint16_t REG_UBRR0L = 0xC4;
     static constexpr std::uint16_t REG_UBRR0H = 0xC5;
     static constexpr std::uint16_t REG_UDR0   = 0xC6;
+
+    // ATmega328P interrupt vector word addresses (datasheet Table 12-6)
+    static constexpr std::uint16_t VEC_INT0         = 0x0002;
+    static constexpr std::uint16_t VEC_INT1         = 0x0004;
+    static constexpr std::uint16_t VEC_PCINT0       = 0x0006;
+    static constexpr std::uint16_t VEC_PCINT1       = 0x0008;
+    static constexpr std::uint16_t VEC_PCINT2       = 0x000A;
+    static constexpr std::uint16_t VEC_WDT          = 0x000C;
+    static constexpr std::uint16_t VEC_TIMER1_CAPT  = 0x0014;
+    static constexpr std::uint16_t VEC_TIMER1_COMPA = 0x0016;
+    static constexpr std::uint16_t VEC_TIMER1_COMPB = 0x0018;
+    static constexpr std::uint16_t VEC_TIMER1_OVF   = 0x001A;
+    static constexpr std::uint16_t VEC_TIMER0_OVF   = 0x0020;
+    static constexpr std::uint16_t VEC_SPI_STC      = 0x0022;
+    static constexpr std::uint16_t VEC_USART_UDRE   = 0x0026;
+    static constexpr std::uint16_t VEC_EE_READY     = 0x002C;
+    static constexpr std::uint16_t VEC_ANALOG_COMP  = 0x002E;
+    static constexpr std::uint16_t VEC_TWI          = 0x0030;
 
     // Architectural state
     std::array<std::uint8_t, 32> regs{};
@@ -183,7 +247,68 @@ public:
     void clearUartTx();
     void pushUartRx(std::uint8_t byte);
 
+    // Hardware TWI (I2C) + PCF8574/HD44780 16x2 LCD slave + Servo pulse tracker + ISR telemetry
+    void setLcdI2cAddress(std::uint8_t addr7bit) { lcdI2cAddr_ = static_cast<std::uint8_t>(addr7bit & 0x7Fu); }
+    std::uint8_t lcdI2cAddress() const { return lcdI2cAddr_; }
+    bool twiActive() const { return twiActive_; }
+    std::uint64_t twiNackCount() const { return twiNackCount_; }
+    const std::map<std::uint8_t, std::vector<std::uint8_t>>& twiBusLog() const { return twiBusLog_; }
+    const std::string& lcdLine0() const { return lcdLine0_; }
+    const std::string& lcdLine1() const { return lcdLine1_; }
+    bool lcdBacklight() const { return lcdBacklight_; }
+    // Width telemetry for completed GPIO pulses in the servo-width envelope,
+    // irrespective of cadence or connected load. A DDR release clears the pin.
+    const std::map<int, double>& servoPulseUsByPin() const { return servoPulseUsByPin_; }
+    struct GpioPulseTiming {
+        std::uint64_t riseCycle = 0;
+        std::uint64_t periodCycles = 0; // Zero until a second complete pulse.
+        bool valid = false;
+    };
+    GpioPulseTiming gpioPulseTiming(int pin) const;
+    std::uint64_t interruptCount() const { return interruptCount_; }
+    std::uint64_t unknownOpcodeCount() const { return unknownOpcodeCount_; }
+    std::uint16_t lastUnknownOpcode() const { return lastUnknownOpcode_; }
+
+    // Hardware SPI (SPCR/SPSR/SPDR) + W25Q128 NOR Flash / Loopback slave API
+    void setSpiLoopback(bool enable) { spiLoopback_ = enable; }
+    bool spiLoopback() const { return spiLoopback_; }
+    std::uint64_t spiTransferCount() const { return spiTransferCount_; }
+    const std::vector<std::uint8_t>& spiTxLog() const { return spiTxLog_; }
+    std::uint8_t readW25qByte(std::uint32_t addr24) const;
+
+    // Hardware persistent internal EEPROM (1024 B) + file persistence
+    const std::array<std::uint8_t, kEepromBytes>& eepromBytes() const { return eeprom_; }
+    std::uint8_t readEepromByte(std::uint16_t addr) const { return eeprom_[addr & 0x03FFu]; }
+    void writeEepromByte(std::uint16_t addr, std::uint8_t val) { eeprom_[addr & 0x03FFu] = val; }
+    void clearEeprom() { eeprom_.fill(0xFFu); }
+    bool saveEepromToFile(const std::filesystem::path& path) const;
+    bool loadEepromFromFile(const std::filesystem::path& path);
+    std::uint64_t eepromWriteCount() const { return eepromWriteCount_; }
+
+    // Hardware PCINT / INT0 / INT1 telemetry
+    std::uint64_t pcintTriggerCount() const { return pcintTriggerCount_; }
+    std::uint64_t extIntTriggerCount() const { return extIntTriggerCount_; }
+
+    // Hardware Watchdog Timer (WDT), SLEEP modes, Analog Comparator (ACSR) & Input Capture (ICP1)
+    std::uint64_t wdtResetCount() const { return wdtResetCount_; }
+    std::uint64_t wdtInterruptCount() const { return wdtInterruptCount_; }
+    std::uint64_t sleepCycleCount() const { return sleepCycleCount_; }
+    bool isSleeping() const { return sleeping_; }
+    std::uint8_t sleepMode() const { return static_cast<std::uint8_t>((io[REG_SMCR - 0x20] >> 1) & 0x07u); }
+    std::uint64_t icp1CaptureCount() const { return icp1CaptureCount_; }
+    std::uint64_t analogCompTriggerCount() const { return analogCompTriggerCount_; }
+    void setComparatorVolts(double ain0Volts, double ain1Volts);
+
+    // Additional I2C bus slaves: 24C256 EEPROM (0x50), MPU6050 IMU (0x68), BME280 (0x76), SSD1306 OLED (0x3C)
+    std::uint8_t readI2cEeprom24c256(std::uint16_t addr) const { return i2cEeprom24c256_[addr & 0x7FFFu]; }
+    const std::array<std::uint8_t, 1024>& oledFramebuffer() const { return oledFramebuffer_; }
+    bool oledDisplayOn() const { return oledDisplayOn_; }
+    std::uint64_t oledBytesWritten() const { return oledBytesWritten_; }
+    void setSensorImuTempC(double tempC) { imuTempC_ = tempC; }
+
 private:
+    enum class TwiState { Idle, Started, MasterTxData, MasterRxData, MasterNack };
+
     std::array<double, 6> analogInputs_{};
     double arefVolts_ = 5.0;
     std::uint8_t extPinB_ = 0, extPinC_ = 0, extPinD_ = 0;
@@ -194,6 +319,97 @@ private:
     std::uint32_t timer1PrescaleAcc_ = 0;
     std::uint32_t timer2PrescaleAcc_ = 0;
 
+    // Hardware TWI + PCF8574/HD44780 LCD state
+    TwiState twiState_ = TwiState::Idle;
+    int twiPendingCycles_ = 0;
+    std::uint8_t twiNextStatus_ = 0xF8;
+    std::uint8_t twiTargetAddr_ = 0;
+    std::uint8_t lcdI2cAddr_ = 0x27;
+    bool twiActive_ = false;
+    std::uint64_t twiNackCount_ = 0;
+    std::map<std::uint8_t, std::vector<std::uint8_t>> twiBusLog_;
+    std::string lcdLine0_ = std::string(16, ' ');
+    std::string lcdLine1_ = std::string(16, ' ');
+    bool lcdBacklight_ = true;
+    bool lcdPrevEn_ = false;
+    bool lcdFourBitMode_ = false;
+    bool lcdExpectLowNibble_ = false;
+    std::uint8_t lcdHighNibble_ = 0;
+    int lcdCursorRow_ = 0;
+    int lcdCursorCol_ = 0;
+
+    // GPIO servo pulse-width tracker (D0..D13)
+    std::array<bool, 20> prevPinOut_{};
+    std::array<std::uint64_t, 20> pinRiseCycle_{};
+    std::array<GpioPulseTiming, 14> gpioPulseTimings_{};
+    std::map<int, double> servoPulseUsByPin_;
+
+    // Interrupt & diagnostics state
+    bool seiDelay_ = false;
+    std::uint64_t interruptCount_ = 0;
+    std::uint64_t unknownOpcodeCount_ = 0;
+    std::uint16_t lastUnknownOpcode_ = 0;
+
+    // Hardware SPI + W25Q128 16MB NOR Flash (sparse) slave state
+    bool spiLoopback_ = false;
+    std::uint8_t spsrClearOnData_ = 0; // SPIF/WCOL actually sampled before SPDR
+    int spiPendingCycles_ = 0;
+    std::uint8_t spiShiftRx_ = 0xFFu;
+    std::uint64_t spiTransferCount_ = 0;
+    std::vector<std::uint8_t> spiTxLog_;
+    bool w25qCsLow_ = false;
+    bool w25qWel_ = false;
+    std::uint8_t w25qCmd_ = 0;
+    std::uint32_t w25qByteIdx_ = 0;
+    std::uint32_t w25qAddr_ = 0;
+    std::map<std::uint32_t, std::uint8_t> w25qFlash_;
+
+    // Hardware persistent internal EEPROM (1024 bytes)
+    std::array<std::uint8_t, kEepromBytes> eeprom_{};
+    int eempeWindowCycles_ = 0;
+    int eepeBusyCycles_ = 0;
+    std::uint64_t eepromWriteCount_ = 0;
+
+    // Hardware PCINT0..2 & INT0/INT1 edge trackers
+    std::uint8_t prevSamplePinB_ = 0;
+    std::uint8_t prevSamplePinC_ = 0;
+    std::uint8_t prevSamplePinD_ = 0;
+    std::uint64_t pcintTriggerCount_ = 0;
+    std::uint64_t extIntTriggerCount_ = 0;
+
+    // Hardware Watchdog Timer (WDT), SLEEP, Analog Comparator (ACSR) & Input Capture (ICP1)
+    int wdceWindowCycles_ = 0;
+    bool wdceJustOpened_ = false;
+    std::uint64_t wdtCycleCounter_ = 0;
+    std::uint64_t wdtResetCount_ = 0;
+    std::uint64_t wdtInterruptCount_ = 0;
+    bool sleeping_ = false;
+    std::uint64_t sleepCycleCount_ = 0;
+    double ain0Volts_ = 0.0;
+    double ain1Volts_ = 0.0;
+    bool hasExplicitAin_ = false;
+    bool prevAco_ = false;
+    std::uint64_t analogCompTriggerCount_ = 0;
+    bool prevIcp1High_ = false;
+    std::uint64_t icp1CaptureCount_ = 0;
+
+    // Additional I2C slaves: 24C256 (0x50), MPU6050 (0x68), BME280 (0x76), SSD1306 (0x3C)
+    std::array<std::uint8_t, 32768> i2cEeprom24c256_{};
+    std::uint16_t i2cEepromPtr_ = 0;
+    int i2cEepromTxPhase_ = 0;
+    std::uint8_t mpuRegPtr_ = 0;
+    int mpuTxPhase_ = 0;
+    std::array<std::uint8_t, 128> mpuRegs_{};
+    double imuTempC_ = 25.0;
+    std::uint8_t bmeRegPtr_ = 0;
+    int bmeTxPhase_ = 0;
+    std::array<std::uint8_t, 1024> oledFramebuffer_{};
+    bool oledDisplayOn_ = false;
+    bool oledInDataStream_ = false;
+    bool oledExpectControl_ = true;
+    std::uint16_t oledCursor_ = 0;
+    std::uint64_t oledBytesWritten_ = 0;
+
     static bool isTwoWordInstruction(std::uint16_t opcode);
     void pushByte(std::uint8_t v);
     std::uint8_t popByte();
@@ -203,6 +419,25 @@ private:
     bool getFlag(std::uint8_t mask) const;
     void performAdcConversion();
     void advanceTimers(int cycles);
+    void serviceInterrupts();
+    void handleTwcrWrite(std::uint8_t value);
+    void handleSpdrWrite(std::uint8_t value);
+    void handleEecrWrite(std::uint8_t value);
+    void handleWdtcsrWrite(std::uint8_t value);
+    void handleAcsrWrite(std::uint8_t value);
+    void updateAnalogComparator();
+    void latchTimer1InputCapture();
+    void advanceWatchdog(int cycles);
+    void updatePinInterruptFlags();
+    std::uint8_t transferSpiSlave(std::uint8_t txByte);
+    void updateW25qCsState();
+    bool isKnownI2cSlave(std::uint8_t addr) const;
+    void handleI2cSlaveStart(std::uint8_t addr, bool isRead);
+    void handleI2cSlaveWrite(std::uint8_t addr, std::uint8_t byte);
+    std::uint8_t handleI2cSlaveRead(std::uint8_t addr);
+    void feedPcf8574LcdByte(std::uint8_t b);
+    void executeHd44780Byte(bool isData, std::uint8_t byte);
+    void trackPortOutputPulses(int portIndex);
     std::uint8_t computePinRegister(std::uint16_t ddrAddr, std::uint16_t portAddr,
                                     std::uint8_t extVal, std::uint8_t drivenMask) const;
 };
@@ -272,7 +507,13 @@ public:
     const ActuatorState& actuators() const;
     void clearSerialLog();
     void appendSerial(const std::string& text);
+    void sendUartRx(const std::string& data);
+    void setArefVolts(double volts);
+    void setLcdI2cAddress(std::uint8_t addr7bit);
     void setLcdLines(const std::string& line0, const std::string& line1);
+    void setServoAngle(int pin, double angleDeg);
+    void setL298nState(bool in1, bool in2, double pwmDuty);
+    void bindL298nPins(int in1Pin, int in2Pin, int enaPin);
     double hcsr04EchoPulseUs() const;
 
     // Sensor physics helpers
@@ -311,6 +552,9 @@ private:
     double blinkAccumSec_ = 0.0;
     bool lastAlarmActive_ = false;
     std::uint64_t maxCyclesPerStep_ = 250000ULL;
+    int l298nIn1Pin_ = -1;
+    int l298nIn2Pin_ = -1;
+    int l298nEnaPin_ = -1;
 
     void initDefaultPins();
     void updatePinElectricalFromState(int pinIndex);

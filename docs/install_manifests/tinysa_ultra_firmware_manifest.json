@@ -1,0 +1,14 @@
+{
+  "Product": "tinySA Ultra (tinySA4) Official Firmware",
+  "Version": "v1.4-354-gd17726a",
+  "OfficialSource": "http://athome.kaashoek.com/tinySA4/DFU/tinySA4_v1.4-354-gd17726a.bin",
+  "InstallerPath": "data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin",
+  "InstallerSizeBytes": 212492,
+  "InstallerSHA256": "1505172ee3f4f773a3182f7d02284f63ba32e22d29706c7c2ab8267f7e4c1801",
+  "SignatureStatus": "Official upstream binary verified by SHA-256 and ARM Cortex-M4F vector table (SP=0x20000200, Reset=0x080001F1)",
+  "Publisher": "Erik Kaashoek (tinySA project)",
+  "InstallPath": "data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin",
+  "PathChangeScope": "None",
+  "ExitCode": 0,
+  "VerificationCommand": "Get-FileHash data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin -Algorithm SHA256"
+}

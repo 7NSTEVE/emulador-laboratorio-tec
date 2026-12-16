@@ -1,0 +1,30 @@
+{
+  "domain": "protocol",
+  "ok": true,
+  "result": {
+    "backend": "libsigrokdecode",
+    "baudrate": 9600,
+    "bytes": [
+      85,
+      166
+    ],
+    "frames": [
+      {
+        "byte": 85,
+        "end_sample": 192,
+        "start_sample": 64
+      },
+      {
+        "byte": 166,
+        "end_sample": 384,
+        "start_sample": 256
+      }
+    ],
+    "ok": true,
+    "sample_rate_hz": 153600,
+    "scope": "UART 8N1 sampled logic, independent of live acquisition",
+    "version": "0.5.3-4build5"
+  },
+  "schema": "tec.lab-exchange.model/1",
+  "scope": "didactic; not device, instrument or vendor parity"
+}

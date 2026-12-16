@@ -1,0 +1,337 @@
+{
+  "source_zip": "D:\\Descargas\\Equipos.zip",
+  "source_zip_bytes": 322965378,
+  "source_zip_sha256": "423d58b6caa2cfaafe30bef2894a5df494bfd562dd997c77519f6f039d104784",
+  "file_count": 41,
+  "note": "Originales preservados en el ZIP del usuario; aqui solo miniaturas e hashes.",
+  "entries": [
+    {
+      "file": "Equipos/IMG_0068.DNG",
+      "bytes": 68655561,
+      "sha256": "9fe818e645c5d0d8d465609b5a2a56bfde5483d57648f76bdf5ca3fca44ae18e",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0068.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0069.DNG",
+      "bytes": 67779486,
+      "sha256": "b1a13e226f0b865c177ffad1b9f04f64bc880dc619e5070beece44d8870dda22",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0069.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0070.JPG",
+      "bytes": 1465960,
+      "sha256": "579af6ba001f93f77dd5a3ffe9a527ddb01fcd92b1a70edb97280e1ae8d6d863",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0070.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0071.DNG",
+      "bytes": 16564706,
+      "sha256": "09715721c83aa3e3734f44e0b8c7ae853a5373227b8f11ed52af286b00223cb6",
+      "kind": "foto",
+      "instrument": "Hantek HDG3000B serie (generador de funciones)",
+      "thumb": "references/thumbs/IMG_0071.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0072.DNG",
+      "bytes": 73329476,
+      "sha256": "9cca2de25fa9d4bd85ef9a019030b62ff6513b49f908483345e2875804d447ce",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0072.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0073.HEIC",
+      "bytes": 5391026,
+      "sha256": "dc013f4ea712b378e8bf5f09c0307f9107a0c9e3ab047f871899fa5d597fbce3",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0073.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0074.HEIC",
+      "bytes": 5782132,
+      "sha256": "9c29604b2d1d4dfb31eef9eeb820fd691cd1dc8a93f1bfd559df9094bbc0b463",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0074.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0075.HEIC",
+      "bytes": 1741661,
+      "sha256": "0948d9e6300f8b15a9a4c85e12d43ecbd4ad8ccc27385c9541f15cbaad25b1d5",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0075.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0076.HEIC",
+      "bytes": 4972540,
+      "sha256": "d005891cf0bbb4e7f6ae3b8b487954bfbbf3945dbba9e62a5a2f41c14a9d57e9",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0076.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0077.HEIC",
+      "bytes": 1757008,
+      "sha256": "8f9833618d09f20eb0daea38b57441ad84b9110d28b826b37a3afa2f2b29850a",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0077.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0077.MOV",
+      "bytes": 3691632,
+      "sha256": "00b030f55a3e8f819ad80e6c17133e4cecb260936ad7f076e30fcc5f6eea2400",
+      "kind": "video",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0077_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0082.HEIC",
+      "bytes": 2489007,
+      "sha256": "3cf3f12e54ecf317c188aaf91cf69b8f4b5ac9f005f7490707d698a06cd76727",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0082.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0082.MOV",
+      "bytes": 3513855,
+      "sha256": "29f75286f32751e75542a1d8d5a2c8902aa1d32e39182ba8e84419a105a83d95",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0082_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0083.HEIC",
+      "bytes": 2361521,
+      "sha256": "9e08828b3c57fcf6ea367cb41c31f1e402f9a7e869b9720303a35428b7aa730f",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0083.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0083.MOV",
+      "bytes": 3694622,
+      "sha256": "e08c02952a85f62f382febf16977aef2c382243124c3c52c5b84b71b37bb357f",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0083_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0084.HEIC",
+      "bytes": 2558641,
+      "sha256": "d214f416e511f78d1045aadd087ef6b02481d9025b2b14940d2a710346b26c90",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0084.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0084.MOV",
+      "bytes": 3801059,
+      "sha256": "9df2e2203ca6680521f2e50b7ef49cf1e2356f231d6b2119fd56accc3b739257",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0084_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0085.MOV",
+      "bytes": 25136710,
+      "sha256": "062e61bb874343a6954c6ac60c6365130ff9546cfd26d2e94881f69f1dc1ae09",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0085_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0086.HEIC",
+      "bytes": 2853396,
+      "sha256": "5413a782aeaed07e87aab00911efdb226ce8fb496d2d862d8c740e7a571d24c5",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0086.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0086.MOV",
+      "bytes": 3104246,
+      "sha256": "b953fcd9b5e0c27d030465aeaaf3dd0fbfbc474ac8199bcef04d67d11bd3b6a0",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0086_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0087.HEIC",
+      "bytes": 2341169,
+      "sha256": "ea94b2e6399280d517fd062fa3aed3248aad372ff2f43674770b91c08b245343",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0087.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0087.MOV",
+      "bytes": 2090734,
+      "sha256": "359edca2484b2afe3bf299f0aed811c5bc5c9681f55ee870a432e5b6b1405cdf",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0087_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0088.HEIC",
+      "bytes": 1881316,
+      "sha256": "544d6b0363cbc715cdf00d2667772927bce156df8918e74e4cb4baa12a0b8b80",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0088.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0088.MOV",
+      "bytes": 3172409,
+      "sha256": "859f6c17c5baf2e24398ccfdd1b68820bdda27fa0f673f729e458de7ca0d2ad0",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0088_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0089.HEIC",
+      "bytes": 1485386,
+      "sha256": "41ddb433024ebdf2c320d46e615315bc9b4b868c60a765165dbd001a5b06be89",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0089.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0089.MOV",
+      "bytes": 2394279,
+      "sha256": "4f8705e6536f3aaaa4b94dba020cecb3dbb19adbd1597aeec7efad424f3789b3",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0089_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0090.HEIC",
+      "bytes": 1988056,
+      "sha256": "efeafa85d5069bfdd746a92a591b2c2b517a0a71a0849daa1e23b6b957edd406",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0090.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0090.MOV",
+      "bytes": 2484310,
+      "sha256": "cf795247012a2656595c5d8e9af6411bbde584f8767d9bde1e8a5232f7a698aa",
+      "kind": "video",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0090_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0091.HEIC",
+      "bytes": 1699647,
+      "sha256": "1c0a8140912c7796fdd73a47b8b1d6c9b8e8a645bf4306126a4ac4cd91fb1fb7",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0091.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0091.MOV",
+      "bytes": 2816886,
+      "sha256": "4510ef21241d58a4a4a771c41aeae837c76ad84cbba4651bcc14dfc79093943c",
+      "kind": "video",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0091_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0092.HEIC",
+      "bytes": 1813567,
+      "sha256": "264265f8b85a787a4c4bd6e35a3b5366fe32afa4560578b013911b65657d76e3",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0092.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0092.MOV",
+      "bytes": 2039008,
+      "sha256": "94853bd3c220d1724cf33d1aff0f4df75ee753344c4c1b0ace063c1737f04fde",
+      "kind": "video",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0092_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0093.HEIC",
+      "bytes": 1077753,
+      "sha256": "85972f0a873e50936ab60bda6313e853369d6c35160dc84e2b72093ef91dd20c",
+      "kind": "foto",
+      "instrument": "Hantek HDG3000B serie (generador de funciones)",
+      "thumb": "references/thumbs/IMG_0093.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0093.MOV",
+      "bytes": 1085695,
+      "sha256": "1d2c841e48839be733f541ec859e6244c996d169c93e8d537c61868699c3b895",
+      "kind": "video",
+      "instrument": "Hantek HDG3000B serie (generador de funciones)",
+      "thumb": null
+    },
+    {
+      "file": "Equipos/IMG_0094.HEIC",
+      "bytes": 2252695,
+      "sha256": "ea9e43a23b47f9dfff9248d74e23193fb0bcb0382e14df824d723badbf951d31",
+      "kind": "foto",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0094.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0094.MOV",
+      "bytes": 3603156,
+      "sha256": "2f12495a329f872e0ba436ed04c7a2a7ec27372ca6370b0463bd369460eefe15",
+      "kind": "video",
+      "instrument": "GW Instek GDS-1202B (osciloscopio)",
+      "thumb": "references/thumbs/IMG_0094_mov.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0164.HEIC",
+      "bytes": 5284558,
+      "sha256": "8e91eab4606aed15c6dfeec2a9199080e79d41cd75b1d39e35292c78046aea45",
+      "kind": "foto",
+      "instrument": "GW Instek GDM-8341 (multimetro de banco)",
+      "thumb": "references/thumbs/IMG_0164.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0165.HEIC",
+      "bytes": 1243762,
+      "sha256": "7aa3ef28d051711dbef736181e73eabb35a4a20ae96c0eff3bf260805a0330d6",
+      "kind": "foto",
+      "instrument": "Protoboard de laboratorio (base verde)",
+      "thumb": "references/thumbs/IMG_0165.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0166.HEIC",
+      "bytes": 4672901,
+      "sha256": "f878dffae4cc1e88aab83a11cae59d26409298f4e0d65e63bc72448f9ae85c9f",
+      "kind": "foto",
+      "instrument": "GW Instek GDM-8341 (multimetro de banco)",
+      "thumb": "references/thumbs/IMG_0166.jpg"
+    },
+    {
+      "file": "Equipos/IMG_0169.HEIC",
+      "bytes": 4788395,
+      "sha256": "4d054afb89891e452d4a25a03bb451aac670a016ecea8b3bc8f2798829daaa6f",
+      "kind": "foto",
+      "instrument": "GW Instek GDM-8341 (multimetro de banco)",
+      "thumb": "references/thumbs/IMG_0169.jpg"
+    },
+    {
+      "file": "Equipos/IMG_4175.HEIC",
+      "bytes": 7496768,
+      "sha256": "92119ae6fc2dddd55a5d3c852eac2f5ce7c0329fcaf5ebb2dfbed2ac99eff83c",
+      "kind": "foto",
+      "instrument": "otros/mesa o componentes",
+      "thumb": "references/thumbs/IMG_4175.jpg"
+    }
+  ]
+}

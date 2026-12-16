@@ -1,0 +1,10 @@
+# Manifiestos de Instalación de Herramientas de Desarrollo
+
+Todas las herramientas de desarrollo documentadas aquí residen en la unidad `D:` (`D:\DevTools` para los toolchains del Plan v2, `D:\gds1000b-vm\bin` para QEMU nativo Windows x64 y `D:\WSL\Ubuntu` para la distribución auxiliar Ubuntu WSL2), no modifican el `PATH` de máquina ni instalan controladores/servicios de Windows, y fueron verificadas criptográficamente (SHA-256 y/o firma PGP oficial):
+
+| Producto | Versión | Ruta instalada | Verificación | Manifiesto |
+| --- | --- | --- | --- | --- |
+| Arduino CLI + `arduino:avr` (`avr-gcc`) + `Servo` + `LiquidCrystal I2C` | `1.6.0` / `1.8.8` / `7.3.0` / `1.3.0` / `1.1.2` | `D:\DevTools\arduino-cli` | SHA-256 contra `checksums.txt`, `package_index.json` y `library_index.json` + compilación `.hex` verificada (`ExitCode=0`) | [arduino_cli_manifest.json](arduino_cli_manifest.json) |
+| Icarus Verilog (`iverilog` + `vvp`) | `13.0` (`1~13.0-2`) | `D:\DevTools\msys64\ucrt64` | Firma PGP MSYS2 válida (`gpgv` `ExitCode=0`, clave `5F944B027F7FE2091985AA2EFA11531AA0AA7F57`) + SHA-256 exacto en `ucrt64.db` | [iverilog_manifest.json](iverilog_manifest.json) |
+| QEMU ARM nativo Windows x64 (`xilinx-zynq-gds1000b`) | `10.0.0` | `D:\gds1000b-vm\bin` (empaquetado en `gds_vm/`) | Firma PGP verificada (`gpg --verify ExitCode=0`, clave RSA `CEACC9E15534EBABB82D3FA03353C9CEF108B584`, Michael Roth) sobre `qemu-10.0.0.tar.xz` + compilación UCRT64 desde parches `tools/gds_vm/patches/` (`SHA-256 22dce129…`) | [qemu_gds_vm_manifest.json](qemu_gds_vm_manifest.json) |
+| Ubuntu 24.04 LTS WSL2 en `D:` + `simavr`, `sigrok`, `verilator`, `OpenModelica` | `24.04 LTS` / `1.6` / `0.7.2` / `5.020` / `1.27.2` | `D:\WSL\Ubuntu` (`%LOCALAPPDATA%\wsl` = `0` archivos; subsistema WSL2 de Windows gestionado por el SO) | SHA-256 exacto contra `SHA256SUMS` oficial de Canonical + GPG de OpenModelica + `4/4` adaptadores `tools/tec_v3/*_adapter.py` `ok=True` | [wsl_ubuntu_d_manifest.json](wsl_ubuntu_d_manifest.json) |

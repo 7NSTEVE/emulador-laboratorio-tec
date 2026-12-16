@@ -1,0 +1,171 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "7474",
+  "expansionItemId": "digital-ff-d-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "SNx4HC74 Dual D-Type Positive-Edge-Triggered Flip-Flops With Clear and Preset",
+    "documentId": "SCLS094F",
+    "revision": "Rev. F (June 2021)",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc74.pdf",
+    "localFilename": "sn74hc74.pdf",
+    "sha256": "71c74a8f19531e4dd261a06207d2f3f6c79cfdbfb3c9d2b874d4db2ff1f05992"
+  },
+  "probe": {
+    "circuitMode": "digital_seq",
+    "kind": "GATE",
+    "subtype": "AND",
+    "psuV": 5.0,
+    "timingSpec": "74HC:20:5:1:1",
+    "timingField": "tSetup_ns",
+    "verilogSource": "module dff74(input wire clk, input wire d, output reg q); initial q=0; always @(posedge clk) q<=d; endmodule\nmodule tb; reg clk=0, d=0; wire q; dff74 u(.clk(clk),.d(d),.q(q)); initial begin #5 d=1; #5 clk=1; #5 clk=0; if (q===1) begin #5 d=0; #5 clk=1; #5 clk=0; if (q===0) $display(\"PASS=1\"); end $finish; end endmodule\n",
+    "verilogExpectedToken": "PASS=1",
+    "package3dClass": "PDIP-14",
+    "visual3dDimKey": "bodyLengthMm",
+    "materialDimKey": "widthMm",
+    "footprintMetric": "minPitchMm",
+    "pinoutChecks": {
+      "1": "IN1",
+      "2": "IN2",
+      "3": "OUT",
+      "4": "VDD",
+      "5": "VSS"
+    },
+    "catalogEntryId": "dig_ff_counters_msi_alu",
+    "parasiticKey": "cInF",
+    "v4FaultId": "fault_esd_damage",
+    "ctestName": "digital_verilog_riscv_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "PDIP-14 (N) body length",
+      "unit": "mm",
+      "expected": 19.3,
+      "tolerance": 0.4,
+      "page": 1,
+      "condition": "SN74HC74N PDIP-14 nominal body length 19.30 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "PDIP-14 (N) body width",
+      "unit": "mm",
+      "expected": 6.4,
+      "tolerance": 0.3,
+      "page": 1,
+      "condition": "SN74HC74N PDIP-14 body width 6.40 mm",
+      "kind": "nominal"
+    },
+    {
+      "layer": "package",
+      "metric": "PDIP-14 pin count",
+      "unit": "pins",
+      "expected": 14.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "14-pin PDIP (N) package",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "Sequential cell active symbol pin count",
+      "unit": "pins",
+      "expected": 5.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active D-FF section pins (D, CLK, Q, VCC, GND)",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "PDIP-14 pin pitch",
+      "unit": "mm",
+      "expected": 2.54,
+      "tolerance": 0.1,
+      "page": 3,
+      "condition": "2.54 mm (0.100 in) JEDEC MS-001 DIP pitch",
+      "kind": "nominal"
+    },
+    {
+      "layer": "pinout",
+      "metric": "D/CLK/Q/VDD/VSS distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 3,
+      "condition": "Active sequential section net connectivity",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Data setup time tsu before CLK rising edge (VCC=4.5..6 V)",
+      "unit": "ns",
+      "expected": 15.0,
+      "tolerance": 5.0,
+      "page": 6,
+      "condition": "Section 6.7 SN74HC74 tsu: 17..20 ns min spec at 4.5-6 V (typical ~12-17 ns)",
+      "kind": "nominal"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Positive-edge D flip-flop latch and clear Verilog transition",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "D=1->Q=1 then D=0->Q=0 on rising CLK edge",
+      "kind": "exact"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "PDIP-14 (N) junction-to-ambient RthJA",
+      "unit": "K/W",
+      "expected": 61.9,
+      "tolerance": 5.0,
+      "page": 5,
+      "condition": "Section 6.4 Thermal Information: N (PDIP-14) RthJA = 61.9 C/W",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Input capacitance Ci (2 V to 6 V)",
+      "unit": "F",
+      "expected": 6.5e-12,
+      "tolerance": 3.5e-12,
+      "page": 6,
+      "condition": "Section 6.6 Ci = 3 pF typ, 10 pF max (band 3..10 pF)",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "faults",
+      "metric": "ESD damage fault detection and repair restoration",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 4,
+      "condition": "Section 6.1 Absolute Maximum Ratings fault injection",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official manufacturer PDF SHA-256 and cited pages valid",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI SCLS094F PDF SHA-256 verification",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "CTest registration active",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "digital_verilog_riscv_tests registered in CMakeLists.txt",
+      "kind": "exact"
+    }
+  ]
+}

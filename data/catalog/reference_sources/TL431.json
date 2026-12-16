@@ -1,0 +1,169 @@
+{
+  "schema": "catalog.reference-source/1",
+  "part": "TL431",
+  "expansionItemId": "electronics-4-referencias-de-tension-ref",
+  "manufacturer": "Texas Instruments",
+  "document": {
+    "title": "TL431, TL432 Precision Programmable Reference",
+    "documentId": "SLVS543Q",
+    "revision": "TL431 Datasheet",
+    "url": "https://www.ti.com/lit/ds/symlink/tl431.pdf",
+    "localFilename": "tl431.pdf",
+    "sha256": "8e21c20e724ba3c55eba4d17d585f6e394e616fb4624ae5944901f6b492147f0"
+  },
+  "probe": {
+    "circuitMode": "regulator_dc",
+    "kind": "REGULATOR",
+    "subtype": "TL431",
+    "nominal": 2.495,
+    "psuV": 10.0,
+    "secondaryPsuV": 15.0,
+    "loadR": 100.0,
+    "package3dClass": "TO-92",
+    "visual3dDimKey": "widthMm",
+    "materialDimKey": "heightMm",
+    "kicadFootprint": "Package_TO_SOT_THT:TO-220-3_Vertical",
+    "footprintMetric": "padCount",
+    "pinoutChecks": {
+      "1": "IN",
+      "2": "GND",
+      "3": "OUT"
+    },
+    "catalogEntryId": "ic_reg_lm78xx_lm317_tl431",
+    "parasiticKey": "psrrDb",
+    "v4FaultId": "fault_reverse_polarity",
+    "ctestName": "catalog_reference_observations_tests"
+  },
+  "parameters": [
+    {
+      "layer": "visual3d",
+      "metric": "TO-92 LP package width",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.38,
+      "page": 34,
+      "condition": "TO-92 LP width 4.45-5.20 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "materialDims",
+      "metric": "TO-92 LP package height",
+      "unit": "mm",
+      "expected": 4.82,
+      "tolerance": 0.51,
+      "page": 34,
+      "condition": "TO-92 LP height 4.32-5.33 mm",
+      "kind": "range_mid"
+    },
+    {
+      "layer": "package",
+      "metric": "TO-92 3-pin lead count",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 34,
+      "condition": "TO-92 3-lead",
+      "kind": "exact"
+    },
+    {
+      "layer": "symbol",
+      "metric": "3-pin reference schematic symbol",
+      "unit": "pins",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "3-pin programmable reference",
+      "kind": "exact"
+    },
+    {
+      "layer": "footprint",
+      "metric": "3-pad PCB footprint count",
+      "unit": "pads",
+      "expected": 3.0,
+      "tolerance": 0.0,
+      "page": 34,
+      "condition": "3-pad THT footprint",
+      "kind": "exact"
+    },
+    {
+      "layer": "pinout",
+      "metric": "3-terminal distinct net connectivity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 34,
+      "condition": "3-pin net mapping",
+      "kind": "exact"
+    },
+    {
+      "layer": "electrical",
+      "metric": "Reference voltage Vref at 25 C",
+      "unit": "V",
+      "expected": 2.495,
+      "tolerance": 0.055,
+      "page": 6,
+      "condition": "TL431 Vref=2.495 V typ (2.440-2.550 V)",
+      "kind": "typical"
+    },
+    {
+      "layer": "physicsModel",
+      "metric": "Reference stability at higher VIN=15 V",
+      "unit": "V",
+      "expected": 2.495,
+      "tolerance": 0.055,
+      "page": 6,
+      "condition": "Line regulation stability",
+      "kind": "typical"
+    },
+    {
+      "layer": "thermalMech",
+      "metric": "Regulator/reference family RthJA",
+      "unit": "K/W",
+      "expected": 50.0,
+      "tolerance": 8.0,
+      "page": 5,
+      "condition": "Catalog regulator thermal model",
+      "kind": "typical"
+    },
+    {
+      "layer": "parasitics",
+      "metric": "Ripple rejection PSRR",
+      "unit": "dB",
+      "expected": 78.0,
+      "tolerance": 10.0,
+      "page": 6,
+      "condition": "Reference ripple rejection",
+      "kind": "typical"
+    },
+    {
+      "layer": "faults",
+      "metric": "Open-circuit fault injection & repair",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 6,
+      "condition": "Open reference fault",
+      "kind": "exact"
+    },
+    {
+      "layer": "datasheet",
+      "metric": "Official PDF SHA-256 and page integrity",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "TI TL431 datasheet",
+      "kind": "exact"
+    },
+    {
+      "layer": "automatedTests",
+      "metric": "Registered CTest reference parity suite",
+      "unit": "bool",
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "page": 1,
+      "condition": "CMakeLists.txt CTest entry",
+      "kind": "exact"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "catalog.tolerance-policy/1",
+  "version": "1.0.0",
+  "description": "Explicit physical, electrical, temporal, dimensional, thermal and visual tolerances per verification layer.",
+  "layers": {
+    "visual3d": {
+      "metricKind": "3D bounding dimension or silhouette geometry vs package outline",
+      "maxRelativeTolerance": 0.15,
+      "maxAbsoluteToleranceMm": 0.6,
+      "basis": "JEDEC/IEC package outline tolerances and procedural 3D body dimensions in src/lab_3d/"
+    },
+    "materialDims": {
+      "metricKind": "Physical body/lead dimensions in millimetres vs JEDEC MIN-MAX",
+      "maxRelativeTolerance": 0.18,
+      "maxAbsoluteToleranceMm": 0.65,
+      "basis": "Manufacturer package outline drawing MIN/MAX band (half-span plus 0.05 mm mesh quantization)"
+    },
+    "package": {
+      "metricKind": "Package outline classification and pin/lead count",
+      "maxRelativeTolerance": 0.0,
+      "maxAbsoluteTolerance": 0.0,
+      "basis": "Exact integer lead count and JEDEC package family identity"
+    },
+    "symbol": {
+      "metricKind": "Exported KiCad schematic symbol pin count and class",
+      "maxRelativeTolerance": 0.0,
+      "maxAbsoluteTolerance": 0.0,
+      "basis": "Exact pin count in exported .kicad_sch lib_symbols"
+    },
+    "footprint": {
+      "metricKind": "Exported KiCad PCB pad pitch / drill / pad count vs datasheet land pattern",
+      "maxRelativeTolerance": 0.05,
+      "maxAbsoluteToleranceMm": 0.25,
+      "basis": "IPC-7351 / KiCad standard THT/SMD pad pitch and hole tolerances"
+    },
+    "pinout": {
+      "metricKind": "Pin number to terminal function correspondence in exported PCB/SCH",
+      "maxRelativeTolerance": 0.0,
+      "maxAbsoluteTolerance": 0.0,
+      "basis": "Exact electrical pin-number mapping (100% match required; zero tolerance for swapped pins)"
+    },
+    "electrical": {
+      "metricKind": "Primary DC/AC/logic characteristic from native solver vs datasheet specification",
+      "maxRelativeTolerance": 0.15,
+      "maxAbsoluteToleranceV": 0.25,
+      "basis": "Datasheet typical-to-max spread and semiconductor process dispersion (25 C)"
+    },
+    "physicsModel": {
+      "metricKind": "Secondary physical operating point or independent SPICE/analytical crosscheck",
+      "maxRelativeTolerance": 0.15,
+      "maxAbsoluteToleranceV": 0.25,
+      "basis": "Nonlinear device physics verification against independent analytical or ngspice reference"
+    },
+    "thermalMech": {
+      "metricKind": "Thermal resistance RthJA or junction temperature rise dT = P * RthJA",
+      "maxRelativeTolerance": 0.10,
+      "maxAbsoluteToleranceC": 5.0,
+      "basis": "Datasheet RthJA mounting specification and coupled thermal solver accuracy"
+    },
+    "parasitics": {
+      "metricKind": "Junction/input capacitance, series resistance or package parasitics",
+      "maxRelativeTolerance": 0.35,
+      "maxAbsoluteTolerancePf": 10.0,
+      "basis": "Datasheet capacitance/series-resistance typical spread under specified bias"
+    },
+    "faults": {
+      "metricKind": "Electrical signature under injected fault mode from fault_taxonomy_v4.json",
+      "maxRelativeTolerance": 0.10,
+      "maxAbsoluteTolerance": 0.05,
+      "basis": "Deterministic open/short/drift fault injection signature in native engine"
+    },
+    "datasheet": {
+      "metricKind": "Cryptographic SHA-256 and cited page verification of manufacturer datasheet PDF",
+      "maxRelativeTolerance": 0.0,
+      "maxAbsoluteTolerance": 0.0,
+      "basis": "Exact SHA-256 hash match and verified page index"
+    },
+    "automatedTests": {
+      "metricKind": "Registered CTest verification coverage for this exact commercial part",
+      "maxRelativeTolerance": 0.0,
+      "maxAbsoluteTolerance": 0.0,
+      "basis": "Exact test registration in CMakeLists.txt and pass status"
+    }
+  }
+}

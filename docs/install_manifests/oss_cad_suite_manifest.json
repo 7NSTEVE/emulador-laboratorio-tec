@@ -1,0 +1,13 @@
+{
+  "Product": "YosysHQ OSS CAD Suite (yosys, nextpnr-ice40/ecp5, verilator, iverilog native Windows x64)",
+  "Version": "2026-12-14 (Yosys 0.71+245, nextpnr-ice40 0.11.1-174-gf686b455, Verilator 5.055 devel rev v5.054-622)",
+  "OfficialSource": "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-14/oss-cad-suite-windows-x64-20261214.tgz",
+  "InstallerPath": "D:\\DevTools\\installers\\oss-cad-suite-windows-x64-20261214.tgz",
+  "InstallerSHA256": "e74a05aefd41193e52de77e0ffa2c5ddb99a3460b6f92727e6a836943a0b3dfb",
+  "SignatureStatus": "SHA-256 verified against official GitHub Release asset digest (MATCH=True)",
+  "Publisher": "YosysHQ (github.com/YosysHQ/oss-cad-suite-build)",
+  "InstallPath": "D:\\DevTools\\oss-cad-suite",
+  "PathChangeScope": "None (invoked by absolute path with local process PATH in verilator_adapter.py and FPGA synthesis)",
+  "ExitCode": 0,
+  "VerificationCommand": "set PATH=D:\\DevTools\\oss-cad-suite\\bin;D:\\DevTools\\oss-cad-suite\\lib;%PATH% && D:\\DevTools\\oss-cad-suite\\bin\\yosys.exe -V && D:\\DevTools\\oss-cad-suite\\bin\\verilator_bin.exe --version"
+}
