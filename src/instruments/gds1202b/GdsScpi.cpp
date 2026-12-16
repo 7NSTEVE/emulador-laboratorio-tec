@@ -631,9 +631,11 @@ ScpiResult GdsScpi::executeSingle(std::string_view rawCmd) {
         if (matchMnem(s1, "MOD", "MODE")) {
             if (isQuery) { res.reply = m_s.timebase.mode; return res; }
             auto u = toUpper(arg);
-            if (u == "MAIN" || u == "WINDOW" || u == "ZOOM" || u == "ROLL" || u == "XY") {
-                m_s.timebase.mode = (u == "ZOOM") ? "WINDOW" : u;
-                m_s.acquire.xyMode = (u == "XY");
+            if (u == "MAIN" || u == "WINDOW" || u == "ZOOM" || u == "ROLL" || u == "XY" ||
+                u == "XY MODE" || u == "TRIGGERED XY") {
+                const bool isXy = (u == "XY" || u == "XY MODE" || u == "TRIGGERED XY");
+                m_s.timebase.mode = isXy ? "XY" : ((u == "ZOOM") ? "WINDOW" : u);
+                m_s.acquire.xyMode = isXy;
                 res.mutated = true; return res;
             }
             res.ok = false; res.error = "Invalid timebase mode"; return res;

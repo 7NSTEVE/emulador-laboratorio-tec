@@ -133,15 +133,17 @@ def verify_three_pin_plots(folder: Path, stem: str) -> None:
 
 
 def aperture_shape(kind: str, values: str) -> tuple:
-    """Decode KiCad 10's axis-aligned, solid flashes of the three manual THT fixtures."""
+    """Decode KiCad 10 axis-aligned, solid THT and SMD flashes."""
     d = [Decimal(v) for v in values.split("X")]
     if kind == "C" and len(d) == 1:
         return "circle", d[0], d[0], 0
     if kind in ("O", "R") and len(d) == 2:
         return ("oval" if kind == "O" else "rect"), d[0], d[1], 0
     if kind == "RoundRect" and len(d) == 10 and d[-1] == 0:
-        radius, dx, dy = d[0], -d[1], -d[2]
-        if min(radius, dx, dy) > 0 and d[3:9] == [dx, -dy, dx, dy, -dx, dy]:
+        radius, dx, dy = d[0], abs(d[1]), abs(d[2])
+        corners = [(d[i], d[i + 1]) for i in range(1, 9, 2)]
+        ccw = [(-dx, -dy), (dx, -dy), (dx, dy), (-dx, dy)]
+        if min(radius, dx, dy) > 0 and any(corners == ccw[k:] + ccw[:k] for k in range(4)):
             return "roundrect", 2*(dx+radius), 2*(dy+radius), radius
     raise ValueError(f"unexpected KiCad copper aperture {kind}: {values}")
 
@@ -192,7 +194,7 @@ def verify_do41_drill(board: Path, folder: Path) -> None:
 
 
 def verify_plots(folder: Path, stem: str, flashes: Counter, holes: Counter,
-                 traces: dict, pad_shapes: dict) -> None:
+                 traces: dict, pad_shapes: dict, back_flashes: Counter | None = None) -> None:
     found = drill_hits(folder / f"{stem}.drl")
     if found != holes:
         raise ValueError(f"Excellon holes: missing {holes-found}, extra {found-holes}")
@@ -235,9 +237,61 @@ def verify_plots(folder: Path, stem: str, flashes: Counter, holes: Counter,
                 cursor = x, y
             elif line.startswith(("X", "Y")):
                 raise ValueError(f"unsupported Gerber coordinate: {line}")
-        if seen != flashes or lines != traces[face]:
-            raise ValueError(f"{face}.Cu: missing pads {flashes-seen}, extra {seen-flashes}; "
+        expected = back_flashes if face == "B" and back_flashes is not None else flashes
+        if seen != expected or lines != traces[face]:
+            raise ValueError(f"{face}.Cu: missing pads {expected-seen}, extra {seen-expected}; "
                              f"missing tracks {traces[face]-lines}, extra {lines-traces[face]}")
+
+
+def verify_sot23_plots(folder: Path, stem: str, kicad_cli: Path) -> bool:
+    """Check the actual G-S-D plots in micrometres, including differential layer coverage."""
+    front, back, holes = Counter(), Counter(), Counter()
+    traces, shapes = {"F": Counter(), "B": Counter()}, {}
+    # Baseline if only the CLI is installed. If present, compare directly to
+    # the library expressed in its *original* axes before checking the plots.
+    sites = {"1": (0, 0), "2": (1900, 0), "3": (950, -1875)}
+    roots = [kicad_cli.resolve().parents[1] / "share/kicad/footprints"]
+    if os.environ.get("KICAD10_FOOTPRINT_DIR"):
+        roots.insert(0, Path(os.environ["KICAD10_FOOTPRINT_DIR"]))
+    catalog = next((p / "Package_TO_SOT_SMD.pretty" / "SOT-23.kicad_mod" for p in roots
+                    if (p / "Package_TO_SOT_SMD.pretty").is_dir()), None)
+    if catalog is not None:
+        text = catalog.read_text(encoding="utf-8-sig")
+        pads = re.findall(r'\(pad "(\d+)" smd roundrect\s+\(at ([-.\d]+) ([-.\d]+)\)\s+'
+                          r'\(size ([.\d]+) ([.\d]+)\)\s+\(layers ([^)]+)\)\s+'
+                          r'\(roundrect_rratio ([.\d]+)\)', text)
+        if len(pads) != 3 or sorted(p[0] for p in pads) != list(sites):
+            raise ValueError("SOT-23: expected exactly three roundrect pads in the KiCad library")
+        xy = {}
+        for pin, x, y, w, h, layers, r in pads:
+            if (Decimal(w), Decimal(h), Decimal(r)) != (Decimal("1.475"), Decimal(".6"), Decimal(".25")) or (
+                set(layers.split()) != {'"F.Cu"', '"F.Paste"', '"F.Mask"'}
+            ):
+                raise ValueError(f"SOT-23 pad {pin}: unexpected size, corner ratio or side")
+            xy[pin] = Decimal(x)*1000, Decimal(y)*1000
+        ox, oy = xy["1"]
+        if {pin: (y-oy, ox-x) for pin, (x, y) in xy.items()} != sites:
+            raise ValueError("SOT-23 manual and installed pad frames differ")
+    for pin, role in (("1", "G"), ("2", "S"), ("3", "D")):
+        dx, dy = sites[pin]
+        for ref, y in (("Q1", 10000), ("Q2", 38000)):
+            front[ref, pin, "A_"+role, 15000+dx, y+dy] += 1
+            shapes[ref, pin] = "roundrect", Decimal(".60"), Decimal("1.475"), Decimal(".15")
+        traces["F"]["A_"+role, 15000+dx, 10000+dy, 15000+dx, 38000+dy, 300] += 1
+        for ref, x in (("Q3", 34000), ("Q4", 66000)):
+            front[ref, pin, "B_"+role, x-dy, 12000+dx] += 1
+            shapes[ref, pin] = "roundrect", Decimal("1.475"), Decimal(".60"), Decimal(".15")
+        traces["F"]["B_"+role, 34000-dy, 12000+dx, 66000-dy, 12000+dx, 300] += 1
+    for pin, net, y in (("1", "CROSS", 38000), ("2", "BACK", 40540)):
+        for ref, x in (("R1", 5000), ("R2", 28000)):
+            front[ref, pin, net, x, y] += 1
+            back[ref, pin, net, x, y] += 1
+            holes[x, y, 850] += 1
+            shapes[ref, pin] = (("roundrect", Decimal("1.6"), Decimal("1.6"), Decimal(".4"))
+                                if pin == "1" else ("circle", Decimal("1.6"), Decimal("1.6"), 0))
+        traces["B"][net, 5000, y, 28000, y, 300] += 1
+    verify_plots(folder, stem, front, holes, traces, shapes, back)
+    return catalog is not None
 
 
 def pad_frame(name: str, x: Decimal, y: Decimal) -> tuple:
@@ -680,10 +734,12 @@ def main() -> int:
 
     # 4. Verify generated .kicad_pcb files (including dense 20+ net stress PCB) with real KiCad 10 DRC + Gerbers/Drill
     pcb_files = sorted(work_dir.glob("*.kicad_pcb"))
-    manual_cases = {"10_manual_layout", "11_manual_three_pins", "12_manual_pot", "13_manual_library"}
+    manual_cases = {"10_manual_layout", "11_manual_three_pins", "12_manual_pot", "13_manual_library",
+                    "16_manual_sot23"}
+    auto_sot23 = "17_auto_sot23"
     do41_case = "09_auto_do41_1n4007_6l"
     if exe_path is not None:
-        missing_boards = (manual_cases | {do41_case}) - {board.stem for board in pcb_files}
+        missing_boards = (manual_cases | {do41_case, auto_sot23}) - {board.stem for board in pcb_files}
         if missing_boards:
             print(f"FAIL: Missing PCB examples: {sorted(missing_boards)}", file=sys.stderr)
             return 1
@@ -745,7 +801,7 @@ def main() -> int:
         else:
             print(f"    ok   kicad-cli gerbers+drill ({layers_arg}) -> {len(gfiles)} files")
 
-        if pcb.stem in {"07_dense_20net_stress", "08_multilayer_4layer_stress", "14_controlled_6layer_90ohm", "15_controlled_8layer_100ohm", do41_case, *manual_cases}:
+        if pcb.stem in {"07_dense_20net_stress", "08_multilayer_4layer_stress", "14_controlled_6layer_90ohm", "15_controlled_8layer_100ohm", do41_case, auto_sot23, *manual_cases}:
             try:
                 verify_job_stackup(case_gdir / f"{pcb.stem}-job.gbrjob", expected_layers)
                 if pcb.stem == do41_case:
@@ -764,6 +820,13 @@ def main() -> int:
                 if pcb.stem == "12_manual_pot":
                     verify_three_pin_plots(case_gdir, pcb.stem)
                     print("    ok   A-W-B: 6 holes, 6 pads on each face, 3 traces including the rotated 3386P wiper")
+                if pcb.stem == "16_manual_sot23":
+                    library_checked = verify_sot23_plots(case_gdir, pcb.stem, kicad_cli)
+                    print("    ok   GSD: 16 front / 4 back pads, 4 drills, 8 traces; SMD shape and rotation")
+                    if library_checked:
+                        print("    ok   KiCad SOT-23 library matches pad XY, size, side and corner radius")
+                    else:
+                        print("    SKIP  Installed SOT-23 library not found; checked against fixed baseline")
                 if pcb.stem == "13_manual_library":
                     profiles = verify_profile_fixture(pcb, case_gdir, kicad_cli)
                     print("    ok   40 drills, 40 pads per face incl. Gerber shapes, 20 tracks")

@@ -171,6 +171,10 @@ add_executable(qa_panel_instruments_tests tests/qa_panel_instruments_tests.cpp)
 target_link_libraries(qa_panel_instruments_tests PRIVATE labengine)
 add_test(NAME qa_panel_instruments_tests COMMAND qa_panel_instruments_tests WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
+add_executable(instrument_full_panel_manual_parity_tests tests/instrument_full_panel_manual_parity_tests.cpp)
+target_link_libraries(instrument_full_panel_manual_parity_tests PRIVATE labengine)
+add_test(NAME instrument_full_panel_manual_parity_tests COMMAND instrument_full_panel_manual_parity_tests WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
 add_executable(ne555_lm3914_live_transistor_tests tests/ne555_lm3914_live_transistor_tests.cpp)
 target_link_libraries(ne555_lm3914_live_transistor_tests PRIVATE labengine)
 add_test(NAME ne555_lm3914_live_transistor_tests COMMAND ne555_lm3914_live_transistor_tests WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -312,7 +316,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
                          lm3914_tests arduino_uno_tests fases3_5_physics_tests
                          kicad_exporter_tests tec_labs_catalog_tests gds_menu_model_tests
                          tec_curriculum_tests importers_core_tests ac_bode_power_pv_tests importers_ms14_pdsprj_tests
-                         digital_verilog_riscv_tests control_slx_matlab_tests signals_em_community_tests universal_interoperability_v3_tests master_catalog_multidomain_v4_tests advanced_multidomain_solvers_tests multiarch_bom_v4_tests qa_panel_instruments_tests ne555_lm3914_live_transistor_tests firmware_host_profile_tests lab_gui lab_3d gds_bridge_daemon)
+                         digital_verilog_riscv_tests control_slx_matlab_tests signals_em_community_tests universal_interoperability_v3_tests master_catalog_multidomain_v4_tests advanced_multidomain_solvers_tests multiarch_bom_v4_tests qa_panel_instruments_tests instrument_full_panel_manual_parity_tests ne555_lm3914_live_transistor_tests firmware_host_profile_tests lab_gui lab_3d gds_bridge_daemon)
         if(TARGET ${app})
             target_compile_options(${app} PRIVATE /permissive- /Zc:__cplusplus /utf-8)
             if(EL2110_ENABLE_SANITIZERS)
@@ -498,6 +502,8 @@ if(TARGET lab_3d)
     set_tests_properties(lab3d_passive_vna_tests PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE)
     add_test(NAME lab3d_firmware_bus_inventory_tests COMMAND $<TARGET_FILE:lab_3d> --firmware-bus-inventory-self-test)
     set_tests_properties(lab3d_firmware_bus_inventory_tests PROPERTIES TIMEOUT 30 RUN_SERIAL TRUE ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME lab3d_full_panel_manual_parity_tests COMMAND $<TARGET_FILE:lab_3d> --full-panel-manual-parity-self-test)
+    set_tests_properties(lab3d_full_panel_manual_parity_tests PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
     find_program(LAB_QML_TEST_RUNNER NAMES qmltestrunner HINTS "${Qt6_DIR}/../../../bin")
     if(LAB_QML_TEST_RUNNER)
         add_test(NAME lab3d_preferences_qml COMMAND "${LAB_QML_TEST_RUNNER}"
@@ -763,7 +769,7 @@ foreach(_t IN ITEMS engine_tests hdg_out1_fsk_tests hdg_scpi_mod_tests gdm_scpi_
                     importers_ms14_pdsprj_tests digital_verilog_riscv_tests control_slx_matlab_tests
                     signals_em_community_tests universal_interoperability_v3_tests
                     master_catalog_multidomain_v4_tests advanced_multidomain_solvers_tests
-                    multiarch_bom_v4_tests qa_panel_instruments_tests ne555_lm3914_live_transistor_tests
+                    multiarch_bom_v4_tests qa_panel_instruments_tests instrument_full_panel_manual_parity_tests ne555_lm3914_live_transistor_tests
                     ms14_pdsprj_writer_tests stl_repair_tests pcb_multilayer_impedance_tests
                     plc_modbus_tcp_tests plc_opcua_tcp_tests fem_curved_p2_tests
                     em_fem_adaptive_tests quantum_tcad_tests bench_arbitrary_fault_physics_tests

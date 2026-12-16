@@ -6,56 +6,13 @@
     {
       "name": "external_window_found",
       "pass": true,
-      "detail": "pid=5424 hwnd=12125532"
-    },
-    {
-      "name": "os_mouse_wheel_and_drag_orbit",
-      "pass": true,
-      "detail": "cam0=[-8.00,0.00,0.425] -> zoom=[-8.00,0.00,0.351] -> orbit=[-13.40,-20.40,0.351]"
-    },
-    {
-      "name": "os_click_gds_jack_knob_runstop",
-      "pass": true,
-      "detail": "probe1, vdiv1, run=[('off', 2, True), ('1x', 2, True), ('1x', 5, True), ('1x', 5, False)]; controles=['GDS_JACK_CH1', 'GDS_KNOB_CH1_VDIV', 'GDS_BTN_RUNSTOP']; c\u00e1mara=['-8.00,0.00,0.425', '-8.00,0.00,0.425', '-8.00,0.00,0.425', '-8.00,0.00,0.425']"
+      "detail": "pid=11072 hwnd=985668"
     },
     {
       "name": "win32_input_routing",
       "pass": false,
-      "detail": "Cursor desviado: esperado=1280,404 actual=1273,404"
+      "detail": "Cursor desviado: esperado=499,316 actual=598,532"
     }
   ],
-  "scope_trace": [
-    {
-      "probe1": "off",
-      "vdiv1": 2,
-      "run": true,
-      "tick": 3,
-      "last_pressed_btn": "",
-      "camera_summary": "-8.00,0.00,0.425"
-    },
-    {
-      "probe1": "1x",
-      "vdiv1": 2,
-      "run": true,
-      "tick": 4,
-      "last_pressed_btn": "GDS_JACK_CH1",
-      "camera_summary": "-8.00,0.00,0.425"
-    },
-    {
-      "probe1": "1x",
-      "vdiv1": 5,
-      "run": true,
-      "tick": 5,
-      "last_pressed_btn": "GDS_KNOB_CH1_VDIV",
-      "camera_summary": "-8.00,0.00,0.425"
-    },
-    {
-      "probe1": "1x",
-      "vdiv1": 5,
-      "run": false,
-      "tick": 6,
-      "last_pressed_btn": "GDS_BTN_RUNSTOP",
-      "camera_summary": "-8.00,0.00,0.425"
-    }
-  ]
+  "scope_trace": []
 }

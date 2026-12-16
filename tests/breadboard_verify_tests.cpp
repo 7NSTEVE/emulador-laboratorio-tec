@@ -134,6 +134,28 @@ void mutations() {
     for(auto& pin:m.nets)pin.net="net_42_"+pin.net;
     expect(m,"ok","orientation of wires, colours, labels and order are irrelevant");
 }
+void potContacts() {
+    // Independent fixture in a different bank and orientation from the router.
+    Circuit c;
+    c.pieces={{"R9","R"},{"RV2","POT"}};
+    c.nets={{"PSU_CH1_POS","terminal","P"},{"PSU_CH1_NEG","terminal","N"},
+            {"R9","a","W"},{"R9","b","N"},{"RV2","a","P"},{"RV2","b","N"},{"RV2","c","W"}};
+    c.layout.assignments={{"R9","a","H:9:11"},{"R9","b","H:9:17"},
+                          {"RV2","a","H:5:10"},{"RV2","b","H:5:12"},{"RV2","c","H:5:11"}};
+    c.layout.jumpers={{"PSU_CH1_POS","H:7:10","0"},{"PSU_CH1_NEG","H:5:17","1"},
+                      {"H:7:12","H:7:17","4"}};
+    expect(c,"ok","POT contacts, loaded wiper");
+    auto m=c; m.layout.assignments.pop_back(); expect(m,"unplaced","missing physical cursor");
+    m=c; m.nets.pop_back(); expect(m,"missing_pin","missing schematic cursor");
+    m=c; m.nets[2].pin="c"; expect(m,"pin","load has no cursor");
+    m=c; m.nets[6].net="P"; expect(m,"shunted","cursor tied to end");
+    m=c; m.layout.assignments[4].hole="H:4:11"; expect(m,"open","cursor across the centre gap");
+    m=c; std::swap(m.layout.assignments[2].hole,m.layout.assignments[4].hole);
+    expect(m,"short","cursor and positive end swapped");
+    m=c; m.layout.assignments[4].hole="H:9:11"; expect(m,"occupied","load and cursor in one hole");
+    m=c; m.layout.jumpers.pop_back(); expect(m,"open","missing return jumper");
+}
+
 void contacts() {
     Circuit m;
     for (const auto* hole : {"","H:-0:7","H:+0:7","H:0:-1","H:0:007","H:x:7","H:4:63",
@@ -172,6 +194,7 @@ void contacts() {
 } // namespace
 int main() {
     mutations();
+    potContacts();
     contacts();
     std::cout << "breadboard verification: " << checks-failures << "/" << checks << "\n";
     return failures ? 1 : 0;

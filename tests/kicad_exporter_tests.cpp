@@ -641,6 +641,118 @@ void checkRadialMounting() {
     check("a courtyard touching the edge is allowed",inspectPcbLayout(pair,panel).mounting.count==0);
 }
 
+// Independent manual/auto fixtures: same physical pin order, two rotations,
+// and a plated pair crossing *under* a front-only component.
+void verifySot23(const fs::path& outDir) {
+    std::printf("\n[Case: SOT-23, front copper and NC lands]\n");
+    const std::string sot="Package_TO_SOT_SMD:SOT-23";
+    LabBenchState st;
+    std::map<std::string,std::string> fp;
+    for (int i=1;i<=4;++i) {
+        BenchComp q;
+        q.id="Q"+std::to_string(i); q.kind="NMOS"; q.subtype="AO3400A";
+        const std::string prefix=i<3 ? "A_" : "B_";
+        q.a=prefix+"D"; q.b=prefix+"G"; q.c=prefix+"S";
+        fp[q.id]=sot;
+        st.comps.push_back(q);
+    }
+    const auto sch=exportBenchKiCadSchematicWithFootprints(st,"SOT-23",fp);
+    check("AO3400A schematic uses the GSD pinout",sch.find("tec_el2110:Q_NMOS_GSD")!=sch.npos);
+    const auto automatic=exportBenchKiCadPcb(st,"SOT-23",fp);
+    check("SOT-23 auto PCB keeps the off-axis drain",
+          automatic.find("(pad \"3\" smd roundrect (at 0.95 -1.875")!=automatic.npos &&
+          verifySexpBalanced(automatic) && writeTextFile(outDir/"17_auto_sot23.kicad_pcb",automatic));
+    for (const char* id : {"R1","R2"}) {
+        BenchComp r;
+        r.id=id; r.kind="R"; r.nominal=1000.; r.a="CROSS"; r.b="BACK";
+        st.comps.push_back(r);
+    }
+    const auto parts=describeBenchPcb(st,fp);
+    bool exact=parts.size()==6;
+    for (std::size_t i=0; i<4 && exact; ++i) {
+        const auto& q=parts[i];
+        const auto& p=q.pads;
+        const auto& c=st.comps[i];
+        exact=q.ref==c.id && q.libraryPads && q.drill==0. && q.corner==.25 &&
+            q.padWidth==.60 && q.padHeight==1.475 && q.v1Width==.60 && q.v1Height==1. &&
+            p.size()==3 &&
+            p[0].number=="1" && p[0].role=="G" && p[0].endpoint==c.b &&
+            p[1].number=="2" && p[1].role=="S" && p[1].endpoint==c.c &&
+            p[2].number=="3" && p[2].role=="D" && p[2].endpoint==c.a &&
+            p[0].localX(0,q.pitch)==0. && p[0].offsetY==0. &&
+            p[1].localX(1,q.pitch)==1.90 && p[1].offsetY==0. &&
+            p[2].localX(2,q.pitch)==.95 && p[2].offsetY==-1.875;
+    }
+    check("AO3400A exact triangle, role, endpoints, pad size and v1 compatibility",exact);
+    PcbLayout board;
+    board.placements={{"Q1",15,10,0},{"Q2",15,38,0},{"Q3",34,12,1},{"Q4",66,12,1},
+                      {"R1",5,38,1},{"R2",28,38,1}};
+    for (const std::string suffix : {".1",".2",".3"}) {
+        board.tracks.push_back({"Q1"+suffix,"Q2"+suffix,"F.Cu",.3,{}});
+        board.tracks.push_back({"Q3"+suffix,"Q4"+suffix,"F.Cu",.3,{}});
+    }
+    board.tracks.push_back({"R1.1","R2.1","B.Cu",.3,{}});
+    board.tracks.push_back({"R1.2","R2.2","B.Cu",.3,{}});
+    const auto good=inspectPcbLayout(parts,board);
+    check("B.Cu may pass beneath F.Cu SMD pads",good.ready(),
+          good.issues.empty() ? "" : good.issues.front());
+    if (good.ready()) {
+        const auto manual=exportManualKiCadPcb(st,board,fp);
+        check("write SOT-23 mixed manual fixture for KiCad CLI",verifySexpBalanced(manual) &&
+              writeTextFile(outDir/"16_manual_sot23.kicad_pcb",manual));
+        const auto dir=outDir/"16_native_sot23";
+        const auto plots=exportPcbGerberAndDrill(st,&board,fp,dir);
+        const auto read=[&](const char* name) {
+            std::ifstream f(dir/name,std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>{f},std::istreambuf_iterator<char>{});
+        };
+        const auto front=read("F_Cu.gbr"),back=read("B_Cu.gbr"),drill=read("board.drl");
+        const auto flashes=[](const std::string& data) {
+            int n=0;
+            for (auto i=data.find("D03*");i!=data.npos;i=data.find("D03*",i+4)) ++n;
+            return n;
+        };
+        check("native plots: two SOT-23 roundrect orientations and exact 0.3 mm tracks",
+              plots.ok && front.find("21,1,0.3,1.475,0,0,0*")!=front.npos &&
+              front.find("21,1,1.475,0.3,0,0,0*")!=front.npos &&
+              front.find("%ADD16C,0.3*%")!=front.npos && back.find("%ADD16C,0.3*%")!=back.npos,
+              plots.error);
+        check("native plots: 12 front-only SMD lands; 4 plated holes and no mirrored drain",
+              plots.ok && plots.drillHits==4 && flashes(front)==16 && flashes(back)==4 &&
+              front.find("X15950000Y-8125000D03*")!=front.npos &&
+              front.find("X35875000Y-12950000D03*")!=front.npos &&
+              back.find("X15950000Y-8125000D03*")==back.npos &&
+              drill.find("X5.0000Y-38.0000")!=drill.npos && drill.find("X15.")==drill.npos);
+    }
+    auto wrong=board;
+    wrong.tracks[0].layer="B.Cu";
+    const auto rejected=inspectPcbLayout(parts,wrong);
+    check("back-side SMD link is unrouted and selectable",!rejected.ready() && rejected.unrouted==1 &&
+          !rejected.locations.empty() && rejected.locations.front().kind=="track-layer" &&
+          rejected.locations.front().pad=="Q1.1" && rejected.locations.front().track==0);
+    bool threw=false;
+    try { (void)exportManualKiCadPcb(st,wrong,fp); }
+    catch (const std::invalid_argument&) { threw=true; }
+    const auto refused=exportPcbGerberAndDrill(st,&wrong,fp,outDir/"16_invalid_sot23");
+    check("wrong-side SMD export refused before writing",threw && !refused.ok && refused.filesWritten.empty());
+    wrong=board;
+    wrong.tracks[6].layer="F.Cu";
+    const auto crossed=inspectPcbLayout(parts,wrong);
+    check("same crossing on front hits SMD copper",!crossed.ready() &&
+          std::any_of(crossed.locations.begin(),crossed.locations.end(),[](const auto& hit) {
+              return hit.kind=="track-pad" && hit.track==6 && hit.pad=="Q2.1";
+          }));
+    LabBenchState z;
+    BenchComp d;
+    d.id="D1"; d.kind="ZENER"; d.subtype="BZX84"; d.a="ANODE"; d.b="CATHODE";
+    z.comps.push_back(d);
+    const auto zd=describeBenchPcb(z,{{"D1",sot}});
+    check("BZX84 has all three physical lands but pad 2 is electrically NC",
+          zd.size()==1 && zd[0].pads.size()==3 && zd[0].pads[0].role=="A" &&
+          zd[0].pads[1].number=="2" && zd[0].pads[1].role=="NC" &&
+          zd[0].pads[1].net.empty() && zd[0].pads[1].endpoint.empty() && zd[0].pads[2].role=="K");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -653,6 +765,8 @@ int main(int argc, char** argv) {
     std::error_code ec;
     fs::create_directories(outDir, ec);
     check("output directory ready", !ec && fs::exists(outDir), outDir.string());
+
+    verifySot23(outDir);
 
     // (a) RC Low-Pass Filter with live voltages
     {

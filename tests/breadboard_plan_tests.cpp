@@ -328,6 +328,64 @@ void twoStageRcLadder() {
     }
 }
 
+void loadedPotDivider() {
+    Case base("N17","return");
+    base.add("Trim6","POT","N17","return");
+    base.pins.push_back({"Trim6","c","tap"});
+    base.add("Load2","R","return","tap");
+    for (int mask=0; mask<4; ++mask) {
+        auto x=base;
+        if (mask&1) std::swap(x.pins[2].net,x.pins[3].net);
+        if (mask&2) std::swap(x.pins[5].net,x.pins[6].net);
+        const auto result=plan(x.parts,x.pins);
+        require(result.ok && verify(x.parts,x.pins,result).ok,"loaded pot: physical pin equivalence");
+        ++pilotAccepted;
+        const std::vector<Assignment> expected{
+            {"Trim6","a",mask&1 ? "H:4:25" : "H:4:27"}, {"Trim6","b",mask&1 ? "H:4:27" : "H:4:25"},
+            {"Trim6","c","H:4:26"}, {"Load2","a",mask&2 ? "H:0:26" : "H:0:20"},
+            {"Load2","b",mask&2 ? "H:0:20" : "H:0:26"}};
+        require(result.assignments==expected && result.jumpers==std::vector<Jumper>{
+            {pos,"H:2:27","0"},{neg,"H:4:20","1"},{"H:2:25","H:2:20","4"}},
+            "A/W/B pitch, six-pitch load and distinct CH1/return sockets");
+        // Only the trimmer's own pins can be adjacent. Use its rendered
+        // 9.57 x 4.90 mm footprint, not the two-lead axial envelope.
+        constexpr double pitch=2.54, sleeve=1.61;
+        std::vector<Hole> seats;
+        for (const auto& a:result.assignments) seats.push_back(parse(a.hole));
+        for (const auto& wire:result.jumpers) {
+            if (wire.from.starts_with("H:")) seats.push_back(parse(wire.from));
+            seats.push_back(parse(wire.to));
+        }
+        require(seats.size()==9,"POT socket count");
+        for (std::size_t i=3; i<seats.size(); ++i) {
+            const auto h=seats[i];
+            for (std::size_t j=0; j<i; ++j)
+                require(std::hypot(h.col-seats[j].col,h.row-seats[j].row)>=2.,"POT insertion clearance");
+            const auto dx=std::max(0.,std::abs(h.col-4)*pitch-4.90/2.);
+            const auto dy=std::max(0.,std::abs(h.row-26)*pitch-9.57/2.);
+            require(std::hypot(dx,dy)>sleeve,"trimmer body clearance");
+            if (i>=5) require(std::hypot(h.col,h.row-23)*pitch>4.53+sleeve,"load body clearance");
+        }
+        std::reverse(x.parts.begin(),x.parts.end());
+        std::reverse(x.pins.begin(),x.pins.end());
+        require(plan(x.parts,x.pins)==result,"POT route varies with insertion order");
+        ++permutations;
+    }
+    auto x=base; x.pins.erase(x.pins.begin()+4); bad(x,"open");
+    x=base; x.pins.push_back(x.pins[4]); bad(x,"duplicate_pin");
+    x=base; x.pins[4].net=" "; bad(x,"missing_net");
+    x=base; x.pins[4].pin="d"; bad(x,"pin");
+    x=base; x.pins[5].pin="c"; bad(x,"pin");
+    x=base; x.parts[1].id="Trim6"; bad(x,"duplicate_id");
+    x=base; x.parts[0].id=neg; bad(x,"invalid_id");
+    x=base; x.pins[1].net="N17"; bad(x,"short");
+    x=base; x.pins[4].net=x.pins[6].net="N17"; bad(x,"pot_shape");
+    x=base; x.pins[5].net="N17"; bad(x,"pot_shape");
+    x=base; x.pins[4].net="floating"; bad(x,"pot_shape");
+    x=base; x.parts[1].kind="POT"; bad(x,"pot_shape");
+    x=base; x.add("R3","R","tap","return"); bad(x,"pot_shape");
+}
+
 void negatives() {
     bad(Case{}, "empty");
     auto a = series("C");
@@ -544,6 +602,7 @@ int main() {
         firstTargets();
         nonpolarHighPass();
         twoStageRcLadder();
+        loadedPotDivider();
         negatives();
         pilotBoundary();
         stagedRoutes();

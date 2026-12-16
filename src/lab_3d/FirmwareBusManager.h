@@ -36,6 +36,7 @@ public:
     void stopAll();
 
     bool sendControl(const QString& profileId, const QString& controlName, int deltaSteps = 0, bool push = false);
+    bool sendTouch(const QString& profileId, int x, int y, const QString& action = QStringLiteral("tap"));
     bool routeControlByPrefix(const QString& controlName, int deltaSteps = 0, bool push = false);
     bool sendCommandSync(const QString& profileId, const QString& command,
                          QString* outReply, QString* outError = nullptr, int timeoutMs = 12000);

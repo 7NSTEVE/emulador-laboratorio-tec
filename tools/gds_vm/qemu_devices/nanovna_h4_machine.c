@@ -947,6 +947,23 @@ static void nv_handle_ctl_line(NanoVnaSocState *s, char *line)
         } else {
             nv_ctl_reply(s, "ERR bad BTN\n");
         }
+    } else if (strncmp(line, "TOUCH ", 6) == 0) {
+        /* TOUCH <x> <y> <pressed:0|1> (480x320 logical LCD coordinates) */
+        int tx = 0, ty = 0, pressed = 0;
+        if (sscanf(line + 6, "%d %d %d", &tx, &ty, &pressed) == 3) {
+            if (tx < 0) tx = 0;
+            if (tx >= NV_LCD_W) tx = NV_LCD_W - 1;
+            if (ty < 0) ty = 0;
+            if (ty >= NV_LCD_H) ty = NV_LCD_H - 1;
+            s->touch_x = tx;
+            s->touch_y = ty;
+            s->touch_pressed = (pressed != 0);
+            snprintf(reply, sizeof(reply), "OK touch=%d,%d pressed=%d\n",
+                     s->touch_x, s->touch_y, s->touch_pressed ? 1 : 0);
+            nv_ctl_reply(s, reply);
+        } else {
+            nv_ctl_reply(s, "ERR bad TOUCH args\n");
+        }
     } else {
         nv_ctl_reply(s, "ERR unknown cmd\n");
     }
@@ -1147,7 +1164,15 @@ static uint64_t nv_adc_read(void *opaque, hwaddr off, unsigned size)
     if (reg == 16) { /* DR (+0x40) */
         s->adc_regs[unit][0] &= ~(1u << 2); /* clear EOC */
         if (unit == 0) return 2450u; /* VBAT ~4.0V */
-        return s->touch_pressed ? 2048u : 0u;
+        if (!s->touch_pressed) return 0u;
+        uint32_t sq1 = (s->adc_regs[unit][12] >> 6) & 0x1Fu; /* SQR1.SQ1 (+0x30) */
+        if (sq1 == 12u || sq1 == 1u) {
+            return (uint32_t)((s->touch_x * 3800) / (NV_LCD_W - 1) + 150);
+        }
+        if (sq1 == 11u || sq1 == 2u) {
+            return (uint32_t)((s->touch_y * 3800) / (NV_LCD_H - 1) + 150);
+        }
+        return 2048u;
     }
     return s->adc_regs[unit][reg];
 }

@@ -892,10 +892,17 @@ static std::unordered_map<std::string, ControlSpec> loadKeymap(const QString &ke
             m[id.toUpper().toStdString()] = sp;
         }
     }
-    // Canonical aliases for backward compatibility
-    if (m.count("GDS_BTN_APP") && !m.count("GDS_BTN_FFT")) {
-        m["GDS_BTN_FFT"] = m["GDS_BTN_APP"];
-    }
+    // Canonical aliases for backward compatibility with 3D GLB/PanelAreas IDs
+    auto aliasBtn = [&](const char *dst, const char *src) {
+        if (m.count(src) && !m.count(dst)) m[dst] = m[src];
+    };
+    aliasBtn("GDS_BTN_FFT", "GDS_BTN_APP");
+    aliasBtn("GDS_BTN_TRIG_SLOPE", "GDS_BTN_TRIG_MENU");
+    aliasBtn("GDS_SK_COUPLING", "GDS_SK_F1");
+    aliasBtn("GDS_SK_FFT", "GDS_SK_F2");
+    aliasBtn("GDS_SK_INVERT", "GDS_SK_F3");
+    aliasBtn("GDS_SK_BWLIMIT", "GDS_SK_F4");
+    aliasBtn("GDS_SK_PROBE", "GDS_SK_F7");
     // Fallback essential mappings if keymap.json not found
     auto ensureBtn = [&](const char *id, int raw) {
         if (!m.count(id)) m[id] = ControlSpec{QStringLiteral("button"), raw, -1, 1, 0, -1};

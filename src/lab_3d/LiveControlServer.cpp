@@ -646,35 +646,40 @@ QJsonArray LiveControlServer::toolSchemas() const {
     t.append(schemaObj("set_probe", "Sonda GDS-1202B (ch 1 o 2, modo off/bnc/1x/10x y factor de pantalla). Omitir tip o gnd lo conserva; texto vacío retira solo ese extremo.",
         {{"ch", prop("integer")}, {"mode", propEnum("string", {"off", "bnc", "1x", "10x"})},
          {"screen_attn", prop("integer")}, {"tip", prop("string")}, {"gnd", prop("string")}}));
-    t.append(schemaObj("set_scope_math", "Configura canal matemático del GDS-1202B (off, ch1-ch2, ch1+ch2, ch1*ch2).",
-        {{"mode", propEnum("string", {"off", "ch1-ch2", "ch1+ch2", "ch1*ch2"})}}, {"mode"}));
+    t.append(schemaObj("set_scope_math", "Configura canal matemático del GDS-1202B (off, ch1-ch2, ch1+ch2, ch1*ch2, ch1/ch2).",
+        {{"mode", propEnum("string", {"off", "ch1-ch2", "ch1+ch2", "ch1*ch2", "ch1/ch2"})}}, {"mode"}));
     t.append(schemaObj("set_scope_xy", "Activa o desactiva el modo XY (Lissajous / curva I-V de diodo) del GDS-1202B.",
         {{"enabled", prop("boolean")}}, {"enabled"}));
     t.append(schemaObj("set_scope_acq_mode", "Configura el modo de adquisición del GDS-1202B (0=Sample, 1=PeakDetect, 2=Average, 3=HighRes).",
         {{"mode", prop("integer")}}, {"mode"}));
     t.append(schemaObj("set_ground_isolator", "Activa/desactiva el modelo de transformador de aislamiento / sonda diferencial en el GDS-1202B (nunca desconectar PE física).",
         {{"isolated", prop("boolean")}}, {"isolated"}));
-    t.append(schemaObj("set_dmm_mode", "Configura el multímetro GDM-8341 (modo DCV/ACV/DCI/ACI/OHM/CONT/DIODE/CAP/FREQ/PERIOD/DBM/DCACV, rango manual, hold, rel, minmax, dbm_ref y puntas).",
+    t.append(schemaObj("set_dmm_mode", "Configura el multímetro GDM-8341 (modo DCV/ACV/DCI/ACI/OHM/CONT/DIODE/CAP/FREQ/PERIOD/DBM/DCACV/DCACI, rango manual, hold, rel, minmax, dbm_ref, jack y puntas).",
         {{"mode", prop("string")}, {"manual_fs", prop("number")}, {"dbm_ref", prop("number")},
          {"hold", prop("boolean")}, {"rel", prop("boolean")}, {"minmax", prop("boolean")},
+         {"jack", propEnum("string", {"v", "ma", "12a"})},
          {"probe_r", prop("string")}, {"probe_b", prop("string")}, {"probes", propEnum("string", {"on", "off"})}}));
-    t.append(schemaObj("set_dmm_dbm_ref", "Establece la impedancia de referencia dBm del GDM-8341 (50..10000 Ohm).",
+    t.append(schemaObj("set_dmm_dbm_ref", "Establece la impedancia de referencia dBm del GDM-8341 (2..8000 Ohm).",
         {{"ohms", prop("number")}}, {"ohms"}));
     t.append(schemaObj("toggle_dmm_minmax", "Activa o desactiva el registro MIN/MAX del GDM-8341."));
-    t.append(schemaObj("set_gen", "Configura el generador Hantek HDG3000B serie (on, wave, freq, vpp, offset, phase, duty, load50).",
-        {{"on", prop("boolean")}, {"wave", propEnum("string", {"sine", "square", "triangle", "ramp", "pulse", "noise", "dc"})},
+    t.append(schemaObj("set_gen", "Configura el generador Hantek HDG3000B serie (channel 1/2, on, wave, freq, vpp, offset, phase, duty, load50, mod_mode, sweep_on, burst_on, sync_out, variant_mhz).",
+        {{"channel", prop("integer")}, {"on", prop("boolean")},
+         {"wave", propEnum("string", {"sine", "square", "triangle", "ramp", "pulse", "noise", "arb", "harmonic", "dc"})},
          {"freq", prop("number")}, {"vpp", prop("number")}, {"offset", prop("number")},
-         {"phase", prop("number")}, {"duty", prop("number")}, {"load50", prop("boolean")}}));
-    t.append(schemaObj("set_psu", "Configura la fuente GW Instek GPE-2323 (on, mode indep/series/parallel, voltage, ilimit, ch2_voltage, ch2_ilimit).",
+         {"phase", prop("number")}, {"duty", prop("number")}, {"load50", prop("boolean")},
+         {"mod_mode", prop("string")}, {"sweep_on", prop("boolean")}, {"burst_on", prop("boolean")},
+         {"sync_out", prop("boolean")}, {"variant_mhz", prop("integer")}}));
+    t.append(schemaObj("set_psu", "Configura la fuente GW Instek GPE-2323 (on, mode indep/series/parallel, voltage 0..32 V, ilimit 0.01..3.0 A, ch2_voltage, ch2_ilimit, ripple_mv, lock, set_view, fine_step).",
         {{"on", prop("boolean")}, {"ch1_on", prop("boolean")}, {"ch2_on", prop("boolean")},
          {"mode", propEnum("string", {"indep", "series", "parallel"})},
-         {"voltage", prop("number")}, {"ilimit", prop("number")}, {"ch2_voltage", prop("number")}, {"ch2_ilimit", prop("number")}}));
-    t.append(schemaObj("press_button", "Pulsa un botón lógico de GDS-1202B, GDM-8341, Hantek HDG3000B o GPE-2323.",
+         {"voltage", prop("number")}, {"ilimit", prop("number")}, {"ch2_voltage", prop("number")}, {"ch2_ilimit", prop("number")},
+         {"ripple_mv", prop("number")}, {"lock", prop("boolean")}, {"set_view", prop("boolean")}, {"fine_step", prop("boolean")}}));
+    t.append(schemaObj("press_button", "Pulsa un botón físico/lógico de GDS-1202B, GDM-8341, Hantek HDG3000B, GPE-2323, NanoVNA-H4 o tinySA Ultra.",
         {{"device", prop("string")}, {"control", prop("string")}}, {"device", "control"}));
     t.append(schemaObj("turn_knob", "Ajusta una perilla a un valor exacto en GDS-1202B, Hantek o GPE-2323.",
         {{"device", prop("string")}, {"control", prop("string")}, {"value", prop("number")}}, {"device", "control", "value"}));
-    t.append(schemaObj("read_screen", "Renderiza la pantalla actual de un instrumento (scope, dmm, hantek, psu) en PNG y devuelve su telemetría.",
-        {{"instrument", propEnum("string", {"scope", "dmm", "hantek", "psu"})}, {"path", prop("string")}}, {"instrument"}));
+    t.append(schemaObj("read_screen", "Renderiza la pantalla actual de un instrumento (scope, dmm, hantek, psu, vna, sa) en PNG y devuelve su telemetría.",
+        {{"instrument", propEnum("string", {"scope", "dmm", "hantek", "psu", "vna", "sa"})}, {"path", prop("string")}}, {"instrument"}));
     t.append(schemaObj("export_spice_netlist", "Exporta la netlist SPICE estándar (.cir con .print tran) lista para ngspice-47 -b.",
         {{"path", prop("string")}}, {"path"}));
     t.append(schemaObj("export_scope_csv", "Exporta las trazas actuales (CH1, CH2, Math y referencias R1/R2 activas) del GDS-1202B a CSV.",
@@ -763,9 +768,10 @@ QJsonArray LiveControlServer::toolSchemas() const {
     t.append(schemaObj("gds_firmware_scpi", "Envía un comando o consulta SCPI directamente al firmware oficial GDS-1202B en ejecución dentro de QEMU (vía /dev/ttyGS0 -> /dev/ttyPS0).",
         {{"command", prop("string")}}, {"command"}));
     t.append(schemaObj("vna_firmware_status", "Devuelve el estado del puente de firmware real NanoVNA-H4 v1.2.46 (STM32F303 Cortex-M4F, 480x320 win32-shm, DUT activo)."));
-    t.append(schemaObj("vna_firmware_control", "Opera el firmware real NanoVNA-H4 v1.2.46: start/stop VM, inyectar DUT (open/short/load50/res/rc_series/rl_series/thru/atten), vincular carga del banco (bind_bench), pulsar jog (LEFT/PUSH/RIGHT) o ejecutar shell CDC.",
-        {{"action", propEnum("string", {"start", "stop", "dut", "bind_bench", "press", "shell"})},
+    t.append(schemaObj("vna_firmware_control", "Opera el firmware real NanoVNA-H4 v1.2.46: start/stop VM, inyectar DUT (open/short/load50/res/rc_series/rl_series/thru/atten), vincular carga del banco (bind_bench), pulsar jog (LEFT/PUSH/RIGHT), tocar pantalla táctil 480x320 (touch x,y) o ejecutar shell CDC.",
+        {{"action", propEnum("string", {"start", "stop", "dut", "bind_bench", "press", "touch", "shell"})},
          {"port", prop("integer")}, {"spec", prop("string")}, {"control", prop("string")},
+         {"x", prop("integer")}, {"y", prop("integer")},
          {"command", prop("string")}, {"timeout_ms", prop("integer")}}, {"action"}));
     t.append(schemaObj("gds_menu_state", "Devuelve el estado completo del modelo de menús nativo GDS-1202B (atlas 15 raíces/83 nodos, nodo activo, 7 softkeys inferiores, 5 laterales, popup y hardware frontal)."));
     t.append(schemaObj("gds_parity_run", "Ejecuta una comparación diferencial SCPI rápida (*IDN?, *LRN? y comandos opcionales) entre el núcleo nativo C++23 y la VM de firmware GDS-1202B (si está conectada), y opcionalmente recorre todas las aristas del atlas (verify_atlas_edges=true).",
@@ -885,6 +891,8 @@ QJsonArray LiveControlServer::toolSchemas() const {
         {{"profile", prop("string")}}));
     t.append(schemaObj("firmware_vm_control", "Envía un control físico (botón, encoder o jog) a un perfil del Bus Unificado de Firmware.",
         {{"profile", prop("string")}, {"control", prop("string")}, {"delta", prop("integer")}, {"push", prop("boolean")}}, {"profile", "control"}));
+    t.append(schemaObj("firmware_touch", "Envía un toque táctil (x 0..479, y 0..319) a la pantalla LCD 480x320 de NanoVNA-H4 o tinySA Ultra.",
+        {{"profile", propEnum("string", {"nanovna_h4", "tinysa_ultra"})}, {"x", prop("integer")}, {"y", prop("integer")}}, {"profile", "x", "y"}));
     t.append(schemaObj("firmware_vm_command", "Ejecuta un comando SCPI o consola shell en el perfil de instrumento especificado.",
         {{"profile", prop("string")}, {"command", prop("string")}, {"timeout_ms", prop("integer")}}, {"profile", "command"}));
     t.append(schemaObj("firmware_vm_stimulus", "Inyecta estímulos de circuito (dut, dut_table S11/S21 o espectro FFT) al perfil de firmware especificado.",
@@ -1195,6 +1203,12 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
                 args.contains("probe_r") ? args.value("probe_r").toString() : QString(),
                 args.contains("probe_b") ? args.value("probe_b").toString() : QString());
         }
+        if (args.contains("jack")) {
+            const QString jk = args.value("jack").toString().toLower();
+            if (jk == "v") m_bridge->activateControl("GDM_JACK_V", 1);
+            else if (jk == "ma" || jk == "0.5a") m_bridge->activateControl("GDM_JACK_MA", 1);
+            else if (jk == "12a" || jk == "10a") m_bridge->activateControl("GDM_JACK_12A", 1);
+        }
         if (args.contains("hold") && args.value("hold").toBool() != m_bridge->dmmHold()) {
             if (args.value("hold").toBool()) m_bridge->toggleDmmFlag("hold");
             else m_bridge->sustainControl("GDM_BTN_HOLD"); // explicit state change, not a second short press
@@ -1212,6 +1226,14 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         return finish(buildStateSnapshot());
     }
     if (name == "set_gen") {
+        if (args.contains("variant_mhz")) {
+            const int mhz = args.value("variant_mhz").toInt(60);
+            m_bridge->setGenVariant(QString("HDG3%1B (%2 MHz)").arg(mhz == 100 ? "102" : (mhz == 80 ? "082" : (mhz == 30 ? "032" : (mhz == 15 ? "012" : "062")))).arg(mhz));
+        }
+        if (args.contains("channel")) {
+            const int targetCh = (args.value("channel").toInt(1) == 2) ? 2 : 1;
+            if (m_bridge->hanChannel() != targetCh) m_bridge->activateControl("HAN_BTN_CHANNEL", 1);
+        }
         const bool currentLoad50 = m_bridge->genLoad50();
         const bool load50 = args.value("load50").toBool(currentLoad50);
         // A reference-only change must leave the Thevenin source unchanged.
@@ -1226,6 +1248,10 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             args.contains("duty") ? args.value("duty").toDouble() : m_bridge->genDuty(),
             load50))
             return finish(QJsonObject{{"error", m_bridge->statusNotice()}}, false);
+        if (args.contains("mod_mode")) m_bridge->setHanModMode(args.value("mod_mode").toString());
+        if (args.contains("sweep_on")) m_bridge->setHanSweepOn(args.value("sweep_on").toBool(), false);
+        if (args.contains("burst_on")) m_bridge->setHanBurstOn(args.value("burst_on").toBool());
+        if (args.contains("sync_out")) m_bridge->setHanSyncOut(args.value("sync_out").toBool());
         return finish(buildStateSnapshot());
     }
     if (name == "set_psu") {
@@ -1239,13 +1265,19 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
         }
         if (args.contains("ch1_on")) m_bridge->setPsuChannelEnable(1, args.value("ch1_on").toBool());
         if (args.contains("ch2_on")) m_bridge->setPsuChannelEnable(2, args.value("ch2_on").toBool());
+        if (args.contains("ripple_mv")) m_bridge->setPsuRippleMv(args.value("ripple_mv").toDouble());
+        if (args.contains("fine_step") && args.value("fine_step").toBool() != m_bridge->psuFineStep()) m_bridge->togglePsuFineStep();
+        if (args.contains("set_view") && args.value("set_view").toBool() != m_bridge->psuSetView()) m_bridge->activateControl("GPE_BTN_SETVIEW", 1);
+        if (args.contains("lock") && args.value("lock").toBool() != m_bridge->psuLocked()) m_bridge->sustainControl("GPE_BTN_SETVIEW");
+        const double il1 = std::clamp(args.contains("ilimit") ? args.value("ilimit").toDouble() : m_bridge->psuIlimit(), 0.01, 3.0);
+        const double il2 = std::clamp(args.contains("ch2_ilimit") ? args.value("ch2_ilimit").toDouble() : m_bridge->psuCh2Ilimit(), 0.01, 3.0);
         m_bridge->setPsuFull(
             args.contains("on") ? args.value("on").toBool() : m_bridge->psuOn(),
             mode,
-            args.contains("voltage") ? args.value("voltage").toDouble() : m_bridge->psuVoltage(),
-            args.contains("ilimit") ? args.value("ilimit").toDouble() : m_bridge->psuIlimit(),
-            args.contains("ch2_voltage") ? args.value("ch2_voltage").toDouble() : m_bridge->psuCh2Voltage(),
-            args.contains("ch2_ilimit") ? args.value("ch2_ilimit").toDouble() : m_bridge->psuCh2Ilimit());
+            std::clamp(args.contains("voltage") ? args.value("voltage").toDouble() : m_bridge->psuVoltage(), 0.0, 32.0),
+            il1,
+            std::clamp(args.contains("ch2_voltage") ? args.value("ch2_voltage").toDouble() : m_bridge->psuCh2Voltage(), 0.0, 32.0),
+            il2);
         return finish(buildStateSnapshot());
     }
     if (name == "press_button") {
@@ -1263,29 +1295,113 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             else if (ctl == "bw_limit") m_bridge->toggleScopeFlag("bw");
             else if (ctl == "coupling1") m_bridge->cycleScopeCoupling();
             else if (ctl == "coupling2") m_bridge->cycleScopeCoupling2();
+            else if (ctl == "invert1") m_bridge->activateControl("GDS_SK_INVERT", 1);
             else if (ctl == "invert2") m_bridge->toggleScopeInvert2();
+            else if (ctl == "power") m_bridge->activateControl("GDS_BTN_POWER", 1);
+            else if (ctl == "utility") m_bridge->activateControl("GDS_BTN_UTILITY", 1);
+            else if (ctl == "display") m_bridge->activateControl("GDS_BTN_DISPLAY", 1);
+            else if (ctl == "save_recall") m_bridge->activateControl("GDS_BTN_SAVE_RECALL", 1);
+            else if (ctl == "zoom") m_bridge->activateControl("GDS_BTN_ZOOM", 1);
+            else if (ctl == "play_pause") m_bridge->activateControl("GDS_BTN_PLAY_PAUSE", 1);
+            else if (ctl == "ref") m_bridge->activateControl("GDS_BTN_REF", 1);
+            else if (ctl == "bus") m_bridge->activateControl("GDS_BTN_BUS", 1);
+            else if (ctl == "app") m_bridge->activateControl("GDS_BTN_APP", 1);
+            else if (ctl == "help") m_bridge->activateControl("GDS_BTN_HELP", 1);
+            else if (ctl == "hardcopy") m_bridge->activateControl("GDS_BTN_HARDCOPY", 1);
+            else if (ctl == "trig_menu" || ctl == "trig_slope") m_bridge->activateControl("GDS_BTN_TRIG_SLOPE", 1);
+            else if (ctl == "trig_50") m_bridge->activateControl("GDS_BTN_TRIG_50", 1);
+            else if (ctl == "trig_force") m_bridge->activateControl("GDS_BTN_TRIG_FORCE", 1);
+            else if (ctl == "math") m_bridge->activateControl("GDS_BTN_MATH", 1);
+            else if (ctl == "acquire") m_bridge->activateControl("GDS_BTN_ACQUIRE", 1);
+            else if (ctl == "cursor") m_bridge->activateControl("GDS_BTN_CURSOR", 1);
+            else if (ctl == "select") m_bridge->activateControl("GDS_BTN_SELECT", 1);
+            else if (ctl == "menu_off") m_bridge->activateControl("GDS_BTN_MENU_OFF", 1);
+            else if (ctl == "probe_comp") m_bridge->activateControl("GDS_TERM_PROBE_COMP", 1);
+            else if (ctl == "ext_trig") m_bridge->activateControl("GDS_JACK_EXT_TRIG", 1);
+            else if (ctl == "f1") m_bridge->activateControl("GDS_SK_F1", 1);
+            else if (ctl == "f2") m_bridge->activateControl("GDS_SK_F2", 1);
+            else if (ctl == "f3") m_bridge->activateControl("GDS_SK_F3", 1);
+            else if (ctl == "f4") m_bridge->activateControl("GDS_SK_F4", 1);
+            else if (ctl == "f5") m_bridge->activateControl("GDS_SK_F5", 1);
+            else if (ctl == "f6") m_bridge->activateControl("GDS_SK_F6", 1);
+            else if (ctl == "f7") m_bridge->activateControl("GDS_SK_F7", 1);
+            else if (ctl == "side1") m_bridge->activateControl("GDS_SIDE_1", 1);
+            else if (ctl == "side2") m_bridge->activateControl("GDS_SIDE_2", 1);
+            else if (ctl == "side3") m_bridge->activateControl("GDS_SIDE_3", 1);
+            else if (ctl == "side4") m_bridge->activateControl("GDS_SIDE_4", 1);
+            else if (ctl == "side5") m_bridge->activateControl("GDS_SIDE_5", 1);
+            else if (ctl.startsWith("gds_")) m_bridge->activateControl(ctl.toUpper(), 1);
             else return finish(QJsonObject{{"error", "Control desconocido GDS: " + ctl}}, false);
         } else if (dev == "gdm" || dev == "gdm8341" || dev == "dmm") {
             // A button is not a measurement mode. In particular, setting
             // mode="SHIFT" would silently reset the meter to a fictitious mode.
             static const QStringList keys={"shift","hold","rel","mxmn","2nd","auto",
                                            "range_up","range_dn","left","right",
-                                           "dcv","acv","ohm","diode","freq"};
-            static const QStringList direct={"dci","aci","cont","cap","period","dbm","dcacv"};
+                                           "dcv","acv","ohm","diode","freq",
+                                           "power","menu","trig"};
+            static const QStringList direct={"dci","aci","cont","cap","period","dbm","dcacv","dcaci"};
             if (keys.contains(ctl)) m_bridge->activateControl("GDM_BTN_" + ctl.toUpper(),1);
             else if (direct.contains(ctl)) m_bridge->setDmmMode(ctl.toUpper());
+            else if (ctl == "math") { m_bridge->activateControl("GDM_BTN_SHIFT", 1); m_bridge->activateControl("GDM_BTN_MXMN", 1); }
+            else if (ctl == "comp") { m_bridge->activateControl("GDM_BTN_SHIFT", 1); m_bridge->activateControl("GDM_BTN_HOLD", 1); }
+            else if (ctl == "db") { m_bridge->activateControl("GDM_BTN_SHIFT", 1); m_bridge->activateControl("GDM_BTN_OHM", 1); }
+            else if (ctl == "rate") { m_bridge->activateControl("GDM_BTN_RIGHT", 1); }
+            else if (ctl == "jack_v") m_bridge->activateControl("GDM_JACK_V", 1);
+            else if (ctl == "jack_ma") m_bridge->activateControl("GDM_JACK_MA", 1);
+            else if (ctl == "jack_12a") m_bridge->activateControl("GDM_JACK_12A", 1);
+            else if (ctl == "jack_com") m_bridge->activateControl("GDM_JACK_COM", 1);
+            else if (ctl.startsWith("gdm_")) m_bridge->activateControl(ctl.toUpper(), 1);
             else return finish(QJsonObject{{"error", "Control desconocido GDM: " + ctl}}, false);
         } else if (dev == "hantek" || dev == "hdg3000b" || dev == "gen") {
             if (ctl == "output1") m_bridge->activateControl("HAN_BTN_OUT1", 1);
             else if (ctl == "output2") m_bridge->activateControl("HAN_BTN_OUT2", 1);
             else if (ctl == "channel") m_bridge->activateControl("HAN_BTN_CHANNEL", 1);
-            else if (ctl == "wave_next") m_bridge->activateControl("HAN_BTN_WAVE", 1);
+            else if (ctl == "wave_next" || ctl == "wave") m_bridge->activateControl("HAN_BTN_WAVE", 1);
+            else if (ctl == "power") m_bridge->activateControl("HAN_BTN_PWR", 1);
+            else if (ctl == "mod") m_bridge->activateControl("HAN_BTN_MOD", 1);
+            else if (ctl == "sweep") m_bridge->activateControl("HAN_BTN_SWEEP", 1);
+            else if (ctl == "burst") m_bridge->activateControl("HAN_BTN_BURST", 1);
+            else if (ctl == "trigger") m_bridge->activateControl("HAN_BTN_TRIGGER", 1);
+            else if (ctl == "utility") m_bridge->activateControl("HAN_BTN_UTILITY", 1);
+            else if (ctl == "setting" || ctl == "load") m_bridge->activateControl("HAN_BTN_LOAD", 1);
+            else if (ctl == "default") m_bridge->activateControl("HAN_BTN_DEFAULT", 1);
+            else if (ctl == "help") m_bridge->activateControl("HAN_BTN_HELP", 1);
+            else if (ctl == "counter") m_bridge->toggleHanCounter();
+            else if (ctl == "sync") m_bridge->setHanSyncOut(!m_bridge->hanSyncOut());
+            else if (ctl == "copy_ch") m_bridge->copyHanChannel();
+            else if (ctl == "left") m_bridge->activateControl("HAN_BTN_LEFT", 1);
+            else if (ctl == "right") m_bridge->activateControl("HAN_BTN_RIGHT", 1);
+            else if (ctl == "sk_back") m_bridge->activateControl("HAN_SK_BACK", 1);
+            else if (ctl == "sk_freq") m_bridge->activateControl("HAN_SK_FREQ", 1);
+            else if (ctl == "sk_amp") m_bridge->activateControl("HAN_SK_AMP", 1);
+            else if (ctl == "sk_offset") m_bridge->activateControl("HAN_SK_OFFSET", 1);
+            else if (ctl == "sk_phase") m_bridge->activateControl("HAN_SK_PHASE", 1);
+            else if (ctl == "sk_wave") m_bridge->activateControl("HAN_SK_WAVE", 1);
+            else if (ctl.startsWith("han_")) m_bridge->activateControl(ctl.toUpper(), 1);
             else return finish(QJsonObject{{"error", "Control desconocido Hantek: " + ctl}}, false);
         } else if (dev == "psu" || dev == "gpe2323") {
             if (ctl == "output") m_bridge->activateControl("GPE_BTN_OUTPUT", 1);
-            else if (ctl == "series") m_bridge->activateControl("GPE_BTN_SERIES", 1);
-            else if (ctl == "parallel") m_bridge->activateControl("GPE_BTN_PARALLEL", 1);
+            else if (ctl == "power") m_bridge->activateControl("GPE_BTN_POWER", 1);
+            else if (ctl == "setview") m_bridge->activateControl("GPE_BTN_SETVIEW", 1);
+            else if (ctl == "lock") m_bridge->sustainControl("GPE_BTN_SETVIEW");
+            else if (ctl == "fine") m_bridge->togglePsuFineStep();
+            else if (ctl == "indep") m_bridge->setPsuFull(false, 0, m_bridge->psuVoltage(), m_bridge->psuIlimit(), m_bridge->psuCh2Voltage(), m_bridge->psuCh2Ilimit());
+            else if (ctl == "series") m_bridge->setPsuFull(false, 1, m_bridge->psuVoltage(), m_bridge->psuIlimit(), m_bridge->psuCh2Voltage(), m_bridge->psuCh2Ilimit());
+            else if (ctl == "parallel") m_bridge->setPsuFull(false, 2, m_bridge->psuVoltage(), m_bridge->psuIlimit(), m_bridge->psuCh2Voltage(), m_bridge->psuCh2Ilimit());
+            else if (ctl.startsWith("gpe_")) m_bridge->activateControl(ctl.toUpper(), 1);
             else return finish(QJsonObject{{"error", "Control desconocido GPE: " + ctl}}, false);
+        } else if (dev == "vna" || dev == "nanovna" || dev == "nanovna_h4") {
+            if (ctl == "left" || ctl == "push" || ctl == "right" || ctl == "power")
+                m_bridge->activateControl("VNA_BTN_" + ctl.toUpper(), 1);
+            else if (ctl == "ch0" || ctl == "jack_ch0") m_bridge->activateControl("VNA_JACK_CH0", 1);
+            else if (ctl == "ch1" || ctl == "jack_ch1") m_bridge->activateControl("VNA_JACK_CH1", 1);
+            else return finish(QJsonObject{{"error", "Control desconocido NanoVNA: " + ctl}}, false);
+        } else if (dev == "sa" || dev == "tinysa" || dev == "tinysa_ultra") {
+            if (ctl == "left" || ctl == "push" || ctl == "right" || ctl == "power")
+                m_bridge->activateControl("SA_BTN_" + ctl.toUpper(), 1);
+            else if (ctl == "rf" || ctl == "jack_rf") m_bridge->activateControl("SA_JACK_RF", 1);
+            else if (ctl == "cal" || ctl == "jack_cal") m_bridge->activateControl("SA_JACK_CAL", 1);
+            else return finish(QJsonObject{{"error", "Control desconocido tinySA: " + ctl}}, false);
         } else {
             return finish(QJsonObject{{"error", "Instrumento desconocido: " + dev}}, false);
         }
@@ -1611,6 +1727,11 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             const QString ctl = args.value("control").toString("PUSH");
             const bool ok = m_bridge->sendVnaPress(ctl);
             return finish(QJsonObject{{"ok", ok}, {"control", ctl}}, ok);
+        }
+        if (action == "touch") {
+            const QVariantMap res = m_bridge->firmwareVmTouch(
+                QStringLiteral("nanovna_h4"), args.value("x").toInt(0), args.value("y").toInt(0));
+            return finish(QJsonObject::fromVariantMap(res), res.value("ok").toBool());
         }
         if (action == "shell") {
             const QString cmd = args.value("command").toString();
@@ -2170,6 +2291,13 @@ QJsonObject LiveControlServer::executeTool(const QString& name, const QJsonObjec
             args.value("control").toString(),
             args.value("delta").toInt(0),
             args.value("push").toBool(false));
+        return finish(QJsonObject::fromVariantMap(r), r.value("ok").toBool());
+    }
+    if (name == "firmware_touch" || name == "firmware_vm_touch") {
+        const QVariantMap r = m_bridge->firmwareVmTouch(
+            args.value("profile").toString(),
+            args.value("x").toInt(0),
+            args.value("y").toInt(0));
         return finish(QJsonObject::fromVariantMap(r), r.value("ok").toBool());
     }
     if (name == "firmware_vm_command") {

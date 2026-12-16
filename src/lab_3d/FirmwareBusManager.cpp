@@ -133,6 +133,12 @@ bool FirmwareBusManager::sendControl(const QString& profileId, const QString& co
     return cli->sendButton(controlName);
 }
 
+bool FirmwareBusManager::sendTouch(const QString& profileId, int x, int y, const QString& action) {
+    auto* cli = clientFor(profileId);
+    if (!cli || !cli->isConnected()) return false;
+    return cli->sendTouch(x, y, action);
+}
+
 bool FirmwareBusManager::routeControlByPrefix(const QString& controlName, int deltaSteps, bool push) {
     const QString pid = profileForControlPrefix(controlName);
     if (pid.isEmpty()) return false;

@@ -2929,12 +2929,28 @@ Rectangle {
                         border.color: root.hairline
                         visible: vnaLiveBox.fwActive
                         Image {
+                            id: vnaFwLiveImage
                             objectName: "vnaFwLiveImage"
                             anchors.fill: parent
                             anchors.margins: 3
                             fillMode: Image.PreserveAspectFit
                             cache: false
                             source: (vnaLiveBox.fwActive && root.bridgeRef) ? ("image://labscreens/vna?" + root.bridgeRef.vnaFirmwareTick) : ""
+                            MouseArea {
+                                objectName: "vnaFwTouchArea"
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => {
+                                    if (!root.bridgeRef) return
+                                    const pw = vnaFwLiveImage.paintedWidth > 0 ? vnaFwLiveImage.paintedWidth : vnaFwLiveImage.width
+                                    const ph = vnaFwLiveImage.paintedHeight > 0 ? vnaFwLiveImage.paintedHeight : vnaFwLiveImage.height
+                                    const ox = (vnaFwLiveImage.width - pw) * 0.5
+                                    const oy = (vnaFwLiveImage.height - ph) * 0.5
+                                    const u = Math.max(0, Math.min(1, (mouse.x - ox) / Math.max(1, pw)))
+                                    const v = Math.max(0, Math.min(1, (mouse.y - oy) / Math.max(1, ph)))
+                                    root.bridgeRef.firmwareVmTouch("nanovna_h4", Math.round(u * 479), Math.round(v * 319))
+                                }
+                            }
                         }
                     }
                     Flow {
@@ -2956,6 +2972,9 @@ Rectangle {
                         FlatBtn { text: "◀"; onClicked: root.bridgeRef.sendVnaPress("LEFT") }
                         FlatBtn { text: "● Jog"; onClicked: root.bridgeRef.sendVnaPress("PUSH") }
                         FlatBtn { text: "▶"; onClicked: root.bridgeRef.sendVnaPress("RIGHT") }
+                        FlatBtn { text: "Menú táctil"; onClicked: root.bridgeRef.firmwareVmTouch("nanovna_h4", 440, 20) }
+                        FlatBtn { text: "Marker 1"; onClicked: root.bridgeRef.executeVnaShell("marker 1 on", 5000) }
+                        FlatBtn { text: "Recall 0"; onClicked: root.bridgeRef.executeVnaShell("recall 0", 5000) }
                         FlatBtn {
                             text: "CAL off + Sweep"
                             onClicked: {
@@ -3026,12 +3045,28 @@ Rectangle {
                         border.color: root.hairline
                         visible: saLiveBox.fwActive
                         Image {
+                            id: saFwLiveImage
                             objectName: "saFwLiveImage"
                             anchors.fill: parent
                             anchors.margins: 3
                             fillMode: Image.PreserveAspectFit
                             cache: false
                             source: (saLiveBox.fwActive && root.bridgeRef) ? ("image://labscreens/sa?" + root.bridgeRef.saFirmwareTick) : ""
+                            MouseArea {
+                                objectName: "saFwTouchArea"
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => {
+                                    if (!root.bridgeRef) return
+                                    const pw = saFwLiveImage.paintedWidth > 0 ? saFwLiveImage.paintedWidth : saFwLiveImage.width
+                                    const ph = saFwLiveImage.paintedHeight > 0 ? saFwLiveImage.paintedHeight : saFwLiveImage.height
+                                    const ox = (saFwLiveImage.width - pw) * 0.5
+                                    const oy = (saFwLiveImage.height - ph) * 0.5
+                                    const u = Math.max(0, Math.min(1, (mouse.x - ox) / Math.max(1, pw)))
+                                    const v = Math.max(0, Math.min(1, (mouse.y - oy) / Math.max(1, ph)))
+                                    root.bridgeRef.firmwareVmTouch("tinysa_ultra", Math.round(u * 479), Math.round(v * 319))
+                                }
+                            }
                         }
                     }
                     Flow {
@@ -3048,6 +3083,18 @@ Rectangle {
                         FlatBtn { text: "◀"; onClicked: root.bridgeRef.firmwareVmControl("tinysa_ultra", "SA_BTN_LEFT", 0, false) }
                         FlatBtn { text: "● Jog"; onClicked: root.bridgeRef.firmwareVmControl("tinysa_ultra", "SA_BTN_PUSH", 0, false) }
                         FlatBtn { text: "▶"; onClicked: root.bridgeRef.firmwareVmControl("tinysa_ultra", "SA_BTN_RIGHT", 0, false) }
+                        FlatBtn { text: "Menú táctil"; onClicked: root.bridgeRef.firmwareVmTouch("tinysa_ultra", 440, 20) }
+                        FlatBtn { text: "Sweep 100k–900M"; onClicked: root.bridgeRef.executeSaShell("sweep 100000 900000000", 5000) }
+                        FlatBtn { text: "RBW Auto"; onClicked: root.bridgeRef.executeSaShell("rbw auto", 5000) }
+                        FlatBtn { text: "RBW 10 kHz"; onClicked: root.bridgeRef.executeSaShell("rbw 10", 5000) }
+                        FlatBtn { text: "Marker Peak"; onClicked: root.bridgeRef.executeSaShell("marker 1 peak", 5000) }
+                        FlatBtn { text: "Pause"; onClicked: root.bridgeRef.executeSaShell("pause", 5000) }
+                        FlatBtn { text: "Resume"; onClicked: root.bridgeRef.executeSaShell("resume", 5000) }
+                        FlatBtn { text: "CAL 30 MHz"; onClicked: root.bridgeRef.executeSaShell("caloutput 30", 5000) }
+                        FlatBtn { text: "CAL Off"; onClicked: root.bridgeRef.executeSaShell("caloutput off", 5000) }
+                        FlatBtn { text: "Atten Auto"; onClicked: root.bridgeRef.executeSaShell("attenuate auto", 5000) }
+                        FlatBtn { text: "LNA On"; onClicked: root.bridgeRef.executeSaShell("lna on", 5000) }
+                        FlatBtn { text: "LNA Off"; onClicked: root.bridgeRef.executeSaShell("lna off", 5000) }
                     }
                 }
 

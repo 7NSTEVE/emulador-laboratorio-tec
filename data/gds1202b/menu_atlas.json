@@ -380,13 +380,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -410,7 +410,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -425,7 +425,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Coupling DC AC GNI",
+          "slot_label": "Coupling DC AC GND",
           "to": "ch1_000",
           "kind": "inline_cycle",
           "cycle_len": 4,
@@ -438,7 +438,7 @@
         },
         {
           "action": "f2",
-          "slot_label": "Impedance } AM&2",
+          "slot_label": "Impedance 1MΩ",
           "to": "ch1_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -478,7 +478,7 @@
         },
         {
           "action": "f6",
-          "slot_label": "#4) Position / 4 SettoO A. 888",
+          "slot_label": "Position 0.00V",
           "to": "ch1_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -495,7 +495,7 @@
         "f1": [
           {
             "step": 1,
-            "slot_label": "Coupling llbc @@ GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel1:COUPling": [
                 "DC",
@@ -505,7 +505,7 @@
           },
           {
             "step": 2,
-            "slot_label": "Coupling llbc ac GRIE",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel1:COUPling": [
                 "DC",
@@ -515,12 +515,12 @@
           },
           {
             "step": 3,
-            "slot_label": "Coupling 1) 6@ AC GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 4,
-            "slot_label": "Coupling llbc @@ GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel1:COUPling": [
                 "DC",
@@ -542,7 +542,7 @@
           },
           {
             "step": 2,
-            "slot_label": "Invert On (Off",
+            "slot_label": "Invert On Off",
             "scpi_changes_from_parent": {}
           },
           {
@@ -606,13 +606,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -636,7 +636,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -751,13 +751,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -781,7 +781,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -801,7 +801,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Attenuation Ss 1",
+          "label": "Attenuation 1X",
           "active": false
         },
         {
@@ -813,13 +813,13 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "Deskew As",
+          "label": "Deskew 0s",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Set to Os",
+          "label": "Set to 0s",
           "active": false
         }
       ],
@@ -839,7 +839,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Attenuation Ss 1",
+          "slot_label": "Attenuation 1X",
           "to": "ch1_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -862,14 +862,14 @@
         },
         {
           "action": "side4",
-          "slot_label": "Deskew As",
+          "slot_label": "Deskew 0s",
           "to": "ch1_002",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "Set to Os",
+          "slot_label": "Set to 0s",
           "to": "ch1_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -917,13 +917,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -947,7 +947,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -965,7 +965,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Coupling DC AC GNI",
+          "slot_label": "Coupling DC AC GND",
           "to": "ch2_000",
           "kind": "inline_cycle",
           "cycle_len": 4,
@@ -978,7 +978,7 @@
         },
         {
           "action": "f2",
-          "slot_label": "Impedance } AM&2",
+          "slot_label": "Impedance 1MΩ",
           "to": "ch2_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -1018,7 +1018,7 @@
         },
         {
           "action": "f6",
-          "slot_label": "#4) Position / 4 SettoO A. 888",
+          "slot_label": "Position 0.00V",
           "to": "ch2_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -1035,7 +1035,7 @@
         "f1": [
           {
             "step": 1,
-            "slot_label": ", Coupling -}DC AC GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel2:COUPling": [
                 "DC",
@@ -1045,7 +1045,7 @@
           },
           {
             "step": 2,
-            "slot_label": ", Coupling -}DC AC GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel2:COUPling": [
                 "DC",
@@ -1055,12 +1055,12 @@
           },
           {
             "step": 3,
-            "slot_label": ", Coupling \u201c| DC AC GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 4,
-            "slot_label": ", Coupling -}DC AC GNI",
+            "slot_label": "Coupling DC AC GND",
             "scpi_changes_from_parent": {
               ":CHANnel2:COUPling": [
                 "DC",
@@ -1082,7 +1082,7 @@
           },
           {
             "step": 2,
-            "slot_label": "Invert On (Off",
+            "slot_label": "Invert On Off",
             "scpi_changes_from_parent": {}
           },
           {
@@ -1146,13 +1146,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -1176,7 +1176,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -1294,13 +1294,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Coupling DC AC GNI",
+          "label": "Coupling DC AC GND",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Impedance } AM&2",
+          "label": "Impedance 1MΩ",
           "active": false
         },
         {
@@ -1324,7 +1324,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "#4) Position / 4 SettoO A. 888",
+          "label": "Position 0.00V",
           "active": true
         },
         {
@@ -1344,7 +1344,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Attenuation Ss 1",
+          "label": "Attenuation 1X",
           "active": false
         },
         {
@@ -1356,13 +1356,13 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "Deskew As",
+          "label": "Deskew 0s",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Set to Os",
+          "label": "Set to 0s",
           "active": false
         }
       ],
@@ -1385,7 +1385,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Attenuation Ss 1",
+          "slot_label": "Attenuation 1X",
           "to": "ch2_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -1408,14 +1408,14 @@
         },
         {
           "action": "side4",
-          "slot_label": "Deskew As",
+          "slot_label": "Deskew 0s",
           "to": "ch2_002",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "Set to Os",
+          "slot_label": "Set to 0s",
           "to": "ch2_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -1481,13 +1481,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -1499,7 +1499,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -1529,7 +1529,7 @@
         },
         {
           "action": "f4",
-          "slot_label": "Slope 2 no 2",
+          "slot_label": "Slope Rising/Falling/Either",
           "to": "trigger_000",
           "kind": "inline_cycle",
           "cycle_len": 4,
@@ -1546,7 +1546,7 @@
         },
         {
           "action": "f5",
-          "slot_label": "Level au",
+          "slot_label": "Level 0.00V",
           "to": "trigger_004",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -1560,7 +1560,7 @@
         },
         {
           "action": "f7",
-          "slot_label": "Holdoff 4. 68Ans",
+          "slot_label": "Holdoff 4.000ns",
           "to": "trigger_006",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -1570,7 +1570,7 @@
         "f4": [
           {
             "step": 1,
-            "slot_label": "Slope ee",
+            "slot_label": "Slope Rising/Falling/Either",
             "scpi_changes_from_parent": {
               ":TRIGger:DELay:SLOP": [
                 "RISE",
@@ -1584,7 +1584,7 @@
           },
           {
             "step": 2,
-            "slot_label": "Slope / NA",
+            "slot_label": "Slope Rising/Falling/Either",
             "scpi_changes_from_parent": {
               ":TRIGger:DELay:SLOP": [
                 "RISE",
@@ -1598,12 +1598,12 @@
           },
           {
             "step": 3,
-            "slot_label": "Slope ff YL",
+            "slot_label": "Slope Rising/Falling/Either",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 4,
-            "slot_label": "Slope ee",
+            "slot_label": "Slope Rising/Falling/Either",
             "scpi_changes_from_parent": {
               ":TRIGger:DELay:SLOP": [
                 "RISE",
@@ -1657,13 +1657,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -1675,7 +1675,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -1820,13 +1820,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -1838,7 +1838,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -1864,7 +1864,7 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
@@ -1911,7 +1911,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "trigger_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -1967,13 +1967,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": true
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -1985,7 +1985,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -2122,13 +2122,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": true
         },
         {
@@ -2140,7 +2140,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -2148,25 +2148,25 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "S wa",
+          "label": "0.00V",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "set to TTL 1.4",
+          "label": "Set to TTL 1.4V",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Set to ECL -1.3U",
+          "label": "Set to ECL -1.3V",
           "active": false
         },
         {
@@ -2180,21 +2180,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "S wa",
+          "slot_label": "0.00V",
           "to": "trigger_004",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "trigger_004",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "set to TTL 1.4",
+          "slot_label": "Set to TTL 1.4V",
           "to": "trigger_004",
           "kind": "side_select",
           "scpi_changes": {
@@ -2206,7 +2206,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "Set to ECL -1.3U",
+          "slot_label": "Set to ECL -1.3V",
           "to": "trigger_004",
           "kind": "side_select",
           "scpi_changes": {
@@ -2282,13 +2282,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -2300,7 +2300,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -2308,7 +2308,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Auto (Untriggered Roll",
+          "label": "Auto (Untriggered Roll)",
           "active": true
         },
         {
@@ -2340,7 +2340,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Auto (Untriggered Roll",
+          "slot_label": "Auto (Untriggered Roll)",
           "to": "trigger_005",
           "kind": "noop",
           "scpi_changes": {}
@@ -2399,7 +2399,7 @@
       "bottom_hash": "9bd3206ec564bd89",
       "side_hash": "3de1f04383b5ac6c",
       "menu_hash": "237f92bffa782493",
-      "side_header": "Holdoff =",
+      "side_header": "Holdoff",
       "bottom_slots": [
         {
           "slot": 1,
@@ -2422,13 +2422,13 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Slope 2 no 2",
+          "label": "Slope Rising/Falling/Either",
           "active": false
         },
         {
           "slot": 5,
           "key": "f5",
-          "label": "Level au",
+          "label": "Level 0.00V",
           "active": false
         },
         {
@@ -2440,7 +2440,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "Holdoff 4. 68Ans",
+          "label": "Holdoff 4.000ns",
           "active": true
         }
       ],
@@ -2448,7 +2448,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "SS) 4.000ns",
+          "label": "4.000ns",
           "active": false
         },
         {
@@ -2480,7 +2480,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "SS) 4.000ns",
+          "slot_label": "4.000ns",
           "to": "trigger_006",
           "kind": "side_select",
           "scpi_changes": {},
@@ -2550,19 +2550,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -2595,21 +2595,21 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Add Measuremen",
+          "slot_label": "Add Measurement",
           "to": "measure_001",
           "kind": "open_submenu",
           "scpi_changes": {}
         },
         {
           "action": "f2",
-          "slot_label": "Remove t} Measuremen",
+          "slot_label": "Remove Measurement",
           "to": "measure_002",
           "kind": "open_submenu",
           "scpi_changes": {}
         },
         {
           "action": "f3",
-          "slot_label": "Gating [ Screen",
+          "slot_label": "Gating Screen",
           "to": "measure_003",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -2666,19 +2666,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -2710,19 +2710,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Vil kek",
+          "label": "V/I",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Time Frequency IT",
+          "label": "Time Frequency",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Delay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -2734,7 +2734,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "Source 2 CH?",
+          "label": "Source 2 CH2",
           "active": false
         }
       ],
@@ -2742,21 +2742,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Vil kek",
+          "slot_label": "V/I",
           "to": "measure_001",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "Time Frequency IT",
+          "slot_label": "Time Frequency",
           "to": "measure_008",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "Delay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_001",
           "kind": "side_select",
           "scpi_changes": {}
@@ -2777,7 +2777,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Source 2 CH?",
+          "slot_label": "Source 2 CH2",
           "to": "measure_009",
           "kind": "submenu_page",
           "scpi_changes": {}
@@ -2808,13 +2808,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": true
         },
         {
@@ -2852,13 +2852,13 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "via",
+          "label": "",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -2876,7 +2876,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "nono",
+          "label": "",
           "active": false
         }
       ],
@@ -2884,14 +2884,14 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "via",
+          "slot_label": "",
           "to": "measure_002",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "measure_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -2912,7 +2912,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "nono",
+          "slot_label": "",
           "to": "measure_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -2938,18 +2938,18 @@
       "bottom_hash": "fd08c9f7a9f2e6fa",
       "side_hash": "e0e912ec6affcc43",
       "menu_hash": "5c3d7f291cbf40b9",
-      "side_header": "Gating =",
+      "side_header": "Gating",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
@@ -2987,7 +2987,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Off (Full Record",
+          "label": "Off (Full Record)",
           "active": false
         },
         {
@@ -3019,7 +3019,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Off (Full Record",
+          "slot_label": "Off (Full Record)",
           "to": "measure_003",
           "kind": "side_select",
           "scpi_changes": {
@@ -3142,19 +3142,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -3192,7 +3192,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -3242,7 +3242,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "measure_004",
           "kind": "side_select",
           "scpi_changes": {
@@ -3362,19 +3362,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -3412,19 +3412,19 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "High-Low: Histogram(best for pulses",
+          "label": "High-Low: Histogram",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "High-Low: Min-Max (all other waveforms",
+          "label": "High-Low: Min-Max",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Setto Defaults",
+          "label": "Set to Defaults",
           "active": false
         },
         {
@@ -3462,7 +3462,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "High-Low: Histogram(best for pulses",
+          "slot_label": "High-Low: Histogram",
           "to": "measure_005",
           "kind": "side_select",
           "scpi_changes": {
@@ -3486,7 +3486,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "High-Low: Min-Max (all other waveforms",
+          "slot_label": "High-Low: Min-Max",
           "to": "measure_005",
           "kind": "side_select",
           "scpi_changes": {
@@ -3510,7 +3510,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "Setto Defaults",
+          "slot_label": "Set to Defaults",
           "to": "measure_005",
           "kind": "side_select",
           "scpi_changes": {
@@ -3582,19 +3582,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -3632,7 +3632,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Mean & Std Dev @ ames 2",
+          "label": "Mean & Std Dev Samples 2",
           "active": false
         },
         {
@@ -3682,7 +3682,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Mean & Std Dev @ ames 2",
+          "slot_label": "Mean & Std Dev Samples 2",
           "to": "measure_006",
           "kind": "side_select",
           "scpi_changes": {
@@ -3797,24 +3797,24 @@
       "bottom_hash": "29c149471d22d377",
       "side_hash": "0ed8382cb981d853",
       "menu_hash": "1d3f30f8108e375f",
-      "side_header": "RefLevels",
+      "side_header": "Ref Levels",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove t} Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -3846,7 +3846,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -3858,19 +3858,19 @@
         {
           "slot": 3,
           "key": "side3",
-          "label": "Mid Ref f 5O.0x f/f 58.8%",
+          "label": "Mid Ref 50.0%",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Low Ref 18.8%",
+          "label": "Low Ref 10.0%",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Setto Defaults",
+          "label": "Set to Defaults",
           "active": false
         }
       ],
@@ -3878,7 +3878,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "measure_007",
           "kind": "side_select",
           "scpi_changes": {
@@ -3926,7 +3926,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "Mid Ref f 5O.0x f/f 58.8%",
+          "slot_label": "Mid Ref 50.0%",
           "to": "measure_007",
           "kind": "side_select",
           "scpi_changes": {
@@ -3950,7 +3950,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "Low Ref 18.8%",
+          "slot_label": "Low Ref 10.0%",
           "to": "measure_007",
           "kind": "side_select",
           "scpi_changes": {
@@ -3974,7 +3974,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Setto Defaults",
+          "slot_label": "Set to Defaults",
           "to": "measure_007",
           "kind": "side_select",
           "scpi_changes": {
@@ -4023,19 +4023,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -4067,19 +4067,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "VII",
+          "label": "V/I",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "ime Frequency IT",
+          "label": "Time Frequency",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Delay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -4099,7 +4099,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "VII",
+          "slot_label": "V/I",
           "to": "measure_008",
           "kind": "side_select",
           "scpi_changes": {
@@ -4123,7 +4123,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "ime Frequency IT",
+          "slot_label": "Time Frequency",
           "to": "measure_001",
           "kind": "submenu_page",
           "scpi_changes": {
@@ -4147,7 +4147,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "Delay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_010",
           "kind": "submenu_page",
           "scpi_changes": {
@@ -4244,19 +4244,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -4300,7 +4300,7 @@
         {
           "slot": 3,
           "key": "side3",
-          "label": "Delay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -4312,7 +4312,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "Source 2 CH?",
+          "label": "Source 2 CH2",
           "active": false
         }
       ],
@@ -4368,7 +4368,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "Delay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_010",
           "kind": "submenu_page",
           "scpi_changes": {
@@ -4416,7 +4416,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Source 2 CH?",
+          "slot_label": "Source 2 CH2",
           "to": "measure_001",
           "kind": "submenu_page",
           "scpi_changes": {
@@ -4476,19 +4476,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -4520,19 +4520,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Vil kek",
+          "label": "V/I",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Time Frequency IT",
+          "label": "Time Frequency",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "elay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -4544,7 +4544,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "Source 2 CH?",
+          "label": "Source 2 CH2",
           "active": false
         }
       ],
@@ -4557,21 +4557,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Vil kek",
+          "slot_label": "V/I",
           "to": "measure_012",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "Time Frequency IT",
+          "slot_label": "Time Frequency",
           "to": "measure_008",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "elay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_010",
           "kind": "side_select",
           "scpi_changes": {}
@@ -4585,7 +4585,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Source 2 CH?",
+          "slot_label": "Source 2 CH2",
           "to": "measure_009",
           "kind": "submenu_page",
           "scpi_changes": {}
@@ -4618,19 +4618,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -4662,19 +4662,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Vil kek",
+          "label": "V/I",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Time Frequency IT",
+          "label": "Time Frequency",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Delay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -4686,7 +4686,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "Source 2 CH?",
+          "label": "Source 2 CH2",
           "active": false
         }
       ],
@@ -4699,21 +4699,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Vil kek",
+          "slot_label": "V/I",
           "to": "measure_012",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "Time Frequency IT",
+          "slot_label": "Time Frequency",
           "to": "measure_008",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "Delay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_010",
           "kind": "submenu_page",
           "scpi_changes": {}
@@ -4727,7 +4727,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Source 2 CH?",
+          "slot_label": "Source 2 CH2",
           "to": "measure_009",
           "kind": "submenu_page",
           "scpi_changes": {}
@@ -4766,19 +4766,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Add Measuremen",
+          "label": "Add Measurement",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Remove Measuremen",
+          "label": "Remove Measurement",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Gating [ Screen",
+          "label": "Gating Screen",
           "active": true
         },
         {
@@ -4816,13 +4816,13 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Time Frequency IT",
+          "label": "Time Frequency",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Delay FRR at L_.- mf LIL",
+          "label": "Delay FRR",
           "active": false
         },
         {
@@ -4854,14 +4854,14 @@
         },
         {
           "action": "side2",
-          "slot_label": "Time Frequency IT",
+          "slot_label": "Time Frequency",
           "to": "measure_012",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "Delay FRR at L_.- mf LIL",
+          "slot_label": "Delay FRR",
           "to": "measure_010",
           "kind": "submenu_page",
           "scpi_changes": {}
@@ -4905,7 +4905,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "H Cursor |",
+          "label": "H Cursor",
           "active": true
         },
         {
@@ -4917,13 +4917,13 @@
         {
           "slot": 3,
           "key": "f3",
-          "label": "H Unit S Hz % 9",
+          "label": "H Unit s Hz % °",
           "active": false
         },
         {
           "slot": 4,
           "key": "f4",
-          "label": "Pesiene",
+          "label": "Position",
           "active": false
         },
         {
@@ -4935,13 +4935,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -4956,7 +4956,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "H Cursor |",
+          "slot_label": "H Cursor",
           "to": "cursor_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -4970,7 +4970,7 @@
         },
         {
           "action": "f3",
-          "slot_label": "H Unit S Hz % 9",
+          "slot_label": "H Unit s Hz % °",
           "to": "cursor_000",
           "kind": "inline_cycle",
           "cycle_len": 4,
@@ -4987,7 +4987,7 @@
         },
         {
           "action": "f4",
-          "slot_label": "Pesiene",
+          "slot_label": "Position",
           "to": "cursor_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -5001,14 +5001,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "cursor_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "cursor_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -5018,7 +5018,7 @@
         "f3": [
           {
             "step": 1,
-            "slot_label": "H Unit S Hz % 9",
+            "slot_label": "H Unit s Hz % °",
             "scpi_changes_from_parent": {
               ":CURSor:H1Position": [
                 "-2.500E-05",
@@ -5032,7 +5032,7 @@
           },
           {
             "step": 2,
-            "slot_label": "H Unit S Hz % 9",
+            "slot_label": "H Unit s Hz % °",
             "scpi_changes_from_parent": {
               ":CURSor:H1Position": [
                 "-2.500E-05",
@@ -5046,7 +5046,7 @@
           },
           {
             "step": 3,
-            "slot_label": "H Unit S Hz % 9",
+            "slot_label": "H Unit s Hz % °",
             "scpi_changes_from_parent": {
               ":CURSor:H1Position": [
                 "-2.500E-05",
@@ -5060,7 +5060,7 @@
           },
           {
             "step": 4,
-            "slot_label": "H Unit S Hz % 9",
+            "slot_label": "H Unit s Hz % °",
             "scpi_changes_from_parent": {}
           }
         ]
@@ -5092,7 +5092,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "e",
+          "label": "",
           "active": false
         },
         {
@@ -5116,13 +5116,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5145,7 +5145,7 @@
         },
         {
           "action": "f2",
-          "slot_label": "e",
+          "slot_label": "",
           "to": "math_002",
           "kind": "open_submenu",
           "scpi_changes": {
@@ -5187,14 +5187,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "math_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "math_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -5218,7 +5218,7 @@
       "bottom_hash": "96f42962cf07d0ff",
       "side_hash": "5fa3fe5114606882",
       "menu_hash": "1acfa665d63be845",
-      "side_header": "Math =",
+      "side_header": "Math",
       "bottom_slots": [
         {
           "slot": 1,
@@ -5253,13 +5253,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5273,25 +5273,25 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Operator + - x +",
+          "label": "Operator + - × ÷",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Source 2 CH?",
+          "label": "Source 2 CH2",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Position 4) A.88Div",
+          "label": "Position 0.00Div",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Unitidiv 2HAnY",
+          "label": "Unit/div 200mV",
           "active": false
         }
       ],
@@ -5320,7 +5320,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Operator + - x +",
+          "slot_label": "Operator + - × ÷",
           "to": "math_001",
           "kind": "side_select",
           "scpi_changes": {
@@ -5332,7 +5332,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "Source 2 CH?",
+          "slot_label": "Source 2 CH2",
           "to": "math_001",
           "kind": "side_select",
           "scpi_changes": {},
@@ -5351,14 +5351,14 @@
         },
         {
           "action": "side4",
-          "slot_label": "Position 4) A.88Div",
+          "slot_label": "Position 0.00Div",
           "to": "math_001",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "Unitidiv 2HAnY",
+          "slot_label": "Unit/div 200mV",
           "to": "math_001",
           "kind": "side_select",
           "scpi_changes": {}
@@ -5394,7 +5394,7 @@
       "bottom_hash": "a2a044e0db3a8b9d",
       "side_hash": "9bc6d07f507ba899",
       "menu_hash": "52270517324340b5",
-      "side_header": "FFT si",
+      "side_header": "FFT",
       "bottom_slots": [
         {
           "slot": 1,
@@ -5429,13 +5429,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5449,7 +5449,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Vertical Units dBY RMS",
+          "label": "Vertical Units dBV RMS",
           "active": true
         },
         {
@@ -5461,13 +5461,13 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "Vertical 20dB 0) A.BaDiv",
+          "label": "Vertical 20dB 0.00Div",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Horizontal 5 .A@NHz/div 25 .BBMHz",
+          "label": "Horizontal 5.00MHz/div 25.00MHz",
           "active": true
         }
       ],
@@ -5497,7 +5497,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Vertical Units dBY RMS",
+          "slot_label": "Vertical Units dBV RMS",
           "to": "math_002",
           "kind": "side_select",
           "scpi_changes": {},
@@ -5529,7 +5529,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "Vertical 20dB 0) A.BaDiv",
+          "slot_label": "Vertical 20dB 0.00Div",
           "to": "math_002",
           "kind": "side_select",
           "scpi_changes": {},
@@ -5548,7 +5548,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Horizontal 5 .A@NHz/div 25 .BBMHz",
+          "slot_label": "Horizontal 5.00MHz/div 25.00MHz",
           "to": "math_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -5590,7 +5590,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "e",
+          "label": "",
           "active": false
         },
         {
@@ -5614,13 +5614,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5634,25 +5634,25 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "VAR1 H 4.4844 E@",
+          "label": "VAR1 +1.0000 E0",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "VAR2 H 4.4844 E@",
+          "label": "VAR2 +1.0000 E0",
           "active": true
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Position 4) A.88Div",
+          "label": "Position 0.00Div",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Unitidiv 2HAnY",
+          "label": "Unit/div 200mV",
           "active": false
         }
       ],
@@ -5676,28 +5676,28 @@
         },
         {
           "action": "side2",
-          "slot_label": "VAR1 H 4.4844 E@",
+          "slot_label": "VAR1 +1.0000 E0",
           "to": "math_005",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "VAR2 H 4.4844 E@",
+          "slot_label": "VAR2 +1.0000 E0",
           "to": "math_006",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side4",
-          "slot_label": "Position 4) A.88Div",
+          "slot_label": "Position 0.00Div",
           "to": "math_003",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "Unitidiv 2HAnY",
+          "slot_label": "Unit/div 200mV",
           "to": "math_003",
           "kind": "side_select",
           "scpi_changes": {},
@@ -5746,7 +5746,7 @@
       "bottom_hash": "43bac1870f823b94",
       "side_hash": "7b659d43ee8030d0",
       "menu_hash": "1b309b5b679bbd07",
-      "side_header": "Edit f(x) =",
+      "side_header": "Edit f(x)",
       "bottom_slots": [
         {
           "slot": 1,
@@ -5757,7 +5757,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "e",
+          "label": "",
           "active": false
         },
         {
@@ -5781,13 +5781,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5902,7 +5902,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "e",
+          "label": "",
           "active": false
         },
         {
@@ -5926,13 +5926,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -5940,25 +5940,25 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "7",
+          "label": "",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "<o",
+          "label": "",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Mantissa 4) +84. 8088",
+          "label": "Mantissa +1.0000",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Exponent a",
+          "label": "Exponent 0",
           "active": false
         },
         {
@@ -5981,14 +5981,14 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "7",
+          "slot_label": "",
           "to": "math_005",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "<o",
+          "slot_label": "",
           "to": "math_005",
           "kind": "side_select",
           "scpi_changes": {},
@@ -6002,14 +6002,14 @@
         },
         {
           "action": "side3",
-          "slot_label": "Mantissa 4) +84. 8088",
+          "slot_label": "Mantissa +1.0000",
           "to": "math_005",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side4",
-          "slot_label": "Exponent a",
+          "slot_label": "Exponent 0",
           "to": "math_005",
           "kind": "side_select",
           "scpi_changes": {}
@@ -6059,7 +6059,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "e",
+          "label": "",
           "active": false
         },
         {
@@ -6083,13 +6083,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -6097,25 +6097,25 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "7",
+          "label": "",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "<o",
+          "label": "",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Mantissa 4) +84. 8088",
+          "label": "Mantissa +1.0000",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "Exponent a",
+          "label": "Exponent 0",
           "active": false
         },
         {
@@ -6138,14 +6138,14 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "7",
+          "slot_label": "",
           "to": "math_006",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "<o",
+          "slot_label": "",
           "to": "math_006",
           "kind": "side_select",
           "scpi_changes": {},
@@ -6159,14 +6159,14 @@
         },
         {
           "action": "side3",
-          "slot_label": "Mantissa 4) +84. 8088",
+          "slot_label": "Mantissa +1.0000",
           "to": "math_006",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side4",
-          "slot_label": "Exponent a",
+          "slot_label": "Exponent 0",
           "to": "math_006",
           "kind": "side_select",
           "scpi_changes": {}
@@ -6214,13 +6214,13 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "Reset H Position to 0:",
+          "label": "Reset H Position to 0s",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Jw",
+          "label": "",
           "active": false
         },
         {
@@ -6232,13 +6232,13 @@
         {
           "slot": 5,
           "key": "f5",
-          "label": "Record Lengtt 18k",
+          "label": "Record Length 10k",
           "active": false
         },
         {
           "slot": 6,
           "key": "f6",
-          "label": ": a",
+          "label": "",
           "active": false
         },
         {
@@ -6265,14 +6265,14 @@
         },
         {
           "action": "f2",
-          "slot_label": "Reset H Position to 0:",
+          "slot_label": "Reset H Position to 0s",
           "to": "acquire_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f3",
-          "slot_label": "Jw",
+          "slot_label": "",
           "to": "acquire_002",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -6286,14 +6286,14 @@
         },
         {
           "action": "f5",
-          "slot_label": "Record Lengtt 18k",
+          "slot_label": "Record Length 10k",
           "to": "acquire_003",
           "kind": "open_submenu",
           "scpi_changes": {}
         },
         {
           "action": "f6",
-          "slot_label": ": a",
+          "slot_label": "",
           "to": "acquire_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -6349,13 +6349,13 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "Reset H Position to 0:",
+          "label": "Reset H Position to 0s",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Jw",
+          "label": "",
           "active": false
         },
         {
@@ -6367,13 +6367,13 @@
         {
           "slot": 5,
           "key": "f5",
-          "label": "Record Lengtt 18k",
+          "label": "Record Length 10k",
           "active": false
         },
         {
           "slot": 6,
           "key": "f6",
-          "label": ": a",
+          "label": "",
           "active": false
         },
         {
@@ -6511,7 +6511,7 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "Reset H Position to 0:",
+          "label": "Reset H Position to 0s",
           "active": false
         },
         {
@@ -6529,13 +6529,13 @@
         {
           "slot": 5,
           "key": "f5",
-          "label": "Record Lengtt 18k",
+          "label": "Record Length 10k",
           "active": false
         },
         {
           "slot": 6,
           "key": "f6",
-          "label": ": a",
+          "label": "",
           "active": false
         },
         {
@@ -6549,7 +6549,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "OFF(YT",
+          "label": "OFF (YT)",
           "active": true
         },
         {
@@ -6586,7 +6586,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "OFF(YT",
+          "slot_label": "OFF (YT)",
           "to": "acquire_002",
           "kind": "noop",
           "scpi_changes": {}
@@ -6668,13 +6668,13 @@
         {
           "slot": 2,
           "key": "f2",
-          "label": "Reset H Position to 0:",
+          "label": "Reset H Position to 0s",
           "active": false
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Jw",
+          "label": "",
           "active": false
         },
         {
@@ -6686,13 +6686,13 @@
         {
           "slot": 5,
           "key": "f5",
-          "label": "Record Lengtt 18k",
+          "label": "Record Length 10k",
           "active": true
         },
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
@@ -6706,31 +6706,31 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "1484 points",
+          "label": "1k points",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "16k points",
+          "label": "10k points",
           "active": true
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "148k points",
+          "label": "100k points",
           "active": false
         },
         {
           "slot": 4,
           "key": "side4",
-          "label": "1H points",
+          "label": "1M points",
           "active": false
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "16H points",
+          "label": "10M points",
           "active": false
         }
       ],
@@ -6743,35 +6743,35 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "1484 points",
+          "slot_label": "1k points",
           "to": "acquire_003",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "16k points",
+          "slot_label": "10k points",
           "to": "acquire_003",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "148k points",
+          "slot_label": "100k points",
           "to": "acquire_003",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side4",
-          "slot_label": "1H points",
+          "slot_label": "1M points",
           "to": "acquire_003",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "16H points",
+          "slot_label": "10M points",
           "to": "acquire_003",
           "kind": "side_select",
           "scpi_changes": {}
@@ -6801,13 +6801,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Dot Yecto",
+          "label": "Dot Vector",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Persistence 248ns",
+          "label": "Persistence 240ms",
           "active": true
         },
         {
@@ -6831,13 +6831,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -6851,7 +6851,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Dot Yecto",
+          "slot_label": "Dot Vector",
           "to": "display_000",
           "kind": "inline_cycle",
           "cycle_len": 3,
@@ -6864,7 +6864,7 @@
         },
         {
           "action": "f2",
-          "slot_label": "Persistence 248ns",
+          "slot_label": "Persistence 240ms",
           "to": "display_001",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -6892,14 +6892,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "display_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "display_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -6909,7 +6909,7 @@
         "f1": [
           {
             "step": 1,
-            "slot_label": "Dot Vecto",
+            "slot_label": "Dot Vector",
             "scpi_changes_from_parent": {
               ":DISPlay:WAVEform": [
                 "VECTOR",
@@ -6919,12 +6919,12 @@
           },
           {
             "step": 2,
-            "slot_label": "Dot Vecto",
+            "slot_label": "Dot Vector",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 3,
-            "slot_label": "Dot Vecto",
+            "slot_label": "Dot Vector",
             "scpi_changes_from_parent": {
               ":DISPlay:WAVEform": [
                 "VECTOR",
@@ -6956,13 +6956,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Dot Yecto",
+          "label": "Dot Vector",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Persistence 240ns",
+          "label": "Persistence 240ms",
           "active": true
         },
         {
@@ -6986,13 +6986,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -7000,7 +7000,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Ss) Time 248ns",
+          "label": "Time 240ms",
           "active": false
         },
         {
@@ -7037,7 +7037,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Ss) Time 248ns",
+          "slot_label": "Time 240ms",
           "to": "display_001",
           "kind": "noop",
           "scpi_changes": {}
@@ -7106,13 +7106,13 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Dot Yecto",
+          "label": "Dot Vector",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Persistence 248ns",
+          "label": "Persistence 240ms",
           "active": true
         },
         {
@@ -7136,13 +7136,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -7150,19 +7150,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Waveform 4) Intensity Sax",
+          "label": "Waveform Intensity 50%",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Graticule Intensity Sax",
+          "label": "Graticule Intensity 50%",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Backlight Intensity tna kd",
+          "label": "Backlight Intensity 80%",
           "active": false
         },
         {
@@ -7174,7 +7174,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "Time 6Anin",
+          "label": "Time 60min",
           "active": false
         }
       ],
@@ -7187,14 +7187,14 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Waveform 4) Intensity Sax",
+          "slot_label": "Waveform Intensity 50%",
           "to": "display_002",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "Graticule Intensity Sax",
+          "slot_label": "Graticule Intensity 50%",
           "to": "display_002",
           "kind": "side_select",
           "scpi_changes": {},
@@ -7213,7 +7213,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "Backlight Intensity tna kd",
+          "slot_label": "Backlight Intensity 80%",
           "to": "display_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -7239,7 +7239,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "Time 6Anin",
+          "slot_label": "Time 60min",
           "to": "display_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -7275,18 +7275,18 @@
       "bottom_hash": "cbbd0ade2b86820e",
       "side_hash": "a119e4304f7f8a69",
       "menu_hash": "7b211408d7b5a8c4",
-      "side_header": "Graticule =",
+      "side_header": "Graticule",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Dot Yecto",
+          "label": "Dot Vector",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Persistence 248ns",
+          "label": "Persistence 240ms",
           "active": true
         },
         {
@@ -7310,13 +7310,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -7434,25 +7434,25 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Horizonte Position A. H8888s",
+          "label": "Horizontal Position 0.0000s",
           "active": true
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "Horizonta Time / Dix H 18us",
+          "label": "Horizontal Time/Div 10us",
           "active": true
         },
         {
           "slot": 3,
           "key": "f3",
-          "label": "Zoom Positior Fine Coarse",
+          "label": "Zoom Position Fine/Coarse",
           "active": true
         },
         {
           "slot": 4,
           "key": "f4",
-          "label": "Reset Zoom & H POS to Os",
+          "label": "Reset Zoom & H POS to 0s",
           "active": false
         },
         {
@@ -7464,13 +7464,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -7486,7 +7486,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Horizonte Position A. H8888s",
+          "slot_label": "Horizontal Position 0.0000s",
           "to": "zoom_000",
           "kind": "inline_cycle",
           "cycle_len": 2,
@@ -7494,7 +7494,7 @@
         },
         {
           "action": "f2",
-          "slot_label": "Horizonta Time / Dix H 18us",
+          "slot_label": "Horizontal Time/Div 10us",
           "to": "zoom_000",
           "kind": "inline_cycle",
           "cycle_len": 2,
@@ -7502,7 +7502,7 @@
         },
         {
           "action": "f3",
-          "slot_label": "Zoom Positior Fine Coarse",
+          "slot_label": "Zoom Position Fine/Coarse",
           "to": "zoom_000",
           "kind": "inline_cycle",
           "cycle_len": 3,
@@ -7510,7 +7510,7 @@
         },
         {
           "action": "f4",
-          "slot_label": "Reset Zoom & H POS to Os",
+          "slot_label": "Reset Zoom & H POS to 0s",
           "to": "zoom_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -7524,14 +7524,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "zoom_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "zoom_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -7541,41 +7541,41 @@
         "f1": [
           {
             "step": 1,
-            "slot_label": "Horizonta \u00a9 Position A. 4888s",
+            "slot_label": "Horizontal Position 0.0000s",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 2,
-            "slot_label": "Horizonta \u00a9 Position A. 4888s",
+            "slot_label": "Horizontal Position 0.0000s",
             "scpi_changes_from_parent": {}
           }
         ],
         "f2": [
           {
             "step": 1,
-            "slot_label": "Horizonta \u00a9 Time / Dix H 18us",
+            "slot_label": "Horizontal Time/Div 10us",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 2,
-            "slot_label": "Horizonta \u00a9 Time / Dix H 18us",
+            "slot_label": "Horizontal Time/Div 10us",
             "scpi_changes_from_parent": {}
           }
         ],
         "f3": [
           {
             "step": 1,
-            "slot_label": "Zoom Positior Fine (Coarse",
+            "slot_label": "Zoom Position Fine/Coarse",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 2,
-            "slot_label": "Zoom Positior Fine Coarse",
+            "slot_label": "Zoom Position Fine/Coarse",
             "scpi_changes_from_parent": {}
           },
           {
             "step": 3,
-            "slot_label": "Zoom Positior Fine (Coarse",
+            "slot_label": "Zoom Position Fine/Coarse",
             "scpi_changes_from_parent": {}
           }
         ]
@@ -7631,13 +7631,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -7686,14 +7686,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "io",
+          "slot_label": "I/O",
           "to": "utility_004",
           "kind": "open_submenu",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "\u201cProbe Comp. 1kHz",
+          "slot_label": "Probe Comp. 1kHz",
           "to": "utility_005",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -7752,13 +7752,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -7772,7 +7772,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -7810,7 +7810,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "utility_001",
           "kind": "modal_guarded",
           "scpi_changes": {}
@@ -7891,13 +7891,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8030,13 +8030,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8187,7 +8187,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8195,13 +8195,13 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "USB Device Port @l Computer",
+          "label": "USB Device Port Computer",
           "active": true
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -8232,14 +8232,14 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "USB Device Port @l Computer",
+          "slot_label": "USB Device Port Computer",
           "to": "utility_007",
           "kind": "submenu_page",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "utility_004",
           "kind": "noop",
           "scpi_changes": {}
@@ -8321,7 +8321,7 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
@@ -8335,19 +8335,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Frequency S&\u2014iktz",
+          "label": "Frequency 1kHz",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "Setto Defaults",
+          "label": "Set to Defaults",
           "active": false
         },
         {
@@ -8372,21 +8372,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Frequency S&\u2014iktz",
+          "slot_label": "Frequency 1kHz",
           "to": "utility_005",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "utility_005",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "Setto Defaults",
+          "slot_label": "Set to Defaults",
           "to": "utility_005",
           "kind": "noop",
           "scpi_changes": {}
@@ -8462,13 +8462,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8482,7 +8482,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -8494,7 +8494,7 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "GofNoGo Invert On Off",
+          "label": "Go/NoGo Invert On Off",
           "active": false
         },
         {
@@ -8520,7 +8520,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "utility_006",
           "kind": "noop",
           "scpi_changes": {}
@@ -8534,7 +8534,7 @@
         },
         {
           "action": "side4",
-          "slot_label": "GofNoGo Invert On Off",
+          "slot_label": "Go/NoGo Invert On Off",
           "to": "utility_006",
           "kind": "side_select",
           "scpi_changes": {}
@@ -8608,7 +8608,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8744,13 +8744,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8886,13 +8886,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -8906,7 +8906,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -8944,7 +8944,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "utility_009",
           "kind": "noop",
           "scpi_changes": {}
@@ -9029,13 +9029,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "io",
+          "label": "I/O",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u201cProbe Comp. 1kHz",
+          "label": "Probe Comp. 1kHz",
           "active": false
         }
       ],
@@ -9174,7 +9174,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9230,7 +9230,7 @@
         },
         {
           "action": "f7",
-          "slot_label": "\u2014\u2014",
+          "slot_label": "",
           "to": "save_recall_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -9295,7 +9295,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9440,7 +9440,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9454,13 +9454,13 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "To Refi",
+          "label": "To Ref1",
           "active": true
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "To File DSH81 .LSF",
+          "label": "To File DS0001.LSF",
           "active": false
         },
         {
@@ -9492,14 +9492,14 @@
         },
         {
           "action": "side2",
-          "slot_label": "To Refi",
+          "slot_label": "To Ref1",
           "to": "save_recall_002",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "To File DSH81 .LSF",
+          "slot_label": "To File DS0001.LSF",
           "to": "save_recall_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -9585,7 +9585,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9605,7 +9605,7 @@
         {
           "slot": 3,
           "key": "side3",
-          "label": "To File DSHHA1 . SET",
+          "label": "To File DS0001.SET",
           "active": false
         },
         {
@@ -9654,7 +9654,7 @@
         },
         {
           "action": "side3",
-          "slot_label": "To File DSHHA1 . SET",
+          "slot_label": "To File DS0001.SET",
           "to": "save_recall_003",
           "kind": "side_select",
           "scpi_changes": {
@@ -9745,7 +9745,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9753,7 +9753,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "From Havel",
+          "label": "From Wave1",
           "active": true
         },
         {
@@ -9790,7 +9790,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "From Havel",
+          "slot_label": "From Wave1",
           "to": "save_recall_004",
           "kind": "side_select",
           "scpi_changes": {
@@ -9905,7 +9905,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -9919,7 +9919,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "From Setl",
+          "label": "From Set1",
           "active": true
         },
         {
@@ -9962,7 +9962,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "From Setl",
+          "slot_label": "From Set1",
           "to": "save_recall_005",
           "kind": "side_select",
           "scpi_changes": {
@@ -10024,7 +10024,7 @@
       "bottom_hash": "acfac2eeeee14ba3",
       "side_hash": "93afa435adc6862d",
       "menu_hash": "04a7469619bbaed4",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
@@ -10065,7 +10065,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -10194,7 +10194,7 @@
       "bottom_hash": "16b7697cea583993",
       "side_hash": "6f3ee3b84875f966",
       "menu_hash": "8038d3a2f42a2460",
-      "side_header": "Keypad =",
+      "side_header": "Keypad",
       "bottom_slots": [
         {
           "slot": 1,
@@ -10235,7 +10235,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -10355,7 +10355,7 @@
       "bottom_hash": "78880d03e0763db1",
       "side_hash": "11a0ea0faf5b1a0d",
       "menu_hash": "0c7f701b79291d9f",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
@@ -10396,7 +10396,7 @@
         {
           "slot": 7,
           "key": "f7",
-          "label": "\u2014\u2014",
+          "label": "",
           "active": false
         }
       ],
@@ -10530,7 +10530,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "R1 OFF 5",
+          "label": "R1 OFF",
           "active": false
         },
         {
@@ -10560,13 +10560,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -10582,7 +10582,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "R1 OFF 5",
+          "slot_label": "R1 OFF",
           "to": "ref_001",
           "kind": "open_submenu",
           "scpi_changes": {
@@ -10626,14 +10626,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "ref_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "ref_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -10662,7 +10662,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Gi ON",
+          "label": "R1 ON",
           "active": true
         },
         {
@@ -10692,13 +10692,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -10706,13 +10706,13 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Vertical 108nU div S a.acau",
+          "label": "Vertical 100mV/div 0.00V",
           "active": true
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Horizontal 18us-diyv As",
+          "label": "Horizontal 10us/div 0s",
           "active": false
         },
         {
@@ -10747,7 +10747,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Vertical 108nU div S a.acau",
+          "slot_label": "Vertical 100mV/div 0.00V",
           "to": "ref_001",
           "kind": "side_select",
           "scpi_changes": {},
@@ -10766,7 +10766,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Horizontal 18us-diyv As",
+          "slot_label": "Horizontal 10us/div 0s",
           "to": "ref_001",
           "kind": "side_select",
           "scpi_changes": {}
@@ -10836,12 +10836,12 @@
       "bottom_hash": "dc3f7149237e7287",
       "side_hash": "cbb5048846a03916",
       "menu_hash": "064384f0d6b144fb",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Gi ON",
+          "label": "R1 ON",
           "active": true
         },
         {
@@ -10871,13 +10871,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -10885,7 +10885,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Label For CH1 (ADDR",
+          "label": "Label For CH1 (ADDR)",
           "active": false
         },
         {
@@ -10926,7 +10926,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Label For CH1 (ADDR",
+          "slot_label": "Label For CH1 (ADDR)",
           "to": "ref_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -10998,7 +10998,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Gi ON",
+          "label": "R1 ON",
           "active": true
         },
         {
@@ -11028,13 +11028,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -11042,19 +11042,19 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "From CH1 (ADDR",
+          "label": "From CH1 (ADDR)",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "To Refi",
+          "label": "To Ref1",
           "active": true
         },
         {
           "slot": 3,
           "key": "side3",
-          "label": "To File DSH81 .LSF",
+          "label": "To File DS0001.LSF",
           "active": false
         },
         {
@@ -11083,21 +11083,21 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "From CH1 (ADDR",
+          "slot_label": "From CH1 (ADDR)",
           "to": "ref_003",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side2",
-          "slot_label": "To Refi",
+          "slot_label": "To Ref1",
           "to": "ref_003",
           "kind": "side_select",
           "scpi_changes": {}
         },
         {
           "action": "side3",
-          "slot_label": "To File DSH81 .LSF",
+          "slot_label": "To File DS0001.LSF",
           "to": "ref_003",
           "kind": "side_select",
           "scpi_changes": {}
@@ -11139,12 +11139,12 @@
       "bottom_hash": "50d9347e72c3000a",
       "side_hash": "6f3ee3b84875f966",
       "menu_hash": "c6b6291622465808",
-      "side_header": "Keypad =",
+      "side_header": "Keypad",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Gi ON",
+          "label": "R1 ON",
           "active": true
         },
         {
@@ -11174,13 +11174,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -11290,7 +11290,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Gi ON",
+          "label": "R1 ON",
           "active": true
         },
         {
@@ -11320,13 +11320,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -11334,13 +11334,13 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Vertical 188A div S a.aaau",
+          "label": "Vertical 100mV/div 0.00V",
           "active": false
         },
         {
           "slot": 2,
           "key": "side2",
-          "label": "Horizontal 18us-diyv As",
+          "label": "Horizontal 10us/div 0s",
           "active": false
         },
         {
@@ -11375,7 +11375,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Vertical 188A div S a.aaau",
+          "slot_label": "Vertical 100mV/div 0.00V",
           "to": "ref_005",
           "kind": "side_select",
           "scpi_changes": {},
@@ -11394,7 +11394,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Horizontal 18us-diyv As",
+          "slot_label": "Horizontal 10us/div 0s",
           "to": "ref_005",
           "kind": "side_select",
           "scpi_changes": {}
@@ -11467,7 +11467,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -11485,7 +11485,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -11520,7 +11520,7 @@
       "edges": [
         {
           "action": "f1",
-          "slot_label": "Bus B UART",
+          "slot_label": "Bus B1 UART",
           "to": "bus_001",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -11541,7 +11541,7 @@
         },
         {
           "action": "f4",
-          "slot_label": "Configure 58-6-H",
+          "slot_label": "Configure 8-N-1",
           "to": "bus_004",
           "kind": "open_submenu",
           "scpi_changes": {}
@@ -11586,12 +11586,12 @@
       "bottom_hash": "1a148844e4463b54",
       "side_hash": "3b0371db96a98ef4",
       "menu_hash": "b865f3623624ddb9",
-      "side_header": "Bus Bs",
+      "side_header": "Bus B1",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus @ UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -11609,7 +11609,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -11641,7 +11641,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -11682,7 +11682,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "bus_001",
           "kind": "noop",
           "scpi_changes": {}
@@ -11734,7 +11734,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -11752,7 +11752,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -11796,13 +11796,13 @@
         {
           "slot": 4,
           "key": "side4",
-          "label": "Polarity Normal (High = 0",
+          "label": "Polarity Normal (High = 0)",
           "active": true
         },
         {
           "slot": 5,
           "key": "side5",
-          "label": "Polarity Inverted (High = 1",
+          "label": "Polarity Inverted (High = 1)",
           "active": false
         }
       ],
@@ -11839,14 +11839,14 @@
         },
         {
           "action": "side4",
-          "slot_label": "Polarity Normal (High = 0",
+          "slot_label": "Polarity Normal (High = 0)",
           "to": "bus_002",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "side5",
-          "slot_label": "Polarity Inverted (High = 1",
+          "slot_label": "Polarity Inverted (High = 1)",
           "to": "bus_002",
           "kind": "side_select",
           "scpi_changes": {}
@@ -11877,7 +11877,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -11895,7 +11895,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -11927,7 +11927,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "Threshold Ss au",
+          "label": "Threshold 1.40V",
           "active": false
         },
         {
@@ -11968,7 +11968,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "Threshold Ss au",
+          "slot_label": "Threshold 1.40V",
           "to": "bus_003",
           "kind": "noop",
           "scpi_changes": {}
@@ -12037,7 +12037,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12055,7 +12055,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12081,7 +12081,7 @@
         {
           "slot": 1,
           "key": "side1",
-          "label": "Baud Rate Ss 58",
+          "label": "Baud Rate 9600",
           "active": false
         },
         {
@@ -12105,7 +12105,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "End of Packet OO(NUL",
+          "label": "End of Packet 00(NUL)",
           "active": true
         }
       ],
@@ -12121,7 +12121,7 @@
       "edges": [
         {
           "action": "side1",
-          "slot_label": "Baud Rate Ss 58",
+          "slot_label": "Baud Rate 9600",
           "to": "bus_004",
           "kind": "side_select",
           "scpi_changes": {}
@@ -12149,7 +12149,7 @@
         },
         {
           "action": "side5",
-          "slot_label": "End of Packet OO(NUL",
+          "slot_label": "End of Packet 00(NUL)",
           "to": "bus_004",
           "kind": "side_select",
           "scpi_changes": {}
@@ -12175,12 +12175,12 @@
       "bottom_hash": "e7d8b13a5e480d55",
       "side_hash": "7b245f570333ea47",
       "menu_hash": "b7d593f80b3261d4",
-      "side_header": "Display =",
+      "side_header": "Display",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12198,7 +12198,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12323,7 +12323,7 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12341,7 +12341,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12461,12 +12461,12 @@
       "bottom_hash": "9089f899861a17d6",
       "side_hash": "67a886e6b10d48c3",
       "menu_hash": "5f8030e42c52ecdf",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12484,7 +12484,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12610,12 +12610,12 @@
       "bottom_hash": "409651996921f8a9",
       "side_hash": "e88bafe1a2b89c46",
       "menu_hash": "e548c97c08721115",
-      "side_header": "Keypad =",
+      "side_header": "Keypad",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12633,7 +12633,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12769,12 +12769,12 @@
       "bottom_hash": "9089f899861a17d6",
       "side_hash": "f5985e140ee320e5",
       "menu_hash": "cd1dcd95e079f518",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12792,7 +12792,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -12921,12 +12921,12 @@
       "bottom_hash": "9089f899861a17d6",
       "side_hash": "f8a0e5aa4bcf8878",
       "menu_hash": "e77523af8886be85",
-      "side_header": "EditLabel",
+      "side_header": "Edit Label",
       "bottom_slots": [
         {
           "slot": 1,
           "key": "f1",
-          "label": "Bus B UART",
+          "label": "Bus B1 UART",
           "active": true
         },
         {
@@ -12944,7 +12944,7 @@
         {
           "slot": 4,
           "key": "f4",
-          "label": "Configure 58-6-H",
+          "label": "Configure 8-N-1",
           "active": true
         },
         {
@@ -13104,13 +13104,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -13162,14 +13162,14 @@
         },
         {
           "action": "f6",
-          "slot_label": "a",
+          "slot_label": "",
           "to": "app_000",
           "kind": "noop",
           "scpi_changes": {}
         },
         {
           "action": "f7",
-          "slot_label": "ds",
+          "slot_label": "",
           "to": "app_000",
           "kind": "noop",
           "scpi_changes": {}
@@ -13228,13 +13228,13 @@
         {
           "slot": 6,
           "key": "f6",
-          "label": "a",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "ds",
+          "label": "",
           "active": false
         }
       ],
@@ -13248,7 +13248,7 @@
         {
           "slot": 2,
           "key": "side2",
-          "label": "oo",
+          "label": "",
           "active": false
         },
         {
@@ -13289,7 +13289,7 @@
         },
         {
           "action": "side2",
-          "slot_label": "oo",
+          "slot_label": "",
           "to": "app_001",
           "kind": "noop",
           "scpi_changes": {}
@@ -13340,19 +13340,19 @@
         {
           "slot": 1,
           "key": "f1",
-          "label": "A",
+          "label": "",
           "active": false
         },
         {
           "slot": 2,
           "key": "f2",
-          "label": "=",
+          "label": "",
           "active": false
         },
         {
           "slot": 7,
           "key": "f7",
-          "label": "=",
+          "label": "",
           "active": false
         }
       ],
@@ -13384,7 +13384,7 @@
         {
           "slot": 5,
           "key": "side5",
-          "label": "tho nmevroot",
+          "label": "",
           "active": false
         }
       ],

@@ -521,7 +521,7 @@ def _net_pair(node: list) -> tuple[int, str]:
 
 def _parse_kicad_pcb_dut(pcb_text: str, ref: str = "DUT") -> dict[str, Any]:
     """Read exactly one DUT; never ignore extra or malformed pads to get a match."""
-    missing = {"found": False, "footprint": "", "pads": [], "padCount": 0, "minPitchMm": 0.0}
+    missing = {"found": False, "footprint": "", "pads": [], "padCount": 0, "minPitchMm": 0.0, "minPitchXMm": 0.0}
     try:
         board = _pcb_tree(pcb_text)
         targets = []
@@ -564,16 +564,22 @@ def _parse_kicad_pcb_dut(pcb_text: str, ref: str = "DUT") -> dict[str, Any]:
     except (ValueError, IndexError, TypeError, OverflowError):
         return missing
     pitch = 0.0
+    pitch_x = 0.0
     if len(pads) >= 2:
         dists = []
+        dx_dists = []
         for i in range(len(pads)):
             for j in range(i + 1, len(pads)):
-                d = math.hypot(pads[i]["x"] - pads[j]["x"], pads[i]["y"] - pads[j]["y"])
+                dx = abs(pads[i]["x"] - pads[j]["x"])
+                d = math.hypot(dx, pads[i]["y"] - pads[j]["y"])
                 if d > 1e-6:
                     dists.append(d)
+                if dx > 1e-6:
+                    dx_dists.append(dx)
         pitch = min(dists) if dists else 0.0
+        pitch_x = min(dx_dists) if dx_dists else 0.0
     return {"found": True, "footprint": target[1], "pads": pads, "padCount": len(pads), "minPitchMm": pitch,
-            "libraryFootprint": library}
+            "minPitchXMm": pitch_x, "libraryFootprint": library}
 
 
 def _pinout_role_witness(rec: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
@@ -633,7 +639,7 @@ def _pinout_role_witness(rec: dict[str, Any]) -> tuple[dict[str, Any] | None, st
         'BC557': ('onsemi', 'BC556B/D', 'Rev. 3 (March 2007)', '8823288e365efcbf0f2b5011a716c1b89ad90cd729d45a412832e6ae7387d727', 'BJT_PNP', 'TO-92', ('C', 'B', 'E'), 'Package_TO_SOT_THT:TO-92_Inline', {'1': 'C', '2': 'B', '3': 'E'}),
         'BS170': ('onsemi', 'BS170/D', 'Rev. 7 (November 2017)', '9cd81261b8a28b18059f452b231c1268524caaa49cfdf326f82a9eec43ac0fef', 'NMOS', 'TO-92', ('D', 'G', 'S'), 'Package_TO_SOT_THT:TO-92_Inline', {'1': 'D', '2': 'G', '3': 'S'}),
         'BZX55': ('Vishay Semiconductors', 'Doc 85604', 'Rev. 2.0 (07-Nov-2024)', 'f32a337b23a25f8ce84cdeec8a532ddeed894b7982848d1ed78be29fb7f34902', 'ZENER', 'DO-35', ('A', 'K'), 'Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal', {'1': 'K', '2': 'A'}),
-        'BZX84': ('onsemi', 'BZX84C2V4LT1/D', 'Rev. 24 (November 2026)', 'fec11f287a3eba816a1977fd32f8ec797ab45c4556b5c0a18b43c6623dcc7298', 'ZENER', 'SOT-23', ('A', 'K'), 'Package_TO_SOT_SMD:SOT-23', {'1': 'A', '3': 'K'}),
+        'BZX84': ('onsemi', 'BZX84C2V4LT1/D', 'Rev. 24 (November 2026)', 'fec11f287a3eba816a1977fd32f8ec797ab45c4556b5c0a18b43c6623dcc7298', 'ZENER', 'SOT-23', ('A', 'K'), 'Package_TO_SOT_SMD:SOT-23', {'1': 'A', '2': 'NC', '3': 'K'}),
         'FR107': ('Diodes Incorporated', 'DS26001', 'Rev. 5-3', '652bd6e6e8ebfa3da80a1a4b899e275ab02f5e7d6379ada28c68f84d4dc3ee3d', 'D', 'DO-41', ('A', 'K'), 'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal', {'1': 'K', '2': 'A'}),
         'IRF540N': ('Infineon Technologies', 'IRF540NPbF', 'Rev. 2.1', 'a3fd62a76cc88828f98f0c9bc541d62c225109ad1319fad93c75e92eb9653155', 'NMOS', 'TO-220-3', ('D', 'G', 'S'), 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'G', '2': 'D', '3': 'S'}),
         'IRLZ44N': ('Infineon Technologies', 'IRLZ44NPbF', 'Rev. 2.1 (2026-08-12)', 'd677569acae476c535a725e7e84346a21dab5112ea4dbb9ef78dc002b44df3a6', 'NMOS', 'TO-220-3', ('D', 'G', 'S'), 'Package_TO_SOT_THT:TO-220-3_Vertical', {'1': 'G', '2': 'D', '3': 'S'}),
@@ -700,7 +706,8 @@ def _pinout_role_witness(rec: dict[str, Any]) -> tuple[dict[str, Any] | None, st
                    c=c_net, d=d_net, e=e_net, nominal=probe.get("nominal", 0.0), subtype=part)
     witness = _base_state([dut], [], psu_v=0.0, psu_i=0.1, dmm_r="", dmm_b="", probe1="off")
     return {"state": witness, "footprint": probe["kicadFootprint"],
-            "expectedNets": {pad: role_nets[role] for pad, role in expected_roles.items()}}, "reviewed_reference"
+            "expectedNets": {pad: ("" if role == "NC" else role_nets[role])
+                             for pad, role in expected_roles.items()}}, "reviewed_reference"
 
 
 def _pinout_matches_witness(pcb_info: dict[str, Any], witness: dict[str, Any] | None) -> bool:
@@ -711,9 +718,13 @@ def _pinout_matches_witness(pcb_info: dict[str, Any], witness: dict[str, Any] | 
         return False
     pads = pcb_info.get("pads", [])
     actual = {p["num"]: p["net"] for p in pads}
-    codes = {p.get("netCode", 0) for p in pads}
-    return (len(pads) == len(actual) == len(codes) and all(code > 0 for code in codes)
-            and actual == witness["expectedNets"])
+    if len(pads) != len(actual) or actual != witness["expectedNets"]:
+        return False
+    connected_codes = [p.get("netCode", 0) for p in pads if p["net"]]
+    nc_ok = all(p.get("netCode", 0) == 0 for p in pads if not p["net"])
+    return (nc_ok
+            and len(connected_codes) == len(set(connected_codes))
+            and all(code > 0 for code in connected_codes))
 
 
 def _parse_kicad_sch_dut(sch_text: str, ref: str = "DUT") -> dict[str, Any]:
@@ -1227,7 +1238,12 @@ def observe_part(
     # 7) Symbol, footprint, pinout
     obs_symbol = float(sch_info["instancePinCount"] or sch_info["libPinCount"])
     fp_metric = probe.get("footprintMetric", "minPitchMm")
-    obs_footprint = float(pcb_info["minPitchMm"] if fp_metric == "minPitchMm" else pcb_info["padCount"])
+    if fp_metric == "minPitchMm":
+        obs_footprint = float(pcb_info["minPitchMm"])
+    elif fp_metric == "minPitchXMm":
+        obs_footprint = float(pcb_info["minPitchXMm"])
+    else:
+        obs_footprint = float(pcb_info["padCount"])
 
     obs_pinout = 1.0 if _pinout_matches_witness(pcb_info, pinout_witness) else 0.0
     if pinout_witness is not None:

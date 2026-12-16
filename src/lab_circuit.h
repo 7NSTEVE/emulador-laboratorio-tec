@@ -80,24 +80,44 @@ struct GenState {
     double phaseDeg = 0.0;
     double duty = 0.5;
     bool load50 = false;
-    // Modulación, barrido, ráfaga y disparo (Hantek HDG3000B)
-    std::string modMode = "none"; // "none", "am", "fm", "pm", "fsk", "pwm"
+    // Modulación, barrido, ráfaga, disparo, simetría, flancos, Arb y armónicos (Hantek HDG3000B)
+    std::string modMode = "none"; // "none","am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"
+    std::string modShape = "sine"; // "sine","square","ramp","noise"
     double modFreqHz = 100.0;
     double modDepthPct = 50.0;
     double fmDevHz = 100.0;
     double pmDevDeg = 90.0;
     double fskHopFreqHz = 2000.0;
+    double fskHop2FreqHz = 3000.0;
+    double fskHop3FreqHz = 4000.0;
+    double askAmpVpp = 1.0;
+    double oskTimeS = 0.005;
     double pwmDevDuty = 0.2;
+    double rampSymmetry = 1.0; // [0..1]; 1.0 preserva diente de sierra por defecto
+    double leadEdgeS = 0.0;
+    double trailEdgeS = 0.0;
     bool sweepOn = false;
     bool sweepLog = false;
     double sweepStartHz = 100.0;
     double sweepStopHz = 1000.0;
     double sweepTimeS = 0.01;
+    double sweepRetTimeS = 0.0;
+    double sweepHoldTimeS = 0.0;
+    double sweepMarkHz = 500.0;
     bool burstOn = false;
     int burstCycles = 3;
     double burstPeriodS = 0.01;
-    std::string burstMode = "TRIG"; // "TRIG" | "GAT"
+    double burstPhaseDeg = 0.0;
+    std::string burstMode = "TRIG"; // "TRIG" | "INF" | "GAT"
+    bool gatePolarityPos = true;
     std::string trigSource = "INT"; // "INT", "EXT", "BUS", "MAN"
+    int manualTrigSeq = 0;
+    std::string arbPreset = "sinc"; // "sinc","expfall","exprise","ecg","gauss","haversine","lorentz","dualtone"
+    int harmonicOrder = 3;
+    std::string harmonicType = "ALL"; // "ALL","EVEN","ODD"
+    double harmonicAmpRatio = 0.3;
+    double harmonicPhaseDeg = 0.0;
+    bool syncOut = false;
 };
 
 struct ScopeState {
@@ -113,9 +133,13 @@ struct ScopeState {
     double vdiv2 = 2.0;
     double sdiv = 0.001;
     double trigLevel = 0.0;
-    int trigSlope = 0;  // 0 = Rising, 1 = Falling
+    int trigSlope = 0;  // 0 = Rising, 1 = Falling, 2 = Either
     int trigMode = 0;   // 0 = Auto, 1 = Normal
-    int trigSource = 1; // 1 = CH1, 2 = CH2
+    int trigSource = 1; // 1 = CH1, 2 = CH2, 3 = EXT, 4 = LINE
+    int trigCoupling = 0; // 0 = DC, 1 = AC, 2 = HFRej, 3 = LFRej, 4 = NoiseRej
+    double trigHoldoffS = 0.0; // 4 ns .. 10 s
+    int trigType = 0;   // 0 = Edge, 1 = PulseWidth, 2 = Video, 3 = Delay, 4 = Runt, 5 = Timeout
+    double trigPulseWidthS = 1e-4;
     int coupling1 = 0;  // 0 DC, 1 AC, 2 GND
     int coupling2 = 0;
     bool bwLimit = false;
@@ -128,10 +152,14 @@ struct ScopeState {
     double hPosDiv = 0.0;
     bool highResAcq = false;
     int acqMode = 0; // 0=Sample, 1=PeakDetect, 2=Average, 3=HighRes
+    int averageCount = 4; // 2..256 en modo Average
     bool xyMode = false; // Modo XY (Lissajous / curva I-V de diodo Lab 7B y Lab 9)
     bool measureMenu = false;
     bool fftOn = false;
-    int mathMode = 0; // 0 off, 1 CH1-CH2, 2 CH1+CH2, 3 CH1*CH2 (after each channel ADC)
+    int fftSource = 1;  // 1 = CH1, 2 = CH2
+    int fftWindow = 0;  // 0=Hanning, 1=Hamming, 2=Blackman, 3=Rectangular
+    bool fftLinear = false; // false=dB, true=Vrms
+    int mathMode = 0; // 0 off, 1 CH1-CH2, 2 CH1+CH2, 3 CH1*CH2, 4 CH1/CH2 (after each channel ADC)
     int mathA = 1, mathB = 2;
     double mathVdiv = 1., mathY = 0.;
     bool earthIsolated = false; // Modelo transformador de aislamiento / sonda diferencial (NUNCA desconectar PE física)
@@ -183,7 +211,7 @@ inline CursorAxis cursorAxis(const ScopeState& s) {
     if (!isCursorSource(s.cursorSource)) return invalid("invalid_source");
     const bool isMath=s.cursorSource=="MATH";
     const bool first=s.cursorSource=="CH1";
-    if (isMath && (s.mathMode<1 || s.mathMode>3)) return invalid("math_off");
+    if (isMath && (s.mathMode<1 || s.mathMode>4)) return invalid("math_off");
     if (isMath && ((s.mathA!=1 && s.mathA!=2) || (s.mathB!=1 && s.mathB!=2)))
         return invalid("invalid_math_inputs");
     // evaluateScopeMath requires both displayed input channels.
@@ -204,16 +232,27 @@ struct DmmState {
     bool hold = false;
     double holdPct = 1.0;
     // Physical input is independent of the measurement selected on the panel.
-    bool lowJack = false;
-    bool fuseOpen = false;
-    std::string secondary; // only simultaneous V/Hz combinations, no fabricated current jack
+    bool lowJack = false;        // Borne 0.5 A (mA/uA, fusible T0.5A)
+    bool highJack = false;       // Borne 10 A / MAX 12 A (shunt 0.01 Ohm, fusible 12 A)
+    bool fuseOpen = false;       // Fusible 0.5 A abierto
+    bool fuse12AOpen = false;    // Fusible 12 A abierto
+    std::string secondary;       // Lectura dual 2ND (mismo borne)
     bool rel = false;
     double relRef = 0.0;
     bool minMaxActive = false;
     double minVal = 1e30;
     double maxVal = -1e30;
-    double dbmRefOhms = 600.0; // referencia dBm GDM-8341 (50..10000 Ohm, defecto 600 Ohm)
-    char detRate = 'M'; // SENSe:DETector:RATE: 'S' (Slow), 'M' (Medium), 'F' (Fast)
+    double dbmRefOhms = 600.0;   // referencia dBm GDM-8341 (2..8000 Ohm, defecto 600 Ohm)
+    char detRate = 'M';          // SENSe:DETector:RATE: 'S' (Slow), 'M' (Medium), 'F' (Fast)
+    bool highInputZ = false;     // MENU -> MEAS -> INPUT R: >10 GOhm en 500 mV y 5 V DCV
+    double contThresholdOhms = 10.0; // MENU -> MEAS -> CONT: 1..1000 Ohm (defecto 10 Ohm)
+    std::string freqInJack = "VOLT"; // MENU -> MEAS -> INJACK: "VOLT" | "500mA" | "10A"
+    bool trigExt = false;        // SHIFT + TRIG (INT/EXT): disparo manual/externo
+    int vfdLight = 5;            // MENU -> SYSTEM -> LIGHT: 1..5 brillo VFD
+    std::string beepMode = "PASS"; // MENU -> SYSTEM -> BEEP: "PASS" | "FAIL" | "OFF"
+    std::string scpiLang = "NORM"; // MENU -> SYSTEM -> LANG: "NORM" | "COMP"
+    int usbBaud = 115200;        // MENU -> I/O -> USB
+    bool remoteMode = false;     // RMT activo vía SCPI; 2ND/LOCAL vuelve a modo local
     std::string probeR;
     std::string probeB;
 };
@@ -242,6 +281,13 @@ struct LabBenchState {
     GenState gen;
     GenState gen2 = []{ GenState g; g.on = false; return g; }();
     bool genPower = true;
+    bool genCounterOn = false;       // HDG3000B Utility -> Counter (0.1 Hz .. 80 MHz)
+    double genCounterGateS = 0.1;
+    bool genCounterAcCoupling = true;
+    bool genCounterHfReject = false;
+    bool genClockExt = false;        // Utility -> System -> Clock Src (Int / Ext 10 MHz)
+    bool genStartupLast = false;     // Utility -> System -> Startup (Default / Last)
+    int genBrightness = 5;           // Utility -> System -> Intensity (1..5)
     ScopeState scope;
     DmmState dmm;
     Dmm2State dmm2;
@@ -334,6 +380,10 @@ struct LabBenchOutput {
     std::string cursorStatus = "off";
     // Gen Hantek
     std::vector<double> genPreview, genPreview2;
+    bool genCounterValid = false;
+    double genCounterHz = 0.0;
+    double genCounterPeriodS = 0.0;
+    double genCounterDutyPct = 50.0;
     bool triggerCrossed = false; // real raw crossing, before ADC noise or auto-trigger
     // Divisor telemetry (cuando aplica R1/R2)
     bool hasDivisor = false;

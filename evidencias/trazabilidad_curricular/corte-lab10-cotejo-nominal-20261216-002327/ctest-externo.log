@@ -1,0 +1,1341 @@
+Start testing: Dec 16 00:22 Hora est�ndar, Am�rica Central
+----------------------------------------------------------
+5/119 Testing: breadboard_plan_tests
+5/119 Test: breadboard_plan_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/breadboard_plan_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"breadboard_plan_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+R/R  R1.a=H:4:32 R1.b=H:4:26 R2.a=H:0:26 R2.b=H:0:20 PSU_CH1_NEG->H:4:20 PSU_CH1_POS->H:0:32 
+R/C  R1.a=H:4:32 R1.b=H:4:26 C1.a=H:0:26 C1.b=H:0:20 PSU_CH1_NEG->H:4:20 PSU_CH1_POS->H:0:32 
+R/CP  R1.a=H:4:32 R1.b=H:4:26 C1.a=H:0:26 C1.b=H:0:20 PSU_CH1_NEG->H:4:20 PSU_CH1_POS->H:0:32 
+Layout families: R=2046, RC/CP=2044, dense=3256, max parts=20, reversed=5
+[PASS] bench routes=4107 experimental observations=568 atomic rejections=44 wiring faults caught=4120 identical permutations=14650
+<end of output>
+Test time =   2.28 sec
+----------------------------------------------------------
+Test Passed.
+"breadboard_plan_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"breadboard_plan_tests" time elapsed: 00:00:02
+----------------------------------------------------------
+
+6/119 Testing: breadboard_verify_tests
+6/119 Test: breadboard_verify_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/breadboard_verify_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"breadboard_verify_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+breadboard verification: 180/180
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"breadboard_verify_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"breadboard_verify_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/119 Testing: breadboard_reception_tests
+7/119 Test: breadboard_reception_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/breadboard_reception_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"breadboard_reception_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+MNA: command=5 V, expected=0.00249994 A, measured=0.00249994 A, load=4.99988 V
+MNA: command=9 V, expected=0.00163635 A, measured=0.00163635 A, load=8.99992 V
+MNA: command=9 V, expected=0.00163635 A, measured=0.00163635 A, load=8.99992 V
+Manual vs automatic: 13 circuits, 15613 sample pairs, max dV=2.30926e-14 V, max dI=2.38524e-17 A
+High-pass RC: 1201 sample pairs, max dV=3.65977e-09 V, max dI=1.98026e-11 A
+Staged MNA: 22 circuits, 148 signed branch pairs, max dV=1.66071e-08 V, max dI=1.66071e-11 A
+Parallel RC/CP: 2402 MNA sample pairs
+breadboard reception: 14907/14907
+<end of output>
+Test time =   4.87 sec
+----------------------------------------------------------
+Test Passed.
+"breadboard_reception_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"breadboard_reception_tests" time elapsed: 00:00:04
+----------------------------------------------------------
+
+12/119 Testing: kicad_exporter_tests
+12/119 Test: kicad_exporter_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/kicad_exporter_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"kicad_exporter_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+  ok   output directory ready -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out
+
+[Case: 01_rc_lowpass_lab8]
+  ok   01_rc_lowpass_lab8 summary.componentCount -> got=2 exp=2
+  ok   01_rc_lowpass_lab8 summary.sourceCount -> got=1 exp=1
+  ok   01_rc_lowpass_lab8 summary.faultCount -> got=0 exp=0
+  ok   01_rc_lowpass_lab8 summary.jsonSummary valid RFC8259 -> {"componentCount":2,"sourceCount":1,"netCount":3,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","S15L"],"refs":["VG1","Rm1","C1"]}
+  ok   01_rc_lowpass_lab8 kicad_sch deterministic
+  ok   01_rc_lowpass_lab8 kicad_sch starts with (kicad_sch
+  ok   01_rc_lowpass_lab8 kicad_sch balanced S-expr
+  ok   01_rc_lowpass_lab8 kicad_sch all UUIDs valid RFC4122 & unique -> uuids=31
+  ok   01_rc_lowpass_lab8 kicad_sch has (version 20250114)
+  ok   01_rc_lowpass_lab8 kicad_sch has (sheet_instances
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:VSource_AC'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:R'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:C'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'power:GND'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'power:PWR_FLAG'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"1 kOhm"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"10 nF"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"Rm1"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"C1"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"VG1"'
+  ok   01_rc_lowpass_lab8 svg starts with <?xml
+  ok   01_rc_lowpass_lab8 svg has 960x560 viewBox
+  ok   01_rc_lowpass_lab8 svg closes cleanly
+  ok   01_rc_lowpass_lab8 svg non-trivial size -> bytes=7114
+  ok   01_rc_lowpass_lab8 svg contains 'Rm1'
+  ok   01_rc_lowpass_lab8 svg contains 'C1'
+  ok   01_rc_lowpass_lab8 svg contains 'VG1'
+  ok   01_rc_lowpass_lab8 svg contains '1 kOhm'
+  ok   01_rc_lowpass_lab8 svg contains '10 nF'
+  ok   01_rc_lowpass_lab8 svg contains '+2.50 V'
+  ok   01_rc_lowpass_lab8 svg contains '+1.77 V'
+  ok   01_rc_lowpass_lab8 svg contains 'LIVE NODE VOLTAGES'
+  ok   01_rc_lowpass_lab8 wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\01_rc_lowpass_lab8.kicad_sch
+  ok   01_rc_lowpass_lab8 wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\01_rc_lowpass_lab8_live.svg
+
+[Case: 02_bridge_rectifier_lab10]
+  ok   02_bridge_rectifier_lab10 summary.componentCount -> got=6 exp=6
+  ok   02_bridge_rectifier_lab10 summary.sourceCount -> got=1 exp=1
+  ok   02_bridge_rectifier_lab10 summary.faultCount -> got=0 exp=0
+  ok   02_bridge_rectifier_lab10 summary.jsonSummary valid RFC8259 -> {"componentCount":6,"sourceCount":1,"netCount":4,"pinCount":14,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","RAIL0_0","RAIL1_0"],"refs":["VG1","D1","D2","D3","D4","C1","RL1"]}
+  ok   02_bridge_rectifier_lab10 kicad_sch deterministic
+  ok   02_bridge_rectifier_lab10 kicad_sch starts with (kicad_sch
+  ok   02_bridge_rectifier_lab10 kicad_sch balanced S-expr
+  ok   02_bridge_rectifier_lab10 kicad_sch all UUIDs valid RFC4122 & unique -> uuids=61
+  ok   02_bridge_rectifier_lab10 kicad_sch has (version 20250114)
+  ok   02_bridge_rectifier_lab10 kicad_sch has (sheet_instances
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:D'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:CP'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:R'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:VSource_AC'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1N4004"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1500 uF 25V"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1 kOhm"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"D1"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"D4"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"C1"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"RL1"'
+  ok   02_bridge_rectifier_lab10 svg starts with <?xml
+  ok   02_bridge_rectifier_lab10 svg has 960x560 viewBox
+  ok   02_bridge_rectifier_lab10 svg closes cleanly
+  ok   02_bridge_rectifier_lab10 svg non-trivial size -> bytes=15205
+  ok   02_bridge_rectifier_lab10 svg contains 'D1'
+  ok   02_bridge_rectifier_lab10 svg contains 'D2'
+  ok   02_bridge_rectifier_lab10 svg contains 'D3'
+  ok   02_bridge_rectifier_lab10 svg contains 'D4'
+  ok   02_bridge_rectifier_lab10 svg contains 'C1'
+  ok   02_bridge_rectifier_lab10 svg contains 'RL1'
+  ok   02_bridge_rectifier_lab10 svg contains '1N4004'
+  ok   02_bridge_rectifier_lab10 svg contains '1500 uF 25V'
+  ok   02_bridge_rectifier_lab10 svg contains '+6.60 V'
+  ok   02_bridge_rectifier_lab10 wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\02_bridge_rectifier_lab10.kicad_sch
+  ok   02_bridge_rectifier_lab10 wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\02_bridge_rectifier_lab10_live.svg
+
+[Case: 03_active_analog_circuit]
+  ok   03_active_analog_circuit summary.componentCount -> got=9 exp=9
+  ok   03_active_analog_circuit summary.sourceCount -> got=1 exp=1
+  ok   03_active_analog_circuit summary.faultCount -> got=1 exp=1
+  ok   03_active_analog_circuit summary.jsonSummary valid RFC8259 -> {"componentCount":9,"sourceCount":1,"netCount":9,"pinCount":26,"wireCount":2,"faultCount":1,"hasGround":true,"nets":["GND","PSU_CH1_POS","S12L","S16L","S20L","S24L","S28L","S5L","S8L"],"refs":["V1","F1","SW1","R1","D1","RV1","Q1","Q2","U1","D2"]}
+  ok   03_active_analog_circuit kicad_sch deterministic
+  ok   03_active_analog_circuit kicad_sch starts with (kicad_sch
+  ok   03_active_analog_circuit kicad_sch balanced S-expr
+  ok   03_active_analog_circuit kicad_sch all UUIDs valid RFC4122 & unique -> uuids=107
+  ok   03_active_analog_circuit kicad_sch has (version 20250114)
+  ok   03_active_analog_circuit kicad_sch has (sheet_instances
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:VSource_DC'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Fuse'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:SW_SPST'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:R'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:D_Zener'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:R_Potentiometer'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Q_NPN_CBE'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Q_NMOS_DGS'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:OpAmp'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:LED'
+  ok   03_active_analog_circuit kicad_sch contains '"1N4733A"'
+  ok   03_active_analog_circuit kicad_sch contains '"2N2222"'
+  ok   03_active_analog_circuit kicad_sch contains '"2N7000"'
+  ok   03_active_analog_circuit kicad_sch contains '"LM741"'
+  ok   03_active_analog_circuit kicad_sch contains '"PSU_CH1_POS"'
+  ok   03_active_analog_circuit svg starts with <?xml
+  ok   03_active_analog_circuit svg has 960x560 viewBox
+  ok   03_active_analog_circuit svg closes cleanly
+  ok   03_active_analog_circuit svg non-trivial size -> bytes=26586
+  ok   03_active_analog_circuit svg contains 'F1'
+  ok   03_active_analog_circuit svg contains 'SW1'
+  ok   03_active_analog_circuit svg contains 'R1'
+  ok   03_active_analog_circuit svg contains 'D1'
+  ok   03_active_analog_circuit svg contains 'RV1'
+  ok   03_active_analog_circuit svg contains 'Q1'
+  ok   03_active_analog_circuit svg contains 'Q2'
+  ok   03_active_analog_circuit svg contains 'U1'
+  ok   03_active_analog_circuit svg contains 'D2'
+  ok   03_active_analog_circuit svg contains '1N4733A'
+  ok   03_active_analog_circuit svg contains '2N2222'
+  ok   03_active_analog_circuit svg contains '2N7000'
+  ok   03_active_analog_circuit svg contains 'LM741'
+  ok   03_active_analog_circuit svg contains '+12.00 V'
+  ok   03_active_analog_circuit svg contains '+5.10 V'
+  ok   03_active_analog_circuit svg contains 'FAULT: led_burned'
+  ok   03_active_analog_circuit wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\03_active_analog_circuit.kicad_sch
+  ok   03_active_analog_circuit wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\03_active_analog_circuit_live.svg
+
+[Case: 04_empty_bench]
+  ok   04_empty_bench summary.componentCount -> got=0 exp=0
+  ok   04_empty_bench summary.sourceCount -> got=0 exp=0
+  ok   04_empty_bench summary.faultCount -> got=0 exp=0
+  ok   04_empty_bench summary.jsonSummary valid RFC8259 -> {"componentCount":0,"sourceCount":0,"netCount":0,"pinCount":0,"wireCount":0,"faultCount":0,"hasGround":false,"nets":[],"refs":[]}
+  ok   04_empty_bench kicad_sch deterministic
+  ok   04_empty_bench kicad_sch starts with (kicad_sch
+  ok   04_empty_bench kicad_sch balanced S-expr
+  ok   04_empty_bench kicad_sch all UUIDs valid RFC4122 & unique -> uuids=2
+  ok   04_empty_bench kicad_sch has (version 20250114)
+  ok   04_empty_bench kicad_sch has (sheet_instances
+  ok   04_empty_bench kicad_sch contains '(lib_symbols'
+  ok   04_empty_bench kicad_sch contains '(sheet_instances'
+  ok   04_empty_bench kicad_sch contains 'Empty bench'
+  ok   04_empty_bench svg starts with <?xml
+  ok   04_empty_bench svg has 960x560 viewBox
+  ok   04_empty_bench svg closes cleanly
+  ok   04_empty_bench svg non-trivial size -> bytes=2002
+  ok   04_empty_bench svg contains 'Empty Lab Bench'
+  ok   04_empty_bench svg contains '0 comp'
+  ok   04_empty_bench svg contains '0 src'
+  ok   04_empty_bench svg contains '0 nets'
+  ok   04_empty_bench wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\04_empty_bench.kicad_sch
+  ok   04_empty_bench wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\04_empty_bench_live.svg
+  ok   SVG: each physical component maps once inside the viewBox; sources excluded
+  ok   SVG: duplicated and anonymous IDs are never active hit targets
+  ok   SVG: clearing the bench also clears stale hit targets
+
+[Case: 05_full_symbol_coverage]
+  ok   05_full_symbol_coverage summary.componentCount -> got=8 exp=8
+  ok   05_full_symbol_coverage summary.sourceCount -> got=3 exp=3
+  ok   05_full_symbol_coverage summary.faultCount -> got=1 exp=1
+  ok   05_full_symbol_coverage summary.jsonSummary valid RFC8259 -> {"componentCount":8,"sourceCount":3,"netCount":10,"pinCount":32,"wireCount":6,"faultCount":1,"hasGround":true,"nets":["GEN2_OUT","GND","PSU_CH1_POS","PSU_CH2_POS","S10L","S14L","S18L","S22L","S26L","S6L"],"refs":["V1","V2","VG2","L1","TH1","R2","Q3","U2","U3","U4","F2"]}
+  ok   05_full_symbol_coverage kicad_sch deterministic
+  ok   05_full_symbol_coverage kicad_sch starts with (kicad_sch
+  ok   05_full_symbol_coverage kicad_sch balanced S-expr
+  ok   05_full_symbol_coverage kicad_sch all UUIDs valid RFC4122 & unique -> uuids=124
+  ok   05_full_symbol_coverage kicad_sch has (version 20250114)
+  ok   05_full_symbol_coverage kicad_sch has (sheet_instances
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:L'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Thermistor_NTC'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Photoresistor_LDR'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Q_PNP_CBE'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Logic_Gate'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:NE555'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:LM3914'
+  ok   05_full_symbol_coverage kicad_sch contains '(no_connect'
+  ok   05_full_symbol_coverage kicad_sch contains '"2N3906"'
+  ok   05_full_symbol_coverage kicad_sch contains '"NAND"'
+  ok   05_full_symbol_coverage kicad_sch contains '"NE555"'
+  ok   05_full_symbol_coverage kicad_sch contains '"LM3914"'
+  ok   05_full_symbol_coverage svg starts with <?xml
+  ok   05_full_symbol_coverage svg has 960x560 viewBox
+  ok   05_full_symbol_coverage svg closes cleanly
+  ok   05_full_symbol_coverage svg non-trivial size -> bytes=30920
+  ok   05_full_symbol_coverage svg contains 'L1'
+  ok   05_full_symbol_coverage svg contains 'TH1'
+  ok   05_full_symbol_coverage svg contains 'R2'
+  ok   05_full_symbol_coverage svg contains 'Q3'
+  ok   05_full_symbol_coverage svg contains 'U2'
+  ok   05_full_symbol_coverage svg contains 'U3'
+  ok   05_full_symbol_coverage svg contains 'U4'
+  ok   05_full_symbol_coverage svg contains 'F2'
+  ok   05_full_symbol_coverage svg contains 'NAND'
+  ok   05_full_symbol_coverage svg contains 'NE555'
+  ok   05_full_symbol_coverage svg contains 'LM3914'
+  ok   05_full_symbol_coverage svg contains 'FAULT: fuse_blown'
+  ok   05_full_symbol_coverage wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\05_full_symbol_coverage.kicad_sch
+  ok   05_full_symbol_coverage wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\kicad_test_out\05_full_symbol_coverage_live.svg
+
+[Case: 06_edge_escaping_aliases]
+  ok   edge GEN2_GND alias alone is not a wired return
+  ok   edge duplicate refs deduplicated
+  ok   edge breadboard S10R resolved
+  ok   edge breadboard B2S4R resolved
+  ok   edge breadboard RAIL0_1 resolved
+  ok   edge GEN2_GND resolved to GND
+  ok   edge special title KiCad S-expr balanced
+  ok   edge unknown kind falls back to Generic_2Pin
+  ok   edge special title XML-escaped in SVG
+  ok   edge subtype XML-escaped in SVG
+  ok   reference: explicit 0, named GND and generator return, wire mode 0 -> {"componentCount":2,"sourceCount":1,"netCount":3,"pinCount":6,"wireCount":1,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","GND_NET"],"refs":["VG1","R1","R2"]}
+  ok   reference: explicit 0, named GND and generator return, wire mode 1 -> {"componentCount":2,"sourceCount":1,"netCount":2,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND"],"refs":["VG1","R1","R2"]}
+  ok   reference: explicit 0, named GND and generator return, wire mode 2 -> {"componentCount":2,"sourceCount":1,"netCount":2,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND"],"refs":["VG1","R1","R2"]}
+  ok   reference: lone resistor between literal 0 and named GND has two distinct nets
+  ok   reference: sanitized labels cannot fabricate node voltages
+  ok   reference: explicit 0 before series PSU return
+  ok   reference: wired CH2 return in series mode without 0
+  ok   reference: probe datum does not ground a separate PSU return
+
+[Case: 07_dense_20net_pcb_stress]
+  ok   supportedKiCadFootprints exposes >= 30 verified footprints (incl. D/ZENER/LED/SCHOTTKY/VARACTOR)
+  ok   dense stress summary >= 20 nets & 25 comps
+  ok   dense stress schematic balanced
+  ok   dense stress schematic carries Crystal HC49 footprint
+  ok   dense stress PCB balanced S-expr
+  ok   dense stress PCB has kicad_pcb header & Edge.Cuts
+  ok   dense stress PCB routes F.Cu & B.Cu with vias
+  ok   dense stress PCB honors real 15.24mm axial & 4.88mm HC49-U & 1.27mm TO-92 pad pitches
+  ok   supportedKiCadFootprintsForKind is case-insensitive ('r', 'cp', 'igbt')
+  ok   dense stress SVG formats SHUNT (0.1 Ohm), XTAL (16 MHz), IGBT, TRIAC, JFET, REGULATOR + selection highlight
+  ok   dense stress PCB written to disk
+  ok   4-layer dense PCB balanced S-expr
+  ok   4-layer dense PCB declares In1.Cu/In2.Cu + FR4 stackup + inner routing
+  ok   4-layer PCB: symmetric positive dielectrics and Cu + FR4 + masks sum to 1.600 mm
+  ok   4-layer dense PCB written to disk
+
+[Case: 09_diode_zener_led_polarity_1k_2a]
+  ok   diode/zener/led footprints emitted in KiCad schematic
+  ok   LED PCB pad 1=K at (0 0) roundrect on GND, pad 2=A at (2.54 0) circle on S3L
+  ok   DO-41 diode PCB pad 1=K at (0 0) roundrect on S3L, pad 2=A at (10.16 0) circle on S2L
+
+[Case: 10_manual_layout]
+  ok   empty layout has two footprints and two pending joins
+  ok   one track leaves one join
+  ok   partial layout cannot be silently autorouted
+  ok   two copper segments target the actual crossing, not a route midpoint
+  ok   same-face copper crossing is reported even with all nets routed
+  ok   changing layer clears stale targets
+  ok   back copper resolves crossing and includes bend length
+  ok   real rotations, contour, width, layer and bend exported without automatic vias
+  ok   write manual board for KiCad CLI DRC / Gerber / drill
+  ok   cannot connect different nets
+  ok   reject nonexistent pad identity
+  ok   reject overlapping courtyards
+  ok   center of the two rotated educational carriers
+  ok   reject rotated footprint beyond Edge.Cuts
+  ok   rotated carrier projects below the board
+  ok   reject bad orientation
+  ok   check edge clearance at intermediate bends
+  ok   marker anchors the offending bend, not the pad
+  ok   back layer does not hide a short to a through pad
+  ok   offending trace targets the other through-hole pad even when the other trace is on B.Cu
+  ok   repeated bend is localized at its true coordinates and still blocks export
+  ok   separate parallel traces 0.19 mm apart target nearest centerline gap once
+  ok   separation exactly 0.20 mm leaves neither violation nor marker
+  ok   66 distinct carrier overlaps share the same 64-entry limit for messages and targets
+  ok   exactly 64 distinct messages are not marked as truncated
+  ok   no fictitious location for a project without parts
+  ok   reject unsupported layer
+  ok   reject invalid copper width
+  ok   reject duplicate reversed route
+  ok   lifting a pin invalidates its previous copper route
+
+[Case: terminal identity across PCB, schematic and SVG]
+  ok   Kelvin retains both sense contacts; axial remains two pads
+  ok   switch control, logic supply and return preserved
+  ok   timer and bar driver use model roles
+  ok   physical pad one is cathode, not logical endpoint A
+  ok   NOT does not invent second input
+  ok   Kelvin and analog switch retained in both representations
+  ok   two-pad footprint rejected for four-contact shunt
+  ok   unmapped terminals never silently dropped from the manual editor
+
+[Case: exact NMOS pinout only with matching explicit footprint]
+  ok   IRF540N pad numbers preserve the logical drain, gate and source nets
+  ok   IRF540N automatic PCB writes both exact pad-to-net assignments
+  ok   IRF540N manual PCB writes the same exact pinout
+  ok   IRF540N schematic symbol agrees with PCB number and role
+  ok   IRF540N rejects the incompatible package
+  ok   IRF540N without a selected footprint keeps educational D/G/S
+  ok   IRF540N lifting logical gate opens its physical pad only
+  ok   2N7000 pad numbers preserve the logical drain, gate and source nets
+  ok   2N7000 automatic PCB writes both exact pad-to-net assignments
+  ok   2N7000 manual PCB writes the same exact pinout
+  ok   2N7000 schematic symbol agrees with PCB number and role
+  ok   2N7000 rejects the incompatible package
+  ok   2N7000 without a selected footprint keeps educational D/G/S
+  ok   2N7000 lifting logical gate opens its physical pad only
+  ok   BS170 pad numbers preserve the logical drain, gate and source nets
+  ok   BS170 automatic PCB writes both exact pad-to-net assignments
+  ok   BS170 manual PCB writes the same exact pinout
+  ok   BS170 schematic symbol agrees with PCB number and role
+  ok   generic NMOS pad numbers preserve the logical drain, gate and source nets
+  ok   generic NMOS automatic PCB writes both exact pad-to-net assignments
+  ok   generic NMOS manual PCB writes the same exact pinout
+  ok   generic NMOS schematic symbol agrees with PCB number and role
+
+[Case: 11_manual_three_pins]
+  ok   four transistors preserve C-B-E / D-G-S, exact contacts, package and pitch
+  ok   unspecified TO-220 MOSFETs remain generic in parts, schematic and automatic PCB
+  ok   all six low-voltage nets are routable, including TO-92 pitch at 0.5 mm
+  ok   manual PCB does not invent a physical MOSFET part number
+  ok   write three-pin board for independent KiCad DRC, Gerber and drill verification
+  ok   overwide track cannot escape between adjacent TO-92 pads
+  ok   reject footprint not on the verified per-kind list
+  ok   unwired E and lifted G keep physical pads, invalidate old copper and never short together
+  ok   reject existing copper reaching a newly isolated emitter or gate
+
+[Case: 12_manual_pot]
+  ok   potentiometers: preserve A/W/B, 3296W inline and 3386P offset wiper
+  ok   rotated wiper shortens only its own route by 2.54 mm
+  ok   write both packages with offset wiper and true rotated endpoint
+  ok   off-axis wiper extends the placement envelope at the edge of the PCB
+
+[Case: 13_manual_library]
+  ok   FR nominal 16 V: + on pad 1, - on pad 2; both pitches and lead clearances
+  ok   CP footprint change 5 <-> 10 mm preserves nets, values, polarity; not a component substitution
+  ok   copper complete, radial courtyard overlap only, turn 0
+  ok   both FR exports preserve + and - even with a separate mounting advisory
+  ok   copper complete, radial courtyard overlap only, turn 1
+  ok   copper complete, radial courtyard overlap only, turn 2
+  ok   copper complete, radial courtyard overlap only, turn 3
+  ok   diagonal radial boxes overlap but disks do not
+  ok   external tangency is not a collision
+  ok   no invented dimensions for generic CP
+  ok   C1 exceeds edge by 0.25 mm; unplaced C2 excluded
+  ok   a courtyard touching the edge is allowed
+  ok   18 distinct copper profiles, 40 physical pins, 20 intended joins
+  ok   library-sized holes and pads respect clearances
+  ok   18 verified F.CrtYd profiles clear of board and one another
+  ok   old board: copper still valid, original three mechanical collisions reported
+  ok   write all 18 profiles without generic first-pad substitution
+  ok   editor courtyard data for independent library comparison
+  ok   use the actual diode pad center for a near miss without centerline intersection
+  ok   old carrier clear, DO-41 copper gap 0.10 mm: identify D1.1 and block export
+  ok   DO-41 copper at exactly 0.20 mm clearance is accepted
+
+[Case: 14 & 15 Controlled-Impedance 6-Layer/8-Layer + Zones + Rogers 4350B + SMD]
+  ok   RO4350B 6-layer symmetric stackup er=3.48 total=1.6mm
+  ok   computeControlledImpedanceGeometry 50/90/100 Ohm exact
+  ok   supportedSmdFootprints covers R_0805, C_0805, SOT-23, SOIC-8
+  ok   detectDifferentialPairs finds 2 differential pairs
+  ok   6-layer controlled PCB with GND/PWR zones balanced S-expr
+  ok   8-layer controlled PCB with GND/PWR zones balanced S-expr
+
+[Case: 16 IGBT / TRIAC / JFET Physical Package Pinouts (1=G,2=C,3=E / 1=MT1,2=MT2,3=G / 1=D,2=S,3=G)]
+  ok   IGBT emits tec_el2110:IGBT_GCE with 1=G, 2=C, 3=E
+  ok   TRIAC emits tec_el2110:Triac_MT1_MT2_G with 1=MT1, 2=MT2, 3=G
+  ok   JFET emits tec_el2110:Q_JFET_DSG with 1=D, 2=S, 3=G
+  ok   PCB pads match physical pinouts for IGBT (1=G,2=C,3=E), TRIAC (1=MT1,2=MT2,3=G), JFET (1=D,2=S,3=G)
+
+Summary: 324 passed, 0 failed
+<end of output>
+Test time =   0.26 sec
+----------------------------------------------------------
+Test Passed.
+"kicad_exporter_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"kicad_exporter_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/119 Testing: tec_labs_catalog_tests
+13/119 Test: tec_labs_catalog_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/tec_labs_catalog_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"tec_labs_catalog_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+CXX_MODE __cplusplus=202302 __cpp_lib_expected=202211 _MSVC_LANG=202302 _MSC_VER=1944
+== 1. Catalogo completo (Labs 1..10 + Proyecto 1) ==
+  ok   catalogo conserva los montajes previstos -> count=24
+  ok   todos los registros tienen metadatos, procedimiento y targets completos
+  ok   IDs unicos sin duplicados
+  ok   14 IDs originales y 10 montajes de guias 2 y 7 a 10 en findTecLab
+  ok   cubre labNumber 1..10 y 11 (Proyecto 1)
+  ok   findTecLab rechaza ID inexistente con std::nullopt
+  ok   makeTecLabBench rechaza ID inexistente con std::unexpected
+== 2. Topologia protoboard, limites de agujeros y cero cortocircuitos propios ==
+  ok   makeTecLabBench('lab1_ohm_dci') tiene exito
+  ok   topologia limpia sin self-shorts: lab1_ohm_dci -> comps=1 wires=2
+  ok   makeTecLabBench('lab2_single_dci') tiene exito
+  ok   topologia limpia sin self-shorts: lab2_single_dci -> comps=1 wires=2
+  ok   makeTecLabBench('lab2_single_dcv') tiene exito
+  ok   topologia limpia sin self-shorts: lab2_single_dcv -> comps=1 wires=3
+  ok   makeTecLabBench('lab2_resistors_loading') tiene exito
+  ok   topologia limpia sin self-shorts: lab2_resistors_loading -> comps=2 wires=2
+  ok   makeTecLabBench('lab3_kvl_kcl_series') tiene exito
+  ok   topologia limpia sin self-shorts: lab3_kvl_kcl_series -> comps=3 wires=2
+  ok   makeTecLabBench('lab3_kcl_parallel') tiene exito
+  ok   topologia limpia sin self-shorts: lab3_kcl_parallel -> comps=3 wires=2
+  ok   makeTecLabBench('lab3_fault_ammeter') tiene exito
+  ok   topologia limpia sin self-shorts: lab3_fault_ammeter -> comps=3 wires=2
+  ok   makeTecLabBench('lab4_wheatstone') tiene exito
+  ok   topologia limpia sin self-shorts: lab4_wheatstone -> comps=5 wires=5
+  ok   makeTecLabBench('lab4_superposition') tiene exito
+  ok   topologia limpia sin self-shorts: lab4_superposition -> comps=4 wires=5
+  ok   makeTecLabBench('lab5_ac_kvl_kcl') tiene exito
+  ok   topologia limpia sin self-shorts: lab5_ac_kvl_kcl -> comps=3 wires=2
+  ok   makeTecLabBench('lab6_scope_dc_ac_tr') tiene exito
+  ok   topologia limpia sin self-shorts: lab6_scope_dc_ac_tr -> comps=1 wires=2
+  ok   makeTecLabBench('lab7_divider_400') tiene exito
+  ok   topologia limpia sin self-shorts: lab7_divider_400 -> comps=3 wires=5
+  ok   makeTecLabBench('lab7_divider_800') tiene exito
+  ok   topologia limpia sin self-shorts: lab7_divider_800 -> comps=3 wires=5
+  ok   makeTecLabBench('lab7_xy_guide') tiene exito
+  ok   topologia limpia sin self-shorts: lab7_xy_guide -> comps=2 wires=2
+  ok   makeTecLabBench('lab7_xy_diode') tiene exito
+  ok   topologia limpia sin self-shorts: lab7_xy_diode -> comps=2 wires=2
+  ok   makeTecLabBench('lab8_rc_math') tiene exito
+  ok   topologia limpia sin self-shorts: lab8_rc_math -> comps=2 wires=2
+  ok   makeTecLabBench('lab8_rc_math_b') tiene exito
+  ok   topologia limpia sin self-shorts: lab8_rc_math_b -> comps=2 wires=2
+  ok   makeTecLabBench('lab9_pot_resistance') tiene exito
+  ok   topologia limpia sin self-shorts: lab9_pot_resistance -> comps=8 wires=6
+  ok   makeTecLabBench('lab9_led_fuse_protection') tiene exito
+  ok   topologia limpia sin self-shorts: lab9_led_fuse_protection -> comps=8 wires=6
+  ok   makeTecLabBench('lab9_scope_divider') tiene exito
+  ok   topologia limpia sin self-shorts: lab9_scope_divider -> comps=3 wires=5
+  ok   makeTecLabBench('lab9_scope_diode_xy') tiene exito
+  ok   topologia limpia sin self-shorts: lab9_scope_diode_xy -> comps=4 wires=4
+  ok   makeTecLabBench('lab10_bridge_rectifier') tiene exito
+  ok   topologia limpia sin self-shorts: lab10_bridge_rectifier -> comps=6 wires=4
+  ok   makeTecLabBench('lab10_bridge_rectifier_5k') tiene exito
+  ok   topologia limpia sin self-shorts: lab10_bridge_rectifier_5k -> comps=6 wires=4
+  ok   makeTecLabBench('proyecto1_lm3914') tiene exito
+  ok   topologia limpia sin self-shorts: proyecto1_lm3914 -> comps=5 wires=5
+== 3. Verificaciones especificas de circuitos clave TEC EL-2110 ==
+  ok   P3: 10 V with 50 mOhm source and 11.1 MOhm GDM
+  ok   P3: nominal loads cannot invent a source current
+  ok   P3: the voltmeter current cannot be ignored
+  ok   P3: absent stamp is not a zero load
+  ok   P3: no KCL score from a failed point
+  ok   P3: stale current sign is not a physical reversal
+  ok   P3: resistor polarity is arbitrary
+  ok   P3: extra 1 kOhm taps 10 mA while the original four values still pass
+  ok   Lab 1: PSU 6V, R1=220 Ohm H:4:6->H:4:11, DMM DCI lowJack H:1:1->H:1:6
+  ok   P1: actual loaded 6 V operating point
+  ok   P1: a 330 ohm bypass diverts 18 mA while the original three values pass -> Lab 1: Medición DCV, Resistencia y DCI (Ley de Ohm) — NO APROBADO (3/5 criterios aprobados). Fallos: guide.wiring (esperado 1.0000 bool, medido 0.0000 bool); p1.balance_counts (esperado 0.0000 cuentas, medido 18175.0217 cuentas). Se evalúa solo el punto 6 V / 220 Ω, no el barrido ni la guía completa.
+  ok   P1: resistor reversal is equivalent
+  ok   P1: equivalent jumper preserves grade
+  ok   P1: probe polarity matters even with stale readings
+  ok   P1: current balance uses resolution, not broad percent tolerance
+  ok   P1: 500 mA selected range uses its own resolution
+  ok   Lab 3 Fig. 7: DMM DCI en paralelo exacto con R1
+  ok   Lab 4 Fig. 2: PSU dual modo independiente CH1=5V CH2=10V con 4 resistores
+  ok   P4 Wheatstone: free crossover, unique holes, S11L and loaded balance
+  ok   P4 superposition: free crossover, unique holes, S11L and loaded branches
+  ok   Lab 7B: 100 Hz 20 Vpp, 1N4148 + 1k, xyMode=true, invert2=true, earthIsolated=true
+  ok   Lab 8A: 10 kHz 10 V pico, Rm=1k C1=10nF, sondas 10x, mathMode=1, sdiv=20us
+  ok   Lab 9: F1(1A), S1(cerrado), P1(3-term potPos=0.7), LED_BLUE(#2979FF, 10mW)
+  ok   Lab 10: puente Graetz 4x 1N4004, C_FLT=1500uF/25V, RL=1k/0.5W, earthIsolated=true
+== 4. Evaluador de rubricas (PASS esperado y FAIL fuera de tolerancia) ==
+  ok   evaluateTecLab PASS: lab1_ohm_dci -> 5/5
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab1_ohm_dci -> 3/5
+  ok   Montaje correcto y solver valido -> lab2_single_dci
+  ok   Lecturas del motor despues de guardar/abrir -> Lab 2 · Fig. 1 · Corriente en serie — APROBADO (4/4 criterios dentro de tolerancia).
+  ok   No aceptar una lectura anterior sin la alimentacion -> lab2_single_dci
+  ok   P2: borne equivocado -> lab2_single_dci
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — APROBADO (4/4 criterios dentro de tolerancia).
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 4.9475 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 3.2989 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 2.1059 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 1.9408 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.9899 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.4950 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.3000 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.2106 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.0495 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2 Fig. 1: rubrica refleja coherencia fisica -> Lab 2 · Fig. 1 · Corriente en serie — NO APROBADO (3/4 criterios aprobados). Fallos: dmm.single_burden_pct (esperado 0.0000 %, medido 0.0100 %). Revise el shunt del modelo y el que informa el multímetro antes de atribuir el fallo al montaje.
+  ok   P2: controles conocidos de 5 y 50 mA en 2 kOhm
+  ok   P2: rechaza shunt de otro rango
+  ok   P2: controles conocidos de 5 y 50 mA en 2 kOhm
+  ok   P2: rechaza shunt de otro rango
+  ok   Montaje correcto y solver valido -> lab2_single_dcv
+  ok   Lecturas del motor despues de guardar/abrir -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   No aceptar una lectura anterior sin la alimentacion -> lab2_single_dcv
+  ok   P2: borne equivocado -> lab2_single_dcv
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   P2 Fig. 2: tension en paralelo -> Lab 2 · Fig. 2 · Tensión en paralelo — APROBADO (3/3 criterios dentro de tolerancia).
+  ok   evaluateTecLab PASS: lab2_resistors_loading -> 3/3
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab2_resistors_loading -> 1/3
+  ok   evaluateTecLab PASS: lab3_kvl_kcl_series -> 5/5
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab3_kvl_kcl_series -> 3/5
+  ok   evaluateTecLab PASS: lab3_kcl_parallel -> 6/6
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab3_kcl_parallel -> 3/6
+  ok   evaluateTecLab PASS: lab3_fault_ammeter -> 3/3
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab3_fault_ammeter -> 1/3
+  ok   evaluateTecLab PASS: lab4_wheatstone -> 4/4
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab4_wheatstone -> 2/4
+  ok   evaluateTecLab PASS: lab4_superposition -> 7/7
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab4_superposition -> 6/7
+  ok   evaluateTecLab PASS: lab5_ac_kvl_kcl -> 4/4
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab5_ac_kvl_kcl -> 3/4
+  ok   evaluateTecLab PASS: lab6_scope_dc_ac_tr -> 4/4
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab6_scope_dc_ac_tr -> 2/4
+  ok   Montaje correcto y solver valido -> lab7_divider_400
+  ok   P7A: sin aprobar falsamente los 10 Vpp -> Lab 7A · Fig. 1 · 400 mVpp en fase — NO APROBADO (5/6 criterios aprobados). Fallos: scope.ch1_vpp (esperado 10.0000 Vpp, medido 9.4219 Vpp). Límite del Hantek modelado frente a la guía que cita Agilent: 20 Vpp en vacío, 18,82 Vpp sobre la carga y aproximadamente 9,41 Vpp en CH1.
+  ok   P7A: cursor al lado contrario -> lab7_divider_400
+  ok   No aceptar una lectura anterior sin la alimentacion -> lab7_divider_400
+  ok   P7: no aceptar referencia en L -> lab7_divider_400
+  ok   P7: inversion erronea -> lab7_divider_400
+  ok   Montaje correcto y solver valido -> lab7_divider_800
+  ok   P7A: sin aprobar falsamente los 10 Vpp -> Lab 7A · Fig. 1 · 800 mVpp en contrafase — NO APROBADO (5/6 criterios aprobados). Fallos: scope.ch1_vpp (esperado 10.0000 Vpp, medido 9.4219 Vpp). Límite del Hantek modelado frente a la guía que cita Agilent: 20 Vpp en vacío, 18,82 Vpp sobre la carga y aproximadamente 9,41 Vpp en CH1.
+  ok   P7A: cursor al lado contrario -> lab7_divider_800
+  ok   No aceptar una lectura anterior sin la alimentacion -> lab7_divider_800
+  ok   P7: no aceptar referencia en L -> lab7_divider_800
+  ok   P7: inversion erronea -> lab7_divider_800
+  ok   Montaje correcto y solver valido -> lab7_xy_guide
+  ok   Lecturas del motor despues de guardar/abrir -> Lab 7B · Fig. 2 · XY con R1 arriba y ánodo abajo — APROBADO (4/4 criterios dentro de tolerancia).
+  ok   No aceptar una lectura anterior sin la alimentacion -> lab7_xy_guide
+  ok   P7: no aceptar referencia en L -> lab7_xy_guide
+  ok   P7: inversion erronea -> lab7_xy_guide
+  ok   P7B: no aceptar diodo invertido
+  ok   P7B: no aceptar ejes intercambiados
+  ok   evaluateTecLab PASS: lab7_xy_diode -> 4/4
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab7_xy_diode -> 2/4
+  ok   evaluateTecLab PASS: lab8_rc_math -> 6/6
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab8_rc_math -> 4/6
+  ok   evaluateTecLab PASS: lab8_rc_math_b -> 6/6
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab8_rc_math_b -> 4/6
+  ok   evaluateTecLab PASS: lab9_pot_resistance -> 2/2
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab9_pot_resistance -> 1/2
+  ok   evaluateTecLab PASS: lab9_led_fuse_protection -> 6/6
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab9_led_fuse_protection -> 5/6
+  ok   evaluateTecLab PASS: lab9_scope_divider -> 3/3
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab9_scope_divider -> 2/3
+  ok   evaluateTecLab PASS: lab9_scope_diode_xy -> 3/3
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab9_scope_diode_xy -> 2/3
+  ok   evaluateTecLab PASS: lab10_bridge_rectifier -> 5/5
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab10_bridge_rectifier -> 3/5
+  ok   evaluateTecLab PASS: lab10_bridge_rectifier_5k -> 5/5
+  ok   evaluateTecLab FAIL fuera de tolerancia: lab10_bridge_rectifier_5k -> 3/5
+  ok   evaluateTecLab PASS: proyecto1_lm3914 -> 5/5
+  ok   evaluateTecLab FAIL fuera de tolerancia: proyecto1_lm3914 -> 0/5
+  ok   evaluateTecLab falla si out.ok == false
+  ok   evaluateTecLab rechaza ID desconocido con passed=false y totalCount=0
+  ok   Lab 9: fusible F1 quemado falla comp.F1.intact
+== 4b. Guias 8-10: guardar, abrir, resolver y evaluar sin muestras prefabricadas ==
+  ok   Sin dos terminales en el mismo agujero -> lab8_rc_math
+  ok   Montaje real tras guardar/reabrir -> lab8_rc_math
+  ok   Pin al aire -> lab8_rc_math
+  ok   Cable de entrada retirado -> lab8_rc_math
+  ok   Traza desactivada -> lab8_rc_math
+  ok   Retorno cruzado -> lab8_rc_math
+  ok   Puntas intercambiadas -> lab8_rc_math
+  ok   P8: nodos de ambas figuras -> lab8_rc_math
+  ok   P8: signo de Math -> lab8_rc_math
+  ok   P8: Math OFF no es cero -> lab8_rc_math
+  ok   P8: FFT no es amplitud temporal -> lab8_rc_math
+  ok   P8: CH1 dos veces no reemplaza CH2 -> lab8_rc_math
+  ok   P8: una captura correcta manda sobre Vpp obsoleto -> lab8_rc_math
+  ok   P8: polarización DC no convergente -> lab8_rc_math
+  ok   P8: sin transitorio válido, no puntuar el valor previo -> lab8_rc_math
+  ok   P8: último paso no convergente -> lab8_rc_math
+  ok   P8: sin amplitud si CH1 tiene aliasing -> lab8_rc_math
+  ok   P8: sin amplitud si CH2 está recortado -> lab8_rc_math
+  ok   P8: sin muestras, no usar estadística anterior -> lab8_rc_math
+  ok   P8: CH1 incompleto invalida la traza -> lab8_rc_math
+  ok   P8: Math de otra captura queda fuera -> lab8_rc_math
+  ok   P8: muestra Math no finita -> lab8_rc_math
+  ok   P8: cero adquirido es 0 Vpp, no dato ausente -> lab8_rc_math
+  ok   P8: un producto en V² no puntúa como Vpp -> lab8_rc_math
+  ok   P8: inversion incorrecta -> lab8_rc_math
+  ok   P8: no hay dos ciclos -> lab8_rc_math
+  ok   P8: acople CC -> lab8_rc_math
+  ok   P8: invertir un resistor o reubicar la punta en la misma tira no altera la nota -> lab8_rc_math
+  ok   Sin dos terminales en el mismo agujero -> lab8_rc_math_b
+  ok   Montaje real tras guardar/reabrir -> lab8_rc_math_b
+  ok   Pin al aire -> lab8_rc_math_b
+  ok   Cable de entrada retirado -> lab8_rc_math_b
+  ok   Traza desactivada -> lab8_rc_math_b
+  ok   Retorno cruzado -> lab8_rc_math_b
+  ok   Puntas intercambiadas -> lab8_rc_math_b
+  ok   P8: nodos de ambas figuras -> lab8_rc_math_b
+  ok   P8: signo de Math -> lab8_rc_math_b
+  ok   P8: Math OFF no es cero -> lab8_rc_math_b
+  ok   P8: FFT no es amplitud temporal -> lab8_rc_math_b
+  ok   P8: CH1 dos veces no reemplaza CH2 -> lab8_rc_math_b
+  ok   P8: una captura correcta manda sobre Vpp obsoleto -> lab8_rc_math_b
+  ok   P8: polarización DC no convergente -> lab8_rc_math_b
+  ok   P8: sin transitorio válido, no puntuar el valor previo -> lab8_rc_math_b
+  ok   P8: último paso no convergente -> lab8_rc_math_b
+  ok   P8: sin amplitud si CH1 tiene aliasing -> lab8_rc_math_b
+  ok   P8: sin amplitud si CH2 está recortado -> lab8_rc_math_b
+  ok   P8: sin muestras, no usar estadística anterior -> lab8_rc_math_b
+  ok   P8: CH1 incompleto invalida la traza -> lab8_rc_math_b
+  ok   P8: Math de otra captura queda fuera -> lab8_rc_math_b
+  ok   P8: muestra Math no finita -> lab8_rc_math_b
+  ok   P8: cero adquirido es 0 Vpp, no dato ausente -> lab8_rc_math_b
+  ok   P8: un producto en V² no puntúa como Vpp -> lab8_rc_math_b
+  ok   P8: inversion incorrecta -> lab8_rc_math_b
+  ok   P8: no hay dos ciclos -> lab8_rc_math_b
+  ok   P8: acople CC -> lab8_rc_math_b
+  ok   P8: invertir un resistor o reubicar la punta en la misma tira no altera la nota -> lab8_rc_math_b
+  ok   Sin dos terminales en el mismo agujero -> lab9_pot_resistance
+  ok   Montaje real tras guardar/reabrir -> lab9_pot_resistance
+  ok   Pin al aire -> lab9_pot_resistance
+  ok   Cable de entrada retirado -> lab9_pot_resistance
+  ok   Funcion DMM incorrecta -> lab9_pot_resistance
+  ok   Borne DMM incorrecto -> lab9_pot_resistance
+  ok   P9 Fig. 1: 29 sockets, independent LED and V lead seats -> lab9_pot_resistance
+  ok   P9 Fig. 1: R3 al cursor, LED y C2 a la salida de R1 -> lab9_pot_resistance
+  ok   P9: R3 movido a salida -> lab9_pot_resistance
+  ok   P9: S1 en posicion incorrecta -> lab9_pot_resistance
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 0% 1000.000000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 10% 950.000000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 20% 866.700000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 30% 775.000000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 40% 680.000000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 50% 583.300000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 60% 485.720000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 70% 387.510000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 80% 288.890000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 90% 190.000000 ohm
+  ok   P9 tabla 2: DMM real y oraculo independiente -> 100% 90.910000 ohm
+  ok   Sin dos terminales en el mismo agujero -> lab9_led_fuse_protection
+  ok   Montaje real tras guardar/reabrir -> lab9_led_fuse_protection
+  ok   Pin al aire -> lab9_led_fuse_protection
+  ok   Cable de entrada retirado -> lab9_led_fuse_protection
+  ok   Funcion DMM incorrecta -> lab9_led_fuse_protection
+  ok   Borne DMM incorrecto -> lab9_led_fuse_protection
+  ok   P9 Fig. 1: 29 sockets, independent LED and V lead seats -> lab9_led_fuse_protection
+  ok   P9 Fig. 1: R3 al cursor, LED y C2 a la salida de R1 -> lab9_led_fuse_protection
+  ok   P9: R3 movido a salida -> lab9_led_fuse_protection
+  ok   P9: S1 en posicion incorrecta -> lab9_led_fuse_protection
+  ok   P9: 50 % supera los 10 mW del modelo corregido
+  ok   P9: subir la placa nominal no permite aprobar -> lab9_led_fuse_protection
+  ok   P9: sin diagnostico no se declara fusible sano
+  ok   Sin dos terminales en el mismo agujero -> lab9_scope_divider
+  ok   Montaje real tras guardar/reabrir -> lab9_scope_divider
+  ok   Pin al aire -> lab9_scope_divider
+  ok   Cable de entrada retirado -> lab9_scope_divider
+  ok   Traza desactivada -> lab9_scope_divider
+  ok   Retorno cruzado -> lab9_scope_divider
+  ok   Puntas intercambiadas -> lab9_scope_divider
+  ok   P9 Fig. 2: 19 sockets, wiper and returns clear of R2 -> lab9_scope_divider
+  ok   P9 Fig. 2: referencia en el centro y puntas segun figura -> lab9_scope_divider
+  ok   P9 Fig. 2a: barrido de cursor -> 0.000000: 9.750000 Vpp
+  ok   P9 Fig. 2a: barrido de cursor -> 0.500000: 0.125000 Vpp
+  ok   P9 Fig. 2a: barrido de cursor -> 1.000000: 9.750000 Vpp
+  ok   Sin dos terminales en el mismo agujero -> lab9_scope_diode_xy
+  ok   Montaje real tras guardar/reabrir -> lab9_scope_diode_xy
+  ok   Pin al aire -> lab9_scope_diode_xy
+  ok   Cable de entrada retirado -> lab9_scope_diode_xy
+  ok   Traza desactivada -> lab9_scope_diode_xy
+  ok   Retorno cruzado -> lab9_scope_diode_xy
+  ok   Puntas intercambiadas -> lab9_scope_diode_xy
+  ok   P9 Fig. 2: 19 sockets, wiper and returns clear of R2 -> lab9_scope_diode_xy
+  ok   P9 Fig. 2: referencia en el centro y puntas segun figura -> lab9_scope_diode_xy
+  ok   P9 Fig. 2b: anodo abajo, catodo al potenciometro y XY real
+  ok   P9 Fig. 2b: D2 invertido -> lab9_scope_diode_xy
+  ok   Sin dos terminales en el mismo agujero -> lab10_bridge_rectifier
+  ok   Montaje real tras guardar/reabrir -> lab10_bridge_rectifier
+  ok   Pin al aire -> lab10_bridge_rectifier
+  ok   Cable de entrada retirado -> lab10_bridge_rectifier
+  ok   Funcion DMM incorrecta -> lab10_bridge_rectifier
+  ok   Borne DMM incorrecto -> lab10_bridge_rectifier
+  ok   Traza desactivada -> lab10_bridge_rectifier
+  ok   Retorno cruzado -> lab10_bridge_rectifier
+  ok   Puntas intercambiadas -> lab10_bridge_rectifier
+  ok   P10: las ocho conexiones del puente y ambas cargas -> lab10_bridge_rectifier
+  ok   P10 nominal 5 V/div: sin recorte ni fase senoidal -> lab10_bridge_rectifier
+  ok   P10 estres 2 V/div: recorte solo en CH1, fase invalida -> lab10_bridge_rectifier
+  ok   P10 retorno 5 V/div: no conserva recorte -> lab10_bridge_rectifier
+  ok   P10: polaridad de D1 -> lab10_bridge_rectifier
+  ok   P10: polaridad de D2 -> lab10_bridge_rectifier
+  ok   P10: polaridad de D3 -> lab10_bridge_rectifier
+  ok   P10: polaridad de D4 -> lab10_bridge_rectifier
+  ok   P10: polaridad de C_FLT -> lab10_bridge_rectifier
+  ok   Sin dos terminales en el mismo agujero -> lab10_bridge_rectifier_5k
+  ok   Montaje real tras guardar/reabrir -> lab10_bridge_rectifier_5k
+  ok   Pin al aire -> lab10_bridge_rectifier_5k
+  ok   Cable de entrada retirado -> lab10_bridge_rectifier_5k
+  ok   Funcion DMM incorrecta -> lab10_bridge_rectifier_5k
+  ok   Borne DMM incorrecto -> lab10_bridge_rectifier_5k
+  ok   Traza desactivada -> lab10_bridge_rectifier_5k
+  ok   Retorno cruzado -> lab10_bridge_rectifier_5k
+  ok   Puntas intercambiadas -> lab10_bridge_rectifier_5k
+  ok   P10: las ocho conexiones del puente y ambas cargas -> lab10_bridge_rectifier_5k
+  ok   P10: polaridad de D1 -> lab10_bridge_rectifier_5k
+  ok   P10: polaridad de D2 -> lab10_bridge_rectifier_5k
+  ok   P10: polaridad de D3 -> lab10_bridge_rectifier_5k
+  ok   P10: polaridad de D4 -> lab10_bridge_rectifier_5k
+  ok   P10: polaridad de C_FLT -> lab10_bridge_rectifier_5k
+== 5. Integracion Proyecto 1 con solveLm3914DcOperatingPoint ==
+  ok   Proyecto 1 bench creado correctamente
+  ok   solveLm3914DcOperatingPoint directo para Proyecto 1 resuelve 5 LEDs, 10 Vref
+  ok   evaluateTecLab('proyecto1_lm3914') coincide 5/5 con modelo LM3914
+  ok   LM3914: falta C_DEC
+  ok   LM3914: falta R_PROT
+  ok   LM3914: falta R1
+  ok   LM3914: falta R2
+  ok   LM3914: falta U1
+  ok   LM3914: falta W1
+  ok   LM3914: falta W2
+  ok   LM3914: falta W3
+  ok   LM3914: falta W4
+  ok   LM3914: falta W5
+  ok   LM3914: retorno CH2 abierto
+  ok   LM3914: protección puenteada
+  ok   LM3914: contacto ocupado
+  ok   LM3914: pad inválido no equivale a H:0:1
+  ok   LM3914: REF_ADJ suelto
+  ok   LM3914: CP invertido
+  ok   LM3914: resistencia levantada
+  ok   LM3914: GDM ajeno
+  ok   LM3914: GDM retenido
+  ok   LM3914: CH1 apagado
+  ok   LM3914: CH2 sin recalcular
+  ok   LM3914: los cinco LED no caben en 20 mA
+  ok   LM3914: sin DC no vale consigna
+  ok   LM3914: nodo DC ausente H:2:11
+  ok   LM3914: nodo DC ausente H:2:31
+  ok   LM3914: nodo DC ausente H:2:1
+  ok   LM3914: nodo DC ausente PSU_CH2_POS
+  ok   LM3914: no confundir CH2 con SIG cargado
+  ok   LM3914: una punta puede medir sobre la patilla expuesta
+  ok   LM3914: acepta resistor invertido y renombrado por redes
+  ok   LM3914: R2 real no se recalibra a 10 V
+  ok   LM3914: BATT1 medida sin CH1
+  ok   LM3914: CH1 y batería no van en paralelo
+  ok   LM3914: batería invertida con captura vieja
+  ok   LM3914: 9 V insuficientes, no simular LEDs desde CH1
+  ok   Proyecto 1 detecta sobrecarga termica PDIP-18 (V+=20V, 10 LEDs Barra)
+== 6. Serializacion JSON RFC 8259 (catalogo y evaluaciones) ==
+  ok   tecLabsCatalogToJson produce JSON RFC 8259 valido con todos los IDs -> bytes=35683
+  ok   tecLabEvaluationToJson (PASS) produce JSON RFC 8259 valido
+  ok   tecLabEvaluationToJson serializa NaN como null y mantiene JSON RFC 8259 valido
+
+Resumen tec_labs_catalog_tests: 361 passed, 0 failed (total 361)
+<end of output>
+Test time =   4.16 sec
+----------------------------------------------------------
+Test Passed.
+"tec_labs_catalog_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"tec_labs_catalog_tests" time elapsed: 00:00:04
+----------------------------------------------------------
+
+53/119 Testing: catalog_reference_observations_tests
+53/119 Test: catalog_reference_observations_tests
+Command: "D:/DevTools/Python311/python.exe" "-B" "D:/Proyectos/Emulador Electrónica/tests/test_catalog_reference_observations.py"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"catalog_reference_observations_tests" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.456s
+
+OK
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"catalog_reference_observations_tests" end time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+"catalog_reference_observations_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+54/119 Testing: kicad_cli_verify
+54/119 Test: kicad_cli_verify
+Command: "D:/DevTools/Python311/python.exe" "D:/Proyectos/Emulador Electrónica/tests/test_kicad_cli_verify.py" "--exe" "D:/Proyectos/Emulador Electrónica/build/kicad_exporter_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"kicad_cli_verify" start time: Dec 16 00:22 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+KiCad CLI: C:\Users\nelso\AppData\Local\Programs\KiCad\10.0\bin\kicad-cli.exe (version 10.0.3)
+Running C++ exporter tests: D:\Proyectos\Emulador Electrónica\build\kicad_exporter_tests.exe --out-dir D:\Proyectos\Emulador Electrónica\build\test-results\kicad\kicad_test_out
+  ok   output directory ready -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out
+
+[Case: 01_rc_lowpass_lab8]
+  ok   01_rc_lowpass_lab8 summary.componentCount -> got=2 exp=2
+  ok   01_rc_lowpass_lab8 summary.sourceCount -> got=1 exp=1
+  ok   01_rc_lowpass_lab8 summary.faultCount -> got=0 exp=0
+  ok   01_rc_lowpass_lab8 summary.jsonSummary valid RFC8259 -> {"componentCount":2,"sourceCount":1,"netCount":3,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","S15L"],"refs":["VG1","Rm1","C1"]}
+  ok   01_rc_lowpass_lab8 kicad_sch deterministic
+  ok   01_rc_lowpass_lab8 kicad_sch starts with (kicad_sch
+  ok   01_rc_lowpass_lab8 kicad_sch balanced S-expr
+  ok   01_rc_lowpass_lab8 kicad_sch all UUIDs valid RFC4122 & unique -> uuids=31
+  ok   01_rc_lowpass_lab8 kicad_sch has (version 20250114)
+  ok   01_rc_lowpass_lab8 kicad_sch has (sheet_instances
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:VSource_AC'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:R'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'tec_el2110:C'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'power:GND'
+  ok   01_rc_lowpass_lab8 kicad_sch contains 'power:PWR_FLAG'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"1 kOhm"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"10 nF"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"Rm1"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"C1"'
+  ok   01_rc_lowpass_lab8 kicad_sch contains '"VG1"'
+  ok   01_rc_lowpass_lab8 svg starts with <?xml
+  ok   01_rc_lowpass_lab8 svg has 960x560 viewBox
+  ok   01_rc_lowpass_lab8 svg closes cleanly
+  ok   01_rc_lowpass_lab8 svg non-trivial size -> bytes=7114
+  ok   01_rc_lowpass_lab8 svg contains 'Rm1'
+  ok   01_rc_lowpass_lab8 svg contains 'C1'
+  ok   01_rc_lowpass_lab8 svg contains 'VG1'
+  ok   01_rc_lowpass_lab8 svg contains '1 kOhm'
+  ok   01_rc_lowpass_lab8 svg contains '10 nF'
+  ok   01_rc_lowpass_lab8 svg contains '+2.50 V'
+  ok   01_rc_lowpass_lab8 svg contains '+1.77 V'
+  ok   01_rc_lowpass_lab8 svg contains 'LIVE NODE VOLTAGES'
+  ok   01_rc_lowpass_lab8 wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\01_rc_lowpass_lab8.kicad_sch
+  ok   01_rc_lowpass_lab8 wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\01_rc_lowpass_lab8_live.svg
+
+[Case: 02_bridge_rectifier_lab10]
+  ok   02_bridge_rectifier_lab10 summary.componentCount -> got=6 exp=6
+  ok   02_bridge_rectifier_lab10 summary.sourceCount -> got=1 exp=1
+  ok   02_bridge_rectifier_lab10 summary.faultCount -> got=0 exp=0
+  ok   02_bridge_rectifier_lab10 summary.jsonSummary valid RFC8259 -> {"componentCount":6,"sourceCount":1,"netCount":4,"pinCount":14,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","RAIL0_0","RAIL1_0"],"refs":["VG1","D1","D2","D3","D4","C1","RL1"]}
+  ok   02_bridge_rectifier_lab10 kicad_sch deterministic
+  ok   02_bridge_rectifier_lab10 kicad_sch starts with (kicad_sch
+  ok   02_bridge_rectifier_lab10 kicad_sch balanced S-expr
+  ok   02_bridge_rectifier_lab10 kicad_sch all UUIDs valid RFC4122 & unique -> uuids=61
+  ok   02_bridge_rectifier_lab10 kicad_sch has (version 20250114)
+  ok   02_bridge_rectifier_lab10 kicad_sch has (sheet_instances
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:D'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:CP'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:R'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains 'tec_el2110:VSource_AC'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1N4004"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1500 uF 25V"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"1 kOhm"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"D1"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"D4"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"C1"'
+  ok   02_bridge_rectifier_lab10 kicad_sch contains '"RL1"'
+  ok   02_bridge_rectifier_lab10 svg starts with <?xml
+  ok   02_bridge_rectifier_lab10 svg has 960x560 viewBox
+  ok   02_bridge_rectifier_lab10 svg closes cleanly
+  ok   02_bridge_rectifier_lab10 svg non-trivial size -> bytes=15205
+  ok   02_bridge_rectifier_lab10 svg contains 'D1'
+  ok   02_bridge_rectifier_lab10 svg contains 'D2'
+  ok   02_bridge_rectifier_lab10 svg contains 'D3'
+  ok   02_bridge_rectifier_lab10 svg contains 'D4'
+  ok   02_bridge_rectifier_lab10 svg contains 'C1'
+  ok   02_bridge_rectifier_lab10 svg contains 'RL1'
+  ok   02_bridge_rectifier_lab10 svg contains '1N4004'
+  ok   02_bridge_rectifier_lab10 svg contains '1500 uF 25V'
+  ok   02_bridge_rectifier_lab10 svg contains '+6.60 V'
+  ok   02_bridge_rectifier_lab10 wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\02_bridge_rectifier_lab10.kicad_sch
+  ok   02_bridge_rectifier_lab10 wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\02_bridge_rectifier_lab10_live.svg
+
+[Case: 03_active_analog_circuit]
+  ok   03_active_analog_circuit summary.componentCount -> got=9 exp=9
+  ok   03_active_analog_circuit summary.sourceCount -> got=1 exp=1
+  ok   03_active_analog_circuit summary.faultCount -> got=1 exp=1
+  ok   03_active_analog_circuit summary.jsonSummary valid RFC8259 -> {"componentCount":9,"sourceCount":1,"netCount":9,"pinCount":26,"wireCount":2,"faultCount":1,"hasGround":true,"nets":["GND","PSU_CH1_POS","S12L","S16L","S20L","S24L","S28L","S5L","S8L"],"refs":["V1","F1","SW1","R1","D1","RV1","Q1","Q2","U1","D2"]}
+  ok   03_active_analog_circuit kicad_sch deterministic
+  ok   03_active_analog_circuit kicad_sch starts with (kicad_sch
+  ok   03_active_analog_circuit kicad_sch balanced S-expr
+  ok   03_active_analog_circuit kicad_sch all UUIDs valid RFC4122 & unique -> uuids=107
+  ok   03_active_analog_circuit kicad_sch has (version 20250114)
+  ok   03_active_analog_circuit kicad_sch has (sheet_instances
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:VSource_DC'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Fuse'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:SW_SPST'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:R'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:D_Zener'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:R_Potentiometer'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Q_NPN_CBE'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:Q_NMOS_DGS'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:OpAmp'
+  ok   03_active_analog_circuit kicad_sch contains 'tec_el2110:LED'
+  ok   03_active_analog_circuit kicad_sch contains '"1N4733A"'
+  ok   03_active_analog_circuit kicad_sch contains '"2N2222"'
+  ok   03_active_analog_circuit kicad_sch contains '"2N7000"'
+  ok   03_active_analog_circuit kicad_sch contains '"LM741"'
+  ok   03_active_analog_circuit kicad_sch contains '"PSU_CH1_POS"'
+  ok   03_active_analog_circuit svg starts with <?xml
+  ok   03_active_analog_circuit svg has 960x560 viewBox
+  ok   03_active_analog_circuit svg closes cleanly
+  ok   03_active_analog_circuit svg non-trivial size -> bytes=26586
+  ok   03_active_analog_circuit svg contains 'F1'
+  ok   03_active_analog_circuit svg contains 'SW1'
+  ok   03_active_analog_circuit svg contains 'R1'
+  ok   03_active_analog_circuit svg contains 'D1'
+  ok   03_active_analog_circuit svg contains 'RV1'
+  ok   03_active_analog_circuit svg contains 'Q1'
+  ok   03_active_analog_circuit svg contains 'Q2'
+  ok   03_active_analog_circuit svg contains 'U1'
+  ok   03_active_analog_circuit svg contains 'D2'
+  ok   03_active_analog_circuit svg contains '1N4733A'
+  ok   03_active_analog_circuit svg contains '2N2222'
+  ok   03_active_analog_circuit svg contains '2N7000'
+  ok   03_active_analog_circuit svg contains 'LM741'
+  ok   03_active_analog_circuit svg contains '+12.00 V'
+  ok   03_active_analog_circuit svg contains '+5.10 V'
+  ok   03_active_analog_circuit svg contains 'FAULT: led_burned'
+  ok   03_active_analog_circuit wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\03_active_analog_circuit.kicad_sch
+  ok   03_active_analog_circuit wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\03_active_analog_circuit_live.svg
+
+[Case: 04_empty_bench]
+  ok   04_empty_bench summary.componentCount -> got=0 exp=0
+  ok   04_empty_bench summary.sourceCount -> got=0 exp=0
+  ok   04_empty_bench summary.faultCount -> got=0 exp=0
+  ok   04_empty_bench summary.jsonSummary valid RFC8259 -> {"componentCount":0,"sourceCount":0,"netCount":0,"pinCount":0,"wireCount":0,"faultCount":0,"hasGround":false,"nets":[],"refs":[]}
+  ok   04_empty_bench kicad_sch deterministic
+  ok   04_empty_bench kicad_sch starts with (kicad_sch
+  ok   04_empty_bench kicad_sch balanced S-expr
+  ok   04_empty_bench kicad_sch all UUIDs valid RFC4122 & unique -> uuids=2
+  ok   04_empty_bench kicad_sch has (version 20250114)
+  ok   04_empty_bench kicad_sch has (sheet_instances
+  ok   04_empty_bench kicad_sch contains '(lib_symbols'
+  ok   04_empty_bench kicad_sch contains '(sheet_instances'
+  ok   04_empty_bench kicad_sch contains 'Empty bench'
+  ok   04_empty_bench svg starts with <?xml
+  ok   04_empty_bench svg has 960x560 viewBox
+  ok   04_empty_bench svg closes cleanly
+  ok   04_empty_bench svg non-trivial size -> bytes=2002
+  ok   04_empty_bench svg contains 'Empty Lab Bench'
+  ok   04_empty_bench svg contains '0 comp'
+  ok   04_empty_bench svg contains '0 src'
+  ok   04_empty_bench svg contains '0 nets'
+  ok   04_empty_bench wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\04_empty_bench.kicad_sch
+  ok   04_empty_bench wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\04_empty_bench_live.svg
+  ok   SVG: each physical component maps once inside the viewBox; sources excluded
+  ok   SVG: duplicated and anonymous IDs are never active hit targets
+  ok   SVG: clearing the bench also clears stale hit targets
+
+[Case: 05_full_symbol_coverage]
+  ok   05_full_symbol_coverage summary.componentCount -> got=8 exp=8
+  ok   05_full_symbol_coverage summary.sourceCount -> got=3 exp=3
+  ok   05_full_symbol_coverage summary.faultCount -> got=1 exp=1
+  ok   05_full_symbol_coverage summary.jsonSummary valid RFC8259 -> {"componentCount":8,"sourceCount":3,"netCount":10,"pinCount":32,"wireCount":6,"faultCount":1,"hasGround":true,"nets":["GEN2_OUT","GND","PSU_CH1_POS","PSU_CH2_POS","S10L","S14L","S18L","S22L","S26L","S6L"],"refs":["V1","V2","VG2","L1","TH1","R2","Q3","U2","U3","U4","F2"]}
+  ok   05_full_symbol_coverage kicad_sch deterministic
+  ok   05_full_symbol_coverage kicad_sch starts with (kicad_sch
+  ok   05_full_symbol_coverage kicad_sch balanced S-expr
+  ok   05_full_symbol_coverage kicad_sch all UUIDs valid RFC4122 & unique -> uuids=124
+  ok   05_full_symbol_coverage kicad_sch has (version 20250114)
+  ok   05_full_symbol_coverage kicad_sch has (sheet_instances
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:L'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Thermistor_NTC'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Photoresistor_LDR'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Q_PNP_CBE'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:Logic_Gate'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:NE555'
+  ok   05_full_symbol_coverage kicad_sch contains 'tec_el2110:LM3914'
+  ok   05_full_symbol_coverage kicad_sch contains '(no_connect'
+  ok   05_full_symbol_coverage kicad_sch contains '"2N3906"'
+  ok   05_full_symbol_coverage kicad_sch contains '"NAND"'
+  ok   05_full_symbol_coverage kicad_sch contains '"NE555"'
+  ok   05_full_symbol_coverage kicad_sch contains '"LM3914"'
+  ok   05_full_symbol_coverage svg starts with <?xml
+  ok   05_full_symbol_coverage svg has 960x560 viewBox
+  ok   05_full_symbol_coverage svg closes cleanly
+  ok   05_full_symbol_coverage svg non-trivial size -> bytes=30920
+  ok   05_full_symbol_coverage svg contains 'L1'
+  ok   05_full_symbol_coverage svg contains 'TH1'
+  ok   05_full_symbol_coverage svg contains 'R2'
+  ok   05_full_symbol_coverage svg contains 'Q3'
+  ok   05_full_symbol_coverage svg contains 'U2'
+  ok   05_full_symbol_coverage svg contains 'U3'
+  ok   05_full_symbol_coverage svg contains 'U4'
+  ok   05_full_symbol_coverage svg contains 'F2'
+  ok   05_full_symbol_coverage svg contains 'NAND'
+  ok   05_full_symbol_coverage svg contains 'NE555'
+  ok   05_full_symbol_coverage svg contains 'LM3914'
+  ok   05_full_symbol_coverage svg contains 'FAULT: fuse_blown'
+  ok   05_full_symbol_coverage wrote .kicad_sch -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\05_full_symbol_coverage.kicad_sch
+  ok   05_full_symbol_coverage wrote _live.svg -> D:\Proyectos\Emulador Electr�nica\build\test-results\kicad\kicad_test_out\05_full_symbol_coverage_live.svg
+
+[Case: 06_edge_escaping_aliases]
+  ok   edge GEN2_GND alias alone is not a wired return
+  ok   edge duplicate refs deduplicated
+  ok   edge breadboard S10R resolved
+  ok   edge breadboard B2S4R resolved
+  ok   edge breadboard RAIL0_1 resolved
+  ok   edge GEN2_GND resolved to GND
+  ok   edge special title KiCad S-expr balanced
+  ok   edge unknown kind falls back to Generic_2Pin
+  ok   edge special title XML-escaped in SVG
+  ok   edge subtype XML-escaped in SVG
+  ok   reference: explicit 0, named GND and generator return, wire mode 0 -> {"componentCount":2,"sourceCount":1,"netCount":3,"pinCount":6,"wireCount":1,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND","GND_NET"],"refs":["VG1","R1","R2"]}
+  ok   reference: explicit 0, named GND and generator return, wire mode 1 -> {"componentCount":2,"sourceCount":1,"netCount":2,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND"],"refs":["VG1","R1","R2"]}
+  ok   reference: explicit 0, named GND and generator return, wire mode 2 -> {"componentCount":2,"sourceCount":1,"netCount":2,"pinCount":6,"wireCount":2,"faultCount":0,"hasGround":true,"nets":["GEN_OUT","GND"],"refs":["VG1","R1","R2"]}
+  ok   reference: lone resistor between literal 0 and named GND has two distinct nets
+  ok   reference: sanitized labels cannot fabricate node voltages
+  ok   reference: explicit 0 before series PSU return
+  ok   reference: wired CH2 return in series mode without 0
+  ok   reference: probe datum does not ground a separate PSU return
+
+[Case: 07_dense_20net_pcb_stress]
+  ok   supportedKiCadFootprints exposes >= 30 verified footprints (incl. D/ZENER/LED/SCHOTTKY/VARACTOR)
+  ok   dense stress summary >= 20 nets & 25 comps
+  ok   dense stress schematic balanced
+  ok   dense stress schematic carries Crystal HC49 footprint
+  ok   dense stress PCB balanced S-expr
+  ok   dense stress PCB has kicad_pcb header & Edge.Cuts
+  ok   dense stress PCB routes F.Cu & B.Cu with vias
+  ok   dense stress PCB honors real 15.24mm axial & 4.88mm HC49-U & 1.27mm TO-92 pad pitches
+  ok   supportedKiCadFootprintsForKind is case-insensitive ('r', 'cp', 'igbt')
+  ok   dense stress SVG formats SHUNT (0.1 Ohm), XTAL (16 MHz), IGBT, TRIAC, JFET, REGULATOR + selection highlight
+  ok   dense stress PCB written to disk
+  ok   4-layer dense PCB balanced S-expr
+  ok   4-layer dense PCB declares In1.Cu/In2.Cu + FR4 stackup + inner routing
+  ok   4-layer PCB: symmetric positive dielectrics and Cu + FR4 + masks sum to 1.600 mm
+  ok   4-layer dense PCB written to disk
+
+[Case: 09_diode_zener_led_polarity_1k_2a]
+  ok   diode/zener/led footprints emitted in KiCad schematic
+  ok   LED PCB pad 1=K at (0 0) roundrect on GND, pad 2=A at (2.54 0) circle on S3L
+  ok   DO-41 diode PCB pad 1=K at (0 0) roundrect on S3L, pad 2=A at (10.16 0) circle on S2L
+
+[Case: 10_manual_layout]
+  ok   empty layout has two footprints and two pending joins
+  ok   one track leaves one join
+  ok   partial layout cannot be silently autorouted
+  ok   two copper segments target the actual crossing, not a route midpoint
+  ok   same-face copper crossing is reported even with all nets routed
+  ok   changing layer clears stale targets
+  ok   back copper resolves crossing and includes bend length
+  ok   real rotations, contour, width, layer and bend exported without automatic vias
+  ok   write manual board for KiCad CLI DRC / Gerber / drill
+  ok   cannot connect different nets
+  ok   reject nonexistent pad identity
+  ok   reject overlapping courtyards
+  ok   center of the two rotated educational carriers
+  ok   reject rotated footprint beyond Edge.Cuts
+  ok   rotated carrier projects below the board
+  ok   reject bad orientation
+  ok   check edge clearance at intermediate bends
+  ok   marker anchors the offending bend, not the pad
+  ok   back layer does not hide a short to a through pad
+  ok   offending trace targets the other through-hole pad even when the other trace is on B.Cu
+  ok   repeated bend is localized at its true coordinates and still blocks export
+  ok   separate parallel traces 0.19 mm apart target nearest centerline gap once
+  ok   separation exactly 0.20 mm leaves neither violation nor marker
+  ok   66 distinct carrier overlaps share the same 64-entry limit for messages and targets
+  ok   exactly 64 distinct messages are not marked as truncated
+  ok   no fictitious location for a project without parts
+  ok   reject unsupported layer
+  ok   reject invalid copper width
+  ok   reject duplicate reversed route
+  ok   lifting a pin invalidates its previous copper route
+
+[Case: terminal identity across PCB, schematic and SVG]
+  ok   Kelvin retains both sense contacts; axial remains two pads
+  ok   switch control, logic supply and return preserved
+  ok   timer and bar driver use model roles
+  ok   physical pad one is cathode, not logical endpoint A
+  ok   NOT does not invent second input
+  ok   Kelvin and analog switch retained in both representations
+  ok   two-pad footprint rejected for four-contact shunt
+  ok   unmapped terminals never silently dropped from the manual editor
+
+[Case: exact NMOS pinout only with matching explicit footprint]
+  ok   IRF540N pad numbers preserve the logical drain, gate and source nets
+  ok   IRF540N automatic PCB writes both exact pad-to-net assignments
+  ok   IRF540N manual PCB writes the same exact pinout
+  ok   IRF540N schematic symbol agrees with PCB number and role
+  ok   IRF540N rejects the incompatible package
+  ok   IRF540N without a selected footprint keeps educational D/G/S
+  ok   IRF540N lifting logical gate opens its physical pad only
+  ok   2N7000 pad numbers preserve the logical drain, gate and source nets
+  ok   2N7000 automatic PCB writes both exact pad-to-net assignments
+  ok   2N7000 manual PCB writes the same exact pinout
+  ok   2N7000 schematic symbol agrees with PCB number and role
+  ok   2N7000 rejects the incompatible package
+  ok   2N7000 without a selected footprint keeps educational D/G/S
+  ok   2N7000 lifting logical gate opens its physical pad only
+  ok   BS170 pad numbers preserve the logical drain, gate and source nets
+  ok   BS170 automatic PCB writes both exact pad-to-net assignments
+  ok   BS170 manual PCB writes the same exact pinout
+  ok   BS170 schematic symbol agrees with PCB number and role
+  ok   generic NMOS pad numbers preserve the logical drain, gate and source nets
+  ok   generic NMOS automatic PCB writes both exact pad-to-net assignments
+  ok   generic NMOS manual PCB writes the same exact pinout
+  ok   generic NMOS schematic symbol agrees with PCB number and role
+
+[Case: 11_manual_three_pins]
+  ok   four transistors preserve C-B-E / D-G-S, exact contacts, package and pitch
+  ok   unspecified TO-220 MOSFETs remain generic in parts, schematic and automatic PCB
+  ok   all six low-voltage nets are routable, including TO-92 pitch at 0.5 mm
+  ok   manual PCB does not invent a physical MOSFET part number
+  ok   write three-pin board for independent KiCad DRC, Gerber and drill verification
+  ok   overwide track cannot escape between adjacent TO-92 pads
+  ok   reject footprint not on the verified per-kind list
+  ok   unwired E and lifted G keep physical pads, invalidate old copper and never short together
+  ok   reject existing copper reaching a newly isolated emitter or gate
+
+[Case: 12_manual_pot]
+  ok   potentiometers: preserve A/W/B, 3296W inline and 3386P offset wiper
+  ok   rotated wiper shortens only its own route by 2.54 mm
+  ok   write both packages with offset wiper and true rotated endpoint
+  ok   off-axis wiper extends the placement envelope at the edge of the PCB
+
+[Case: 13_manual_library]
+  ok   FR nominal 16 V: + on pad 1, - on pad 2; both pitches and lead clearances
+  ok   CP footprint change 5 <-> 10 mm preserves nets, values, polarity; not a component substitution
+  ok   copper complete, radial courtyard overlap only, turn 0
+  ok   both FR exports preserve + and - even with a separate mounting advisory
+  ok   copper complete, radial courtyard overlap only, turn 1
+  ok   copper complete, radial courtyard overlap only, turn 2
+  ok   copper complete, radial courtyard overlap only, turn 3
+  ok   diagonal radial boxes overlap but disks do not
+  ok   external tangency is not a collision
+  ok   no invented dimensions for generic CP
+  ok   C1 exceeds edge by 0.25 mm; unplaced C2 excluded
+  ok   a courtyard touching the edge is allowed
+  ok   18 distinct copper profiles, 40 physical pins, 20 intended joins
+  ok   library-sized holes and pads respect clearances
+  ok   18 verified F.CrtYd profiles clear of board and one another
+  ok   old board: copper still valid, original three mechanical collisions reported
+  ok   write all 18 profiles without generic first-pad substitution
+  ok   editor courtyard data for independent library comparison
+  ok   use the actual diode pad center for a near miss without centerline intersection
+  ok   old carrier clear, DO-41 copper gap 0.10 mm: identify D1.1 and block export
+  ok   DO-41 copper at exactly 0.20 mm clearance is accepted
+
+[Case: 14 & 15 Controlled-Impedance 6-Layer/8-Layer + Zones + Rogers 4350B + SMD]
+  ok   RO4350B 6-layer symmetric stackup er=3.48 total=1.6mm
+  ok   computeControlledImpedanceGeometry 50/90/100 Ohm exact
+  ok   supportedSmdFootprints covers R_0805, C_0805, SOT-23, SOIC-8
+  ok   detectDifferentialPairs finds 2 differential pairs
+  ok   6-layer controlled PCB with GND/PWR zones balanced S-expr
+  ok   8-layer controlled PCB with GND/PWR zones balanced S-expr
+
+[Case: 16 IGBT / TRIAC / JFET Physical Package Pinouts (1=G,2=C,3=E / 1=MT1,2=MT2,3=G / 1=D,2=S,3=G)]
+  ok   IGBT emits tec_el2110:IGBT_GCE with 1=G, 2=C, 3=E
+  ok   TRIAC emits tec_el2110:Triac_MT1_MT2_G with 1=MT1, 2=MT2, 3=G
+  ok   JFET emits tec_el2110:Q_JFET_DSG with 1=D, 2=S, 3=G
+  ok   PCB pads match physical pinouts for IGBT (1=G,2=C,3=E), TRIAC (1=MT1,2=MT2,3=G), JFET (1=D,2=S,3=G)
+
+Summary: 324 passed, 0 failed
+
+[KiCad CLI Verify: 01_rc_lowpass_lab8.kicad_sch]
+    ok   kicad-cli svg export -> 01_rc_lowpass_lab8.svg (128926 bytes)
+    ok   kicad-cli sch erc  -> 0 errors (kicad=10.0.3, sheets=1)
+    ok   C++ live 2D svg    -> 01_rc_lowpass_lab8_live.svg (7114 bytes, viewBox=0 0 960 560)
+
+[KiCad CLI Verify: 02_bridge_rectifier_lab10.kicad_sch]
+    ok   kicad-cli svg export -> 02_bridge_rectifier_lab10.svg (192068 bytes)
+    ok   kicad-cli sch erc  -> 0 errors (kicad=10.0.3, sheets=1)
+    ok   C++ live 2D svg    -> 02_bridge_rectifier_lab10_live.svg (15205 bytes, viewBox=0 0 960 560)
+
+[KiCad CLI Verify: 03_active_analog_circuit.kicad_sch]
+    ok   kicad-cli svg export -> 03_active_analog_circuit.svg (249811 bytes)
+    ok   kicad-cli sch erc  -> 0 errors (kicad=10.0.3, sheets=1)
+    ok   C++ live 2D svg    -> 03_active_analog_circuit_live.svg (26586 bytes, viewBox=0 0 960 560)
+
+[KiCad CLI Verify: 04_empty_bench.kicad_sch]
+    ok   kicad-cli svg export -> 04_empty_bench.svg (102400 bytes)
+    ok   kicad-cli sch erc  -> 0 errors (kicad=10.0.3, sheets=1)
+    ok   C++ live 2D svg    -> 04_empty_bench_live.svg (2002 bytes, viewBox=0 0 960 560)
+
+[KiCad CLI Verify: 05_full_symbol_coverage.kicad_sch]
+    ok   kicad-cli svg export -> 05_full_symbol_coverage.svg (321675 bytes)
+    ok   kicad-cli sch erc  -> 0 errors (kicad=10.0.3, sheets=1)
+    ok   C++ live 2D svg    -> 05_full_symbol_coverage_live.svg (30920 bytes, viewBox=0 0 960 560)
+
+KiCad 10 CLI Verification Summary: 5/5 schematics passed, 0 failed.
+
+[KiCad CLI PCB Verify: 07_dense_20net_stress.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,B.Cu,Edge.Cuts) -> 5 files
+
+[KiCad CLI PCB Verify: 08_multilayer_4layer_stress.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,In1.Cu,In2.Cu,B.Cu,Edge.Cuts) -> 7 files
+
+[KiCad CLI PCB Verify: 10_manual_layout.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,B.Cu,Edge.Cuts) -> 5 files
+    ok   80 x 50 mm cut; Cu 2 x 35 µm, FR4 1.51 mm, masks 2 x 10 µm
+
+[KiCad CLI PCB Verify: 11_manual_three_pins.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,B.Cu,Edge.Cuts) -> 5 files
+    ok   80 x 50 mm cut; Cu 2 x 35 µm, FR4 1.51 mm, masks 2 x 10 µm
+    ok   CBE + DGS: 12 holes, 12 pads on each face, 6 traces with exact nets and widths
+
+[KiCad CLI PCB Verify: 12_manual_pot.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,B.Cu,Edge.Cuts) -> 5 files
+    ok   80 x 50 mm cut; Cu 2 x 35 µm, FR4 1.51 mm, masks 2 x 10 µm
+    ok   A-W-B: 6 holes, 6 pads on each face, 3 traces including the rotated 3386P wiper
+
+[KiCad CLI PCB Verify: 13_manual_library.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,B.Cu,Edge.Cuts) -> 5 files
+    ok   80 x 50 mm cut; Cu 2 x 35 µm, FR4 1.51 mm, masks 2 x 10 µm
+    ok   independent F.CrtYd: 18 patterns, minimum 0.5 mm at ('RV2', 'Edge.Cuts')
+    ok   old placement rejected: C1/Edge.Cuts -0.250 mm, C1/C2 -0.841 mm, RV1/RV2 -0.690 mm
+    ok   18 editor F.CrtYd profiles; both radial F.Fab diameters, + marks and nominal FR lead pitches
+    ok   40 drills, 40 pads per face incl. Gerber shapes, 20 tracks
+    ok   18 installed KiCad THT patterns: pad XY, size, shape, radius and drill
+
+[KiCad CLI PCB Verify: 14_controlled_6layer_90ohm.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,Edge.Cuts) -> 9 files
+
+[KiCad CLI PCB Verify: 15_controlled_8layer_100ohm.kicad_pcb]
+    ok   kicad-cli pcb drc --severity-all -> 0 errors, 0 warnings, 0 unconnected
+    ok   kicad-cli gerbers+drill (F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,In5.Cu,In6.Cu,B.Cu,Edge.Cuts) -> 11 files
+KiCad 10 PCB DRC Summary: 8/8 PCBs passed, 0 failed.
+<end of output>
+Test time =  18.48 sec
+----------------------------------------------------------
+Test Passed.
+"kicad_cli_verify" end time: Dec 16 00:23 Hora est�ndar, Am�rica Central
+"kicad_cli_verify" time elapsed: 00:00:18
+----------------------------------------------------------
+
+88/119 Testing: lab3d_schematic_drawing_qml
+88/119 Test: lab3d_schematic_drawing_qml
+Command: "D:/DevTools/Qt/6.8.3/msvc2022_64/bin/qmltestrunner.exe" "-input" "D:/Proyectos/Emulador Electrónica/tests/tst_schematic_drawing.qml"
+Directory: D:/Proyectos/Emulador Electrónica/build
+"lab3d_schematic_drawing_qml" start time: Dec 16 00:23 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =  13.40 sec
+----------------------------------------------------------
+Test Passed.
+"lab3d_schematic_drawing_qml" end time: Dec 16 00:23 Hora est�ndar, Am�rica Central
+"lab3d_schematic_drawing_qml" time elapsed: 00:00:13
+----------------------------------------------------------
+
+110/119 Testing: el2110_empty_bench_guides_tests
+110/119 Test: el2110_empty_bench_guides_tests
+Command: "D:/Proyectos/Emulador Electrónica/build/el2110_empty_bench_guides_tests.exe"
+Directory: D:/Proyectos/Emulador Electrónica
+"el2110_empty_bench_guides_tests" start time: Dec 16 00:23 Hora est�ndar, Am�rica Central
+Output:
+----------------------------------------------------------
+[Lab9 Fig2b] pos=0.00 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0521354, Y >2 LSB=1
+[Lab9 Fig2b] pos=0.50 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0522134, Y >2 LSB=1
+[Lab9 Fig2b] pos=1.00 raw=1, ADC reference=1, valid=1/1, connected=11/11, trigger=1/1, clipped=00/00, XY=480/480; max align X=0 Y=0.1875, rms Y=0.0521354, Y >2 LSB=1
+PENDING [Lab 9]: 5.2-5.4 control continuo y stop a 5 s; 5.7 secuencia completa de encendido; 5.8/5.10 segundo DMM en serie; 5.15 color, 5.16/5.18-5.20 capturas y barrido XY continuo, 5.21-5.23 cotejo fisico.
+[Lab10] ADC Vpp 1k=0.1875 5k=0.1875; LSB=62.5 mV; cruda por ciclo 1k=0.0293316 5k=0.0116375 Vpp, deriva por ciclo 1k=0.00138097 5k=0.00482101 V. No es regimen estacionario.
+[Lab10] Ig AAC 1000 ohm: 12.880000 mA mostrados, 12.882810 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] Ig AAC 5000 ohm: 5.110000 mA mostrados, 5.106959 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] Ic ADC 1000 ohm: 0.230000 mA mostrados, 0.230006 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] Ic ADC 5000 ohm: 0.870000 mA mostrados, 0.874595 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] IL ADC 1000 ohm: 7.026000 mA mostrados, 7.025515 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] IL ADC 5000 ohm: 1.580000 mA mostrados, 1.579908 mA crudos (278 muestras 0.899979167–0.975000000 s).
+[Lab10] PENDING cotejo nominal ngspice RL=1000 ohm: ngspice: cobertura temporal incompleta | categoria=paso_minimo | falta_inicio=0 | falta_final=1 | muestras=442 | t0_s=2.7083333333300003e-06 | t_final_s=0.049786800097385744 | t_solicitado_s=0.97500000000000009 | paso_s=0.00027083333333333338
+[Lab10] PENDING cotejo nominal ngspice RL=5000 ohm: ngspice: cobertura temporal incompleta | categoria=paso_minimo | falta_inicio=0 | falta_final=1 | muestras=442 | t0_s=2.7083333333300003e-06 | t_final_s=0.049716503715050542 | t_solicitado_s=0.97500000000000009 | paso_s=0.00027083333333333338
+PENDING [Proyecto final EL-2110, III.1-5]: verificar 1 V/LED en 0..5 V, alimentacion portatil con bateria y montaje fisico; sin calificar.
+EL2110_EMPTY_BENCH_GUIDES: passed=68 failed=0 total=68
+<end of output>
+Test time =   5.40 sec
+----------------------------------------------------------
+Test Passed.
+"el2110_empty_bench_guides_tests" end time: Dec 16 00:23 Hora est�ndar, Am�rica Central
+"el2110_empty_bench_guides_tests" time elapsed: 00:00:05
+----------------------------------------------------------
+
+End testing: Dec 16 00:23 Hora est�ndar, Am�rica Central
+
+engine =  11.82 sec*proc
+
+fast =  11.82 sec*proc
+
+gui_3d =  13.40 sec*proc
+
+interop =  18.74 sec*proc
+

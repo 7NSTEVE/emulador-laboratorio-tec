@@ -113,6 +113,11 @@ public:
         }
         update();
     }
+    void toggleSign() {
+        if (!editing_) return;
+        negative_=!negative_;
+        update();
+    }
     bool commit(DmmState& d, bool connected) {
         if (!editing_ || !allowed(d,draft_,connected)) return false;
         ref_=draft_;

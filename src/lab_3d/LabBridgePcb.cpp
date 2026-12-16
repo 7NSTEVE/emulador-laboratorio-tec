@@ -201,7 +201,13 @@ void checkDrawingPinouts(const Source& src) {
         const std::string* endpoints[]={&comp->a,&comp->b,&comp->c};
         if (roles=="KA") std::swap(endpoints[0],endpoints[1]);
         if (roles=="1W3") std::swap(endpoints[1],endpoints[2]);
-        if (part->pads.size()!=roles.size()) reject("Cantidad incorrecta de pads para "+QString::fromStdString(id)+".");
+        // A generic two-terminal drawing may have an extra, unconnected
+        // physical land. Never let it substitute either live endpoint.
+        const bool extraNC=part->footprint=="Package_TO_SOT_SMD:SOT-23" &&
+            roles=="KA" && part->pads.size()==3 && part->pads[2].role=="NC" &&
+            part->pads[2].net.empty() && part->pads[2].endpoint.empty();
+        if (part->pads.size()!=roles.size() && !extraNC)
+            reject("Cantidad incorrecta de pads para "+QString::fromStdString(id)+".");
         for (std::size_t i=0; i<roles.size(); ++i) {
             const auto& p=part->pads[i];
             if (p.number!=std::to_string(i+1) || p.role!=roles.substr(i,1) || p.endpoint!=*endpoints[i])
@@ -245,7 +251,7 @@ Source sourceOf(const lab::LabBenchState& bench, const QVariantMap& fps, const Q
     for (const auto& part : src.parts) {
         // describeBenchPcb emits sources first, then one part per original component.
         const auto* comp=part.source ? nullptr : &src.state.comps.at(compIndex++);
-        QJsonArray pads;
+        QJsonArray pads,v1Pads;
         for (const auto& pad : part.pads) {
             QJsonObject p{{"number",QString::fromStdString(pad.number)},
                                    {"role",QString::fromStdString(pad.role)},
@@ -259,6 +265,14 @@ Source sourceOf(const lab::LabBenchState& bench, const QVariantMap& fps, const Q
                 p["circular"]=true;
                 p["drill"]=part.drill;
             }
+            // Saved revisions predate the triangular SOT-23 artwork and
+            // its NC copper. Keep the electrical fingerprint, never stale XY.
+            if (pad.offsetX) {
+                auto oldPad=p;
+                oldPad.remove("offsetY");
+                if (pad.role!="NC") v1Pads.append(oldPad);
+                p["offsetX"]=*pad.offsetX;
+            } else v1Pads.append(p);
             pads.append(p);
         }
         QJsonObject entry{{"ref",QString::fromStdString(part.ref)},{"id",QString::fromStdString(part.id)},
@@ -268,6 +282,7 @@ Source sourceOf(const lab::LabBenchState& bench, const QVariantMap& fps, const Q
         // Keep .tecpcb v1 source identity stable. Geometry is not imported
         // from the file: always recompute it, and DRC, from the chosen package.
         auto v1Entry=entry;
+        v1Entry["pads"]=v1Pads;
         // Only the v1 fingerprint keeps the old labels for unspecified MOSFETs.
         // Keep the actual subtype, footprint, pin numbers and nets in the digest.
         if (comp && comp->subtype.empty()) {

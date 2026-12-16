@@ -65,10 +65,12 @@ int main() {
         for (const auto* invalid : {R"({"scope":{"cursor_source":3}})",
               R"({"scope":{"cursor_source":"INVALID"}})",R"({"scope":{"cursor_mode":"Z"}})",
               R"({"scope":{"cursor_source":"CH1","cursorSource":"CH2"}})",
-              R"({"scope":{"math_mode":4}})",R"({"scope":{"math_mode":2.5}})",
+              R"({"scope":{"math_mode":5}})",R"({"scope":{"math_mode":2.5}})",
               R"({"scope":{"math_vdiv":0}})",R"({"scope":{"cy2_div":4.01}})",
               R"({"scope":{"cy1_div":"3"}})",R"({"scope":{"vdiv2":-2}})"})
             check(!lab::parseBenchStateJson(invalid),"Reject malformed cursor or Math state");
+        const auto mathDiv = lab::parseBenchStateJson(R"({"scope":{"math_mode":4}})");
+        check(mathDiv && mathDiv->scope.mathMode == 4, "Math mode 4 (CH1 / CH2 division) parses cleanly");
         lab::LabBenchState st{};
         auto& sc=st.scope;
         sc.ch1On=sc.ch2On=sc.cursorsOn=true;

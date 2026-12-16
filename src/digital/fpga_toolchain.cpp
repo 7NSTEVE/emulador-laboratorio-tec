@@ -599,13 +599,15 @@ FpgaBuildResult runFpgaToolchainFlow(const FpgaBuildRequest& req) {
                                                 const std::vector<std::string>& args,
                                                 const fs::path& expectedOut) -> ProcRunResult {
             constexpr int kStatusHeapCorruption = static_cast<int>(0xC0000374u);
+            constexpr int kStatusAccessViolation = static_cast<int>(0xC0000005u);
             ProcRunResult last;
-            for (int attempt = 0; attempt < 5; ++attempt) {
+            for (int attempt = 0; attempt < 16; ++attempt) {
                 std::error_code rmEc;
                 fs::remove(expectedOut, rmEc);
                 last = runIsolatedProcess(exe, args, tmpRoot, childPath, req.timeoutMs);
                 if (last.launched && !last.timedOut && last.exitCode == 0) return last;
-                if (last.exitCode != kStatusHeapCorruption) return last;
+                if (last.exitCode != kStatusHeapCorruption &&
+                    last.exitCode != kStatusAccessViolation) return last;
             }
             return last;
         };

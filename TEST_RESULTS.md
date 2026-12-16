@@ -1116,3 +1116,36 @@ Compilación Release unificada (`cmd /c build.bat`, salida `0`, `INTEGRATION_OK:
   - `PACKAGE_OK: dist/Emulador-Electronica-portable files=1689 bytes=263160076 ngspice_dll=True gds_vm=True` (`250,97 MiB`)
   - Autopruebas ejecutadas directamente desde `dist/Emulador-Electronica-portable/lab_3d.exe`: `--firmware-bus-inventory-self-test` **`PASS (profiles=6 active=0)`**, `--live-rework-self-test` **`17/17 PASS`**, `--vna-firmware-self-test` **`21/21 PASS` (`lcd_non_black=12828`)**, `--sa-firmware-self-test` **`10/10 PASS` (`lcd_non_black=5653`)**.
 - **Capturas finales inspeccionadas visualmente:** `evidencias/interacciones/final_oleada6_clean_3d.png`, `evidencias/interacciones/final_oleada6_p1_lm3914.png` y `evidencias/interacciones/final_oleada6_gui_dark.png` (cero marca `"TEC"`, pestañas oscuras legibles en `lab_gui.exe --dark`).
+
+---
+
+## Cierre de Auditoría Exhaustiva de Equipos contra Manuales Oficiales (6 Instrumentos · Oleadas 0–7) · 2026-12-16
+
+Compilación Release unificada (`cmd /c build.bat`, salida `0`, `INTEGRATION_OK: 0 incidencias; 123 pruebas CTest; Qt=sí`, `136` objetos fuente / `0` con `#deps 0`, `engine_tests` **`284 ok, 0 fallos`**) sobre el árbol canónico único `D:\Proyectos\Emulador Electrónica`:
+
+### Huellas SHA-256 finales (`build/` / `data/` ↔ `dist/Emulador-Electronica-portable/`, `8/8 MATCH`)
+
+| Artefacto | Tamaño (B) | SHA-256 | Paridad Portable |
+| --- | ---: | --- | --- |
+| `build/lab_3d.exe` | 11 156 992 | `1CBD2E8A95AA14CDB8C11DCE9C3B0C9612A4F7BF12E18C38622BF686A53650D6` | `CONFIRMED` |
+| `build/lab_gui.exe` | 2 710 528 | `C34B85689FF4D7FC5705DCA2D8C4AADAF798E701A5A05984146A1AAE71E1C3C6` | `CONFIRMED` |
+| `build/lab_cli.exe` | 5 508 608 | `CBF82D86E0231AF40DD8CA98A5B160C3E10B25E39DAFB92B2F01B9E2199025BE` | `CONFIRMED` |
+| `build/gds_bridge_daemon.exe` | 272 384 | `4DC92724110213973F9E03B616ADA1B331295E0D8598BDECB747608E9393D5EC` | `CONFIRMED` |
+| `build/gds_vm/qemu-system-arm.exe` | 25 546 372 | `22D4A793CDEA4360B60044AEE03C31CD0A51200D03274C5841E4E170B61B8169` | `CONFIRMED` |
+| `data/gds1202b/firmware/GDS-1000B-v1.32-oficial.zip` | 24 690 040 | `ED6F2E4ABFD5746283B67EA350122FDDFE54E60A075392990189253C9BFB97E2` | `CONFIRMED` |
+| `data/firmware/nanovna_h4/NanoVNA.H4.v1.2.46.bin` | 90 076 | `01E5F051CC606D62D56165DB7D65547B0CA5393F7086E28D7A65C4202266FBF2` | `CONFIRMED` |
+| `data/firmware/tinysa_ultra/tinySA4_v1.4-354-gd17726a.bin` | 212 492 | `1505172EE3F4F773A3182F7D02284F63BA32E22D29706C7C2AB8267F7E4C1801` | `CONFIRMED` |
+
+### Resultados exactos sobre los binarios finales (`1CBD2E8A…` / `C34B8568…` / `CBF82D86…` + barrido completo `123` sobre `6000DF96…`)
+
+| Prueba / Compuerta | Resultado Exacto | Estado |
+| --- | --- | --- |
+| `cmd /c build.bat` | `exit 0` (`1m 35s`), `136` objetos / `0` `#deps 0`, `INTEGRATION_OK: 0 incidencias; 123 pruebas CTest; Qt=sí`, `windeployqt` OK | `CONFIRMED` |
+| Verificación directa tras fix `fpga_toolchain.cpp` (`1CBD2E8A…`, 16 objetivos) | **`15/16 PASS`**: `engine_tests`, `instrument_full_panel_manual_parity_tests`, `js_oracle_tests`, `catalog_reference_observations_tests` (`16/16`), `kicad_cli_verify` (`5/5` SCH y `11/11` PCBs), `lab3d_nanovna_live_tests` (`23/23`), `lab3d_tinysa_live_tests` (`12/12`), `lab3d_firmware_bus_inventory_tests`, `lab3d_full_panel_manual_parity_tests` (`62/62`), `no_tec_branding_tests` (`0` violaciones), `fpga_synthesis_tests`, `fpga_ice40_bitstream_roundtrip`, **`fpga_synth_pnr_tests` (`9/9 PASS` en `14,84 s`)**, `source_integration_gate`, `ninja_header_deps_tests` | `CONFIRMED` |
+| `#65 lab3d_external_os_input_tests` (en sesión de escritorio activa) | Guardia de seguridad por movimiento del cursor del usuario (`Cursor desviado: esperado=499,316 actual=598,532`); `gds_parity_tests` `B3` Win32 `SendInput`, `lab3d_input_routing_tests` y `lab3d_ui_qt_events` aprobaron al `100 %` | `FAILED` |
+| Barrido completo complementario sobre el mismo árbol antes del relink de 3 líneas en `fpga_toolchain.cpp` (`6000DF96…`) | **`122/123` aprobados**: `-L fast` (`44/44`), lote crítico 2D/3D/QML/firmware/MCP (`19/19`), `gds_parity_tests` (`17/17 CONFIRMED`, `207/207` acuerdo numérico / `0` fuera), `lab3d_ui_qt_events` (`173/173 PASS`, `panel_3d_click_dispatch: 130/130, stubs=0`), `lab3d_bode_ui` (`57/57 PASS`), y los `54/58` restantes (`evidencias/trazabilidad_curricular/ctest_remaining_58_final.log`) | `CONFIRMED` |
+| `tools/catalog/reference_observer.py` + `tools/validate_catalog_v4.py --spec --cli build/lab_cli.exe --footprints --material-tds` | **`REFERENCE_OBSERVER: parts=93 within_tolerance=93 failed_checks=0 observations=1181`**, `VALIDATE_EXIT=0` (tras fix SOT-23 `BZX84` pad `2 = NC` y paso `minPitchXMm = 0,95 mm`) | `CONFIRMED` |
+| `tools/package_release.py --verify` (`TEMP=D:\Temp`, `PATH` aislado) | **`PORTABLE_VERIFY_OK`** (`1 689` archivos, `263 675 884 B`, `ngspice_dll=True`, `gds_vm=True`, `cli=12711B`, `gui_png=266266B`, `3d_png=3384154B`, `gds_vm_idn=GW,GDS-1202B,EMU000001,V1.32`, `nanovna_ver=1.2.46`, `tinysa_ver=tinySA4_v1.4-354-gd17726a`, `tinysa_px=384842`, **`8/8` SHA-256 MATCH** y **`4/4` autopruebas en `dist/` PASS**: `62/62`, `23/23`, `12/12`, `profiles=6`) | `CONFIRMED` |
+
+- **Inspección visual directa:** verificadas `lab_3d_clean.png`, `lab_gui_2d_dark.png`, `14_trigger.png`, `r8_han_duty.png`, `gdm_rel_edit.png`, `04_gpe2323_series.png`, `gdm_absolute_dbm.png`, `gpe_r8_parallel.png`, `09_set_view.png`, `10_dual_50ohm.png`, `gds_cursor_math_product.png` en `evidencias/interacciones/ui_audit_manuales/`, más `evidencias/interacciones/gds_audit_{bus,utility,utility_es,probe_comp,help,unsupported_popup}.png` y `evidencias/interacciones/oleada1_tinysa_3d.png`.
+- **Consumidores y trazabilidad completa botón por botón:** ver [`docs/AUDITORIA_MANUALES_EQUIPOS.md`](docs/AUDITORIA_MANUALES_EQUIPOS.md).

@@ -83,11 +83,15 @@ std::string exportControlledImpedanceKiCadPcb(
 // Native board editor. Coordinates are millimetres from the top left of
 // Edge.Cuts. A layout references pads, never arbitrary user-supplied nets:
 // connectivity, pad order and pitch are derived from the same resolved bench
-// as the standalone KiCad export. Footprints are educational THT carriers,
+// as the standalone KiCad export. Footprints are educational carriers,
 // not manufacturer-verified packages suitable for direct fabrication.
 struct PcbPad {
     std::string number, role, net, endpoint;
     double offsetY = 0.; // local Y; e.g. the off-axis 3386P wiper
+    std::optional<double> offsetX{}; // Absolute local X for non-inline rows, anchored on pad 1.
+    [[nodiscard]] double localX(std::size_t i, double pitch) const {
+        return offsetX.value_or(static_cast<double>(i) * pitch);
+    }
 };
 // KiCad F.CrtYd centreline, not the physical body or a copper keepout.
 // Inner box + swept radius: also represents a disk (point) or capsule (line).

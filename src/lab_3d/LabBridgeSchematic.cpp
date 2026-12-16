@@ -236,6 +236,12 @@ QString nominalUnit(const std::string& kind) {
     return {};
 }
 
+// Legacy LED entries inherit the generic 0.25 W marker. Display the actual
+// limit used by advanceBench, not 250 mW, which would misrepresent the part.
+double ledRatedWatts(const lab::BenchComp& c) {
+    return c.ratedPowerW>0. && std::abs(c.ratedPowerW-.25)>1.e-9 ? c.ratedPowerW : .080;
+}
+
 QString engineeringValue(double value, const QString& unit) {
     int exponent=0;
     QString prefix;
@@ -511,8 +517,10 @@ QVariantMap LabBridge::schematicSelection() const {
             {"openA",c.pinADisconnected || c.lifted=="a"},{"openB",c.pinBDisconnected || c.lifted=="b"},
             {"failure",QString::fromStdString(c.failure)}};
     if (c.kind=="R") part["dcProbe"]=dcResistanceProbe(c,m_state,m_output);
-    if (c.kind=="LED")
+    if (c.kind=="LED") {
         part["ledOnCurrentText"]=QString::number(c.ledOnCurrentA*1000.,'g',12).replace('.',',');
+        part["ledRatedPowerText"]=QString::number(ledRatedWatts(c)*1000.,'g',12).replace('.',',');
+    }
     return part;
 }
 
@@ -593,6 +601,34 @@ QString LabBridge::editSchematicLedOnCurrent(const QString& id, const QString& r
     part->ledOnCurrentA=current;
     recompute(QStringLiteral("%1 · Corriente de encendido: %2 mA")
               .arg(id,QString::number(current*1000.,'g',12).replace('.',',')));
+    return {};
+}
+
+QString LabBridge::editSchematicLedRatedPower(const QString& id, const QString& revision, const QString& text) {
+    auto* part=editableSchematicPart(id,revision);
+    if (!part || !m_liftId.isEmpty())
+        return QStringLiteral("La mesa cambió o hay una operación pendiente. Seleccione de nuevo el LED.");
+    if (part->kind!="LED") return QStringLiteral("Esta propiedad sólo se aplica a un LED.");
+    const auto entry=text.trimmed();
+    if (entry==QString::number(ledRatedWatts(*part)*1000.,'g',12).replace('.',',')) return {};
+    // Bare numbers are mW as labelled. "10m" is the notation in guide 9 §5.11.
+    static const QRegularExpression syntax(QStringLiteral(
+        R"(\A([+]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)\s*(mW|m|W)?\z)"));
+    const auto match=syntax.match(entry);
+    bool ok=false;
+    const double value=match.captured(1).replace(',','.').toDouble(&ok);
+    const double watts=match.captured(2)=="W" ? value : value/1000.;
+    // Match the project reader's bounds. Never silently clamp a saved edit
+    // or accept the legacy marker as an explicit 250 mW rating.
+    if (entry.size()>64 || !match.hasMatch() || !ok || !std::isfinite(watts) || watts<.001 || watts>1000.)
+        return QStringLiteral("Use de 1 a 1 000 000 mW. Ejemplo: 10 mW o 0,01 W.");
+    if (std::abs(watts-.25)<=1.e-9)
+        return QStringLiteral("El modelo reserva 250 mW para el límite predeterminado de 80 mW. Elija otro valor.");
+    if (watts==ledRatedWatts(*part)) return {};
+    pushUndoSnapshot();
+    part->ratedPowerW=watts;
+    recompute(QStringLiteral("%1 · Potencia máxima: %2 mW")
+              .arg(id,QString::number(watts*1000.,'g',12).replace('.',',')));
     return {};
 }
 

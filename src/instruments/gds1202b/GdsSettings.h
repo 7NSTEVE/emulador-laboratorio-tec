@@ -278,6 +278,22 @@ struct UtilitySettings {
     double probeCompFreqHz = 1000.0;  // 1 kHz .. 200 kHz
     double probeCompDutyPct = 50.0;   // 5% .. 95%
     std::string usbDevicePort = "COMPUTER"; // COMPUTER, PRINTER
+    bool systemInfoOpen = false;
+    bool spcDone = false;
+};
+
+struct AppSettings {
+    std::string activeApp = "NONE";   // NONE, DVM, GONOGO, FILTER, DATALOG
+    int dvmSource = 1;                // 1=CH1, 2=CH2
+    std::string dvmMode = "ACRMS";    // ACRMS, DC, DCACRMS
+    double goNoGoTolPct = 5.0;        // +/- % mask tolerance
+    bool goNoGoPass = true;
+    int goNoGoPassed = 0;
+    int goNoGoFailed = 0;
+    std::string filterType = "LOWPASS"; // LOWPASS, HIGHPASS
+    double filterCutoffHz = 5000.0;
+    bool dataLogOn = false;
+    int dataLogCount = 0;
 };
 
 struct GdsSettings {
@@ -298,9 +314,14 @@ struct GdsSettings {
     HardcopySettings hardcopy;
     TriggerSettings trigger;
     std::array<RefWaveformSettings, 4> ref;
+    int activeRefSlot = 0;            // 0..3 (R1..R4)
+    bool refDetailsOpen = false;
+    int saveSlot = 1;                 // 1..20 (S1..S20)
+    int saveSource = 1;               // 1=CH1, 2=CH2
     std::array<std::string, 20> setupLabels;
     BusSettings bus;
     UtilitySettings utility;
+    AppSettings app;
 
     // Hardware identity (GDS-1202B 200 MHz 2-ch V1.32)
     std::string manufacturer = "GW";
@@ -331,6 +352,12 @@ struct GdsSettings {
         bus = BusSettings{};
         utility.probeCompFreqHz = 1000.0;
         utility.probeCompDutyPct = 50.0;
+        utility.systemInfoOpen = false;
+        app = AppSettings{};
+        activeRefSlot = 0;
+        refDetailsOpen = false;
+        saveSlot = 1;
+        saveSource = 1;
     }
 
     // Manual p.241: When CH1 and CH2 are both ON, EXT trigger is unavailable on GDS-1202B.
@@ -394,9 +421,16 @@ struct GdsSettings {
         sc.vdiv2 = ch[1].scale;
         sc.sdiv = timebase.scale;
         sc.trigLevel = trigger.levelHighV;
-        sc.trigSlope = (trigger.edgeSlope == "FALL") ? 1 : 0;
+        sc.trigSlope = (trigger.edgeSlope == "FALL") ? 1 : ((trigger.edgeSlope == "EITHER") ? 2 : 0);
         sc.trigMode = (trigger.mode == "NORMAL") ? 1 : 0;
-        sc.trigSource = (trigger.source == "CH2") ? 2 : (trigger.source == "EXT" ? 3 : 1);
+        sc.trigSource = (trigger.source == "CH2") ? 2
+                      : (trigger.source == "EXT" ? 3 : (trigger.source == "LINE" ? 4 : 1));
+        if (trigger.noiseReject) sc.trigCoupling = 4;
+        else if (trigger.couple == "AC") sc.trigCoupling = 1;
+        else if (trigger.couple == "HFR" || trigger.reject == "HF") sc.trigCoupling = 2;
+        else if (trigger.couple == "LFR" || trigger.reject == "LF") sc.trigCoupling = 3;
+        else sc.trigCoupling = 0;
+        sc.trigHoldoffS = trigger.holdoffS;
         sc.coupling1 = (ch[0].coupling == "AC") ? 1 : (ch[0].coupling == "GND" ? 2 : 0);
         sc.coupling2 = (ch[1].coupling == "AC") ? 1 : (ch[1].coupling == "GND" ? 2 : 0);
         sc.bwLimit = (ch[0].bwLimit != "FULL");
@@ -411,9 +445,13 @@ struct GdsSettings {
         else if (acquire.mode == "AVERAGE") sc.acqMode = 2;
         else if (acquire.mode == "HIGHRES") sc.acqMode = 3;
         else sc.acqMode = 0;
+        sc.averageCount = std::clamp(acquire.averageCount, 2, 256);
         sc.highResAcq = (sc.acqMode == 3);
         sc.xyMode = acquire.xyMode || (timebase.mode == "XY");
         sc.fftOn = math.display && (math.type == "FFT");
+        sc.fftSource = (math.fftSource == "CH2") ? 2 : 1;
+        sc.fftWindow = (math.fftWindow == "HAMMING") ? 1 : (math.fftWindow == "BLACKMAN" ? 2 : (math.fftWindow == "RECTANGULAR" ? 3 : 0));
+        sc.fftLinear = (math.fftMag == "LINEAR");
         if (!math.display || math.type != "DUAL" ||
             (math.dualSource1!="CH1" && math.dualSource1!="CH2") ||
             (math.dualSource2!="CH1" && math.dualSource2!="CH2")) {
@@ -424,8 +462,10 @@ struct GdsSettings {
             sc.mathMode = 2;
         } else if (math.dualOperator == "MUL") {
             sc.mathMode = 3;
+        } else if (math.dualOperator == "DIV") {
+            sc.mathMode = 4;
         } else {
-            sc.mathMode = 0; // unsupported operation (e.g. DIV) is not a sum
+            sc.mathMode = 0;
         }
         sc.mathA = (math.dualSource1 == "CH2") ? 2 : 1;
         sc.mathB = (math.dualSource2 == "CH1") ? 1 : 2;
@@ -459,11 +499,19 @@ struct GdsSettings {
         timebase.scale = sc.sdiv;
         trigger.levelHighV = sc.trigLevel;
         if (sc.trigSlope == 1) trigger.edgeSlope = "FALL";
-        else if (trigger.edgeSlope != "EITHER") trigger.edgeSlope = "RISE";
+        else if (sc.trigSlope == 2) trigger.edgeSlope = "EITHER";
+        else trigger.edgeSlope = "RISE";
         trigger.mode = (sc.trigMode == 1) ? "NORMAL" : "AUTO";
         if (sc.trigSource == 2) trigger.source = "CH2";
         else if (sc.trigSource == 3) trigger.source = "EXT";
+        else if (sc.trigSource == 4) trigger.source = "LINE";
         else if (trigger.source != "LINE" && trigger.source != "ACLINE" && trigger.source != "ALTERNATE") trigger.source = "CH1";
+        trigger.noiseReject = (sc.trigCoupling == 4);
+        if (sc.trigCoupling == 1) trigger.couple = "AC";
+        else if (sc.trigCoupling == 2) trigger.couple = "HFR";
+        else if (sc.trigCoupling == 3) trigger.couple = "LFR";
+        else if (sc.trigCoupling == 0) trigger.couple = "DC";
+        trigger.holdoffS = std::clamp(sc.trigHoldoffS, 4e-9, 10.0);
         ch[0].coupling = (sc.coupling1 == 1) ? "AC" : (sc.coupling1 == 2 ? "GND" : "DC");
         ch[1].coupling = (sc.coupling2 == 1) ? "AC" : (sc.coupling2 == 2 ? "GND" : "DC");
         if (sc.bwLimit1Hz <= 25e6 || (sc.bwLimit && sc.bwLimit1Hz >= 150e6)) ch[0].bwLimit = "20MHz";
@@ -481,16 +529,20 @@ struct GdsSettings {
         else if (sc.acqMode == 2) acquire.mode = "AVERAGE";
         else if (sc.acqMode == 3) acquire.mode = "HIGHRES";
         else acquire.mode = "SAMPLE";
+        acquire.averageCount = std::clamp(sc.averageCount, 2, 256);
         acquire.xyMode = sc.xyMode;
         if (sc.xyMode) timebase.mode = "XY";
         else if (timebase.mode == "XY") timebase.mode = "MAIN";
+        math.fftSource = (sc.fftSource == 2) ? "CH2" : "CH1";
+        math.fftWindow = (sc.fftWindow == 1) ? "HAMMING" : (sc.fftWindow == 2 ? "BLACKMAN" : (sc.fftWindow == 3 ? "RECTANGULAR" : "HANNING"));
+        math.fftMag = sc.fftLinear ? "LINEAR" : "DB";
         if (sc.fftOn) {
             math.display = true;
             math.type = "FFT";
         } else if (sc.mathMode > 0) {
             math.display = true;
             math.type = "DUAL";
-            math.dualOperator = (sc.mathMode == 1) ? "MINUS" : (sc.mathMode == 3 ? "MUL" : "PLUS");
+            math.dualOperator = (sc.mathMode == 1) ? "MINUS" : (sc.mathMode == 3 ? "MUL" : (sc.mathMode == 4 ? "DIV" : "PLUS"));
             math.dualSource1 = (sc.mathA == 2) ? "CH2" : "CH1";
             math.dualSource2 = (sc.mathB == 1) ? "CH1" : "CH2";
             math.dualScale = sc.mathVdiv;

@@ -62,9 +62,12 @@ inline Verification validateValues(const std::vector<Component>& parts, const Va
             key.starts_with("GEN_") || key.starts_with("DMM_") || key.starts_with("SC1_") ||
             key.starts_with("SC2_"))
             return reject("component_id", "Referencia de componente ambigua o no admitida: " + p.id);
+        // The circuit model stamps A-W and W-B as two named resistors.
+        if (p.kind == "POT" && (!ids.insert(key + "_A").second || !ids.insert(key + "_B").second))
+            return reject("component_id", "Una referencia coincide con la pista de " + p.id + ".");
         auto it = intended.find(p.id);
         if (it == intended.end() || !std::isfinite(it->second) || it->second <= 0 ||
-            (p.kind == "R" && it->second < 1.e-3))
+            (p.kind == "R" && it->second < 1.e-3) || (p.kind == "POT" && it->second < 2.e-3))
             return reject("value", "Valor SI ausente, no finito o fuera del modelo: " + p.id);
     }
     return {true, "ok", {}};
@@ -98,7 +101,7 @@ inline Verification validateValues(const std::vector<Component>& parts, const Va
         const auto found = expectedKind.find(part.id);
         if (found == expectedKind.end() || found->second != part.kind || !ids.insert(foldedId(part.id)).second)
             return reject("part", "Pieza no prevista, duplicada o de otro tipo: " + part.id);
-        if (!part.c.empty() || !part.d.empty() || !part.e.empty())
+        if ((part.kind != "POT" && !part.c.empty()) || !part.d.empty() || !part.e.empty())
             return reject("extra_terminal", "Hay terminales adicionales: " + part.id);
         if (part.pinADisconnected || part.pinBDisconnected || !part.lifted.empty() || !part.failure.empty())
             return reject("disconnected", "Pieza dañada o con patilla desconectada: " + part.id);
@@ -107,6 +110,12 @@ inline Verification validateValues(const std::vector<Component>& parts, const Va
             return reject("value_mismatch", "Cambió el valor nominal o efectivo de " + part.id + ".");
         observed.assignments.push_back({part.id, "a", part.a});
         observed.assignments.push_back({part.id, "b", part.b});
+        if (part.kind == "POT") {
+            if (part.c.empty()) return reject("missing_pin", "Falta el contacto del cursor " + part.id + ".c.");
+            if (!std::isfinite(part.potPos) || part.potPos < 0. || part.potPos > 1.)
+                return reject("pot_position", "Posición del cursor inválida: " + part.id);
+            observed.assignments.push_back({part.id, "c", part.c});
+        }
     }
     for (const auto& w : bench.wires) {
         const auto key = foldedId(w.id);
@@ -250,10 +259,14 @@ namespace detail {
         c.kind = part.kind;
         c.a = slotsByPin.at({part.id, "a"});
         c.b = slotsByPin.at({part.id, "b"});
+        if (part.kind == "POT") {
+            c.c = slotsByPin.at({part.id, "c"});
+            c.potPos = .5;
+        }
         c.nominal = c.actual = request.valuesSI.at(part.id);
         c.tolPct = 0.0;
         // These are the simulator's generic teaching models, not a vendor part.
-        if (part.kind == "R") c.ratedPowerW = .25;
+        if (part.kind == "R" || part.kind == "POT") c.ratedPowerW = .25;
         else {
             // Match manual LabBridge placement for the small disc capacitor.
             c.esr = part.kind == "C" && c.nominal <= 1.e-7 ? 2. : .2;
@@ -304,10 +317,12 @@ namespace detail {
     for (std::size_t i = 0; i < candidate.comps.size(); ++i) {
         const auto& a = candidate.comps[i];
         const auto& b = restored->comps[i];
-        if (a.id != b.id || a.a != b.a || a.b != b.b || a.tolPct != b.tolPct ||
-            (a.kind == "R" && !valueMatches(b.ratedPowerW, a.ratedPowerW, ValueCheck::JsonRoundTrip)) ||
-            (a.kind != "R" && (!valueMatches(b.esr, a.esr, ValueCheck::JsonRoundTrip) ||
-                               !valueMatches(b.ratingV, a.ratingV, ValueCheck::JsonRoundTrip))))
+        const bool resistive = a.kind == "R" || a.kind == "POT";
+        if (a.id != b.id || a.a != b.a || a.b != b.b || a.c != b.c || a.tolPct != b.tolPct ||
+            (a.kind == "POT" && (a.potPos != .5 || b.potPos != a.potPos)) ||
+            (resistive && !valueMatches(b.ratedPowerW, a.ratedPowerW, ValueCheck::JsonRoundTrip)) ||
+            (!resistive && (!valueMatches(b.esr, a.esr, ValueCheck::JsonRoundTrip) ||
+                            !valueMatches(b.ratingV, a.ratingV, ValueCheck::JsonRoundTrip))))
             return reject("saved_part", "Cambió la posición o el modelo de " + a.id + ".");
     }
     return {true, "ok", "Verificación correcta antes y después de guardar el montaje."};

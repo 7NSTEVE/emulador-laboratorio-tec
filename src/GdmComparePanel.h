@@ -70,6 +70,7 @@ public:
     }
     void move(int direction) { if (editing() && direction) editor_.move(direction); }
     void change(int direction) { if (editing()) editor_.change(direction); }
+    void toggleSign() { if (editing()) editor_.toggleSign(); }
     void reset() { *this={}; }
 
 private:

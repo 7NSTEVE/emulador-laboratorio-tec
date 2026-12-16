@@ -94,11 +94,14 @@ std::string fmtReading(double v) {
 std::string modeToScpiName(const std::string& m) {
     if (m == "DCV") return "VOLT:DC";
     if (m == "ACV") return "VOLT:AC";
+    if (m == "DCACV") return "VOLT:DCAC";
     if (m == "DCI") return "CURR:DC";
     if (m == "ACI") return "CURR:AC";
+    if (m == "DCACI") return "CURR:DCAC";
     if (m == "OHM") return "RES";
     if (m == "CAP") return "CAP";
     if (m == "FREQ") return "FREQ";
+    if (m == "PERIOD") return "PER";
     if (m == "DIODE") return "DIOD";
     if (m == "CONT") return "CONT";
     return "VOLT:DC";
@@ -108,6 +111,10 @@ bool parseModeTokens(const std::vector<std::string>& tokens, size_t start, std::
     if (start >= tokens.size()) return false;
     const std::string& t0 = tokens[start];
     if (matchToken(t0, "VOLT", "VOLTAGE")) {
+        if (start + 1 < tokens.size() && (matchToken(tokens[start + 1], "DCAC", "DCAC") ||
+                                          matchToken(tokens[start + 1], "ACDC", "ACDC"))) {
+            outMode = "DCACV"; return true;
+        }
         if (start + 1 < tokens.size() && matchToken(tokens[start + 1], "AC", "AC")) {
             outMode = "ACV"; return true;
         }
@@ -117,6 +124,10 @@ bool parseModeTokens(const std::vector<std::string>& tokens, size_t start, std::
         return false;
     }
     if (matchToken(t0, "CURR", "CURRENT")) {
+        if (start + 1 < tokens.size() && (matchToken(tokens[start + 1], "DCAC", "DCAC") ||
+                                          matchToken(tokens[start + 1], "ACDC", "ACDC"))) {
+            outMode = "DCACI"; return true;
+        }
         if (start + 1 < tokens.size() && matchToken(tokens[start + 1], "AC", "AC")) {
             outMode = "ACI"; return true;
         }
@@ -128,6 +139,7 @@ bool parseModeTokens(const std::vector<std::string>& tokens, size_t start, std::
     if (matchToken(t0, "RES", "RESISTANCE")) { outMode = "OHM"; return true; }
     if (matchToken(t0, "CAP", "CAPACITANCE")) { outMode = "CAP"; return true; }
     if (matchToken(t0, "FREQ", "FREQUENCY")) { outMode = "FREQ"; return true; }
+    if (matchToken(t0, "PER", "PERIOD")) { outMode = "PERIOD"; return true; }
     if (matchToken(t0, "DIOD", "DIODE")) { outMode = "DIODE"; return true; }
     if (matchToken(t0, "CONT", "CONTINUITY")) { outMode = "CONT"; return true; }
     return false;
@@ -159,16 +171,16 @@ bool GdmScpi::applyRangeArg(const std::string& mode, std::string_view rawArg) {
         return true;
     }
     if (rTok == "MIN") {
-        if (mode == "DCV" || mode == "ACV") m_state.dmm.manualFullScale = 0.5;
-        else if (mode == "DCI" || mode == "ACI") m_state.dmm.manualFullScale = 0.0005;
+        if (mode == "DCV" || mode == "ACV" || mode == "DCACV") m_state.dmm.manualFullScale = 0.5;
+        else if (mode == "DCI" || mode == "ACI" || mode == "DCACI") m_state.dmm.manualFullScale = 0.0005;
         else if (mode == "OHM") m_state.dmm.manualFullScale = 500.0;
         else m_state.dmm.manualFullScale = 0.0;
         return true;
     }
     if (rTok == "MAX") {
         if (mode == "DCV") m_state.dmm.manualFullScale = 1000.0;
-        else if (mode == "ACV") m_state.dmm.manualFullScale = 750.0;
-        else if (mode == "DCI" || mode == "ACI") m_state.dmm.manualFullScale = 10.0;
+        else if (mode == "ACV" || mode == "DCACV") m_state.dmm.manualFullScale = 750.0;
+        else if (mode == "DCI" || mode == "ACI" || mode == "DCACI") m_state.dmm.manualFullScale = 10.0;
         else if (mode == "OHM") m_state.dmm.manualFullScale = 50e6;
         else m_state.dmm.manualFullScale = 0.0;
         return true;
@@ -201,6 +213,22 @@ std::string GdmScpi::measurePrimary() {
         } else if (m_calcFunc == "MINMAX" || m_state.dmm.minMaxActive) {
             m_state.dmm.minVal = std::min(m_state.dmm.minVal, v);
             m_state.dmm.maxVal = std::max(m_state.dmm.maxVal, v);
+        } else if (m_calcFunc == "MATH") {
+            if (m_mathType == "MXB") {
+                v = m_mathM * v + m_mathB;
+            } else if (m_mathType == "INV") {
+                if (std::fabs(v) < 1e-18) {
+                    m_lastVal = 9.9e37; m_lastOverload = true; m_hasMeasurement = true;
+                    return kOverloadStr;
+                }
+                v = 1.0 / v;
+            } else if (m_mathType == "PERC") {
+                if (std::fabs(m_mathPercRef) < 1e-18) {
+                    m_lastVal = 9.9e37; m_lastOverload = true; m_hasMeasurement = true;
+                    return kOverloadStr;
+                }
+                v = ((v - m_mathPercRef) / m_mathPercRef) * 100.0;
+            }
         }
     }
     m_lastVal = v;
@@ -264,12 +292,16 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
         const std::string pr = m_state.dmm.probeR;
         const std::string pb = m_state.dmm.probeB;
         const bool lj = m_state.dmm.lowJack;
+        const bool hj = m_state.dmm.highJack;
         const bool fo = m_state.dmm.fuseOpen;
+        const bool f12 = m_state.dmm.fuse12AOpen;
         m_state.dmm = DmmState{};
         m_state.dmm.probeR = pr;
         m_state.dmm.probeB = pb;
         m_state.dmm.lowJack = lj;
+        m_state.dmm.highJack = hj;
         m_state.dmm.fuseOpen = fo;
+        m_state.dmm.fuse12AOpen = f12;
         m_rate = 'M';
         m_state.dmm.detRate = 'M';
         m_calcFunc = "NONE";
@@ -283,20 +315,75 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
     if (hUp == "*OPC" && isQuery) { res.reply = "1"; return res; }
     if (hUp == "*ESR" && isQuery) { res.reply = std::to_string(m_esr); m_esr = 0; return res; }
     if (hUp == "*STB" && isQuery) { res.reply = std::to_string(m_errors.empty() ? 0 : 4); return res; }
+    if (hUp == "*TRG" && !isQuery) {
+        res.reply = measurePrimary();
+        res.measured = true;
+        res.mutated = true;
+        return res;
+    }
 
     auto tokens = split(header, ':');
     if (tokens.empty()) {
         res.ok = false; res.error = "Empty SCPI header"; pushError(-113, "Undefined header"); return res;
     }
 
-    // SYSTem:ERRor?
+    // SYSTem:ERRor? | BEEPer | LOCal | REMote | VERSion?
     if (matchToken(tokens[0], "SYST", "SYSTEM")) {
         if (tokens.size() >= 2 && matchToken(tokens[1], "ERR", "ERROR") && isQuery) {
             if (m_errors.empty()) res.reply = "+0,\"No error\"";
             else { res.reply = m_errors.front(); m_errors.pop_front(); }
             return res;
         }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "VERS", "VERSION") && isQuery) {
+            res.reply = "1.00";
+            return res;
+        }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "BEEP", "BEEPER")) {
+            if (isQuery) { res.reply = (m_state.dmm.beepMode != "OFF") ? "1" : "0"; return res; }
+            bool on = true;
+            if (!parseBool(arg, on)) { res.ok = false; res.error = "Invalid SYSTem:BEEPer"; pushError(-104, "Data type error"); return res; }
+            m_state.dmm.beepMode = on ? "PASS" : "OFF";
+            res.mutated = true;
+            return res;
+        }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "LOC", "LOCAL") && !isQuery) {
+            m_state.dmm.remoteMode = false;
+            res.mutated = true;
+            return res;
+        }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "REM", "REMOTE") && !isQuery) {
+            m_state.dmm.remoteMode = true;
+            res.mutated = true;
+            return res;
+        }
         res.ok = false; res.error = "Unsupported SYSTem command"; pushError(-113, "Undefined header"); return res;
+    }
+
+    // TRIGger:SOURce INT|EXT
+    if (matchToken(tokens[0], "TRIG", "TRIGGER")) {
+        if (tokens.size() >= 2 && matchToken(tokens[1], "SOUR", "SOURCE")) {
+            if (isQuery) { res.reply = m_state.dmm.trigExt ? "EXT" : "INT"; return res; }
+            const std::string u = toUpper(arg);
+            if (u == "INT" || u == "INTERNAL" || u == "IMM" || u == "IMMEDIATE") m_state.dmm.trigExt = false;
+            else if (u == "EXT" || u == "EXTERNAL" || u == "BUS") m_state.dmm.trigExt = true;
+            else { res.ok = false; res.error = "Invalid TRIGger:SOURce"; pushError(-224, "Illegal parameter value"); return res; }
+            res.mutated = true;
+            return res;
+        }
+        res.ok = false; res.error = "Unsupported TRIGger command"; pushError(-113, "Undefined header"); return res;
+    }
+
+    // INPut:IMPedance:AUTO ON|OFF (>10 GOhm vs 10 MOhm on 500 mV/5 V DCV)
+    if (matchToken(tokens[0], "INP", "INPUT")) {
+        if (tokens.size() >= 3 && matchToken(tokens[1], "IMP", "IMPEDANCE") && matchToken(tokens[2], "AUTO", "AUTO")) {
+            if (isQuery) { res.reply = m_state.dmm.highInputZ ? "1" : "0"; return res; }
+            bool on = false;
+            if (!parseBool(arg, on)) { res.ok = false; res.error = "Invalid INPut:IMPedance:AUTO"; pushError(-104, "Data type error"); return res; }
+            m_state.dmm.highInputZ = on;
+            res.mutated = true;
+            return res;
+        }
+        res.ok = false; res.error = "Unsupported INPut command"; pushError(-113, "Undefined header"); return res;
     }
 
     // READ? | VAL1? | VAL2? | FETCh?
@@ -317,6 +404,28 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
         else res.reply = m_lastOverload ? kOverloadStr : fmtReading(m_lastVal);
         res.measured = true;
         return res;
+    }
+
+    // CONFigure2:... (secondary display per GDM-834X manual)
+    if (matchToken(tokens[0], "CONF2", "CONFIGURE2")) {
+        if (isQuery && (tokens.size() == 1 || matchToken(tokens[1], "STAT", "STATE") || matchToken(tokens[1], "FUNC", "FUNCTION"))) {
+            res.reply = m_state.dmm.secondary.empty() ? "\"NONE\"" : ("\"" + modeToScpiName(m_state.dmm.secondary) + "\"");
+            return res;
+        }
+        if (tokens.size() >= 2 && !isQuery) {
+            if (matchToken(tokens[1], "OFF", "OFF") || matchToken(tokens[1], "NONE", "NONE")) {
+                m_state.dmm.secondary.clear();
+                res.mutated = true;
+                return res;
+            }
+            std::string secMode;
+            if (parseModeTokens(tokens, 1, secMode)) {
+                m_state.dmm.secondary = secMode;
+                res.mutated = true;
+                return res;
+            }
+        }
+        res.ok = false; res.error = "Unsupported CONFigure2 command"; pushError(-113, "Undefined header"); return res;
     }
 
     // CONFigure:...
@@ -397,6 +506,17 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
             res.mutated = true;
             return res;
         }
+        if (tokens.size() >= 3 && matchToken(tokens[1], "CONT", "CONTINUITY") &&
+            matchToken(tokens[2], "THR", "THRESHOLD")) {
+            if (isQuery) { res.reply = fmtReading(m_state.dmm.contThresholdOhms); return res; }
+            double ohms = 0.0;
+            if (!parseNumeric(arg, ohms) || ohms < 1.0 || ohms > 1000.0) {
+                res.ok = false; res.error = "Continuity threshold out of range [1..1000 Ohm]"; pushError(-222, "Data out of range"); return res;
+            }
+            m_state.dmm.contThresholdOhms = ohms;
+            res.mutated = true;
+            return res;
+        }
         // SENSe:VOLTage:DC:RANGe[:AUTO] | SENSe:CURRent:DC:RANGe | SENSe:RESistance:RANGe
         for (size_t k = 1; k < tokens.size(); ++k) {
             if (matchToken(tokens[k], "RANG", "RANGE")) {
@@ -434,6 +554,10 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
             else if (u == "HOLD") m_calcFunc = "HOLD";
             else if (u == "COMP" || u == "LIM" || u == "LIMIT") m_calcFunc = "COMP";
             else if (u == "MINMAX" || u == "MINM" || u == "AVER" || u == "AVERAGE") m_calcFunc = "MINMAX";
+            else if (u == "MATH" || u == "MXB" || u == "INV" || u == "PERC") {
+                m_calcFunc = "MATH";
+                if (u == "MXB" || u == "INV" || u == "PERC") m_mathType = u;
+            }
             else if (u == "NONE" || u == "OFF") m_calcFunc = "NONE";
             else {
                 res.ok = false; res.error = "Invalid CALCulate:FUNCtion"; pushError(-224, "Illegal parameter value"); return res;
@@ -496,6 +620,36 @@ GdmScpiResult GdmScpi::executeSingle(std::string_view rawCmd) {
             else if (m_lastVal > m_compHigh) res.reply = "HIGH";
             else res.reply = "PASS";
             return res;
+        }
+        if (tokens.size() >= 3 && matchToken(tokens[1], "MATH", "MATH")) {
+            if (matchToken(tokens[2], "TYP", "TYPE")) {
+                if (isQuery) { res.reply = m_mathType; return res; }
+                const std::string u = toUpper(stripQuotes(arg));
+                if (u == "MXB" || u == "MX+B") m_mathType = "MXB";
+                else if (u == "INV" || u == "1/X") m_mathType = "INV";
+                else if (u == "PERC" || u == "REF%") m_mathType = "PERC";
+                else { res.ok = false; res.error = "Invalid CALCulate:MATH:TYPE"; pushError(-224, "Illegal parameter value"); return res; }
+                res.mutated = true;
+                return res;
+            }
+            if (matchToken(tokens[2], "MMF", "MMFACTOR")) {
+                if (isQuery) { res.reply = fmtReading(m_mathM); return res; }
+                double v = 0.0;
+                if (!parseNumeric(arg, v)) { res.ok = false; res.error = "Invalid MATH:MMFactor"; pushError(-222, "Data out of range"); return res; }
+                m_mathM = v; res.mutated = true; return res;
+            }
+            if (matchToken(tokens[2], "MBF", "MBFACTOR")) {
+                if (isQuery) { res.reply = fmtReading(m_mathB); return res; }
+                double v = 0.0;
+                if (!parseNumeric(arg, v)) { res.ok = false; res.error = "Invalid MATH:MBFactor"; pushError(-222, "Data out of range"); return res; }
+                m_mathB = v; res.mutated = true; return res;
+            }
+            if (matchToken(tokens[2], "PERC", "PERCENT")) {
+                if (isQuery) { res.reply = fmtReading(m_mathPercRef); return res; }
+                double v = 0.0;
+                if (!parseNumeric(arg, v) || std::fabs(v) < 1e-12) { res.ok = false; res.error = "Invalid MATH:PERCent"; pushError(-222, "Data out of range"); return res; }
+                m_mathPercRef = v; res.mutated = true; return res;
+            }
         }
         if (tokens.size() >= 3 && matchToken(tokens[1], "AVER", "AVERAGE") && isQuery) {
             if (matchToken(tokens[2], "MIN", "MINIMUM")) {

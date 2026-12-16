@@ -24,7 +24,7 @@
     {
       "name": "rc_exported_cir_runs_in_ngspice_con_batch",
       "pass": true,
-      "detail": "ngspice_con exit=0, log_bytes=82249"
+      "detail": "ngspice_con exit=0, log_bytes=82248"
     },
     {
       "name": "rc_hantek_50ohm_tau_shift_5pct_vs_ideal",

@@ -7,6 +7,8 @@
 #include "GdmPeakPanel.h"
 #include "GdmReferencePanel.h"
 #include "GdmComparePanel.h"
+#include "GdmMathPanel.h"
+#include "GdmMenuPanel.h"
 #include "GdsiiPanelExport.h"
 #include "ManifestLoader.h"
 #include "ScreenRenderer.h"
@@ -61,12 +63,19 @@ class LabBridge : public QObject {
     Q_PROPERTY(QString probe1 READ probe1 NOTIFY stateChanged)
     Q_PROPERTY(QString probe2 READ probe2 NOTIFY stateChanged)
     Q_PROPERTY(int screenAttn1 READ screenAttn1 NOTIFY stateChanged)
+    Q_PROPERTY(int screenAttn2 READ screenAttn2 NOTIFY stateChanged)
+    Q_PROPERTY(int gdsActiveChannel READ gdsActiveChannel NOTIFY stateChanged)
     Q_PROPERTY(double vdiv1 READ vdiv1 NOTIFY stateChanged)
     Q_PROPERTY(double vdiv2 READ vdiv2 NOTIFY stateChanged)
     Q_PROPERTY(double sdiv READ sdiv NOTIFY stateChanged)
     Q_PROPERTY(double trigLevel READ trigLevel NOTIFY stateChanged)
     Q_PROPERTY(int trigSlope READ trigSlope NOTIFY stateChanged)
+    Q_PROPERTY(int trigSource READ trigSource NOTIFY stateChanged)
+    Q_PROPERTY(int trigCoupling READ trigCoupling NOTIFY stateChanged)
     Q_PROPERTY(int coupling1 READ coupling1 NOTIFY stateChanged)
+    Q_PROPERTY(int coupling2 READ coupling2 NOTIFY stateChanged)
+    Q_PROPERTY(bool measureDisplayAll READ measureDisplayAll NOTIFY stateChanged)
+    Q_PROPERTY(bool measureStatsOn READ measureStatsOn NOTIFY stateChanged)
     Q_PROPERTY(double hPosDiv READ hPosDiv NOTIFY stateChanged)
     Q_PROPERTY(bool highResAcq READ highResAcq NOTIFY stateChanged)
     Q_PROPERTY(int scopeAcqMode READ scopeAcqMode NOTIFY stateChanged)
@@ -118,10 +127,22 @@ class LabBridge : public QObject {
     Q_PROPERTY(double nodeMidVoltage READ nodeMidVoltage NOTIFY stateChanged)
     Q_PROPERTY(QString nodeMidLabel READ nodeMidLabel NOTIFY stateChanged)
     // DMM GDM-8341
+    Q_PROPERTY(bool dmmPower READ dmmPower NOTIFY stateChanged)
     Q_PROPERTY(QString dmmMode READ dmmMode NOTIFY stateChanged)
     Q_PROPERTY(bool lowJack READ lowJack NOTIFY stateChanged)
+    Q_PROPERTY(bool highJack READ highJack NOTIFY stateChanged)
     Q_PROPERTY(bool fuseOpen READ fuseOpen NOTIFY stateChanged)
+    Q_PROPERTY(bool fuse12AOpen READ fuse12AOpen NOTIFY stateChanged)
     Q_PROPERTY(bool canReplaceFuse READ canReplaceFuse NOTIFY stateChanged)
+    Q_PROPERTY(QString dmmRate READ dmmRate NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmMathActive READ dmmMathActive NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmMenuOpen READ dmmMenuOpen NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmTrigExt READ dmmTrigExt NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmHighInputZ READ dmmHighInputZ NOTIFY stateChanged)
+    Q_PROPERTY(double dmmContThreshold READ dmmContThreshold NOTIFY stateChanged)
+    Q_PROPERTY(int dmmVfdLight READ dmmVfdLight NOTIFY stateChanged)
+    Q_PROPERTY(QString dmmLevelUnit READ dmmLevelUnit NOTIFY stateChanged)
+    Q_PROPERTY(bool dmmCompareActive READ dmmCompareActive NOTIFY stateChanged)
     // A separate meter on the board, not the primary GDM's second display.
     Q_PROPERTY(bool dmm2Installed READ dmm2Installed NOTIFY stateChanged)
     Q_PROPERTY(bool dmm2Connected READ dmm2Connected NOTIFY stateChanged)
@@ -154,6 +175,20 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool genLoad50 READ genLoad50 NOTIFY stateChanged)
     Q_PROPERTY(QString genVariant READ genVariant NOTIFY stateChanged)
     Q_PROPERTY(QString hanSelectedParam READ hanSelectedParam NOTIFY stateChanged)
+    Q_PROPERTY(QString hanModMode READ hanModMode NOTIFY stateChanged)
+    Q_PROPERTY(bool hanSweepOn READ hanSweepOn NOTIFY stateChanged)
+    Q_PROPERTY(bool hanBurstOn READ hanBurstOn NOTIFY stateChanged)
+    Q_PROPERTY(bool hanCounterOn READ hanCounterOn NOTIFY stateChanged)
+    Q_PROPERTY(bool hanCounterValid READ hanCounterValid NOTIFY stateChanged)
+    Q_PROPERTY(double hanCounterHz READ hanCounterHz NOTIFY stateChanged)
+    Q_PROPERTY(double hanCounterDutyPct READ hanCounterDutyPct NOTIFY stateChanged)
+    Q_PROPERTY(bool hanSyncOut READ hanSyncOut NOTIFY stateChanged)
+    Q_PROPERTY(double hanSymmetry READ hanSymmetry NOTIFY stateChanged)
+    Q_PROPERTY(int hanHarmonicOrder READ hanHarmonicOrder NOTIFY stateChanged)
+    Q_PROPERTY(QString hanArbPreset READ hanArbPreset NOTIFY stateChanged)
+    Q_PROPERTY(QString hanBurstMode READ hanBurstMode NOTIFY stateChanged)
+    Q_PROPERTY(QString hanTrigSource READ hanTrigSource NOTIFY stateChanged)
+    Q_PROPERTY(double hanMaxFreqHz READ hanMaxFreqHz NOTIFY stateChanged)
     // PSU GW Instek GPE-2323 (H05 Dual Channel)
     Q_PROPERTY(int hanChannel READ hanChannel NOTIFY stateChanged)
     Q_PROPERTY(bool hanPower READ hanPower NOTIFY stateChanged)
@@ -162,6 +197,10 @@ class LabBridge : public QObject {
     Q_PROPERTY(bool psuSettingUp READ psuSettingUp NOTIFY stateChanged)
     Q_PROPERTY(bool psuSetView READ psuSetView NOTIFY stateChanged)
     Q_PROPERTY(bool psuLocked READ psuLocked NOTIFY stateChanged)
+    Q_PROPERTY(bool psuFineStep READ psuFineStep NOTIFY stateChanged)
+    Q_PROPERTY(bool psuFourDigits READ psuFourDigits NOTIFY stateChanged)
+    Q_PROPERTY(bool psuStartupOn READ psuStartupOn NOTIFY stateChanged)
+    Q_PROPERTY(double psuRippleMv READ psuRippleMv NOTIFY stateChanged)
     Q_PROPERTY(bool psuOn READ psuOn NOTIFY stateChanged)
     Q_PROPERTY(bool psuCh1On READ psuCh1On NOTIFY stateChanged)
     Q_PROPERTY(bool psuCh2On READ psuCh2On NOTIFY stateChanged)
@@ -275,12 +314,19 @@ public:
     QString probe1() const { return QString::fromStdString(m_state.scope.probe1); }
     QString probe2() const { return QString::fromStdString(m_state.scope.probe2); }
     int screenAttn1() const { return m_state.scope.screenAttn1; }
+    int screenAttn2() const { return m_state.scope.screenAttn2; }
+    int gdsActiveChannel() const { return m_gdsActiveChannel; }
     double vdiv1() const { return m_state.scope.vdiv1; }
     double vdiv2() const { return m_state.scope.vdiv2; }
     double sdiv() const { return m_state.scope.sdiv; }
     double trigLevel() const { return m_state.scope.trigLevel; }
     int trigSlope() const { return m_state.scope.trigSlope; }
+    int trigSource() const { return m_state.scope.trigSource; }
+    int trigCoupling() const { return m_state.scope.trigCoupling; }
     int coupling1() const { return m_state.scope.coupling1; }
+    int coupling2() const { return m_state.scope.coupling2; }
+    bool measureDisplayAll() const { return m_measures.displayAll; }
+    bool measureStatsOn() const { return m_measures.statisticsOn; }
     double hPosDiv() const { return m_state.scope.hPosDiv; }
     bool highResAcq() const { return m_state.scope.highResAcq || m_state.scope.acqMode == 3; }
     int scopeAcqMode() const { return m_state.scope.acqMode; }
@@ -320,10 +366,25 @@ public:
     double nodeMidVoltage() const { return m_output.nodeMidVoltage; }
     QString nodeMidLabel() const { return QString::fromStdString(m_output.nodeMidLabel); }
 
+    bool dmmPower() const { return m_dmmPower; }
     QString dmmMode() const { return QString::fromStdString(m_state.dmm.mode); }
     bool lowJack() const { return m_state.dmm.lowJack; }
+    bool highJack() const { return m_state.dmm.highJack; }
     bool fuseOpen() const { return m_state.dmm.fuseOpen; }
+    bool fuse12AOpen() const { return m_state.dmm.fuse12AOpen; }
     bool canReplaceFuse() const { return lab::canReplaceVirtualFuse(m_state); }
+    QString dmmRate() const { return QString(QChar(m_state.dmm.detRate)); }
+    bool dmmMathActive() const { return m_math.active() || m_math.selecting() || m_math.editing(); }
+    bool dmmMenuOpen() const { return m_dmmMenu.open(); }
+    bool dmmTrigExt() const { return m_state.dmm.trigExt; }
+    bool dmmHighInputZ() const { return m_state.dmm.highInputZ; }
+    double dmmContThreshold() const { return m_state.dmm.contThresholdOhms; }
+    int dmmVfdLight() const { return m_state.dmm.vfdLight; }
+    QString dmmLevelUnit() const { return m_level.active() ? QString::fromStdString(m_level.primary().unit) : QString(); }
+    bool dmmCompareActive() const { return m_compare.active() || m_compare.editing(); }
+    const lab::GdmMathPanel& dmmMath() const { return m_math; }
+    const lab::GdmMenuPanel& dmmMenu() const { return m_dmmMenu; }
+    bool dmmTrigFrozen() const { return m_dmmTrigFrozen; }
     bool dmm2Installed() const { return m_state.dmm2.installed; }
     bool dmm2Connected() const { return m_output.dmm2Connected; }
     bool dmm2FuseOpen() const { return m_state.dmm2.fuseOpen; }
@@ -401,11 +462,18 @@ public:
     const lab::DmmReading& displayedReading() const {
         if (m_compare.editing() && lab::gdmRecordSample(m_output.dmmMain,m_output.dmmConnected))
             return m_compare.editor().draft();
+        if (m_math.editing()) return m_math.draft();
         if (m_reference.editing() || m_reference.showing())
             return m_reference.display(m_output.dmmMain,m_output.dmmConnected);
         if (m_level.active()) return m_level.primary();
         if (m_state.dmm.minMaxActive) return m_peak.display(m_output.dmmMain,m_output.dmmConnected);
-        return m_dmmHeld ? m_holdValue : m_output.dmmMain;
+        const lab::DmmReading& base = m_dmmTrigFrozen ? m_dmmTrigSnapshot
+                                    : (m_dmmHeld ? m_holdValue : m_output.dmmMain);
+        if (m_math.selecting() || m_math.active()) {
+            m_mathDispCache = m_math.apply(m_state.dmm, base, m_output.dmmConnected);
+            return m_mathDispCache;
+        }
+        return base;
     }
     QString genWave() const { return QString::fromStdString(generator().wave); }
     bool genOn() const { return generator().on; }
@@ -417,6 +485,24 @@ public:
     bool genLoad50() const { return generator().load50; }
     QString genVariant() const { return m_genVariant; }
     QString hanSelectedParam() const { return m_hanParam; }
+    QString hanModMode() const { return QString::fromStdString(generator().modMode); }
+    bool hanSweepOn() const { return generator().sweepOn; }
+    bool hanBurstOn() const { return generator().burstOn; }
+    bool hanCounterOn() const { return m_state.genCounterOn; }
+    bool hanCounterValid() const { return m_output.genCounterValid; }
+    double hanCounterHz() const { return m_output.genCounterHz; }
+    double hanCounterDutyPct() const { return m_output.genCounterDutyPct; }
+    bool hanSyncOut() const { return generator().syncOut; }
+    double hanSymmetry() const { return generator().rampSymmetry; }
+    int hanHarmonicOrder() const { return generator().harmonicOrder; }
+    QString hanArbPreset() const { return QString::fromStdString(generator().arbPreset); }
+    QString hanBurstMode() const { return QString::fromStdString(generator().burstMode); }
+    QString hanTrigSource() const { return QString::fromStdString(generator().trigSource); }
+    int hanStoreSlot() const { return m_hanStoreSlot; }
+    bool hanTrigFlash() const { return m_hanTrigFlash; }
+    double hanMaxFreqHz() const;
+    bool psuFineStep() const { return m_psuFineStep; }
+    double psuRippleMv() const { return m_state.psu.rippleVrms * 1000.0; }
 
     bool psuOn() const { return m_state.psu.on; }
     bool psuCh1On() const { return m_state.psu.ch1On; }
@@ -512,6 +598,7 @@ public:
     // otherwise no mutation and the error belongs next to the field.
     Q_INVOKABLE QString editSchematicNominal(const QString& id, const QString& revision, const QString& text);
     Q_INVOKABLE QString editSchematicLedOnCurrent(const QString& id, const QString& revision, const QString& text);
+    Q_INVOKABLE QString editSchematicLedRatedPower(const QString& id, const QString& revision, const QString& text);
     Q_INVOKABLE QString toggleSchematicContact(const QString& id, const QString& revision, bool pinB);
     Q_INVOKABLE QString traceSchematicContact(const QString& id, const QString& revision, bool pinB);
     Q_INVOKABLE QVariantMap scopeInterval(int channel, double startS, double endS) const;
@@ -598,9 +685,14 @@ public:
         double vmax = 0.0;
         std::vector<double> samples;
     };
-    const ScopeRefTrace& scopeRef(int slot) const { return m_scopeRefs[(slot == 2) ? 1 : 0]; }
+    const ScopeRefTrace& scopeRef(int slot) const {
+        const int idx = std::clamp(slot - 1, 0, 3);
+        return m_scopeRefs[static_cast<std::size_t>(idx)];
+    }
     bool scopeRef1Active() const { return m_scopeRefs[0].valid && m_scopeRefs[0].visible; }
     bool scopeRef2Active() const { return m_scopeRefs[1].valid && m_scopeRefs[1].visible; }
+    bool scopeRef3Active() const { return m_scopeRefs[2].valid && m_scopeRefs[2].visible; }
+    bool scopeRef4Active() const { return m_scopeRefs[3].valid && m_scopeRefs[3].visible; }
     QString scopeRefCompareSummary() const;
     Q_INVOKABLE int scopeRefDefaultChannel() const;
     Q_INVOKABLE QVariantMap saveScopeReference(int slot = 1, int sourceChannel = 2, const QString& label = {});
@@ -615,6 +707,38 @@ public:
     Q_INVOKABLE void setScopeCursorY(const QString& source, double y1, double y2);
     Q_INVOKABLE void setDmmMode(const QString& mode);
     Q_INVOKABLE void setDmmProbes(bool on);
+    Q_INVOKABLE void setDmmHold(bool on);
+    Q_INVOKABLE void toggleDmmLevel(bool relativeDb);
+    Q_INVOKABLE void cycleDmmRate();
+    Q_INVOKABLE void selectDmmJack(const QString& jack);
+    Q_INVOKABLE void toggleDmmPower();
+    Q_INVOKABLE void toggleDmmMenu();
+    Q_INVOKABLE void triggerDmmNow();
+    Q_INVOKABLE void toggleDmmMath();
+    Q_INVOKABLE void toggleDmmComp();
+    Q_INVOKABLE void togglePsuPower();
+    Q_INVOKABLE void togglePsuSetView();
+    Q_INVOKABLE void togglePsuLock();
+    Q_INVOKABLE void togglePsuFineStep();
+    Q_INVOKABLE void setPsuFourDigits(bool four);
+    Q_INVOKABLE void setPsuStartupOn(bool on);
+    Q_INVOKABLE void setPsuRippleMv(double mv);
+    Q_INVOKABLE QString activateControlFine(const QString& controlId, int deltaSteps, bool fine);
+    Q_INVOKABLE void setGdsActiveChannel(int ch);
+    Q_INVOKABLE void setHanModMode(const QString& mode);
+    Q_INVOKABLE void setHanSweepOn(bool on, bool logSweep = false);
+    Q_INVOKABLE void setHanBurstOn(bool on, const QString& burstMode = QStringLiteral("TRIG"));
+    Q_INVOKABLE void triggerHanManual();
+    Q_INVOKABLE void toggleHanCounter();
+    Q_INVOKABLE void copyHanChannel();
+    Q_INVOKABLE void setHanSyncOut(bool on);
+    Q_INVOKABLE void setHanRampSymmetry(double sym);
+    Q_INVOKABLE void setHanPulseEdges(double leadS, double trailS);
+    Q_INVOKABLE void setHanArbPreset(const QString& preset);
+    Q_INVOKABLE void setHanHarmonic(int order, const QString& type, double ampRatio, double phaseDeg);
+    Q_INVOKABLE void storeHanSlot(int slot);
+    Q_INVOKABLE void recallHanSlot(int slot);
+    Q_INVOKABLE QVariantMap firmwareVmTouch(const QString& profileId, int x, int y);
     Q_INVOKABLE bool setDmm2Installed(bool on);
     Q_INVOKABLE bool detachDmm2Probes();
     Q_INVOKABLE bool replaceDmm2FuseNow();
@@ -1030,16 +1154,32 @@ private:
     lab::LabBenchOutput m_output;
     lab::LabBenchOutput m_frozenScopeOut;
     bool m_hasFrozenScope = false;
-    std::array<ScopeRefTrace, 2> m_scopeRefs{};
+    std::array<ScopeRefTrace, 4> m_scopeRefs{};
+    bool m_skipNextFwScaleSync = false;
 
     int m_tick = 1;
     GdmLevelPanel m_level;
     lab::GdmPeakPanel m_peak;
     lab::GdmReferencePanel m_reference;
     lab::GdmComparePanel m_compare;
+    lab::GdmMathPanel m_math;
+    lab::GdmMenuPanel m_dmmMenu;
+    bool m_dmmPower = true;
+    bool m_dmmTrigFrozen = false;
+    lab::DmmReading m_dmmTrigSnapshot;
+    mutable lab::DmmReading m_mathDispCache;
     bool m_dmmShift = false, m_dmmSecond = false, m_dmmHeld = false;
     lab::DmmReading m_holdValue;
     GdsMeasurements m_measures;
+    int m_gdsActiveChannel = 1;
+    bool m_psuFineStep = false;
+    int m_hanStoreSlot = 1;
+    bool m_hanTrigFlash = false;
+    std::array<lab::GenState, 10> m_hanSavedCh1{};
+    std::array<lab::GenState, 10> m_hanSavedCh2{};
+    std::array<bool, 10> m_hanSavedValid{};
+    QTimer m_zoomPlayTimer;
+    int m_hardcopySeq = 0;
     void refreshScopePanel(const QString& message);
     void refreshScopeCursors(const QString& message);
     void refreshDmmPanel(const QString& message);

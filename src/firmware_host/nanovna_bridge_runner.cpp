@@ -396,12 +396,42 @@ void NanoVnaBridgeDaemon::handleRequest(QTcpSocket *sock, const QByteArray &line
         } else if (cmd == QLatin1String("press") || cmd == QLatin1String("control")) {
             const QString btn = req.value(QStringLiteral("control")).toString(req.value(QStringLiteral("button")).toString());
             QString mapped = btn.toLower();
-            if (mapped.startsWith(QLatin1String("vna_"))) mapped = mapped.mid(4);
+            if (mapped.startsWith(QLatin1String("vna_btn_"))) mapped = mapped.mid(8);
+            else if (mapped.startsWith(QLatin1String("vna_"))) mapped = mapped.mid(4);
             const QString r1 = sendCtl(QStringLiteral("BTN %1 1").arg(mapped), 500);
             QThread::msleep(40);
             const QString r2 = sendCtl(QStringLiteral("BTN %1 0").arg(mapped), 500);
             resp = QJsonObject{
                 {QStringLiteral("ok"), r1.startsWith(QLatin1String("OK")) && r2.startsWith(QLatin1String("OK"))},
+            };
+        } else if (cmd == QLatin1String("touch")) {
+            const int x = qBound(0, req.value(QStringLiteral("x")).toInt(0), 479);
+            const int y = qBound(0, req.value(QStringLiteral("y")).toInt(0), 319);
+            const QString action = req.value(QStringLiteral("action")).toString(QStringLiteral("tap")).toLower();
+            bool ok = false;
+            QString rep;
+            if (action == QLatin1String("release")) {
+                sendCtl(QStringLiteral("TOUCH %1 %2 0").arg(x).arg(y), 500);
+                rep = sendShell(QStringLiteral("release"), 3000, &ok);
+            } else {
+                sendCtl(QStringLiteral("TOUCH %1 %2 1").arg(x).arg(y), 500);
+                rep = sendShell(QStringLiteral("touch %1 %2").arg(x).arg(y), 3000, &ok);
+                if (action != QLatin1String("press")) {
+                    QThread::msleep(35);
+                    bool relOk = false;
+                    sendShell(QStringLiteral("release"), 3000, &relOk);
+                    sendCtl(QStringLiteral("TOUCH %1 %2 0").arg(x).arg(y), 500);
+                    ok = ok || relOk;
+                }
+            }
+            const QString fr = sendCtl(QStringLiteral("FRAME"), 1000);
+            resp = QJsonObject{
+                {QStringLiteral("ok"), ok},
+                {QStringLiteral("x"), x},
+                {QStringLiteral("y"), y},
+                {QStringLiteral("action"), action},
+                {QStringLiteral("reply"), rep},
+                {QStringLiteral("frame"), fr},
             };
         } else if (cmd == QLatin1String("shutdown") || cmd == QLatin1String("quit")) {
             resp = QJsonObject{{QStringLiteral("ok"), true}};

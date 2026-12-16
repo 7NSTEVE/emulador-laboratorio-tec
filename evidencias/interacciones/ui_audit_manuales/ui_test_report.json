@@ -1,0 +1,2146 @@
+{
+    "all_passed": true,
+    "asymmetric_workflow_only": false,
+    "bode_only": false,
+    "checks": [
+        {
+            "detail": "node@20V=10.00 -> scopeIn=0.0000V",
+            "name": "H01_decoupled_off_10v_to_20v",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/01_gds_h01_off.png"
+        },
+        {
+            "detail": "click=(822.7,741.5) pick=GDS_JACK_CH1 probe=1x ch1Dc=3.3333V",
+            "name": "mouse_click_GDS_JACK_CH1_off_to_1x",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/02_gds_probe_1x_mouse_click.png"
+        },
+        {
+            "detail": "f=0.000Hz Vpp=0.1875V",
+            "name": "scope_no_freq_for_dc",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/02_gds_probe_1x_mouse_click.png"
+        },
+        {
+            "detail": "probe=10x ch1Dc=4.7619V",
+            "name": "mouse_click_GDS_JACK_CH1_1x_to_10x",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_KNOB_CH1_VDIV vdiv 2.00->5.00->2.00 | ang 81.0->108.0",
+            "name": "mouse_wheel_bidirectional_GDS_KNOB_CH1_VDIV",
+            "pass": true
+        },
+        {
+            "detail": "click 0.001 -> 0.002; wheel -> 0.001",
+            "name": "sdiv_single_click_then_wheel_back",
+            "pass": true
+        },
+        {
+            "detail": "horizontal wheel + 9px: 0.001; 30px back to origin: 0.001",
+            "name": "sdiv_horizontal_wheel_short_drag_and_return",
+            "pass": true
+        },
+        {
+            "detail": "outward and back: max=1; min=1e-06",
+            "name": "sdiv_clamped_roundtrip_both_stops",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_0_moves",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_1_moves",
+            "pass": true
+        },
+        {
+            "detail": "+30px: 0.005; -30px: 0.001",
+            "name": "sdiv_roundtrip_4_moves",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_KNOB_SDIV sdiv 0.001000->0.005000",
+            "name": "mouse_drag_GDS_KNOB_SDIV",
+            "pass": true
+        },
+        {
+            "detail": "degrees=0 to 30; crop=137; cleared=272 darkened=310 min=62",
+            "name": "sdiv_rendered_marker",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDS_BTN_RUNSTOP frozen=3.3333V, node@20V=6.6667V, resumed=6.6667V",
+            "name": "mouse_click_GDS_BTN_RUNSTOP_freeze",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/03_gds_stop_freeze.png"
+        },
+        {
+            "detail": "picks=(GDS_KNOB_HPOS,GDS_BTN_ACQUIRE,GDS_JACK_CH2) hpos 0.00->0.01 acq=0->1 probe2=off->1x",
+            "name": "mouse_GDS_hpos_acquire_and_ch2_jack",
+            "pass": true
+        },
+        {
+            "detail": "right switch -> series, output off until user enables it",
+            "name": "gpe_tracking_disables_outputs",
+            "pass": true
+        },
+        {
+            "detail": "output and tracking unchanged",
+            "name": "gpe_set_view_preserves_series",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/09_set_view.png"
+        },
+        {
+            "detail": "hold lock=1 kept=1 unlock & output OFF=1",
+            "name": "gpe_lock_timed",
+            "pass": true
+        },
+        {
+            "detail": "PARA: CH2 effective setpoints follow both CH1 knobs without moving either CH2 shaft",
+            "name": "gpe_tracking_passive_shafts",
+            "pass": true
+        },
+        {
+            "detail": "POWER ON / OUTPUT OFF -> ON: 5x5 key green 114 -> 232",
+            "name": "gpe_output_lamp_green_pixels",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gpe_r8_output_off.png"
+        },
+        {
+            "detail": "PARA: slave CC icon only, inactive CH2 knobs preserve SET and independent values",
+            "name": "gpe_parallel_ch2_panel_vs_solver",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gpe_r8_parallel.png"
+        },
+        {
+            "detail": "both in: parallel; right only: series",
+            "name": "gpe_both_tracking_switches",
+            "pass": true
+        },
+        {
+            "detail": "power cycles with output off",
+            "name": "gpe_power_vs_output",
+            "pass": true
+        },
+        {
+            "detail": "SET VIEW+POWER 4->3->4; texture changes; no voltage or current setpoint changes",
+            "name": "gpe_resolution_power_chord",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gpe_r8_3digits.png"
+        },
+        {
+            "detail": "unconfirmed ON discarded; output off",
+            "name": "gpe_startup_cancel_safe",
+            "pass": true
+        },
+        {
+            "detail": "OUTPUT+POWER: no output while selecting; on next boot only; OFF restored",
+            "name": "gpe_startup_next_power_only",
+            "pass": true
+        },
+        {
+            "detail": "SER, output OFF: CH1, CH2 independently capped at 3.000 A",
+            "name": "gpe_rated_current_both_knobs",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gpe_r8_4digits.png"
+        },
+        {
+            "detail": "pick=(GPE_KNOB_CH1_V,GPE_BTN_PARALLEL) V=10.0->10.5 mode=1 series=21.00V",
+            "name": "mouse_GPE2323_knob_and_series_button",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/04_gpe2323_series.png"
+        },
+        {
+            "detail": "pick=GDM_BTN_ACV mode=DCV",
+            "name": "mouse_click_GDM_BTN_ACV_DCV",
+            "pass": true
+        },
+        {
+            "detail": "pick=GDM_JACK_V probes=1->0->1 dmm=3.2258 V->SIN PUNTAS",
+            "name": "mouse_click_GDM_JACK_V_probes",
+            "pass": true
+        },
+        {
+            "detail": "4 transparent cap faces, mirrored trails, both labels and the central legend",
+            "name": "hantek_fixed_silk_clear",
+            "pass": true
+        },
+        {
+            "detail": "pick=(HAN_BTN_WAVE,HAN_KNOB_MAIN) wave=square freq=1000.0->1001.0Hz",
+            "name": "mouse_Hantek_wave_and_knob",
+            "pass": true
+        },
+        {
+            "detail": "pick=PB_SURFACE pH1=(587.0,345.3) comps=2->3 ch1Dc=2.5000V rejectedSame=1",
+            "name": "mouse_click_breadboard_place_R1M_and_reject_same_hole",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/06_protoboard_after.png"
+        },
+        {
+            "detail": "vAfterMove=3.3333V comps=3->2",
+            "name": "mouse_click_breadboard_move_and_remove_R3",
+            "pass": true
+        },
+        {
+            "detail": "wires=2->3",
+            "name": "mouse_click_breadboard_place_wire",
+            "pass": true
+        },
+        {
+            "detail": "A1..J63, II:A1..II:J63",
+            "name": "breadboard_silkscreen_A_to_J",
+            "pass": true
+        },
+        {
+            "detail": "1764/1764",
+            "name": "breadboard_geometry_roundtrip",
+            "pass": true
+        },
+        {
+            "detail": "1764/1764 open centres with four opaque edges",
+            "name": "breadboard_aperture_mask",
+            "pass": true
+        },
+        {
+            "detail": "wires=2",
+            "name": "mouse_remove_wire",
+            "pass": true
+        },
+        {
+            "detail": "Vmid=3.333332",
+            "name": "mouse_second_strip_isolated_resistor",
+            "pass": true
+        },
+        {
+            "detail": "Vmid=2.499999",
+            "name": "mouse_second_strip_two_jumpers_load_divider",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/07_second_strip_parallel.png"
+        },
+        {
+            "detail": "RAIL:7:17 -> H:17:16",
+            "name": "mouse_eighth_rail",
+            "pass": true
+        },
+        {
+            "detail": "DMM=2.4390 V, Vmid=2.439024",
+            "name": "mouse_dmm_on_second_strip",
+            "pass": true
+        },
+        {
+            "detail": "CH2=1.960784",
+            "name": "mouse_ch2_on_second_strip",
+            "pass": true
+        },
+        {
+            "detail": "remove R2/W2 then add resistor and wire",
+            "name": "bridge_ids_after_nonfinal_delete",
+            "pass": true
+        },
+        {
+            "detail": "AMP/OFFSET/PHASE/FREQ",
+            "name": "mouse_hantek_softkeys",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/08_hantek_freq.png"
+        },
+        {
+            "detail": "3 socket centres, mean grey: 19, 19, 18",
+            "name": "r8_banana_recess_and_pick",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_posts_empty.png"
+        },
+        {
+            "detail": "V open=5, GDM=4.7619, lifted=5, restored=4.7619",
+            "name": "r8_banana_posts_divider_meter_rewire",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_posts_wired.png"
+        },
+        {
+            "detail": "cam0=[-26.00,-4.00,1.830] -> zoom=[-26.00,-4.00,1.510] -> orbit=[-32.30,-25.60,1.510]",
+            "name": "mouse_wheel_zoom_and_drag_orbit_empty_bench",
+            "pass": true
+        },
+        {
+            "detail": "view=GDS-1202B",
+            "name": "toolbar_camera_click",
+            "pass": true
+        },
+        {
+            "detail": "drawer=1",
+            "name": "toolbar_open_controls",
+            "pass": true
+        },
+        {
+            "detail": "probe=10x node=4.761902 V",
+            "name": "drawer_probe_click_changes_real_loading",
+            "pass": true
+        },
+        {
+            "detail": "camera=-8.00,0.00,0.452 -> -8.00,0.00,0.452",
+            "name": "drawer_wheel_does_not_zoom_behind",
+            "pass": true
+        },
+        {
+            "detail": "wire=wire:W1 opened=1 picked=1 released=1",
+            "name": "wire_inspector_preserves_topology",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/wire_inspection.png"
+        },
+        {
+            "detail": "toggle controls",
+            "name": "toolbar_close_controls",
+            "pass": true
+        },
+        {
+            "detail": "HAN_OUT1: shells=1, signal=1, shield=1",
+            "name": "hantek_rc_shared_connector",
+            "pass": true
+        },
+        {
+            "detail": "swept jackets=9; after V/div=9",
+            "name": "cable_sweeps_and_trace_cache",
+            "pass": true
+        },
+        {
+            "detail": "measured: 2.01563 Vpp, 1.03125 Vpp",
+            "name": "dual_source_loaded_50",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/10_dual_50ohm.png"
+        },
+        {
+            "detail": "travel 0 to -2 mm; changed 3457/5985, light 3270 dark 2693; returned 0 mm; initial ready: 0 mm at 139 ms, 0 mm at 139 ms, 2 frames, ack=1->1; press late: 0 mm at 1002 ms, -2 mm at 1068 ms, 2 frames, ack=1->1; release ready: 0 mm at 1005 ms, 0 mm at 1005 ms, 0 frames, ack=1->1",
+            "name": "hantek_output1_press_visibility",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/hantek_output_1_pressed.png"
+        },
+        {
+            "detail": "OUT1 up 0; OUT2 mm 0 -> -2 -> 0; independent=1 restored=1; press late: 0 mm at 1002 ms, -2 mm at 1077 ms, 2 frames, ack=1->1; release ready: 0 mm at 1005 ms, 0 mm at 1005 ms, 0 frames, ack=1->1; restore ready: 0 mm at 160 ms, 0 mm at 160 ms, 2 frames, ack=1->1",
+            "name": "hantek_output2_return",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/hantek_output_2_pressed.png"
+        },
+        {
+            "detail": "mean key centres; off/on 212/234, on/on 234/234, on/off 234/212",
+            "name": "hantek_output_lamps",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/hantek_output_2_released.png"
+        },
+        {
+            "detail": "OUT2 off/on; other channel active",
+            "name": "hantek_out2_independent",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/11_dual_output.png"
+        },
+        {
+            "detail": "display=1, measured=1.03125",
+            "name": "hantek_load_indication_only",
+            "pass": true
+        },
+        {
+            "detail": "1.5 kHz: measured=1499.22 Hz",
+            "name": "hantek_keypad_electrical_output",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/12_keypad.png"
+        },
+        {
+            "detail": "offset=-1",
+            "name": "hantek_negative_offset_entry",
+            "pass": true
+        },
+        {
+            "detail": "1 ms, CH2 measured 999.923 Hz",
+            "name": "r8_han_period_ms",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_han_period.png"
+        },
+        {
+            "detail": "Square 25%, CH2 measured 25.2735%",
+            "name": "r8_han_duty_loaded",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_han_duty.png"
+        },
+        {
+            "detail": "Cancel 0%; dial to 25.1%",
+            "name": "r8_han_duty_digit",
+            "pass": true
+        },
+        {
+            "detail": "Help intercepts OUT2; Mod/Sweep/Burst/Trigger emulate real HDG3000B functions",
+            "name": "r8_han_context_help",
+            "pass": true
+        },
+        {
+            "detail": "P resets generator only, CH1/2 muted",
+            "name": "r8_han_default",
+            "pass": true
+        },
+        {
+            "detail": "power off clears both outputs",
+            "name": "hantek_power_not_output1",
+            "pass": true
+        },
+        {
+            "detail": "ACV=0.7098 V, f=1000 Hz",
+            "name": "gdm_dual_acv_hz",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/15_dual_meter.png"
+        },
+        {
+            "detail": "ACV + reciprocal of measured frequency",
+            "name": "gdm_r8_acv_period",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_acv_period.png"
+        },
+        {
+            "detail": "long press exits dual mode",
+            "name": "gdm_2nd_long_press",
+            "pass": true
+        },
+        {
+            "detail": "DCV/ACV remains the source; 2ND shows the captured dBm",
+            "name": "gdm_level_db",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_relative_db.png"
+        },
+        {
+            "detail": "RGBA8: lit 8780, dark electrodes 10004, halo pixels 948, edge 1",
+            "name": "gdm_vfd_smoke_and_cells",
+            "pass": true
+        },
+        {
+            "detail": "Reference 600 -> 500 ohm; load and measured SI voltage unchanged",
+            "name": "gdm_level_dbm",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_absolute_dbm.png"
+        },
+        {
+            "detail": "Back to the original AC voltage path",
+            "name": "gdm_level_exit",
+            "pass": true
+        },
+        {
+            "detail": "SHIFT+REL selects reference setting, SHIFT+MX/MN opens MATH; neither starts MAX",
+            "name": "gdm_peak_distinct_keys",
+            "pass": true
+        },
+        {
+            "detail": "SHIFT+REL opens five digits; Range edits the selected digit, not the input",
+            "name": "gdm_rel_manual_editor",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_rel_edit.png"
+        },
+        {
+            "detail": "Enter commits a signed delta, 2ND recalls the reference without altering the divider",
+            "name": "gdm_rel_manual_readback",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_rel_ref.png"
+        },
+        {
+            "detail": "Move point, Exit preserves the reference; pressing REL clears it and restores the measurement",
+            "name": "gdm_rel_cancel_exit",
+            "pass": true
+        },
+        {
+            "detail": "MX/MN: 2ND recalls MAX without changing the measured node",
+            "name": "gdm_peak_max",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_max.png"
+        },
+        {
+            "detail": "MX/MN: second press selects MIN across V/mV ranges",
+            "name": "gdm_peak_min",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gdm_min.png"
+        },
+        {
+            "detail": "2 s on MX/MN exits the recording",
+            "name": "gdm_peak_timed_release",
+            "pass": true
+        },
+        {
+            "detail": "Change of function clears incompatible extrema",
+            "name": "gdm_peak_mode_exit",
+            "pass": true
+        },
+        {
+            "detail": "ACV minus captured ACV, then restored",
+            "name": "gdm_r8_rel_ac",
+            "pass": true
+        },
+        {
+            "detail": "1 kHz to 1 ms, same V input",
+            "name": "gdm_r8_hz_period",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_period.png"
+        },
+        {
+            "detail": "50 V below required RMS, AUTO reacquires",
+            "name": "gdm_r8_sensitivity",
+            "pass": true
+        },
+        {
+            "detail": "2ND: auxiliary readout; SHIFT+DCV: DCI",
+            "name": "gdm_shift_current_not_2nd",
+            "pass": true
+        },
+        {
+            "detail": "OHM/CONT + DIODE/CAP",
+            "name": "gdm_ohm_and_diode_cycles",
+            "pass": true
+        },
+        {
+            "detail": "hold 10% rejects +5%, accepts +20%",
+            "name": "gdm_hold_threshold",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/13_hold.png"
+        },
+        {
+            "detail": "hold > 2s; GDM_BTN_HOLD 2001ms / 2001ms; last=GDM_BTN_HOLD; hold=0",
+            "name": "gdm_hold_timed_release",
+            "pass": true
+        },
+        {
+            "detail": "ACV exits HOLD",
+            "name": "gdm_hold_released_on_mode_change",
+            "pass": true
+        },
+        {
+            "detail": "probe off, 10x display only",
+            "name": "gds_display_probe_does_not_connect",
+            "pass": true
+        },
+        {
+            "detail": "no input: armed, force: stopped",
+            "name": "gds_single_waits_for_trigger",
+            "pass": true
+        },
+        {
+            "detail": "Menu no longer changes slope by itself",
+            "name": "gds_trigger_menu",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/14_trigger.png"
+        },
+        {
+            "detail": "Add > Source CH2 > Pk-Pk, Time > Period; no input change",
+            "name": "r8_gds_measure_select",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/r8_gds_time_menu.png"
+        },
+        {
+            "detail": "Remove one/all, Menu Off twice",
+            "name": "r8_gds_measure_remove",
+            "pass": true
+        },
+        {
+            "detail": "HPOS, VPOS1, VPOS2, LEVEL: wheel then click",
+            "name": "r8_gds_push_zero",
+            "pass": true
+        },
+        {
+            "detail": "CH2 midpoint 2.5 V",
+            "name": "r8_gds_trigger_half_source",
+            "pass": true
+        },
+        {
+            "detail": "15.103 mA",
+            "name": "r4_series_current",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/16_series.png"
+        },
+        {
+            "detail": "REVISAR BORNE",
+            "name": "r4_jack_mismatch",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/17_mismatch.png"
+        },
+        {
+            "detail": "FUSIBLE ABIERTO",
+            "name": "r4_fuse_reopens_circuit",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18_open_fuse.png"
+        },
+        {
+            "detail": "red=1 COM=1 meshes=1 gated=1 direct/global rejected=1 detached=1",
+            "name": "r4_fuse_guard_two",
+            "pass": true
+        },
+        {
+            "detail": "red=1 COM=0 meshes=1 gated=1 direct/global rejected=1 detached=1",
+            "name": "r4_fuse_guard_red",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18a_red_only.png"
+        },
+        {
+            "detail": "red=0 COM=1 meshes=1 gated=1 direct/global rejected=1 detached=1",
+            "name": "r4_fuse_guard_black",
+            "pass": true
+        },
+        {
+            "detail": "4/4 stages: identical serialized circuit, meshes and undo/redo availability; unloaded",
+            "name": "r4_fuse_cancel",
+            "pass": true
+        },
+        {
+            "detail": "entered=1 aborted on COM=1 detached again=1",
+            "name": "r4_fuse_stale_session",
+            "pass": true
+        },
+        {
+            "detail": "3D pick; spent cartridge moved 18.200 mm; fuse still open",
+            "name": "r4_fuse_extract_3d",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18b_extracted.png"
+        },
+        {
+            "detail": "3D pick; jaw opening 6.000 mm, centering error 0.000 mm, lift 9.000 mm; rounded jaw meshes=1",
+            "name": "r4_fuse_grip_3d",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18c_tweezers.png"
+        },
+        {
+            "detail": "Projected ferrule gap=3.346 mm; top/bottom viewport clearance >= 2.794 mm",
+            "name": "r4_fuse_grip_framing",
+            "pass": true
+        },
+        {
+            "detail": "3D pick; cap/holder contact errors 0.000 / 0.000 mm; model still uncommitted; cap/contact meshes=1",
+            "name": "r4_fuse_seat_3d",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18d_seated.png"
+        },
+        {
+            "detail": "Optical inspection and return: open=1 tray=1 grip=1 seat=1; no state change",
+            "name": "r4_fuse_inspection",
+            "pass": true
+        },
+        {
+            "detail": "Only fuse changed; no current before reconnection",
+            "name": "r4_fuse_commit",
+            "pass": true
+        },
+        {
+            "detail": "latched=1 replaced=1 restored=1; baseline 15.103000 mA, now 15.103000 mA",
+            "name": "r4_fuse_latch_and_restore",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/18e_restored.png"
+        },
+        {
+            "detail": "red=9.18944 mA blue=5.43967 mA",
+            "name": "r4_led_current_and_tint",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/19_led_red.png"
+        },
+        {
+            "detail": "LED off; no CP failure while unpowered",
+            "name": "r4_led_off",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/20_led_off.png"
+        },
+        {
+            "detail": "CP1: polaridad inversa · venteo virtual · abierto",
+            "name": "r4_cp_branch_isolated",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/21_cap_fault.png"
+        },
+        {
+            "detail": "orientation alone cannot clear failure",
+            "name": "r4_cp_persists_until_replaced",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/22_cap_restored.png"
+        },
+        {
+            "detail": "R2: patilla A al aire",
+            "name": "r4_rgb_cut_green",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/23_rgb.png"
+        },
+        {
+            "detail": "R/B stay active, G r4Restored",
+            "name": "r4_rgb_reconnect_green",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/24_rgb_rb.png"
+        },
+        {
+            "detail": "R2 open: 9.999990 V",
+            "name": "r4_leg_lift",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/25_free_leg.png"
+        },
+        {
+            "detail": "same strip: 4.999997 V",
+            "name": "r4_leg_same_net",
+            "pass": true
+        },
+        {
+            "detail": "branch still stamped: 9.999995 V",
+            "name": "r4_leg_wrong_node",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/26_wrong_node.png"
+        },
+        {
+            "detail": "recovered: 4.999997 V",
+            "name": "r4_leg_reinsert",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/27_reinserted.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_rc_loaded_display",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/28_rc_difference.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.10°",
+            "name": "r5_probe_loading",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/29_rc_10x.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1+2) 7.000 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_menu_plus",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/30_rc_sum.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1×2) 3.294 V²pp   |   CH2/1  -32.16°",
+            "name": "r5_menu_product",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/30_rc_product.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1÷2) 20000.000 pp   |   CH2/1  -32.16°",
+            "name": "r5_menu_divide",
+            "pass": true
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_math_source_switch",
+            "pass": true
+        },
+        {
+            "detail": "Y=0.25, V/div=0.5",
+            "name": "r5_math_variable",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/31_rc_scale.png"
+        },
+        {
+            "detail": "FFT under MATH only; APP opens applications menu",
+            "name": "r5_fft_not_app",
+            "pass": true
+        },
+        {
+            "detail": "STOP held old record while probe changed, then resumed",
+            "name": "r5_math_held_adc",
+            "pass": true
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_board_two_probes",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/32_rc_board.png"
+        },
+        {
+            "detail": "Las pinzas unen dos nodos. Revise el retorno común. | Pinzas a tierra: nodos unidos",
+            "name": "r5_clip_changes_network",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/33_rc_reference.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_clip_restored",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/34_rc_restored.png"
+        },
+        {
+            "detail": "0 parts, 0 jumpers, probes removed, OUT1 off",
+            "name": "r5_empty_board",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/40_rc_empty.png"
+        },
+        {
+            "detail": "parts=2",
+            "name": "r5_manual_rc_mount",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/41_rc_parts.png"
+        },
+        {
+            "detail": "CH1 0.016 Vpp    CH2 0.008 Vpp    M (1-2) 0.016 Vpp",
+            "name": "r5_manual_rc_leads",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/42_rc_wired.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_manual_reproduces_preset",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/43_rc_measured.png"
+        },
+        {
+            "detail": "CH1 4.000 Vpp    CH2 4.000 Vpp    M (1-2) 0.031 Vpp   |   CH2/1  -0.16°",
+            "name": "r5_manual_cap_open",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/44_rc_lifted.png"
+        },
+        {
+            "detail": "CH1 3.953 Vpp    CH2 3.328 Vpp    M (1-2) 2.109 Vpp   |   CH2/1  -32.16°",
+            "name": "r5_manual_cap_restored",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/45_rc_repaired.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_room",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/35_ntc_room.png"
+        },
+        {
+            "detail": "NTC   ·   0 °C     |     GDM  3.8508 V",
+            "name": "r5_ntc_cold",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/36_ntc_cold.png"
+        },
+        {
+            "detail": "NTC   ·   50 °C     |     GDM  1.3200 V",
+            "name": "r5_ntc_hot",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/37_ntc_hot.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_step_and_reset",
+            "pass": true
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  4.9950 V",
+            "name": "r5_ntc_open",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/39_ntc_open.png"
+        },
+        {
+            "detail": "NTC   ·   25 °C     |     GDM  2.4987 V",
+            "name": "r5_ntc_restore",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/38_ntc_board.png"
+        },
+        {
+            "detail": "CP1=Capacitor_THT:CP_Radial_D10.0mm_P5.00mm sch=19828B pcb4=13016B",
+            "name": "kicad_fpcombo_qt_mouse_and_pcb4_export",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/46_kicad_fpcombo_qt.png"
+        },
+        {
+            "detail": "38 -> 43 -> 38 C; panel=1, alarm/LCD/D13=1, normal=1",
+            "name": "uno_ntc_3d_alarm_and_recovery",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-ntc-alarm.png"
+        },
+        {
+            "detail": "course=1 greeting=1 D8 missing=1 no L298N=1 extension=1 L298N=1",
+            "name": "uno_p2_catalog_selector",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-p2-curso-sin-entradas.png"
+        },
+        {
+            "detail": "4/4 servo hints; motor: L298N Motor CC · CW · PWM 78%; package: L298N Motor CC · STOP · PWM 0%",
+            "name": "uno_p2_motor_package",
+            "pass": true
+        },
+        {
+            "detail": "4/4 hub clicks (100 ms), 16/16 horn angles picked, 4/4 motor states; seeded P2 inputs",
+            "name": "uno_p2_four_servo_hubs",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-p2-servo-hubs.png"
+        },
+        {
+            "detail": "P2 motor and four servos inside free viewport: UNO 1; assembly 1",
+            "name": "uno_p2_motor_framing",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-p2-assembly.png"
+        },
+        {
+            "detail": "Single D9 radar retained after leaving four-servo mode",
+            "name": "uno_radar_servo_hub",
+            "pass": true
+        },
+        {
+            "detail": "first=32001 remaining=1567999 cancel=1",
+            "name": "uno_hex_cancel_bounded",
+            "pass": true
+        },
+        {
+            "detail": "100 ms Qt vs 10 x 10 ms core, cycles=1600001",
+            "name": "uno_hex_cpu_clock",
+            "pass": true
+        },
+        {
+            "detail": "Reset and sketch replacement cancel pending AVR work",
+            "name": "uno_hex_cancel_stale",
+            "pass": true
+        },
+        {
+            "detail": "MNA=1 R=1 GND=1 D13=1 Vload=4.87805 V Ipin=4.87805 mA",
+            "name": "uno_d13_3d_wiring_loaded",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-d13-high.png"
+        },
+        {
+            "detail": "5 x 100 ms; Vload=0 V Ipin=0 mA",
+            "name": "uno_d13_3d_loaded_transition",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-d13-low.png"
+        },
+        {
+            "detail": "auto=1 hot loaded=1 recovered=1 ADC=373",
+            "name": "uno_virtual_a0_with_d13_load",
+            "pass": true
+        },
+        {
+            "detail": "Original=1 sin L298N=1; 4/4 ejes, 16/16 brazos y pulsos; entradas sembradas, sin HEX",
+            "name": "uno_p2_original_servo_horns",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-p2-curso-d10-high.png"
+        },
+        {
+            "detail": "4/4 pasos D10; medido=4.87805 V/4.87805 mA; alto=Arduino · D10 · OUTPUT · Vth 5.00 V · MNA 4.878 V, 4.878 mA; bajo=Arduino · D10 · OUTPUT · Vth 0.00 V · MNA 0.000 V, 0.000 mA",
+            "name": "uno_p2_original_d10_mna",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/uno-p2-curso-d10-low.png"
+        },
+        {
+            "detail": "D11 ausente desactiva órdenes=1; recuperado=1; carga retirada sin lectura MNA=1",
+            "name": "uno_p2_original_missing_input_and_open_load",
+            "pass": true
+        },
+        {
+            "detail": "tail=12/12; skipped padding=1 alpha=1 flags=1 reshape=1",
+            "name": "texture_odd_tail",
+            "pass": true
+        },
+        {
+            "detail": "481 samples; flat=1 j1=1 reuse=1 restore=1 foreign=1 load=1 muted=1 off=1 on=1",
+            "name": "hantek_exact_preview",
+            "pass": true
+        },
+        {
+            "detail": "Qt dispatch: 130/130, stubs=0 ",
+            "name": "panel_3d_click_dispatch",
+            "pass": true
+        },
+        {
+            "detail": "10 us/div: +4=-4.000E-07 s, four +1=-4.000E-07 s, -4=4.000E-07 s, push=0.000E+00 s",
+            "name": "gds_hpos_detents",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gds_hpos_detents.png"
+        },
+        {
+            "detail": "H=1, HV=1, H1/H2 and V1/V2 translated as pairs: 1",
+            "name": "gds_cursor_physical_pairs",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gds_cursor_pairs.png"
+        },
+        {
+            "detail": "X2 delta=0.25 div, source=MATH Y1=4 Y2=-4 delta=-8 V², dt=8.5e-05 s, texture=1",
+            "name": "gds_cursor_math_product_gestures",
+            "pass": true,
+            "screenshot": "evidencias/interacciones/ui_audit_manuales/gds_cursor_math_product.png"
+        },
+        {
+            "detail": "Cursor off, deltas invalid, Math retained: 1; softkeys texture: 1",
+            "name": "gds_cursor_close_keeps_math",
+            "pass": true
+        }
+    ],
+    "controls_loaded": 58,
+    "curriculum_only": false,
+    "executable_path": "D:/Proyectos/Emulador Electrónica/build/lab_3d.exe",
+    "executable_sha256": "342ae6cd57889cb0da202a564a712b95943b2b5e78a5474e095b6fc84f251b55",
+    "fails": 0,
+    "fuse_only": false,
+    "input_source": "QCoreApplication::sendEvent (Qt window; no OS mouse automation)",
+    "isolated_capture": true,
+    "live_sync_only": false,
+    "load_ms": 3013.6443,
+    "package_only": false,
+    "panel_clicks": [
+        {
+            "dispatched": "GDS_KNOB_CH1_VDIV",
+            "id": "GDS_KNOB_CH1_VDIV",
+            "notice": "GDS CH1 -> 5 V/div",
+            "picked": "GDS_KNOB_CH1_VDIV",
+            "qt_reached": true,
+            "x": 893.59,
+            "y": 626.99
+        },
+        {
+            "dispatched": "GDS_KNOB_CH2_VDIV",
+            "id": "GDS_KNOB_CH2_VDIV",
+            "notice": "GDS CH2 -> 5 V/div",
+            "picked": "GDS_KNOB_CH2_VDIV",
+            "qt_reached": true,
+            "x": 1032.06,
+            "y": 626.99
+        },
+        {
+            "dispatched": "GDS_KNOB_SDIV",
+            "id": "GDS_KNOB_SDIV",
+            "notice": "GDS Time -> 0.002 s/div",
+            "picked": "GDS_KNOB_SDIV",
+            "qt_reached": true,
+            "x": 1120.2,
+            "y": 390.27
+        },
+        {
+            "dispatched": "GDS_KNOB_HPOS",
+            "id": "GDS_KNOB_HPOS",
+            "notice": "GDS Push to Zero: HPOS",
+            "picked": "GDS_KNOB_HPOS",
+            "qt_reached": true,
+            "x": 1030.83,
+            "y": 387.72
+        },
+        {
+            "dispatched": "GDS_KNOB_VPOS1",
+            "id": "GDS_KNOB_VPOS1",
+            "notice": "GDS Push to Zero: VPOS1",
+            "picked": "GDS_KNOB_VPOS1",
+            "qt_reached": true,
+            "x": 893.22,
+            "y": 484.71
+        },
+        {
+            "dispatched": "GDS_KNOB_VPOS2",
+            "id": "GDS_KNOB_VPOS2",
+            "notice": "GDS Push to Zero: VPOS2",
+            "picked": "GDS_KNOB_VPOS2",
+            "qt_reached": true,
+            "x": 1031.33,
+            "y": 484.71
+        },
+        {
+            "dispatched": "GDS_KNOB_TRIG",
+            "id": "GDS_KNOB_TRIG",
+            "notice": "GDS Push to Zero: TRIG",
+            "picked": "GDS_KNOB_TRIG",
+            "qt_reached": true,
+            "x": 1202.62,
+            "y": 477.04
+        },
+        {
+            "dispatched": "GDS_KNOB_VARIABLE",
+            "id": "GDS_KNOB_VARIABLE",
+            "notice": "GDS Trigger Fino -> 0.250 V",
+            "picked": "GDS_KNOB_VARIABLE",
+            "qt_reached": true,
+            "x": 874.9,
+            "y": 301.23
+        },
+        {
+            "dispatched": "GDS_BTN_AUTOSET",
+            "id": "GDS_BTN_AUTOSET",
+            "notice": "GDS Trigger Fino -> 0.250 V",
+            "picked": "GDS_BTN_AUTOSET",
+            "qt_reached": true,
+            "x": 1197.79,
+            "y": 290.15
+        },
+        {
+            "dispatched": "GDS_BTN_RUNSTOP",
+            "id": "GDS_BTN_RUNSTOP",
+            "notice": "GDS Stop (traza congelada)",
+            "picked": "GDS_BTN_RUNSTOP",
+            "qt_reached": true,
+            "x": 1198.07,
+            "y": 324.2
+        },
+        {
+            "dispatched": "GDS_BTN_SINGLE",
+            "id": "GDS_BTN_SINGLE",
+            "notice": "GDS Single captura única",
+            "picked": "GDS_BTN_SINGLE",
+            "qt_reached": true,
+            "x": 1198.35,
+            "y": 358.28
+        },
+        {
+            "dispatched": "GDS_BTN_DEFAULT",
+            "id": "GDS_BTN_DEFAULT",
+            "notice": "GDS Default Setup",
+            "picked": "GDS_BTN_DEFAULT",
+            "qt_reached": true,
+            "x": 1198.63,
+            "y": 392.41
+        },
+        {
+            "dispatched": "GDS_BTN_MEASURE",
+            "id": "GDS_BTN_MEASURE",
+            "notice": "Measure: Add o Remove",
+            "picked": "GDS_BTN_MEASURE",
+            "qt_reached": true,
+            "x": 952.39,
+            "y": 290.15
+        },
+        {
+            "dispatched": "GDS_BTN_CURSOR",
+            "id": "GDS_BTN_CURSOR",
+            "notice": "GDS Cursor: HORIZONTAL",
+            "picked": "GDS_BTN_CURSOR",
+            "qt_reached": true,
+            "x": 1010.58,
+            "y": 290.15
+        },
+        {
+            "dispatched": "GDS_BTN_FFT",
+            "id": "GDS_BTN_FFT",
+            "notice": "app -> app_000",
+            "picked": "GDS_BTN_FFT",
+            "qt_reached": true,
+            "x": 1068.76,
+            "y": 290.15
+        },
+        {
+            "dispatched": "GDS_BTN_ACQUIRE",
+            "id": "GDS_BTN_ACQUIRE",
+            "notice": "GDS Adquisición -> High-Res",
+            "picked": "GDS_BTN_ACQUIRE",
+            "qt_reached": true,
+            "x": 1126.95,
+            "y": 290.15
+        },
+        {
+            "dispatched": "GDS_BTN_CH1",
+            "id": "GDS_BTN_CH1",
+            "notice": "GDS Adquisición -> High-Res",
+            "picked": "GDS_BTN_CH1",
+            "qt_reached": true,
+            "x": 892.34,
+            "y": 545.89
+        },
+        {
+            "dispatched": "GDS_BTN_CH2",
+            "id": "GDS_BTN_CH2",
+            "notice": "GDS Adquisición -> High-Res",
+            "picked": "GDS_BTN_CH2",
+            "qt_reached": true,
+            "x": 1029.59,
+            "y": 545.89
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_SLOPE",
+            "id": "GDS_BTN_TRIG_SLOPE",
+            "notice": "Trigger",
+            "picked": "GDS_BTN_TRIG_SLOPE",
+            "qt_reached": true,
+            "x": 1199.89,
+            "y": 545.89
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_50",
+            "id": "GDS_BTN_TRIG_50",
+            "notice": "Trigger 50 %: fuente desconectada, apagada o a GND",
+            "picked": "GDS_BTN_TRIG_50",
+            "qt_reached": true,
+            "x": 1200.22,
+            "y": 586.62
+        },
+        {
+            "dispatched": "GDS_BTN_TRIG_FORCE",
+            "id": "GDS_BTN_TRIG_FORCE",
+            "notice": "GDS Force-Trig",
+            "picked": "GDS_BTN_TRIG_FORCE",
+            "qt_reached": true,
+            "x": 1200.56,
+            "y": 627.41
+        },
+        {
+            "dispatched": "GDS_SK_COUPLING",
+            "id": "GDS_SK_COUPLING",
+            "notice": "GDS Trigger: EDGE · CH2 · RISE",
+            "picked": "GDS_SK_COUPLING",
+            "qt_reached": true,
+            "x": 344.54,
+            "y": 647.18
+        },
+        {
+            "dispatched": "GDS_SK_INVERT",
+            "id": "GDS_SK_INVERT",
+            "notice": "GDS Trigger: EDGE · CH2 · FALL",
+            "picked": "GDS_SK_INVERT",
+            "qt_reached": true,
+            "x": 454.54,
+            "y": 647.18
+        },
+        {
+            "dispatched": "GDS_SK_BWLIMIT",
+            "id": "GDS_SK_BWLIMIT",
+            "notice": "GDS Trigger: EDGE · CH2 · FALL",
+            "picked": "GDS_SK_BWLIMIT",
+            "qt_reached": true,
+            "x": 509.54,
+            "y": 647.18
+        },
+        {
+            "dispatched": "GDS_SK_PROBE",
+            "id": "GDS_SK_PROBE",
+            "notice": "GDS Trigger Level -> TTL (1.40 V)",
+            "picked": "GDS_SK_PROBE",
+            "qt_reached": true,
+            "x": 674.54,
+            "y": 647.18
+        },
+        {
+            "dispatched": "GDS_JACK_CH1",
+            "id": "GDS_JACK_CH1",
+            "notice": "Sonda CH1: 1x",
+            "picked": "GDS_JACK_CH1",
+            "qt_reached": true,
+            "x": 822.73,
+            "y": 741.51
+        },
+        {
+            "dispatched": "GDS_JACK_CH2",
+            "id": "GDS_JACK_CH2",
+            "notice": "GDS Sonda CH2 -> 1x",
+            "picked": "GDS_JACK_CH2",
+            "qt_reached": true,
+            "x": 952.61,
+            "y": 741.51
+        },
+        {
+            "dispatched": "GDS_SK_FFT",
+            "id": "GDS_SK_FFT",
+            "notice": "GDS Trigger: DELAY · CH2 · FALL",
+            "picked": "GDS_SK_FFT",
+            "qt_reached": true,
+            "x": 397.44,
+            "y": 648
+        },
+        {
+            "dispatched": "GDS_SK_F5",
+            "id": "GDS_SK_F5",
+            "notice": "GDS Trigger: DELAY · CH2 · FALL",
+            "picked": "GDS_SK_F5",
+            "qt_reached": true,
+            "x": 563.43,
+            "y": 648
+        },
+        {
+            "dispatched": "GDS_SK_F6",
+            "id": "GDS_SK_F6",
+            "notice": "GDS Trigger: DELAY · CH2 · FALL",
+            "picked": "GDS_SK_F6",
+            "qt_reached": true,
+            "x": 618.75,
+            "y": 648
+        },
+        {
+            "dispatched": "GDS_BTN_MATH",
+            "id": "GDS_BTN_MATH",
+            "notice": "MATH: seleccione Math, FFT o Adv Math abajo",
+            "picked": "GDS_BTN_MATH",
+            "qt_reached": true,
+            "x": 961.94,
+            "y": 474.54
+        },
+        {
+            "dispatched": "GDS_BTN_REF",
+            "id": "GDS_BTN_REF",
+            "notice": "ref -> ref_000",
+            "picked": "GDS_BTN_REF",
+            "qt_reached": true,
+            "x": 962.07,
+            "y": 506.46
+        },
+        {
+            "dispatched": "GDS_BTN_BUS",
+            "id": "GDS_BTN_BUS",
+            "notice": "bus -> bus_000",
+            "picked": "GDS_BTN_BUS",
+            "qt_reached": true,
+            "x": 962.2,
+            "y": 539.7
+        },
+        {
+            "dispatched": "GDS_BTN_MENU_OFF",
+            "id": "GDS_BTN_MENU_OFF",
+            "notice": "Menu Off",
+            "picked": "GDS_BTN_MENU_OFF",
+            "qt_reached": true,
+            "x": 784.71,
+            "y": 600.3
+        },
+        {
+            "dispatched": "GDS_BTN_SELECT",
+            "id": "GDS_BTN_SELECT",
+            "notice": "Select: abra una lista en Measure",
+            "picked": "GDS_BTN_SELECT",
+            "qt_reached": true,
+            "x": 874.87,
+            "y": 362.46
+        },
+        {
+            "dispatched": "GDS_BTN_DISPLAY",
+            "id": "GDS_BTN_DISPLAY",
+            "notice": "display -> display_000",
+            "picked": "GDS_BTN_DISPLAY",
+            "qt_reached": true,
+            "x": 953.71,
+            "y": 321.82
+        },
+        {
+            "dispatched": "GDS_BTN_HELP",
+            "id": "GDS_BTN_HELP",
+            "notice": "Help System ON",
+            "picked": "GDS_BTN_HELP",
+            "qt_reached": true,
+            "x": 1012.28,
+            "y": 321.82
+        },
+        {
+            "dispatched": "GDS_BTN_SAVE_RECALL",
+            "id": "GDS_BTN_SAVE_RECALL",
+            "notice": "save_recall -> save_recall_000",
+            "picked": "GDS_BTN_SAVE_RECALL",
+            "qt_reached": true,
+            "x": 1070.85,
+            "y": 321.82
+        },
+        {
+            "dispatched": "GDS_BTN_UTILITY",
+            "id": "GDS_BTN_UTILITY",
+            "notice": "utility -> utility_000",
+            "picked": "GDS_BTN_UTILITY",
+            "qt_reached": true,
+            "x": 1129.42,
+            "y": 321.82
+        },
+        {
+            "dispatched": "GDS_BTN_ZOOM",
+            "id": "GDS_BTN_ZOOM",
+            "notice": "zoom -> zoom_000",
+            "picked": "GDS_BTN_ZOOM",
+            "qt_reached": true,
+            "x": 1071.15,
+            "y": 372.63
+        },
+        {
+            "dispatched": "GDS_BTN_PLAY_PAUSE",
+            "id": "GDS_BTN_PLAY_PAUSE",
+            "notice": "GDS Zoom Play activo",
+            "picked": "GDS_BTN_PLAY_PAUSE",
+            "qt_reached": true,
+            "x": 1071.33,
+            "y": 404.43
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH",
+            "id": "GDS_BTN_SEARCH",
+            "notice": "GDS-1202B: Not supported for this model!",
+            "picked": "GDS_BTN_SEARCH",
+            "qt_reached": true,
+            "x": 961.54,
+            "y": 371.36
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH_LEFT",
+            "id": "GDS_BTN_SEARCH_LEFT",
+            "notice": "GDS-1202B: Not supported for this model!",
+            "picked": "GDS_BTN_SEARCH_LEFT",
+            "qt_reached": true,
+            "x": 933.56,
+            "y": 387.89
+        },
+        {
+            "dispatched": "GDS_BTN_SEARCH_RIGHT",
+            "id": "GDS_BTN_SEARCH_RIGHT",
+            "notice": "GDS-1202B: Not supported for this model!",
+            "picked": "GDS_BTN_SEARCH_RIGHT",
+            "qt_reached": true,
+            "x": 989.65,
+            "y": 387.89
+        },
+        {
+            "dispatched": "GDS_BTN_SET_CLEAR",
+            "id": "GDS_BTN_SET_CLEAR",
+            "notice": "GDS-1202B: Not supported for this model!",
+            "picked": "GDS_BTN_SET_CLEAR",
+            "qt_reached": true,
+            "x": 961.68,
+            "y": 405.71
+        },
+        {
+            "dispatched": "GDS_BTN_HARDCOPY",
+            "id": "GDS_BTN_HARDCOPY",
+            "notice": "Hardcopy guardado: evidencias/hardcopy/gds_hardcopy_0001.png",
+            "picked": "GDS_BTN_HARDCOPY",
+            "qt_reached": true,
+            "x": 784.54,
+            "y": 331.15
+        },
+        {
+            "dispatched": "GDS_BTN_OPTION",
+            "id": "GDS_BTN_OPTION",
+            "notice": "GDS-1202B: Not supported for this model!",
+            "picked": "GDS_BTN_OPTION",
+            "qt_reached": true,
+            "x": 784.74,
+            "y": 644.13
+        },
+        {
+            "dispatched": "GDS_JACK_EXT_TRIG",
+            "id": "GDS_JACK_EXT_TRIG",
+            "notice": "GDS EXT Trigger conectado (1 MΩ // 14 pF, ±2.5 Vpk)",
+            "picked": "GDS_JACK_EXT_TRIG",
+            "qt_reached": true,
+            "x": 1157.62,
+            "y": 745.9
+        },
+        {
+            "dispatched": "GDS_TERM_PROBE_COMP",
+            "id": "GDS_TERM_PROBE_COMP",
+            "notice": "GDS Probe Comp: onda cuadrada 2 Vpp / 1 kHz conectada",
+            "picked": "GDS_TERM_PROBE_COMP",
+            "qt_reached": true,
+            "x": 642.09,
+            "y": 722.3
+        },
+        {
+            "dispatched": "GDS_TERM_GND",
+            "id": "GDS_TERM_GND",
+            "notice": "GDS GND Lug: referencia de tierra chasis 0.000 V PE",
+            "picked": "GDS_TERM_GND",
+            "qt_reached": true,
+            "x": 642.05,
+            "y": 745.52
+        },
+        {
+            "dispatched": "GDS_PORT_USB_HOST",
+            "id": "GDS_PORT_USB_HOST",
+            "notice": "USB Flash Drive Removed",
+            "picked": "GDS_PORT_USB_HOST",
+            "qt_reached": true,
+            "x": 585.65,
+            "y": 733.75
+        },
+        {
+            "dispatched": "GDS_BTN_POWER",
+            "id": "GDS_BTN_POWER",
+            "notice": "GDS-1202B apagado",
+            "picked": "GDS_BTN_POWER",
+            "qt_reached": true,
+            "x": 369.59,
+            "y": 733.96
+        },
+        {
+            "dispatched": "GDS_SIDE_1",
+            "id": "GDS_SIDE_1",
+            "notice": "GDS Tecla lateral S1: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)",
+            "picked": "GDS_SIDE_1",
+            "qt_reached": true,
+            "x": 784.57,
+            "y": 382.22
+        },
+        {
+            "dispatched": "GDS_SIDE_2",
+            "id": "GDS_SIDE_2",
+            "notice": "GDS Tecla lateral S2: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)",
+            "picked": "GDS_SIDE_2",
+            "qt_reached": true,
+            "x": 784.6,
+            "y": 424.41
+        },
+        {
+            "dispatched": "GDS_SIDE_3",
+            "id": "GDS_SIDE_3",
+            "notice": "GDS Tecla lateral S3: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)",
+            "picked": "GDS_SIDE_3",
+            "qt_reached": true,
+            "x": 784.63,
+            "y": 466.68
+        },
+        {
+            "dispatched": "GDS_SIDE_4",
+            "id": "GDS_SIDE_4",
+            "notice": "GDS Tecla lateral S4: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)",
+            "picked": "GDS_SIDE_4",
+            "qt_reached": true,
+            "x": 784.65,
+            "y": 509.01
+        },
+        {
+            "dispatched": "GDS_SIDE_5",
+            "id": "GDS_SIDE_5",
+            "notice": "GDS Tecla lateral S5: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)",
+            "picked": "GDS_SIDE_5",
+            "qt_reached": true,
+            "x": 784.68,
+            "y": 551.4
+        },
+        {
+            "dispatched": "GDM_BTN_DCV",
+            "id": "GDM_BTN_DCV",
+            "notice": "GDM-8341 -> DCV",
+            "picked": "GDM_BTN_DCV",
+            "qt_reached": true,
+            "x": 406.07,
+            "y": 557.64
+        },
+        {
+            "dispatched": "GDM_BTN_ACV",
+            "id": "GDM_BTN_ACV",
+            "notice": "GDM-8341 -> ACV",
+            "picked": "GDM_BTN_ACV",
+            "qt_reached": true,
+            "x": 474.16,
+            "y": 559.44
+        },
+        {
+            "dispatched": "GDM_BTN_OHM",
+            "id": "GDM_BTN_OHM",
+            "notice": "GDM-8341 -> OHM",
+            "picked": "GDM_BTN_OHM",
+            "qt_reached": true,
+            "x": 543,
+            "y": 561.27
+        },
+        {
+            "dispatched": "GDM_BTN_DIODE",
+            "id": "GDM_BTN_DIODE",
+            "notice": "GDM-8341 -> DIODE",
+            "picked": "GDM_BTN_DIODE",
+            "qt_reached": true,
+            "x": 612.61,
+            "y": 563.12
+        },
+        {
+            "dispatched": "GDM_BTN_FREQ",
+            "id": "GDM_BTN_FREQ",
+            "notice": "GDM-8341 -> FREQ",
+            "picked": "GDM_BTN_FREQ",
+            "qt_reached": true,
+            "x": 683.01,
+            "y": 564.99
+        },
+        {
+            "dispatched": "GDM_BTN_2ND",
+            "id": "GDM_BTN_2ND",
+            "notice": "GDM: lectura secundaria",
+            "picked": "GDM_BTN_2ND",
+            "qt_reached": true,
+            "x": 754.2,
+            "y": 566.88
+        },
+        {
+            "dispatched": "GDM_BTN_REL",
+            "id": "GDM_BTN_REL",
+            "notice": "GDM: REL requiere una lectura válida sin HOLD, MX/MN, niveles ni dual",
+            "picked": "GDM_BTN_REL",
+            "qt_reached": true,
+            "x": 402.57,
+            "y": 629.67
+        },
+        {
+            "dispatched": "GDM_BTN_HOLD",
+            "id": "GDM_BTN_HOLD",
+            "notice": "GDM: HOLD requiere V, A, Ω o Hz/P, sin niveles ni lectura dual",
+            "picked": "GDM_BTN_HOLD",
+            "qt_reached": true,
+            "x": 540.1,
+            "y": 634.13
+        },
+        {
+            "dispatched": "GDM_BTN_AUTO",
+            "id": "GDM_BTN_AUTO",
+            "notice": "GDM 2ND: par FREQ + AUTO no permitido según tabla del manual; pulse 2ND para volver",
+            "picked": "GDM_BTN_AUTO",
+            "qt_reached": true,
+            "x": 866.38,
+            "y": 605.58
+        },
+        {
+            "dispatched": "GDM_BTN_RANGE_UP",
+            "id": "GDM_BTN_RANGE_UP",
+            "notice": "GDM 2ND: par FREQ + RANGE_UP no permitido según tabla del manual; pulse 2ND para volver",
+            "picked": "GDM_BTN_RANGE_UP",
+            "qt_reached": true,
+            "x": 867.19,
+            "y": 560.99
+        },
+        {
+            "dispatched": "GDM_BTN_RANGE_DN",
+            "id": "GDM_BTN_RANGE_DN",
+            "notice": "GDM 2ND: par FREQ + RANGE_DN no permitido según tabla del manual; pulse 2ND para volver",
+            "picked": "GDM_BTN_RANGE_DN",
+            "qt_reached": true,
+            "x": 865.49,
+            "y": 650.3
+        },
+        {
+            "dispatched": "GDM_JACK_V",
+            "id": "GDM_JACK_V",
+            "notice": "Puntas GDM-8341 desconectadas",
+            "picked": "GDM_JACK_V",
+            "qt_reached": true,
+            "x": 1121.11,
+            "y": 440.38
+        },
+        {
+            "dispatched": "GDM_JACK_MA",
+            "id": "GDM_JACK_MA",
+            "notice": "Entrada GDM: borne 0,5 A (fusible T0.5A)",
+            "picked": "GDM_JACK_MA",
+            "qt_reached": true,
+            "x": 1044.07,
+            "y": 523.41
+        },
+        {
+            "dispatched": "GDM_JACK_COM",
+            "id": "GDM_JACK_COM",
+            "notice": "Puntas GDM-8341 conectadas",
+            "picked": "GDM_JACK_COM",
+            "qt_reached": true,
+            "x": 1126.25,
+            "y": 525.27
+        },
+        {
+            "dispatched": "GDM_BTN_POWER",
+            "id": "GDM_BTN_POWER",
+            "notice": "GDM-8341 apagado",
+            "picked": "GDM_BTN_POWER",
+            "qt_reached": true,
+            "x": 383.63,
+            "y": 519.1
+        },
+        {
+            "dispatched": "GDM_BTN_SHIFT",
+            "id": "GDM_BTN_SHIFT",
+            "notice": "SHIFT",
+            "picked": "GDM_BTN_SHIFT",
+            "qt_reached": true,
+            "x": 751.3,
+            "y": 576.49
+        },
+        {
+            "dispatched": "GDM_BTN_MXMN",
+            "id": "GDM_BTN_MXMN",
+            "notice": "GDM: MATH requiere lectura válida sin HOLD, REL, MX/MN, COMP, niveles ni dual",
+            "picked": "GDM_BTN_MXMN",
+            "qt_reached": true,
+            "x": 502.09,
+            "y": 568.39
+        },
+        {
+            "dispatched": "GDM_BTN_TRIG",
+            "id": "GDM_BTN_TRIG",
+            "notice": "GDM TRIG: lectura disparada (INT)",
+            "picked": "GDM_BTN_TRIG",
+            "qt_reached": true,
+            "x": 625.28,
+            "y": 572.39
+        },
+        {
+            "dispatched": "GDM_BTN_MENU",
+            "id": "GDM_BTN_MENU",
+            "notice": "GDM MENU: SYSTEM · ←→ elegir · ↓/Enter entrar · SHIFT salir",
+            "picked": "GDM_BTN_MENU",
+            "qt_reached": true,
+            "x": 687.93,
+            "y": 574.43
+        },
+        {
+            "dispatched": "GDM_BTN_LEFT",
+            "id": "GDM_BTN_LEFT",
+            "notice": "GDM MENU: I/O · ←→ elegir · ↓/Enter entrar · SHIFT salir",
+            "picked": "GDM_BTN_LEFT",
+            "qt_reached": true,
+            "x": 812.94,
+            "y": 543.88
+        },
+        {
+            "dispatched": "GDM_BTN_RIGHT",
+            "id": "GDM_BTN_RIGHT",
+            "notice": "GDM MENU: SYSTEM · ←→ elegir · ↓/Enter entrar · SHIFT salir",
+            "picked": "GDM_BTN_RIGHT",
+            "qt_reached": true,
+            "x": 892.13,
+            "y": 546.21
+        },
+        {
+            "dispatched": "GDM_JACK_12A",
+            "id": "GDM_JACK_12A",
+            "notice": "Entrada GDM: borne 10 A / MAX 12 A (shunt 0,01 Ω)",
+            "picked": "GDM_JACK_12A",
+            "qt_reached": true,
+            "x": 1080.51,
+            "y": 551.98
+        },
+        {
+            "dispatched": "GPE_KNOB_CH1_V",
+            "id": "GPE_KNOB_CH1_V",
+            "notice": "GPE-2323 paso FINO (0.01 V / 0.001 A)",
+            "picked": "GPE_KNOB_CH1_V",
+            "qt_reached": true,
+            "x": 866.89,
+            "y": 385.32
+        },
+        {
+            "dispatched": "GPE_KNOB_CH1_I",
+            "id": "GPE_KNOB_CH1_I",
+            "notice": "GPE-2323 paso GRUESO (0.5 V / 0.05 A)",
+            "picked": "GPE_KNOB_CH1_I",
+            "qt_reached": true,
+            "x": 865.41,
+            "y": 475.44
+        },
+        {
+            "dispatched": "GPE_KNOB_CH2_V",
+            "id": "GPE_KNOB_CH2_V",
+            "notice": "GPE-2323 paso FINO (0.01 V / 0.001 A)",
+            "picked": "GPE_KNOB_CH2_V",
+            "qt_reached": true,
+            "x": 1048.6,
+            "y": 385.21
+        },
+        {
+            "dispatched": "GPE_KNOB_CH2_I",
+            "id": "GPE_KNOB_CH2_I",
+            "notice": "GPE-2323 paso GRUESO (0.5 V / 0.05 A)",
+            "picked": "GPE_KNOB_CH2_I",
+            "qt_reached": true,
+            "x": 1044.84,
+            "y": 475.2
+        },
+        {
+            "dispatched": "GPE_BTN_SERIES",
+            "id": "GPE_BTN_SERIES",
+            "notice": "GPE-2323 ON | CH1=10.00V CH2=5.00V | Independent",
+            "picked": "GPE_BTN_SERIES",
+            "qt_reached": true,
+            "x": 932.18,
+            "y": 431.73
+        },
+        {
+            "dispatched": "GPE_BTN_PARALLEL",
+            "id": "GPE_BTN_PARALLEL",
+            "notice": "GPE-2323 OFF | CH1=10.00V CH2=10.00V | Parallel",
+            "picked": "GPE_BTN_PARALLEL",
+            "qt_reached": true,
+            "x": 978.78,
+            "y": 431.69
+        },
+        {
+            "dispatched": "GPE_BTN_SETVIEW",
+            "id": "GPE_BTN_SETVIEW",
+            "notice": "GPE: lectura de salida",
+            "picked": "GPE_BTN_SETVIEW",
+            "qt_reached": true,
+            "x": 938.38,
+            "y": 571.65
+        },
+        {
+            "dispatched": "GPE_BTN_OUTPUT",
+            "id": "GPE_BTN_OUTPUT",
+            "notice": "GPE-2323 ON | CH1=10.00V CH2=10.00V | Parallel",
+            "picked": "GPE_BTN_OUTPUT",
+            "qt_reached": true,
+            "x": 1036.46,
+            "y": 571.67
+        },
+        {
+            "dispatched": "GPE_BTN_POWER",
+            "id": "GPE_BTN_POWER",
+            "notice": "GPE apagada. Arrastre SET VIEW u ON/OFF a POWER para configurar",
+            "picked": "GPE_BTN_POWER",
+            "qt_reached": true,
+            "x": 495.92,
+            "y": 704.3
+        },
+        {
+            "dispatched": "GPE_JACK_CH1_POS",
+            "id": "GPE_JACK_CH1_POS",
+            "notice": "GPE Borne CH1+ (Master +): 0.00 V: salida desactivada (0.000 V)",
+            "picked": "GPE_JACK_CH1_POS",
+            "qt_reached": true,
+            "x": 719.52,
+            "y": 701.53
+        },
+        {
+            "dispatched": "GPE_JACK_CH1_NEG",
+            "id": "GPE_JACK_CH1_NEG",
+            "notice": "GPE Borne CH1− (retorno Master): salida desactivada (0.000 V)",
+            "picked": "GPE_JACK_CH1_NEG",
+            "qt_reached": true,
+            "x": 781.74,
+            "y": 701.34
+        },
+        {
+            "dispatched": "GPE_JACK_GND",
+            "id": "GPE_JACK_GND",
+            "notice": "GPE Borne GND: tierra de protección chasis PE = 0.000 V",
+            "picked": "GPE_JACK_GND",
+            "qt_reached": true,
+            "x": 843.89,
+            "y": 701.14
+        },
+        {
+            "dispatched": "GPE_JACK_CH2_POS",
+            "id": "GPE_JACK_CH2_POS",
+            "notice": "GPE Borne CH2+ (Slave): 0.00 V: salida desactivada (0.000 V)",
+            "picked": "GPE_JACK_CH2_POS",
+            "qt_reached": true,
+            "x": 905.98,
+            "y": 700.95
+        },
+        {
+            "dispatched": "GPE_JACK_CH2_NEG",
+            "id": "GPE_JACK_CH2_NEG",
+            "notice": "GPE Borne CH2− (retorno Slave): salida desactivada (0.000 V)",
+            "picked": "GPE_JACK_CH2_NEG",
+            "qt_reached": true,
+            "x": 968.01,
+            "y": 700.75
+        },
+        {
+            "dispatched": "HAN_KNOB_MAIN",
+            "id": "HAN_KNOB_MAIN",
+            "notice": "Hantek: Dial confirmado (freq)",
+            "picked": "HAN_KNOB_MAIN",
+            "qt_reached": true,
+            "x": 1053.42,
+            "y": 459.68
+        },
+        {
+            "dispatched": "HAN_BTN_WAVE",
+            "id": "HAN_BTN_WAVE",
+            "notice": "Hantek: wave",
+            "picked": "HAN_BTN_WAVE",
+            "qt_reached": true,
+            "x": 822.38,
+            "y": 576.59
+        },
+        {
+            "dispatched": "HAN_BTN_OUT1",
+            "id": "HAN_BTN_OUT1",
+            "notice": "Hantek: CH1 OFF",
+            "picked": "HAN_BTN_OUT1",
+            "qt_reached": true,
+            "x": 1009.67,
+            "y": 569.75
+        },
+        {
+            "dispatched": "HAN_BTN_LOAD",
+            "id": "HAN_BTN_LOAD",
+            "notice": "Hantek: Setting",
+            "picked": "HAN_BTN_LOAD",
+            "qt_reached": true,
+            "x": 822.61,
+            "y": 612.11
+        },
+        {
+            "dispatched": "HAN_SK_FREQ",
+            "id": "HAN_SK_FREQ",
+            "notice": "Hantek: Frequency",
+            "picked": "HAN_SK_FREQ",
+            "qt_reached": true,
+            "x": 499.02,
+            "y": 620.19
+        },
+        {
+            "dispatched": "HAN_SK_AMP",
+            "id": "HAN_SK_AMP",
+            "notice": "Hantek: Amplitude",
+            "picked": "HAN_SK_AMP",
+            "qt_reached": true,
+            "x": 567.15,
+            "y": 617.37
+        },
+        {
+            "dispatched": "HAN_SK_OFFSET",
+            "id": "HAN_SK_OFFSET",
+            "notice": "Hantek: Offset",
+            "picked": "HAN_SK_OFFSET",
+            "qt_reached": true,
+            "x": 633.87,
+            "y": 614.61
+        },
+        {
+            "dispatched": "HAN_SK_PHASE",
+            "id": "HAN_SK_PHASE",
+            "notice": "Hantek: Phase",
+            "picked": "HAN_SK_PHASE",
+            "qt_reached": true,
+            "x": 699.22,
+            "y": 611.9
+        },
+        {
+            "dispatched": "HAN_BTN_LEFT",
+            "id": "HAN_BTN_LEFT",
+            "notice": "Hantek: Cambio de posición decimal",
+            "picked": "HAN_BTN_LEFT",
+            "qt_reached": true,
+            "x": 1009.83,
+            "y": 529.82
+        },
+        {
+            "dispatched": "HAN_BTN_RIGHT",
+            "id": "HAN_BTN_RIGHT",
+            "notice": "Hantek: Cambio de posición decimal",
+            "picked": "HAN_BTN_RIGHT",
+            "qt_reached": true,
+            "x": 1089.65,
+            "y": 527.44
+        },
+        {
+            "dispatched": "HAN_BTN_PWR",
+            "id": "HAN_BTN_PWR",
+            "notice": "Hantek: OFF",
+            "picked": "HAN_BTN_PWR",
+            "qt_reached": true,
+            "x": 349.7,
+            "y": 623.28
+        },
+        {
+            "dispatched": "HAN_BTN_UTILITY",
+            "id": "HAN_BTN_UTILITY",
+            "notice": "Hantek: utility",
+            "picked": "HAN_BTN_UTILITY",
+            "qt_reached": true,
+            "x": 876.44,
+            "y": 619.28
+        },
+        {
+            "dispatched": "HAN_BTN_DEFAULT",
+            "id": "HAN_BTN_DEFAULT",
+            "notice": "Hantek: P: 1 kHz · 200 mVpp · HighZ · CH1/2 OFF",
+            "picked": "HAN_BTN_DEFAULT",
+            "qt_reached": true,
+            "x": 342,
+            "y": 436.51
+        },
+        {
+            "dispatched": "HAN_BTN_HELP",
+            "id": "HAN_BTN_HELP",
+            "notice": "Hantek: Ayuda · ? para salir",
+            "picked": "HAN_BTN_HELP",
+            "qt_reached": true,
+            "x": 343.82,
+            "y": 490.68
+        },
+        {
+            "dispatched": "HAN_BTN_MOD",
+            "id": "HAN_BTN_MOD",
+            "notice": "Hantek: Modulación activa: AM (13 modos en F1)",
+            "picked": "HAN_BTN_MOD",
+            "qt_reached": true,
+            "x": 927.6,
+            "y": 573.79
+        },
+        {
+            "dispatched": "HAN_BTN_SWEEP",
+            "id": "HAN_BTN_SWEEP",
+            "notice": "Hantek: Sweep ON (Linear: 100..1000 Hz)",
+            "picked": "HAN_BTN_SWEEP",
+            "qt_reached": true,
+            "x": 876.32,
+            "y": 583.87
+        },
+        {
+            "dispatched": "HAN_BTN_BURST",
+            "id": "HAN_BTN_BURST",
+            "notice": "Hantek: Burst ON (TRIG · 3 ciclos)",
+            "picked": "HAN_BTN_BURST",
+            "qt_reached": true,
+            "x": 927.62,
+            "y": 608.95
+        },
+        {
+            "dispatched": "HAN_BTN_TRIGGER",
+            "id": "HAN_BTN_TRIGGER",
+            "notice": "Hantek CH1 Trigger manual #1",
+            "picked": "HAN_BTN_TRIGGER",
+            "qt_reached": true,
+            "x": 927.64,
+            "y": 641.27
+        },
+        {
+            "dispatched": "HAN_BTN_CHANNEL",
+            "id": "HAN_BTN_CHANNEL",
+            "notice": "Hantek: editar CH2",
+            "picked": "HAN_BTN_CHANNEL",
+            "qt_reached": true,
+            "x": 824.55,
+            "y": 646.2
+        },
+        {
+            "dispatched": "HAN_BTN_OUT2",
+            "id": "HAN_BTN_OUT2",
+            "notice": "Hantek: CH2 ON",
+            "picked": "HAN_BTN_OUT2",
+            "qt_reached": true,
+            "x": 1087.65,
+            "y": 567.92
+        },
+        {
+            "dispatched": "HAN_PORT_USB_HOST",
+            "id": "HAN_PORT_USB_HOST",
+            "notice": "Hantek: USB Host listo (Store/Recall S1..S10, slot actual S1)",
+            "picked": "HAN_PORT_USB_HOST",
+            "qt_reached": true,
+            "x": 345.5,
+            "y": 556.8
+        },
+        {
+            "dispatched": "HAN_JACK_OUT1",
+            "id": "HAN_JACK_OUT1",
+            "notice": "Hantek: BNC CH1 (OFF · HighZ · sine)",
+            "picked": "HAN_JACK_OUT1",
+            "qt_reached": true,
+            "x": 1027.12,
+            "y": 616.78
+        },
+        {
+            "dispatched": "HAN_JACK_OUT2",
+            "id": "HAN_JACK_OUT2",
+            "notice": "Hantek: BNC CH2 (ON · HighZ · sine)",
+            "picked": "HAN_JACK_OUT2",
+            "qt_reached": true,
+            "x": 1104.28,
+            "y": 613.35
+        },
+        {
+            "dispatched": "HAN_SK_BACK",
+            "id": "HAN_SK_BACK",
+            "notice": "Hantek: Volver",
+            "picked": "HAN_SK_BACK",
+            "qt_reached": true,
+            "x": 428.61,
+            "y": 624.45
+        },
+        {
+            "dispatched": "HAN_SK_WAVE",
+            "id": "HAN_SK_WAVE",
+            "notice": "Hantek: Sin asignación en este menú",
+            "picked": "HAN_SK_WAVE",
+            "qt_reached": true,
+            "x": 764.62,
+            "y": 610.47
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_1",
+            "id": "HAN_BTN_KEY_1",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_1",
+            "qt_reached": true,
+            "x": 823.12,
+            "y": 424.73
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_2",
+            "id": "HAN_BTN_KEY_2",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_2",
+            "qt_reached": true,
+            "x": 875.76,
+            "y": 424.1
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_3",
+            "id": "HAN_BTN_KEY_3",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_3",
+            "qt_reached": true,
+            "x": 927.52,
+            "y": 423.48
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_4",
+            "id": "HAN_BTN_KEY_4",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_4",
+            "qt_reached": true,
+            "x": 823.37,
+            "y": 462.49
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_5",
+            "id": "HAN_BTN_KEY_5",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_5",
+            "qt_reached": true,
+            "x": 875.89,
+            "y": 461.55
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_6",
+            "id": "HAN_BTN_KEY_6",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_6",
+            "qt_reached": true,
+            "x": 927.54,
+            "y": 460.61
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_7",
+            "id": "HAN_BTN_KEY_7",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_7",
+            "qt_reached": true,
+            "x": 823.61,
+            "y": 500.1
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_8",
+            "id": "HAN_BTN_KEY_8",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_8",
+            "qt_reached": true,
+            "x": 876.02,
+            "y": 498.83
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_9",
+            "id": "HAN_BTN_KEY_9",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_9",
+            "qt_reached": true,
+            "x": 927.56,
+            "y": 497.59
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_DOT",
+            "id": "HAN_BTN_KEY_DOT",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_DOT",
+            "qt_reached": true,
+            "x": 823.85,
+            "y": 537.54
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_0",
+            "id": "HAN_BTN_KEY_0",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_0",
+            "qt_reached": true,
+            "x": 876.15,
+            "y": 535.97
+        },
+        {
+            "dispatched": "HAN_BTN_KEY_SIGN",
+            "id": "HAN_BTN_KEY_SIGN",
+            "notice": "Hantek: Seleccione unidad para confirmar",
+            "picked": "HAN_BTN_KEY_SIGN",
+            "qt_reached": true,
+            "x": 927.58,
+            "y": 534.41
+        }
+    ],
+    "reference_workflow_only": false,
+    "schematic_n04_only": false,
+    "schematic_only": false,
+    "static_pick_areas": 72,
+    "timestamp": "2026-12-16T20:59:31Z",
+    "uno_only": false,
+    "workshop_only": false
+}

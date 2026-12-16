@@ -154,6 +154,9 @@ struct TinySaSocState {
     uint16_t gpio_ext_idr[6];
     uint32_t adc_regs[2][32];
     uint32_t adc_common[4];
+    bool     touch_pressed;
+    int      touch_x;
+    int      touch_y;
 
     QEMUTimer *tim2_timer;
     int64_t  tim2_base_ns;
@@ -626,6 +629,23 @@ static void sa_handle_ctl_line(TinySaSocState *s, char *line)
         } else {
             sa_ctl_reply(s, "ERR bad BTN\n");
         }
+    } else if (strncmp(line, "TOUCH ", 6) == 0) {
+        /* TOUCH <x> <y> <pressed:0|1> (480x320 logical LCD coordinates) */
+        int tx = 0, ty = 0, pressed = 0;
+        if (sscanf(line + 6, "%d %d %d", &tx, &ty, &pressed) == 3) {
+            if (tx < 0) tx = 0;
+            if (tx >= SA_LCD_W) tx = SA_LCD_W - 1;
+            if (ty < 0) ty = 0;
+            if (ty >= SA_LCD_H) ty = SA_LCD_H - 1;
+            s->touch_x = tx;
+            s->touch_y = ty;
+            s->touch_pressed = (pressed != 0);
+            snprintf(reply, sizeof(reply), "OK touch=%d,%d pressed=%d\n",
+                     s->touch_x, s->touch_y, s->touch_pressed ? 1 : 0);
+            sa_ctl_reply(s, reply);
+        } else {
+            sa_ctl_reply(s, "ERR bad TOUCH args\n");
+        }
     } else {
         sa_ctl_reply(s, "ERR unknown cmd\n");
     }
@@ -816,7 +836,16 @@ static uint64_t sa_adc_read(void *opaque, hwaddr off, unsigned size)
     if (reg >= 32) return 0;
     if (reg == 16) {
         s->adc_regs[unit][0] &= ~(1u << 2);
-        return (unit == 0) ? 2480u : 0u;
+        if (unit == 0) return 2480u;
+        if (!s->touch_pressed) return 0u;
+        uint32_t sq1 = (s->adc_regs[unit][12] >> 6) & 0x1Fu;
+        if (sq1 == 12u || sq1 == 1u) {
+            return (uint32_t)((s->touch_x * 3800) / (SA_LCD_W - 1) + 150);
+        }
+        if (sq1 == 11u || sq1 == 2u) {
+            return (uint32_t)((s->touch_y * 3800) / (SA_LCD_H - 1) + 150);
+        }
+        return 2048u;
     }
     return s->adc_regs[unit][reg];
 }

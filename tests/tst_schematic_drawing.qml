@@ -94,7 +94,7 @@ Item {
         }
         function add(kind,x,y) {
             const n=ed.pieceCount
-            if (ed.assemblable(kind)) click("edPlace"+kind)
+            if (ed.quickSymbols.includes(kind)) click("edPlace"+kind)
             else verify(ed.pickSymbol(kind))
             clickAt(x,y)
             compare(ed.pieceCount,n+1,kind+" en hoja")
@@ -657,6 +657,13 @@ Item {
             tryVerify(function(){return traces.junctions.some(j=>j.pin==="CH1.b")})
             compare(ed.nets["R1.a"],"0")
             compare(host.boardRequests,0)
+            const draft=ed.documentFromDrawing()
+            compare(draft.pins.length,7)
+            compare(draft.pins.find(p=>p.id==="RV1" && p.pin==="c").net,ed.nets["R1.b"])
+            click("edPreview")
+            compare(host.boardRequests,1)
+            compare(ed.message,"Prueba sin mesa")
+            verify(!ed.ready)
         }
         function test_technical_sheet_reduces_idle_pin_badges() {
             add("R",.20,.50); add("R",.77,.50)

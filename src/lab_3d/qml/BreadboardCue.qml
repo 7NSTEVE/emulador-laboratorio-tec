@@ -128,6 +128,24 @@ Item {
         if (contact.sourceLabel) return contact.sourceLabel + " → " + contact.label
         return contact.label + " · Libre"
     }
+    // The catalogue closes before the first click. Keep the order of the
+    // two terminals next to the socket, including for a custom capacitor.
+    function placementTerminal(second: bool): string {
+        const kind = tool === "CUSTOM" ? controller.customCompKind : tool
+        switch (kind) {
+        case "LED": case "D_1N4148": case "ZENER_5V1":
+            return second ? "el cátodo" : "el ánodo"
+        case "CP":
+            return second ? "el negativo (−)" : "el positivo (+)"
+        case "wire":
+            return second ? "el otro extremo" : "el primer extremo"
+        case "R": case "C": case "L": case "R_1k": case "R_10k": case "R_1M":
+        case "C_10n": case "C_100u": case "L_10mH": case "NTC": case "LDR":
+        case "SW": case "FUSE_1A":
+            return second ? "la patilla B" : "la patilla A"
+        default: return ""
+        }
+    }
     readonly property string instruction: {
         if (bendEditing && contact) {
             if (!pending) return "Seleccione un extremo de un puente. Sus contactos no cambian."
@@ -139,17 +157,24 @@ Item {
         if (currentOpen && !busy) return currentOpen.placing
                 ? "Elija dónde reinsertarla." : "Sin contacto eléctrico en esa patilla."
         if (!contact) return ""
-        if (bridgesCH1) return "Conectar aquí uniría los dos bornes de la fuente."
+        // A free neighbour on the same strip shares its electrical node.
+        // Never suggest it as a remedy for a short or a bypassed component.
+        if (contact.bridgesCH1) return "Esta tira uniría los dos bornes de la fuente. Elija otra red o pulse Esc."
         if (shunted) return "A y B están unidos por cobre. Revise las tiras y los puentes."
+        if (pending && !contact.sameHole && contact.sameNode) {
+            const origin = controller.holeLabel(pending)
+            return (contact.sameStrip ? "Esta tira ya conecta con " : "Ya hay conexión por cable con ") +
+                   origin + ". Elija otra red o pulse Esc."
+        }
         if (busy) return contact.alternativeLabel
                 ? "En la misma tira: " + contact.alternativeLabel + " libre."
                 : "No quedan orificios libres en esa tira."
-        if (contact.sameHole) return "Elija otro orificio para el segundo punto."
-        if (joined) return contact.sameStrip
-                ? "Ambos puntos comparten la tira de cobre."
-                : "Un cable ya une estos puntos."
-        if (pending) return controller.holeLabel(pending) + " → " + contact.label + "  ·  " + contact.strip
+        const terminal = placementTerminal(!!pending)
+        if (contact.sameHole) return "Elija otro orificio para " + (terminal || "el segundo punto") + ". Esc cancela."
+        if (pending) return controller.holeLabel(pending) + " → " + contact.label + " · " + contact.strip +
+                (terminal ? ". Clic para colocar " + terminal : "") + ". Esc cancela."
         if (tool === "move" && contact.movingId) return contact.movingId + " · Elija el nuevo punto A."
+        if (terminal) return contact.strip + " · Clic para colocar " + terminal + "."
         return contact.strip
     }
 

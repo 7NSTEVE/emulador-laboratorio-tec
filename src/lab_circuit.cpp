@@ -77,7 +77,8 @@ DmmMode parseDmmMode(const std::string& m) {
     if (m == "CAP" || m == "Capacitancia") return DmmMode::CAP;
     if (m == "FREQ" || m == "PERIOD" || m == "Frecuencia") return DmmMode::FREQ;
     if (m == "DBM" || m == "dBm") return DmmMode::DBM;
-    if (m == "DCACV" || m == "DC+AC") return DmmMode::DCACV;
+    if (m == "DCACV" || m == "DC+AC" || m == "DC+ACV") return DmmMode::DCACV;
+    if (m == "DCACI" || m == "DC+ACI") return DmmMode::DCACI;
     return DmmMode::DCV;
 }
 
@@ -88,6 +89,8 @@ SourceDesc::Type parseWaveType(const std::string& w) {
     if (w == "triangle") return SourceDesc::Type::Triangle;
     if (w == "ramp") return SourceDesc::Type::Ramp;
     if (w == "noise") return SourceDesc::Type::Noise;
+    if (w == "arb") return SourceDesc::Type::Arb;
+    if (w == "harmonic") return SourceDesc::Type::Harmonic;
     return SourceDesc::Type::Sine;
 }
 
@@ -538,8 +541,15 @@ static void evaluateScopeMathTraces(const ScopeState& sc, LabBenchOutput& out) {
     out.mathSamples.clear(); out.mathStats={}; out.ch1Fft={};
     out.xyPoints.clear();
     out.phaseValid=false; out.phase21Deg=0.;
-    if (sc.fftOn && out.ch1Connected && !out.ch1Acq.samples.empty())
-        out.ch1Fft=computeFFT(out.ch1Acq.samples,out.dt);
+    if (sc.fftOn) {
+        const bool useCh2 = (sc.fftSource == 2 && sc.ch2On && out.ch2Connected && !out.ch2Acq.samples.empty());
+        const auto& fftSrc = useCh2 ? out.ch2Acq.samples : out.ch1Acq.samples;
+        const bool srcOk = useCh2 || (out.ch1Connected && !out.ch1Acq.samples.empty());
+        if (srcOk) {
+            const auto win = static_cast<FftWindow>(std::clamp(sc.fftWindow, 0, 3));
+            out.ch1Fft = computeFFT(fftSrc, out.dt, win);
+        }
+    }
     if (!sc.ch1On || !sc.ch2On || !out.ch1Connected || !out.ch2Connected ||
         out.ch1Acq.samples.size()!=out.ch2Acq.samples.size()) return;
     if (sc.xyMode) {
@@ -563,7 +573,7 @@ static void evaluateScopeMathTraces(const ScopeState& sc, LabBenchOutput& out) {
     // This path only represents V and V². An uncalibrated current input
     // must not be reported as voltage, power or a squared voltage.
     if (sc.ch1CurrentProbe || sc.ch2CurrentProbe) return;
-    if (sc.fftOn || sc.mathMode<1 || sc.mathMode>3 ||
+    if (sc.fftOn || sc.mathMode<1 || sc.mathMode>4 ||
         (sc.mathA!=1 && sc.mathA!=2) || (sc.mathB!=1 && sc.mathB!=2)) return;
     const auto& a=(sc.mathA==1?out.ch1Acq:out.ch2Acq).samples;
     const auto& b=(sc.mathB==1?out.ch1Acq:out.ch2Acq).samples;
@@ -571,7 +581,11 @@ static void evaluateScopeMathTraces(const ScopeState& sc, LabBenchOutput& out) {
     for (size_t i=0;i<a.size();++i) {
         if (sc.mathMode == 1) out.mathSamples[i] = a[i] - b[i];
         else if (sc.mathMode == 2) out.mathSamples[i] = a[i] + b[i];
-        else out.mathSamples[i] = a[i] * b[i];
+        else if (sc.mathMode == 3) out.mathSamples[i] = a[i] * b[i];
+        else {
+            const double den = std::fabs(b[i]) < 1e-4 ? (b[i] < 0.0 ? -1e-4 : 1e-4) : b[i];
+            out.mathSamples[i] = std::clamp(a[i] / den, -1e4, 1e4);
+        }
     }
     out.mathStats=analyzeTrace(out.mathSamples,out.dt);
     out.mathAcq.samples = out.mathSamples;
@@ -723,8 +737,8 @@ static bool trackUntappedSeries(std::vector<Element>& els, const PsuState& psu, 
 
 // Range-dependent loading shared by the DC stamp and the series export.
 // A floor of zero invokes the initial input range, not an ideal voltmeter.
-static double dcvBenchLoad(double manualFullScale, double autoFloor = 0.0) {
-    return dmmInputOhms(manualFullScale > 0.0 ? manualFullScale : autoFloor);
+static double dcvBenchLoad(double manualFullScale, double autoFloor = 0.0, bool highInputZ = false) {
+    return dmmInputOhms(manualFullScale > 0.0 ? manualFullScale : autoFloor, highInputZ);
 }
 
 // El cursor recorre todo el elemento. La resistencia mínima evita un
@@ -890,6 +904,68 @@ static SeriesPolicy regulateSeries(std::vector<Element>& els, const LabBenchStat
 
 // A trial is side-effect free. In DCV AUTO the next trial may require
 // a different physical input resistor, not just a new display scale.
+static SourceDesc makeGenSourceDesc(const GenState& cfg, double scale) {
+    SourceDesc sd;
+    sd.type = parseWaveType(cfg.wave);
+    sd.freq = cfg.freq;
+    sd.value = cfg.offset * scale;
+    sd.vpp = cfg.vpp * scale;
+    sd.offset = cfg.offset * scale;
+    sd.phaseDeg = cfg.phaseDeg;
+    sd.duty = cfg.duty;
+    std::string mm = cfg.modMode;
+    for (char& ch : mm) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    if (mm == "am") sd.modMode = SourceDesc::ModMode::AM;
+    else if (mm == "dsbam" || mm == "dsb-am" || mm == "dsb_am") sd.modMode = SourceDesc::ModMode::DSBAM;
+    else if (mm == "fm") sd.modMode = SourceDesc::ModMode::FM;
+    else if (mm == "pm") sd.modMode = SourceDesc::ModMode::PM;
+    else if (mm == "ask" || mm == "2ask") sd.modMode = SourceDesc::ModMode::ASK;
+    else if (mm == "fsk" || mm == "2fsk") sd.modMode = SourceDesc::ModMode::FSK;
+    else if (mm == "3fsk" || mm == "fsk3") sd.modMode = SourceDesc::ModMode::FSK3;
+    else if (mm == "4fsk" || mm == "fsk4") sd.modMode = SourceDesc::ModMode::FSK4;
+    else if (mm == "psk" || mm == "2psk") sd.modMode = SourceDesc::ModMode::PSK;
+    else if (mm == "bpsk") sd.modMode = SourceDesc::ModMode::BPSK;
+    else if (mm == "qpsk") sd.modMode = SourceDesc::ModMode::QPSK;
+    else if (mm == "osk") sd.modMode = SourceDesc::ModMode::OSK;
+    else if (mm == "pwm") sd.modMode = SourceDesc::ModMode::PWM;
+    else sd.modMode = SourceDesc::ModMode::None;
+    sd.modShape = cfg.modShape;
+    sd.modFreqHz = cfg.modFreqHz;
+    sd.modDepthPct = cfg.modDepthPct;
+    sd.fmDevHz = cfg.fmDevHz;
+    sd.pmDevDeg = cfg.pmDevDeg;
+    sd.fskHopFreqHz = cfg.fskHopFreqHz;
+    sd.fskHop2FreqHz = cfg.fskHop2FreqHz;
+    sd.fskHop3FreqHz = cfg.fskHop3FreqHz;
+    sd.askAmpVpp = cfg.askAmpVpp * scale;
+    sd.oskTimeS = cfg.oskTimeS;
+    sd.pwmDevDuty = cfg.pwmDevDuty;
+    sd.rampSymmetry = cfg.rampSymmetry;
+    sd.leadEdgeS = cfg.leadEdgeS;
+    sd.trailEdgeS = cfg.trailEdgeS;
+    sd.sweepOn = cfg.sweepOn;
+    sd.sweepLog = cfg.sweepLog;
+    sd.sweepStartHz = cfg.sweepStartHz;
+    sd.sweepStopHz = cfg.sweepStopHz;
+    sd.sweepTimeS = cfg.sweepTimeS;
+    sd.sweepRetTimeS = cfg.sweepRetTimeS;
+    sd.sweepHoldTimeS = cfg.sweepHoldTimeS;
+    sd.burstOn = cfg.burstOn;
+    sd.burstCycles = cfg.burstCycles;
+    sd.burstPeriodS = cfg.burstPeriodS;
+    sd.burstPhaseDeg = cfg.burstPhaseDeg;
+    sd.burstMode = cfg.burstMode;
+    sd.gatePolarityPos = cfg.gatePolarityPos;
+    sd.trigSource = cfg.trigSource;
+    sd.manualTrigSeq = cfg.manualTrigSeq;
+    sd.arbPreset = cfg.arbPreset;
+    sd.harmonicOrder = cfg.harmonicOrder;
+    sd.harmonicType = cfg.harmonicType;
+    sd.harmonicAmpRatio = cfg.harmonicAmpRatio;
+    sd.harmonicPhaseDeg = cfg.harmonicPhaseDeg;
+    return sd;
+}
+
 template<class Canonical>
 static void stampBenchGenerators(std::vector<Element>& els, const LabBenchState& st, Canonical& CN) {
     auto stampGenerator = [&](const GenState& cfg, const std::string& id) {
@@ -897,30 +973,7 @@ static void stampBenchGenerators(std::vector<Element>& els, const LabBenchState&
         Element g; g.id = id + "_V"; g.kind = Element::Kind::VSource;
         g.a = id + "_INT"; g.b = CN("GEN_GND");
         const double scale = cfg.load50 ? 2.0 : 1.0;
-        g.source.type = parseWaveType(cfg.wave); g.source.freq = cfg.freq;
-        g.source.value = cfg.offset * scale;
-        g.source.vpp = cfg.vpp * scale; g.source.offset = cfg.offset * scale;
-        g.source.phaseDeg = cfg.phaseDeg; g.source.duty = cfg.duty;
-        if (cfg.modMode == "am" || cfg.modMode == "AM") g.source.modMode = SourceDesc::ModMode::AM;
-        else if (cfg.modMode == "fm" || cfg.modMode == "FM") g.source.modMode = SourceDesc::ModMode::FM;
-        else if (cfg.modMode == "pm" || cfg.modMode == "PM") g.source.modMode = SourceDesc::ModMode::PM;
-        else if (cfg.modMode == "fsk" || cfg.modMode == "FSK") g.source.modMode = SourceDesc::ModMode::FSK;
-        else if (cfg.modMode == "pwm" || cfg.modMode == "PWM") g.source.modMode = SourceDesc::ModMode::PWM;
-        else g.source.modMode = SourceDesc::ModMode::None;
-        g.source.modFreqHz = cfg.modFreqHz;
-        g.source.modDepthPct = cfg.modDepthPct;
-        g.source.fmDevHz = cfg.fmDevHz;
-        g.source.pmDevDeg = cfg.pmDevDeg;
-        g.source.fskHopFreqHz = cfg.fskHopFreqHz;
-        g.source.pwmDevDuty = cfg.pwmDevDuty;
-        g.source.sweepOn = cfg.sweepOn;
-        g.source.sweepLog = cfg.sweepLog;
-        g.source.sweepStartHz = cfg.sweepStartHz;
-        g.source.sweepStopHz = cfg.sweepStopHz;
-        g.source.sweepTimeS = cfg.sweepTimeS;
-        g.source.burstOn = cfg.burstOn;
-        g.source.burstCycles = cfg.burstCycles;
-        g.source.burstPeriodS = cfg.burstPeriodS;
+        g.source = makeGenSourceDesc(cfg, scale);
         els.push_back(g);
         Element rg; rg.id = id + "_RS"; rg.kind = Element::Kind::Resistor;
         rg.a = g.a; rg.b = CN(id + "_OUT"); rg.R = 50.0;
@@ -1032,25 +1085,36 @@ static MeterLoads stampBenchMeters(std::vector<Element>& els, const LabBenchStat
         else if (sc.probe2!="off") ground("GEN_SCOPE_RETURN",sc.gnd2,"GEN_GND");
     }
 
-    // DMM GDM-8341 dentro del circuito (con impedancia o shunt real del rango)
+    // DMM GDM-8341 dentro del circuito (con impedancia o shunt real del rango; borne V, 0.5 A o 10 A/12 A)
     DmmMode dm = parseDmmMode(st.dmm.mode);
-    const bool wantsI = dm==DmmMode::DCI || dm==DmmMode::ACI;
+    const bool wantsI = dm==DmmMode::DCI || dm==DmmMode::ACI || dm==DmmMode::DCACI;
+    const bool freqCurrentJack = (dm == DmmMode::FREQ) && (st.dmm.freqInJack == "500mA" || st.dmm.freqInJack == "10A");
+    const bool highJack = st.dmm.highJack && !st.dmm.lowJack;
+    const bool lowJack = st.dmm.lowJack;
+    const bool currentJack = lowJack || highJack;
     const double fs=dm==DmmMode::OHM && st.dmm.manualFullScale>0.
         ? measureDmm(0.,dm,st.dmm.manualFullScale).fullScale : autoFloor;
     const MeterExcitation probeDrive=dm==DmmMode::OHM ? ohmsDrive(fs) : MeterExcitation{.00083,6.,0.};
     const bool bothLeads = !st.dmm.probeR.empty() && !st.dmm.probeB.empty();
-    out.jackMismatch = bothLeads && (wantsI != st.dmm.lowJack);
-    const double shunt = dmmShuntOhms(st.dmm.manualFullScale>0 && st.dmm.manualFullScale<=.5 && wantsI
-                                        ? st.dmm.manualFullScale : .05);
+    const bool wantsCurrentJack = wantsI || freqCurrentJack;
+    const bool freqJackMismatch = freqCurrentJack &&
+        ((st.dmm.freqInJack == "500mA" && !lowJack) || (st.dmm.freqInJack == "10A" && !highJack));
+    out.jackMismatch = bothLeads && ((wantsCurrentJack != currentJack) || freqJackMismatch);
+    const double shunt = highJack
+        ? dmmShuntOhms(10.0) // 0.01 Ohm (GDM-8341 Rev. D p. 151)
+        : dmmShuntOhms(st.dmm.manualFullScale>0 && st.dmm.manualFullScale<=.5 && wantsI
+                       ? st.dmm.manualFullScale : .05);
+    const bool activeFuseOpen = (lowJack && st.dmm.fuseOpen) || (highJack && st.dmm.fuse12AOpen);
     if (st.dmm.fuseOpen) out.warnings.push_back("Fusible virtual de mA abierto");
+    if (st.dmm.fuse12AOpen) out.warnings.push_back("Fusible virtual de 12 A abierto");
     if (out.jackMismatch) out.warnings.push_back("Función y borne no coinciden: revise las puntas");
     if (st.dmm.probeR.empty()!=st.dmm.probeB.empty()) out.warnings.push_back("Falta una punta del multímetro");
     if (bothLeads) {
         std::string nr = CN(st.dmm.probeR), nb = CN(st.dmm.probeB);
         if (nr != nb) {
-            out.dmmConnected = !out.jackMismatch && !(st.dmm.lowJack && st.dmm.fuseOpen);
-            if (st.dmm.lowJack) {
-                if (!st.dmm.fuseOpen) {
+            out.dmmConnected = !out.jackMismatch && !activeFuseOpen;
+            if (currentJack) {
+                if (!activeFuseOpen) {
                     Element e; e.id="DMM_BURDEN"; e.kind=Element::Kind::Resistor;
                     e.a=nr; e.b=nb; e.R=shunt; els.push_back(e);
                     if (st.psu.on && ((nr==CN("PSU_POS") && nb==CN("PSU_NEG")) ||
@@ -1061,7 +1125,7 @@ static MeterLoads stampBenchMeters(std::vector<Element>& els, const LabBenchStat
                 // A current function on the V jack must not move the red lead.
             } else if (dm == DmmMode::DCV || dm == DmmMode::ACV || dm == DmmMode::FREQ || dm == DmmMode::DBM || dm == DmmMode::DCACV) {
                 Element e; e.id = "DMM_RIN"; e.kind = Element::Kind::Resistor; e.a = nr; e.b = nb;
-                e.R = dcvBenchLoad(st.dmm.manualFullScale, autoFloor);
+                e.R = dcvBenchLoad(st.dmm.manualFullScale, autoFloor, st.dmm.highInputZ);
                 if (dm == DmmMode::ACV || dm == DmmMode::DBM || dm == DmmMode::DCACV) {
                     // GW Instek GDM-834X p.152: primary ACV 1 MΩ || 100 pF.
                     // Stamp once, independently of range/REL and secondary display selection.
@@ -1107,7 +1171,7 @@ static MeterLoads stampBenchMeters(std::vector<Element>& els, const LabBenchStat
             };
             const bool canReadZero=(dm==DmmMode::DCV && st.dmm.mode=="DCV") ||
                 dm==DmmMode::ACV || dm==DmmMode::OHM || dm==DmmMode::CONT || dm==DmmMode::DIODE;
-            out.dmmConnected = !st.dmm.lowJack && !out.jackMismatch && canReadZero &&
+            out.dmmConnected = !currentJack && !out.jackMismatch && canReadZero &&
                 contact(st.dmm.probeR) && contact(st.dmm.probeB);
             out.warnings.push_back(out.dmmConnected ? "Puntas en el mismo nodo: diferencia nula"
                                                     : "Puntas sin par de medida válido");
@@ -1211,6 +1275,22 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
 
     std::vector<Element> els;
     stampBenchGpe(els, st, CN);
+    // GPE-2323 green GND binding post is bonded to chassis PE ("0") when wired.
+    {
+        bool psuGndWired = false;
+        for (const auto& w : st.wires) {
+            if (rawNetOfEndpoint(w.a) == "PSU_GND" || rawNetOfEndpoint(w.b) == "PSU_GND") {
+                psuGndWired = true;
+                break;
+            }
+        }
+        const std::string nPe = CN("PSU_GND");
+        if (psuGndWired && nPe != "0") {
+            Element pe; pe.id = "PSU_PE_BOND"; pe.kind = Element::Kind::Resistor;
+            pe.a = nPe; pe.b = "0"; pe.R = 0.01;
+            els.push_back(pe);
+        }
+    }
     const size_t gpeCount = els.size();
     stampBenchGenerators(els, st, CN);
 
@@ -2142,19 +2222,24 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
 
         if (!trigRaw.empty() && couplingTrig != 2 && trigRaw.size() >= winPts) {
             double meanTrig = 0.0;
-            if (couplingTrig == 1) {
+            const bool acTrig = (couplingTrig == 1 || st.scope.trigCoupling == 1 || st.scope.trigCoupling == 3);
+            if (acTrig) {
                 for (double v : trigRaw) meanTrig += v * scaleTrig;
                 meanTrig /= static_cast<double>(trigRaw.size());
             }
+            const double hystTrig = (st.scope.trigCoupling == 4)
+                ? std::max(0.15 * (useCh2Trig ? st.scope.vdiv2 : st.scope.vdiv1), 1e-4) : 0.0;
             const size_t halfW = winPts / 2;
-            const size_t scanBeg = std::max<size_t>(1, halfW+static_cast<size_t>(std::llround(settling/out.dt)));
+            const size_t holdoffPts = (st.scope.trigHoldoffS > 0.0 && out.dt > 0.0)
+                ? static_cast<size_t>(std::llround(st.scope.trigHoldoffS / out.dt)) : size_t(0);
+            const size_t scanBeg = std::max<size_t>(1, halfW + static_cast<size_t>(std::llround(settling / out.dt)) + std::min(holdoffPts, winPts / 4));
             const size_t scanEnd = trigRaw.size() - (winPts - halfW);
             for (size_t i = scanBeg; i <= scanEnd; ++i) {
-                double vPrev = trigRaw[i - 1] * scaleTrig - (couplingTrig == 1 ? meanTrig : 0.0);
-                double vCurr = trigRaw[i] * scaleTrig - (couplingTrig == 1 ? meanTrig : 0.0);
-                bool hit = (st.scope.trigSlope == 0)
-                    ? (vPrev < st.scope.trigLevel && vCurr >= st.scope.trigLevel)
-                    : (vPrev > st.scope.trigLevel && vCurr <= st.scope.trigLevel);
+                double vPrev = trigRaw[i - 1] * scaleTrig - (acTrig ? meanTrig : 0.0);
+                double vCurr = trigRaw[i] * scaleTrig - (acTrig ? meanTrig : 0.0);
+                const bool rise = (vPrev < st.scope.trigLevel - hystTrig && vCurr >= st.scope.trigLevel + hystTrig);
+                const bool fall = (vPrev > st.scope.trigLevel + hystTrig && vCurr <= st.scope.trigLevel - hystTrig);
+                const bool hit = (st.scope.trigSlope == 0) ? rise : (st.scope.trigSlope == 1 ? fall : (rise || fall));
                 if (hit) {
                     long long shiftPts = static_cast<long long>(std::llround((st.scope.hPosDiv / 10.0) * winPts));
                     long long base = static_cast<long long>(i) - static_cast<long long>(halfW) - shiftPts;
@@ -2208,10 +2293,15 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         cfg.acqMode = (st.scope.acqMode > 0)
             ? static_cast<ScopeAcqMode>(std::clamp(st.scope.acqMode, 0, 3))
             : (st.scope.highResAcq ? ScopeAcqMode::HighRes : ScopeAcqMode::Sample);
+        cfg.averageCount = std::clamp(st.scope.averageCount, 2, 256);
         cfg.noiseSigmaDiv = st.scope.highResAcq ? 0.004 : 0.012;
         cfg.trigLevel = st.scope.trigLevel;
-        cfg.trigSlope = static_cast<TrigSlope>(st.scope.trigSlope);
+        cfg.trigSlope = static_cast<TrigSlope>(std::clamp(st.scope.trigSlope, 0, 2));
         cfg.trigMode = static_cast<TrigMode>(st.scope.trigMode);
+        cfg.trigCoupling = st.scope.trigCoupling;
+        cfg.trigHoldoffS = st.scope.trigHoldoffS;
+        cfg.trigType = st.scope.trigType;
+        cfg.trigPulseWidthS = st.scope.trigPulseWidthS;
         cfg.expectedSignalMaxFreqHz = maxGenFrequency;
         acq = acquireScopeChannel(win, out.dt, cfg);
         acq.triggered = trigFound || (rawAll.empty() ? false : acq.triggered);
@@ -2334,38 +2424,80 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
             const double dcMeasured = rectifiedAc ? ts.mean : vdc;
             out.dmmRawV = dcMeasured;
             out.dmmMain = measureDmm(dcMeasured, DmmMode::DCV, st.dmm.manualFullScale);
+            if (st.dmm.highInputZ && out.dmmMain.fullScale <= 5.5) out.dmmMain.inputOhms = 10.0e9;
             if (autoFloor>0. && !out.dmmMain.overload && out.dmmMain.fullScale<autoFloor) {
                 // Changing the input load can move the voltage back across
                 // a boundary. Retain the larger range for this one snapshot.
                 out.dmmMain = measureDmm(dcMeasured,DmmMode::DCV,autoFloor);
+                if (st.dmm.highInputZ && out.dmmMain.fullScale <= 5.5) out.dmmMain.inputOhms = 10.0e9;
                 out.dmmMain.rangeLabel="AUTO";
             }
-            out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, 0.0);
+            out.dmmSub = (st.dmm.secondary == "DCV") ? out.dmmMain : measureDmm(ts.rmsAc, DmmMode::ACV, 0.0);
         } else if (dm == DmmMode::ACV) {
             out.dmmMain = measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale);
-            out.dmmSub = measureDmm(vdc, DmmMode::DCV, 0.0);
+            const double dcMeasured = rectifiedAc ? ts.mean : vdc;
+            out.dmmSub = (st.dmm.secondary == "ACV") ? out.dmmMain : measureDmm(dcMeasured, DmmMode::DCV, 0.0);
         } else if (dm == DmmMode::OHM || dm == DmmMode::CONT) {
             const double ohms=probeDrive.resistance(vdc);
-            out.dmmMain=measureDmm(ohms,dm,st.dmm.manualFullScale);
+            out.dmmMain=measureDmm(ohms,dm,st.dmm.manualFullScale,st.dmm.contThresholdOhms);
             if (dm==DmmMode::OHM && autoFloor>0. && !out.dmmMain.overload &&
                 out.dmmMain.fullScale<autoFloor) {
-                out.dmmMain=measureDmm(ohms,dm,autoFloor);
+                out.dmmMain=measureDmm(ohms,dm,autoFloor,st.dmm.contThresholdOhms);
                 out.dmmMain.rangeLabel="AUTO";
             }
-            out.dmmSub = measureDmm(vdc, DmmMode::DCV, 0.0);
+            out.dmmSub = (st.dmm.secondary == "OHM") ? out.dmmMain : measureDmm(vdc, DmmMode::DCV, 0.0);
         } else if (dm == DmmMode::DIODE) {
             out.dmmMain = measureDmm(vdc, DmmMode::DIODE, 5.0);
         } else if (dm == DmmMode::DCI) {
             const auto dc = out.dc.currents.find("DMM_BURDEN");
             const double i = rectifiedAc ? ts.mean / shunt : (dc != out.dc.currents.end() ? dc->second : 0.0);
-            out.dmmMain = measureDmm(i, DmmMode::DCI, st.dmm.manualFullScale);
-            out.dmmSub = measureDmm(ts.rmsAc / shunt, DmmMode::ACI, 0.0);
+            const double fsReq = (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0)
+                ? (std::fabs(i) <= 5.1 ? 5.0 : 10.0) : st.dmm.manualFullScale;
+            out.dmmMain = measureDmm(i, DmmMode::DCI, fsReq);
+            if (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0) out.dmmMain.rangeLabel = "AUTO";
+            out.dmmSub = (st.dmm.secondary == "DCI") ? out.dmmMain : measureDmm(ts.rmsAc / shunt, DmmMode::ACI, 0.0);
         } else if (dm == DmmMode::ACI) {
             double sh = shunt;
-            out.dmmMain = measureDmm(ts.rmsAc / sh, DmmMode::ACI, st.dmm.manualFullScale);
+            const double iAc = ts.rmsAc / sh;
+            const double fsReq = (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0)
+                ? (std::fabs(iAc) <= 5.1 ? 5.0 : 10.0) : st.dmm.manualFullScale;
+            out.dmmMain = measureDmm(iAc, DmmMode::ACI, fsReq);
+            if (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0) out.dmmMain.rangeLabel = "AUTO";
+            const auto dc = out.dc.currents.find("DMM_BURDEN");
+            const double iDc = rectifiedAc ? ts.mean / sh : (dc != out.dc.currents.end() ? dc->second : 0.0);
+            out.dmmSub = (st.dmm.secondary == "ACI") ? out.dmmMain : measureDmm(iDc, DmmMode::DCI, 0.0);
+        } else if (dm == DmmMode::DCACI) {
+            double sh = shunt;
+            const double iRms = (diff.size() >= 4) ? (ts.rms / sh) : std::fabs(vdc / sh);
+            const double fsReq = (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0)
+                ? (std::fabs(iRms) <= 5.1 ? 5.0 : 10.0) : st.dmm.manualFullScale;
+            out.dmmMain = measureDmm(iRms, DmmMode::DCACI, fsReq);
+            if (st.dmm.highJack && !st.dmm.lowJack && st.dmm.manualFullScale <= 0.0) out.dmmMain.rangeLabel = "AUTO";
+            out.dmmSub = measureDmm(ts.rmsAc / sh, DmmMode::ACI, 0.0);
         } else if (dm == DmmMode::FREQ) {
-            out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale);
-            out.dmmMain = counter(st.dmm.mode == "PERIOD", out.dmmSub);
+            const bool isCurrentFreq = (st.dmm.freqInJack == "500mA" || st.dmm.freqInJack == "10A") && (st.dmm.lowJack || st.dmm.highJack);
+            if (isCurrentFreq) {
+                const double iAc = ts.rmsAc / shunt;
+                out.dmmSub = measureDmm(iAc, DmmMode::ACI, st.dmm.manualFullScale);
+                auto reading = measureDmm(ts.freq, DmmMode::FREQ);
+                reading.fullScale = out.dmmSub.fullScale;
+                reading.rangeLabel = out.dmmSub.rangeLabel;
+                if (iAc < 1e-4 || reading.formatted == "----" || ts.freq * dmmDt >= .5) {
+                    reading.value = 0.; reading.formatted = "----"; reading.unit = (st.dmm.mode == "PERIOD") ? "ms" : "Hz";
+                } else if (st.dmm.mode == "PERIOD" && ts.freq > 0.) {
+                    reading.value = 1. / ts.freq;
+                    const bool milli = reading.value >= .001;
+                    reading.unit = milli ? "ms" : "us";
+                    const double disp = reading.value * (milli ? 1e3 : 1e6);
+                    char buf[48];
+                    std::snprintf(buf, sizeof(buf), "%.*f", disp >= 100. ? 2 : disp >= 10. ? 3 : 4, disp);
+                    reading.formatted = buf;
+                }
+                out.dmmMain = reading;
+            } else {
+                out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale);
+                out.dmmMain = counter(st.dmm.mode == "PERIOD", out.dmmSub);
+            }
         } else if (dm == DmmMode::DBM) {
             out.dmmMain = measureDmmDbm(ts.rmsAc, st.dmm.dbmRefOhms);
             out.dmmSub = measureDmm(ts.rmsAc, DmmMode::ACV, 0.0);
@@ -2415,26 +2547,74 @@ static LabBenchOutput solveBenchAtMeterFloor(const LabBenchState& st, double aut
         // GDM 834x pp.57-59. Both readings must come from this pair of terminals.
         if ((st.dmm.secondary == "FREQ" || st.dmm.secondary == "PERIOD") && dm == DmmMode::ACV)
             out.dmmSub = counter(st.dmm.secondary == "PERIOD", out.dmmMain);
+        else if ((st.dmm.secondary == "FREQ" || st.dmm.secondary == "PERIOD") && dm == DmmMode::ACI) {
+            auto reading = measureDmm(ts.freq, DmmMode::FREQ);
+            if (st.dmm.secondary == "PERIOD" && ts.freq >= 10.) {
+                reading.value = 1. / ts.freq;
+                const bool milli = reading.value >= .001;
+                reading.unit = milli ? "ms" : "us";
+                const double disp = reading.value * (milli ? 1e3 : 1e6);
+                char buf[48];
+                std::snprintf(buf, sizeof(buf), "%.*f", disp >= 100. ? 2 : disp >= 10. ? 3 : 4, disp);
+                reading.formatted = buf;
+            }
+            out.dmmSub = reading;
+        } else if ((st.dmm.secondary == "FREQ" || st.dmm.secondary == "PERIOD") && dm == DmmMode::FREQ) {
+            out.dmmSub = counter(st.dmm.secondary == "PERIOD", measureDmm(ts.rmsAc, DmmMode::ACV, st.dmm.manualFullScale));
+        }
         // REL is a delta after conversion, not the DC node voltage subtracted from an AC reading.
         if (st.dmm.rel) out.dmmMain = gdmRelativeDelta(st.dmm,out.dmmMain,out.dmmConnected);
     } else {
         out.dmmMain.formatted = "----";
-        out.dmmMain.unit = (dm == DmmMode::DCI || dm == DmmMode::ACI) ? "mA" : (dm == DmmMode::OHM ? "Ω" : "V");
+        out.dmmMain.unit = (dm == DmmMode::DCI || dm == DmmMode::ACI || dm == DmmMode::DCACI) ? "mA" : (dm == DmmMode::OHM ? "Ω" : "V");
         out.dmmMain.rangeLabel = "AUTO";
     }
 
-    // Gen preview (240 puntos, 2 periodos)
+    // Gen preview (240 puntos; refleja modulación, barrido, ráfaga, simetría, flancos, Arb y armónicos)
     auto preview = [&](const GenState& cfg, std::vector<double>& y) {
         Element e; e.kind = Element::Kind::VSource;
-        e.source.type = parseWaveType(cfg.wave);
-        e.source.freq = cfg.freq; e.source.vpp = cfg.vpp;
-        e.source.offset = cfg.offset; e.source.phaseDeg = cfg.phaseDeg; e.source.duty = cfg.duty;
-        const double span = cfg.freq > 0.0 ? 2.0 / cfg.freq : 1.0;
+        e.source = makeGenSourceDesc(cfg, 1.0);
+        // En preview manual-triggered mostramos una ráfaga/barrido representativo si el usuario está editando
+        if (e.source.trigSource == "MAN" && e.source.manualTrigSeq <= 0 && (e.source.burstOn || e.source.sweepOn)) {
+            e.source.manualTrigSeq = 1;
+        }
+        double span = cfg.freq > 0.0 ? 2.0 / cfg.freq : 1.0;
+        if (cfg.burstOn) span = std::max(span, cfg.burstPeriodS * 1.2);
+        else if (cfg.sweepOn) span = std::max(span, cfg.sweepTimeS);
+        else if (e.source.modMode != SourceDesc::ModMode::None && cfg.modFreqHz > 0.0)
+            span = std::max(span, 2.0 / cfg.modFreqHz);
         y.resize(240);
         for (int i=0; i<240; ++i) y[i] = st.genPower && cfg.on ? sourceValue(e, span*i/239.) : 0.;
     };
     if (!fsk) preview(st.gen, out.genPreview); // MNA trial does not publish an LCD preview.
     preview(st.gen2, out.genPreview2);
+
+    // HDG3000B 80 MHz Frequency Counter (User Manual ch. 11, rear BNC / active bench signal)
+    out.genCounterValid = false;
+    out.genCounterHz = 0.0;
+    out.genCounterPeriodS = 0.0;
+    out.genCounterDutyPct = 50.0;
+    if (st.genPower && st.genCounterOn) {
+        double fMeas = 0.0;
+        double dutyPct = 50.0;
+        if (out.ch1Connected && out.ch1Acq.stats.freq >= 0.1 && out.ch1Acq.stats.freq <= 80e6) {
+            fMeas = out.ch1Acq.stats.freq;
+            if (out.ch1Acq.stats.duty > 0.0 && out.ch1Acq.stats.duty <= 1.0)
+                dutyPct = out.ch1Acq.stats.duty * 100.0;
+        } else if (st.gen.on && st.gen.wave != "dc" && st.gen.wave != "noise" && st.gen.freq >= 0.1 && st.gen.freq <= 80e6) {
+            fMeas = st.gen.freq;
+            dutyPct = (st.gen.wave == "square" || st.gen.wave == "pulse") ? st.gen.duty * 100.0 : 50.0;
+        } else if (st.gen2.on && st.gen2.wave != "dc" && st.gen2.wave != "noise" && st.gen2.freq >= 0.1 && st.gen2.freq <= 80e6) {
+            fMeas = st.gen2.freq;
+            dutyPct = (st.gen2.wave == "square" || st.gen2.wave == "pulse") ? st.gen2.duty * 100.0 : 50.0;
+        }
+        if (fMeas >= 0.1 && fMeas <= 80e6) {
+            out.genCounterValid = true;
+            out.genCounterHz = fMeas;
+            out.genCounterPeriodS = 1.0 / fMeas;
+            out.genCounterDutyPct = std::clamp(dutyPct, 0.1, 99.9);
+        }
+    }
 
     // Divisor telemetry
     const BenchComp *r1c = nullptr, *r2c = nullptr;
@@ -2599,7 +2779,7 @@ static LabBenchOutput solveBenchWindow(const LabBenchState& st, const hdg3000b::
         // or peak readout. On overload the top range is the last load.
         const double next=out.dmmMain.fullScale>0. ? out.dmmMain.fullScale : (ohms ? 5.e7 : 1000.);
         const bool sameLoad=ohms ? ohmsDrive(next).current==ohmsDrive(autoFloor).current
-                                 : dmmInputOhms(next)==dmmInputOhms(autoFloor);
+                                 : dmmInputOhms(next, st.dmm.highInputZ)==dmmInputOhms(autoFloor, st.dmm.highInputZ);
         if (next<=autoFloor || sameLoad) return out;
         // Three possible upward changes for DCV, four for resistance.
         if (pass>=(ohms ? 4 : 3)) {
@@ -2680,10 +2860,12 @@ LabBenchOutput advanceBench(LabBenchState& live) {
             return out;
         }
         const bool trip1 = st.dmm.lowJack && !st.dmm.fuseOpen && out.shuntRms>.5;
+        const bool trip12 = st.dmm.highJack && !st.dmm.lowJack && !st.dmm.fuse12AOpen && out.shuntRms>12.0;
         const bool trip2 = st.dmm2.installed && !st.dmm2.fuseOpen &&
                            out.dmm2Connected && out.dmm2ShuntRms>.5;
-        if (trip1 || trip2) {
+        if (trip1 || trip12 || trip2) {
             if (trip1) { trial().dmm.fuseOpen=true; trial().dmm.hold=false; }
+            if (trip12) { trial().dmm.fuse12AOpen=true; trial().dmm.hold=false; }
             if (trip2) trial().dmm2.fuseOpen=true;
             continue; // restamp without the opened shunt(s); do not publish provisional values
         }
@@ -2742,12 +2924,13 @@ bool dmmProbesDetached(const LabBenchState& st) {
 }
 
 bool canReplaceVirtualFuse(const LabBenchState& st) {
-    return st.dmm.fuseOpen && dmmProbesDetached(st);
+    return (st.dmm.fuseOpen || st.dmm.fuse12AOpen) && dmmProbesDetached(st);
 }
 
 bool replaceVirtualFuse(LabBenchState& st) {
     if (!canReplaceVirtualFuse(st)) return false;
-    st.dmm.fuseOpen=false;
+    st.dmm.fuseOpen = false;
+    st.dmm.fuse12AOpen = false;
     return true;
 }
 
@@ -3190,7 +3373,10 @@ std::string benchStateToJson(const LabBenchState& st) {
         os << ", \"math_color\": " << jsonEscape(st.scope.mathColorHex);
     os << "},\n";
     os << "  \"dmm\": {\"mode\": " << jsonEscape(st.dmm.mode) << ", \"manual_fs\": " << st.dmm.manualFullScale
-       << ", \"low_jack\": " << (st.dmm.lowJack?"true":"false") << ", \"fuse_open\": " << (st.dmm.fuseOpen?"true":"false")
+       << ", \"low_jack\": " << (st.dmm.lowJack?"true":"false")
+       << ", \"high_jack\": " << (st.dmm.highJack?"true":"false")
+       << ", \"fuse_open\": " << (st.dmm.fuseOpen?"true":"false")
+       << ", \"fuse_12a_open\": " << (st.dmm.fuse12AOpen?"true":"false")
        << ", \"rel_ref\": " << st.dmm.relRef << ", \"secondary\": " << jsonEscape(st.dmm.secondary) << ", \"hold_pct\": " << st.dmm.holdPct
        << ", \"hold\": " << (st.dmm.hold ? "true" : "false") << ", \"rel\": " << (st.dmm.rel ? "true" : "false")
        << ", \"min_max_active\": " << (st.dmm.minMaxActive ? "true" : "false");
@@ -3198,6 +3384,12 @@ std::string benchStateToJson(const LabBenchState& st) {
     if (std::isfinite(st.dmm.maxVal) && st.dmm.maxVal > -1e20) os << ", \"max_val\": " << st.dmm.maxVal;
     os << ", \"dbm_ref_ohms\": " << st.dmm.dbmRefOhms
        << ", \"det_rate\": " << jsonEscape(std::string(1, st.dmm.detRate))
+       << ", \"high_input_z\": " << (st.dmm.highInputZ ? "true" : "false")
+       << ", \"cont_threshold_ohms\": " << st.dmm.contThresholdOhms
+       << ", \"freq_in_jack\": " << jsonEscape(st.dmm.freqInJack)
+       << ", \"trig_ext\": " << (st.dmm.trigExt ? "true" : "false")
+       << ", \"vfd_light\": " << st.dmm.vfdLight
+       << ", \"beep_mode\": " << jsonEscape(st.dmm.beepMode)
        << ", \"probe_r\": " << jsonEscape(st.dmm.probeR) << ", \"probe_b\": " << jsonEscape(st.dmm.probeB) << "},\n";
     if (st.dmm2.installed || st.dmm2.fuseOpen)
         os << "  \"dmm2\": {\"installed\": " << (st.dmm2.installed ? "true" : "false")
@@ -3420,7 +3612,7 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
                 return std::unexpected(std::string{"Invalid scope number: "}+key);
         const double mode=sc->getNum("math_mode",s.mathMode);
         const double a=sc->getNum("math_a",1.), b=sc->getNum("math_b",2.);
-        if (mode<0. || mode>3. || std::trunc(mode)!=mode || (a!=1. && a!=2.) || (b!=1. && b!=2.))
+        if (mode<0. || mode>4. || std::trunc(mode)!=mode || (a!=1. && a!=2.) || (b!=1. && b!=2.))
             return std::unexpected(std::string{"Invalid Math selection"});
         s.mathMode=s.fftOn?0:static_cast<int>(mode);
         s.earthIsolated = sc->getBool("earth_isolated", s.earthIsolated);
@@ -3458,25 +3650,46 @@ std::expected<LabBenchState, std::string> parseBenchStateJson(const std::string&
     if (auto* dm = root.get("dmm")) {
         outState.dmm.mode = dm->getStr("mode", outState.dmm.mode);
         outState.dmm.manualFullScale = dm->getNum("manual_fs", outState.dmm.manualFullScale);
-        outState.dmm.lowJack=dm->getBool("low_jack",outState.dmm.mode=="DCI" || outState.dmm.mode=="ACI");
-        outState.dmm.fuseOpen=dm->getBool("fuse_open",false);
+        outState.dmm.highJack = dm->getBool("high_jack", false);
+        outState.dmm.lowJack = dm->getBool("low_jack", !outState.dmm.highJack && (outState.dmm.mode=="DCI" || outState.dmm.mode=="ACI" || outState.dmm.mode=="DCACI"));
+        if (outState.dmm.lowJack && outState.dmm.highJack) outState.dmm.highJack = false;
+        outState.dmm.fuseOpen = dm->getBool("fuse_open", false);
+        outState.dmm.fuse12AOpen = dm->getBool("fuse_12a_open", false);
         outState.dmm.hold = dm->getBool("hold", outState.dmm.hold);
         const double h = dm->getNum("hold_pct",1.);
         outState.dmm.holdPct = h==.01 || h==.1 || h==10. ? h : 1.;
         auto& d = outState.dmm;
         const auto sub = dm->getStr("secondary","");
-        if ((d.mode=="ACV" && (sub=="DCV" || sub=="FREQ" || sub=="PERIOD")) ||
-            ((d.mode=="DCV" || d.mode=="FREQ" || d.mode=="PERIOD") && sub=="ACV")) d.secondary = sub;
+        const bool validSub =
+            (d.mode=="ACV" && (sub=="DCV" || sub=="ACV" || sub=="FREQ" || sub=="PERIOD")) ||
+            (d.mode=="DCV" && (sub=="ACV" || sub=="DCV")) ||
+            ((d.mode=="FREQ" || d.mode=="PERIOD") && (sub=="ACV" || sub=="ACI" || sub=="FREQ" || sub=="PERIOD")) ||
+            (d.mode=="DCI" && (sub=="ACI" || sub=="DCI")) ||
+            (d.mode=="ACI" && (sub=="DCI" || sub=="ACI" || sub=="FREQ" || sub=="PERIOD")) ||
+            (d.mode=="OHM" && sub=="OHM");
+        if (validSub) d.secondary = sub;
         else d.secondary.clear();
         d.relRef = dm->getNum("rel_ref",0.);
         d.rel = dm->getBool("rel",false) && gdmRecordMode(d.mode) && std::isfinite(d.relRef);
         d.minMaxActive = dm->getBool("min_max_active", false);
         if (const auto* mv = dm->get("min_val"); mv && mv->type == JVal::Num && std::isfinite(mv->num)) d.minVal = mv->num;
         if (const auto* xv = dm->get("max_val"); xv && xv->type == JVal::Num && std::isfinite(xv->num)) d.maxVal = xv->num;
-        d.dbmRefOhms = std::clamp(dm->getNum("dbm_ref_ohms", 600.0), 50.0, 10000.0);
+        d.dbmRefOhms = std::clamp(dm->getNum("dbm_ref_ohms", 600.0), 2.0, 10000.0);
         {
             const std::string dr = dm->getStr("det_rate", std::string(1, d.detRate));
             d.detRate = (!dr.empty() && (dr[0] == 'S' || dr[0] == 'M' || dr[0] == 'F')) ? dr[0] : 'M';
+        }
+        d.highInputZ = dm->getBool("high_input_z", false);
+        d.contThresholdOhms = std::clamp(dm->getNum("cont_threshold_ohms", 10.0), 1.0, 1000.0);
+        {
+            const std::string fij = dm->getStr("freq_in_jack", "VOLT");
+            d.freqInJack = (fij == "500mA" || fij == "10A") ? fij : "VOLT";
+        }
+        d.trigExt = dm->getBool("trig_ext", false);
+        d.vfdLight = std::clamp(static_cast<int>(std::llround(dm->getNum("vfd_light", 5.0))), 1, 5);
+        {
+            const std::string bm = dm->getStr("beep_mode", "PASS");
+            d.beepMode = (bm == "FAIL" || bm == "OFF") ? bm : "PASS";
         }
         outState.dmm.probeR = dm->getStr("probe_r", outState.dmm.probeR);
         outState.dmm.probeB = dm->getStr("probe_b", outState.dmm.probeB);
@@ -3620,6 +3833,22 @@ std::string exportBenchSpiceNetlist(const LabBenchState& st) {
 
     std::vector<Element> els;
     stampBenchGpe(els, st, CN);
+    // GPE-2323 green GND binding post is bonded to chassis PE ("0") when wired.
+    {
+        bool psuGndWired = false;
+        for (const auto& w : st.wires) {
+            if (rawNetOfEndpoint(w.a) == "PSU_GND" || rawNetOfEndpoint(w.b) == "PSU_GND") {
+                psuGndWired = true;
+                break;
+            }
+        }
+        const std::string nPe = CN("PSU_GND");
+        if (psuGndWired && nPe != "0") {
+            Element pe; pe.id = "PSU_PE_BOND"; pe.kind = Element::Kind::Resistor;
+            pe.a = nPe; pe.b = "0"; pe.R = 0.01;
+            els.push_back(pe);
+        }
+    }
     const size_t gpeCount = els.size();
     stampBenchGenerators(els, st, CN);
     for (const auto& c : st.comps) {
@@ -3952,24 +4181,22 @@ AcSweepResult solveBenchAC(const LabBenchState& st,
 
     std::vector<Element> els;
     std::string acSourceId;
-    if (st.psu.on && st.psu.ch1On) {
-        Element vs; vs.id = "PSU_CH1_V"; vs.kind = Element::Kind::VSource;
-        vs.a = "PSU_CH1_INT"; vs.b = CN("PSU_CH1_NEG");
-        vs.source.type = SourceDesc::Type::Dc; vs.source.value = std::clamp(st.psu.voltage, 0.0, 32.0);
-        els.push_back(vs);
-        Element rs; rs.id = "PSU_CH1_RS"; rs.kind = Element::Kind::Resistor;
-        rs.a = "PSU_CH1_INT"; rs.b = CN("PSU_CH1_POS"); rs.R = 0.05;
-        els.push_back(rs);
-        if (!genOut && psuPos) acSourceId = "PSU_CH1_V";
-    }
-    if (st.psu.on && st.psu.ch2On) {
-        Element vs; vs.id = "PSU_CH2_V"; vs.kind = Element::Kind::VSource;
-        vs.a = "PSU_CH2_INT"; vs.b = CN("PSU_CH2_NEG");
-        vs.source.type = SourceDesc::Type::Dc; vs.source.value = std::clamp(st.psu.ch2Voltage, 0.0, 32.0);
-        els.push_back(vs);
-        Element rs; rs.id = "PSU_CH2_RS"; rs.kind = Element::Kind::Resistor;
-        rs.a = "PSU_CH2_INT"; rs.b = CN("PSU_CH2_POS"); rs.R = 0.05;
-        els.push_back(rs);
+    stampBenchGpe(els, st, CN);
+    if (st.psu.on && st.psu.ch1On && !genOut && psuPos) acSourceId = "PSU_CH1_V";
+    {
+        bool psuGndWired = false;
+        for (const auto& w : st.wires) {
+            if (rawNetOfEndpoint(w.a) == "PSU_GND" || rawNetOfEndpoint(w.b) == "PSU_GND") {
+                psuGndWired = true;
+                break;
+            }
+        }
+        const std::string nPe = CN("PSU_GND");
+        if (psuGndWired && nPe != "0") {
+            Element pe; pe.id = "PSU_PE_BOND"; pe.kind = Element::Kind::Resistor;
+            pe.a = nPe; pe.b = "0"; pe.R = 0.01;
+            els.push_back(pe);
+        }
     }
     // An idle, unwired generator must not replace a wired CH1 excitation.
     if (genOut || (acSourceId.empty() && st.genPower && st.gen.on)) {

@@ -1226,13 +1226,13 @@ ApplicationWindow {
                 pickable: false
                 materials: [PrincipledMaterial { baseColor: "#0A0C10"; metalness: 0.1; roughness: 0.22 }]
             }
-            // Pantalla LCD 480x320 texturizada en vivo desde firmware real NanoVNA-H4 v1.2.46
+            // Pantalla LCD 480x320 texturizada en vivo desde firmware real NanoVNA-H4 v1.2.46 (táctil en 3D)
             Model {
                 objectName: "VNA_SCREEN"
                 source: "#Rectangle"
                 position: Qt.vector3d(0.004, 0.0, 0.0098)
                 scale: Qt.vector3d(0.00090, 0.00060, 1.0)
-                pickable: false
+                pickable: nanovnaBench3d.visible
                 castsShadows: false
                 receivesShadows: false
                 materials: [PrincipledMaterial {
@@ -1244,22 +1244,33 @@ ApplicationWindow {
                     }
                 }]
             }
-            // Conectores SMA dorados CH0 (S11) y CH1 (S21) en el borde izquierdo
+            // Conectores SMA dorados CH0 (S11) y CH1 (S21) en el borde izquierdo (pickables)
             Model {
+                objectName: "VNA_JACK_CH0"
                 source: "#Cylinder"
                 position: Qt.vector3d(-0.071, 0.017, 0.0)
                 eulerRotation: Qt.vector3d(0, 0, 90)
                 scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
-                pickable: false
+                pickable: nanovnaBench3d.visible
                 materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
             }
             Model {
+                objectName: "VNA_JACK_CH1"
                 source: "#Cylinder"
                 position: Qt.vector3d(-0.071, -0.017, 0.0)
                 eulerRotation: Qt.vector3d(0, 0, 90)
                 scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
-                pickable: false
+                pickable: nanovnaBench3d.visible
                 materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
+            }
+            // Interruptor deslizante Power en el borde superior derecho
+            Model {
+                objectName: "VNA_BTN_POWER"
+                source: "#Cube"
+                position: Qt.vector3d(0.048, 0.0395, 0.0)
+                scale: Qt.vector3d(0.00014, 0.00005, 0.00009)
+                pickable: nanovnaBench3d.visible
+                materials: [PrincipledMaterial { baseColor: bridge.vnaFirmwareState !== "off" ? "#1E8E5A" : "#8A2B2B"; metalness: 0.25; roughness: 0.4 }]
             }
             // Interruptor jog superior de 3 vías (pickable en 3D -> LabBridge::activateControl -> firmware)
             Model {
@@ -1313,7 +1324,7 @@ ApplicationWindow {
                 source: "#Rectangle"
                 position: Qt.vector3d(0.003, 0.0, 0.0124)
                 scale: Qt.vector3d(0.00088, 0.000586, 1.0)
-                pickable: false
+                pickable: tinysaBench3d.visible
                 castsShadows: false
                 receivesShadows: false
                 materials: [PrincipledMaterial {
@@ -1325,22 +1336,33 @@ ApplicationWindow {
                     }
                 }]
             }
-            // Conectores SMA dorados RF IN y CAL OUT en el borde izquierdo
+            // Conectores SMA dorados RF IN y CAL OUT en el borde izquierdo (pickables)
             Model {
+                objectName: "SA_JACK_RF"
                 source: "#Cylinder"
                 position: Qt.vector3d(-0.063, 0.016, 0.0)
                 eulerRotation: Qt.vector3d(0, 0, 90)
                 scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
-                pickable: false
+                pickable: tinysaBench3d.visible
                 materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
             }
             Model {
+                objectName: "SA_JACK_CAL"
                 source: "#Cylinder"
                 position: Qt.vector3d(-0.063, -0.016, 0.0)
                 eulerRotation: Qt.vector3d(0, 0, 90)
                 scale: Qt.vector3d(0.000075, 0.00010, 0.000075)
-                pickable: false
+                pickable: tinysaBench3d.visible
                 materials: [PrincipledMaterial { baseColor: "#D4AF37"; metalness: 0.88; roughness: 0.24 }]
+            }
+            // Interruptor deslizante Power en el borde superior derecho
+            Model {
+                objectName: "SA_BTN_POWER"
+                source: "#Cube"
+                position: Qt.vector3d(0.044, 0.038, 0.0)
+                scale: Qt.vector3d(0.00014, 0.00005, 0.00009)
+                pickable: tinysaBench3d.visible
+                materials: [PrincipledMaterial { baseColor: bridge.saFirmwareState !== "off" ? "#1E8E5A" : "#8A2B2B"; metalness: 0.25; roughness: 0.4 }]
             }
             // Jog físico superior de 3 vías (pickable en 3D -> LabBridge::activateControl -> tinySA Ultra)
             Model {
@@ -1997,6 +2019,14 @@ ApplicationWindow {
             var res = view3d.pick(mouse.x, mouse.y)
             if (res.objectHit && res.objectHit.objectName) {
                 var name = res.objectHit.objectName
+                if (name === "VNA_SCREEN" || name === "SA_SCREEN") {
+                    const uv = res.uvPosition
+                    const tx = Math.max(0, Math.min(479, Math.round(uv.x * 479)))
+                    const ty = Math.max(0, Math.min(319, Math.round((1.0 - uv.y) * 319)))
+                    bridge.firmwareVmTouch(name === "VNA_SCREEN" ? "nanovna_h4" : "tinysa_ultra", tx, ty)
+                    mouse.accepted = true
+                    return
+                }
                 if (name.startsWith("PART:")) {
                     bridge.setSelectedCompId(name.slice(5))
                     mouse.accepted = true
@@ -2092,7 +2122,8 @@ ApplicationWindow {
                     if (dy !== 0) {
                         // A single wheel event can carry several horizontal-position detents.
                         const count = nm === "GDS_KNOB_HPOS" ? Math.max(1, Math.trunc(Math.abs(dy) / 120)) : 1
-                        bridge.activateControl(nm, dy > 0 ? count : -count)
+                        const isFine = (wheel.modifiers & Qt.ShiftModifier) !== 0
+                        bridge.activateControlFine(nm, dy > 0 ? count : -count, isFine)
                     }
                     wheel.accepted = true
                     return
@@ -3539,6 +3570,7 @@ ApplicationWindow {
         readonly property bool shortPanel: height < 470
         readonly property string benchRevision: bridge.schematicBenchRevision
         property string editError: ""
+        property bool editLedPower: false
         property string traceError: ""
         property string tracedPinLabel: ""
         onPartIdChanged: {
@@ -3546,6 +3578,7 @@ ApplicationWindow {
             traceError = ""
             tracedPinLabel = ""
             editError = ""
+            editLedPower = false
             if (directValField) directValField.resetEntry()
             if (details) details.contentItem.contentY = 0
         }
@@ -3821,25 +3854,53 @@ ApplicationWindow {
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: text
                             }
+                            Flow {
+                                Layout.fillWidth: true; spacing: 5
+                                visible: schematicPanel.part.kind === "LED"
+                                // Keep both values in sight. A pending edit stays bound to
+                                // its property until the user applies it or presses Escape.
+                                HigButton {
+                                    objectName: "schLedCurrentMode"
+                                    text: "Encendido: " + (schematicPanel.part.ledOnCurrentText || "0") + " mA"
+                                    active: !schematicPanel.editLedPower
+                                    enabled: !directValField.dirty
+                                    Accessible.description: "Editar la corriente de encendido del LED"
+                                    onClicked: schematicPanel.editLedPower = false
+                                }
+                                HigButton {
+                                    objectName: "schLedPowerMode"
+                                    text: "Potencia máx.: " + (schematicPanel.part.ledRatedPowerText || "—") + " mW"
+                                    active: schematicPanel.editLedPower
+                                    enabled: !directValField.dirty
+                                    Accessible.description: "Editar la potencia máxima del LED"
+                                    onClicked: schematicPanel.editLedPower = true
+                                }
+                            }
                             RowLayout {
                                 id: directEditRow
                                 Layout.fillWidth: true; spacing: 7
-                                readonly property bool ledThreshold: schematicPanel.part.kind === "LED"
-                                visible: ledThreshold || !!schematicPanel.part.unit
+                                readonly property bool led: schematicPanel.part.kind === "LED"
+                                readonly property bool ledPower: led && schematicPanel.editLedPower
+                                visible: led || !!schematicPanel.part.unit
                                 Label {
-                                    text: directEditRow.ledThreshold ? "Encendido (mA)" :
+                                    text: directEditRow.ledPower ? "Máxima (mW)" :
+                                          directEditRow.led ? "Encendido (mA)" :
                                           "Valor (" + (schematicPanel.part.unit || "") + ")"
                                     color: fgMain; font.pixelSize: 12
                                 }
                                 TextField {
                                     id: directValField
-                                    objectName: directEditRow.ledThreshold ? "schLedOnCurrent" : "schNominal"
+                                    objectName: directEditRow.ledPower ? "schLedRatedPower" :
+                                                directEditRow.led ? "schLedOnCurrent" : "schNominal"
                                     Layout.fillWidth: true; Layout.minimumWidth: 70; implicitHeight: 32
                                     font.family: "Consolas"; font.pixelSize: 14; color: fgMain
                                     maximumLength: 64; selectByMouse: true
-                                    Accessible.name: directEditRow.ledThreshold ? "Corriente de encendido de " + schematicPanel.partId + " en mA" :
+                                    Accessible.name: directEditRow.ledPower ? "Potencia máxima de " + schematicPanel.partId + " en mW" :
+                                                     directEditRow.led ? "Corriente de encendido de " + schematicPanel.partId + " en mA" :
                                                      "Valor nominal de " + schematicPanel.partId + " en " + (schematicPanel.part.unit || "")
-                                    Accessible.description: directEditRow.ledThreshold
+                                    Accessible.description: directEditRow.ledPower
+                                        ? "Si el LED supera este límite puede quemarse en la simulación. Pulse Intro para aplicar."
+                                        : directEditRow.led
                                         ? "Sólo afecta el brillo. 0 deja el LED sin umbral. Pulse Intro para aplicar."
                                         : "Admite coma o punto decimal y prefijos como k, m o µ. Pulse Intro para aplicar."
                                     property bool dirty: false
@@ -3848,7 +3909,8 @@ ApplicationWindow {
                                     property string editingRevision: ""
                                     Binding on text {
                                         when: !directValField.dirty
-                                        value: directEditRow.ledThreshold ? (schematicPanel.part.ledOnCurrentText || "0") :
+                                        value: directEditRow.ledPower ? (schematicPanel.part.ledRatedPowerText || "") :
+                                               directEditRow.led ? (schematicPanel.part.ledOnCurrentText || "0") :
                                                (schematicPanel.part.valueText || "")
                                         restoreMode: Binding.RestoreNone
                                     }
@@ -3867,7 +3929,9 @@ ApplicationWindow {
                                     function commitEntry() {
                                         if (!dirty || committing) return
                                         committing = true
-                                        const error = directEditRow.ledThreshold
+                                        const error = directEditRow.ledPower
+                                            ? bridge.editSchematicLedRatedPower(editingId, editingRevision, text)
+                                            : directEditRow.led
                                             ? bridge.editSchematicLedOnCurrent(editingId, editingRevision, text)
                                             : bridge.editSchematicNominal(editingId, editingRevision, text)
                                         committing = false
@@ -3894,8 +3958,10 @@ ApplicationWindow {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                visible: directEditRow.ledThreshold
-                                text: "0 = sin umbral. No cambia la corriente eléctrica ni los límites del LED."
+                                visible: directEditRow.led
+                                text: directEditRow.ledPower
+                                    ? "Límite térmico, no consumo. Si el LED lo supera, se quema en la simulación y su rama queda abierta."
+                                    : "0 = sin umbral. No cambia la corriente eléctrica ni los límites del LED."
                                 wrapMode: Text.Wrap; color: fgMuted; font.pixelSize: 11
                             }
                             RowLayout {
@@ -4708,15 +4774,17 @@ ApplicationWindow {
                         }
                         Flow {
                             Layout.fillWidth: true; spacing: 5
-                            HigButton { text: ["DC","AC","GND"][bridge.coupling1]; onClicked: bridge.cycleScopeCoupling() }
-                            HigButton { text: "Inv"; active: bridge.invert1; onClicked: bridge.toggleScopeFlag("invert") }
+                            HigButton { text: "CH1"; active: bridge.gdsActiveChannel === 1; onClicked: bridge.setGdsActiveChannel(1) }
+                            HigButton { text: "CH2"; active: bridge.gdsActiveChannel === 2; onClicked: bridge.setGdsActiveChannel(2) }
+                            HigButton { text: ["DC","AC","GND"][bridge.gdsActiveChannel === 2 ? bridge.coupling2 : bridge.coupling1]; onClicked: bridge.gdsActiveChannel === 2 ? bridge.cycleScopeCoupling2() : bridge.cycleScopeCoupling() }
+                            HigButton { text: "Inv"; active: bridge.gdsActiveChannel === 2 ? bridge.invert2 : bridge.invert1; onClicked: bridge.gdsActiveChannel === 2 ? bridge.toggleScopeInvert2() : bridge.toggleScopeFlag("invert") }
                             HigButton { text: "20MHz"; active: bridge.bwLimit; onClicked: bridge.toggleScopeFlag("bw") }
                             HigButton { text: "FFT"; active: bridge.fftOn; onClicked: bridge.toggleScopeFlag("fft") }
                             HigButton { text: "XY"; active: bridge.scopeXyMode; onClicked: bridge.setScopeXyMode(!bridge.scopeXyMode) }
                             HigButton {
-                                text: ["Math OFF", "CH1-CH2", "CH1+CH2", "CH1×CH2"][bridge.scopeMathMode]
+                                text: ["Math OFF", "CH1-CH2", "CH1+CH2", "CH1×CH2", "CH1÷CH2"][bridge.scopeMathMode]
                                 active: bridge.scopeMathMode > 0
-                                onClicked: bridge.setScopeMathMode((bridge.scopeMathMode + 1) % 4)
+                                onClicked: bridge.setScopeMathMode((bridge.scopeMathMode + 1) % 5)
                             }
                             HigButton {
                                 text: ["Sample", "Peak", "Avg", "HiRes"][bridge.scopeAcqMode]
@@ -4735,6 +4803,7 @@ ApplicationWindow {
                             HigButton { text: "Display"; active: bridge.gdsActiveRoot === "display"; onClicked: bridge.activateControl("GDS_BTN_DISPLAY", 1) }
                             HigButton { text: "Save/Rcl"; active: bridge.gdsActiveRoot === "save_recall"; onClicked: bridge.activateControl("GDS_BTN_SAVE_RECALL", 1) }
                             HigButton { text: "Zoom"; active: bridge.gdsActiveRoot === "zoom"; onClicked: bridge.activateControl("GDS_BTN_ZOOM", 1) }
+                            HigButton { text: "Play"; onClicked: bridge.activateControl("GDS_BTN_PLAY_PAUSE", 1) }
                             HigButton { text: "Ref"; active: bridge.gdsActiveRoot === "ref"; onClicked: bridge.activateControl("GDS_BTN_REF", 1) }
                             HigButton {
                                 objectName: "btnSaveScopeRef"
@@ -4744,15 +4813,17 @@ ApplicationWindow {
                             }
                             HigButton {
                                 objectName: "btnClearScopeRef"
-                                visible: bridge.scopeRef1Active || bridge.scopeRef2Active
+                                visible: bridge.scopeRef1Active || bridge.scopeRef2Active || bridge.scopeRef3Active || bridge.scopeRef4Active
                                 text: "Limpiar Ref"
                                 onClicked: bridge.clearScopeReference(0)
                             }
                             HigButton { text: "Bus"; active: bridge.gdsActiveRoot === "bus"; onClicked: bridge.activateControl("GDS_BTN_BUS", 1) }
                             HigButton { text: "APP"; active: bridge.gdsActiveRoot === "app"; onClicked: bridge.activateControl("GDS_BTN_FFT", 1) }
                             HigButton { text: "Help"; active: bridge.gdsActiveRoot === "help"; onClicked: bridge.activateControl("GDS_BTN_HELP", 1) }
+                            HigButton { text: "Hardcopy"; onClicked: bridge.activateControl("GDS_BTN_HARDCOPY", 1) }
                             HigButton { text: "CAL 2V"; active: bridge.gdsProbeCompConnected; onClicked: bridge.activateControl("GDS_TERM_PROBE_COMP", 1) }
                             HigButton { text: "Aislado"; active: bridge.scopeEarthIsolated; onClicked: bridge.setScopeEarthIsolated(!bridge.scopeEarthIsolated) }
+                            HigButton { text: bridge.gdsPower ? "Power ON" : "Power OFF"; active: bridge.gdsPower; onClicked: bridge.activateControl("GDS_BTN_POWER", 1) }
                             HigButton { text: "CSV"; onClicked: csvDlg.open() }
                             HigButton { text: "PNG"; onClicked: pngDlg.open() }
                         }
@@ -4872,7 +4943,11 @@ ApplicationWindow {
                     ColumnLayout {
                         id: gdmCol
                         anchors.fill: parent; anchors.margins: 8; spacing: 5
-                        Label { text: "Multímetro GW Instek GDM-8341"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            Label { Layout.fillWidth: true; text: "Multímetro GW Instek GDM-8341"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                            HigButton { text: bridge.dmmPower ? "Power ON" : "Power OFF"; active: bridge.dmmPower; onClicked: bridge.toggleDmmPower() }
+                        }
                         RowLayout {
                             Layout.fillWidth: true
                             Label { text: bridge.dmmText; font.family: "Consolas"; font.pixelSize: 15; font.weight: Font.Bold; color: fgMain }
@@ -4885,13 +4960,25 @@ ApplicationWindow {
                         }
                         Flow {
                             Layout.fillWidth: true; spacing: 4
+                            enabled: bridge.dmmPower
                             Repeater {
-                                model: ["DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV"]
+                                model: ["DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV", "DCACI"]
                                 delegate: HigButton { text: modelData; active: bridge.dmmMode === modelData; onClicked: bridge.setDmmMode(modelData) }
                             }
-                            HigButton { text: "HOLD"; active: bridge.dmmHold; onClicked: bridge.toggleDmmFlag("hold") }
+                            HigButton { text: "HOLD"; active: bridge.dmmHold; onClicked: bridge.setDmmHold(!bridge.dmmHold) }
                             HigButton { text: "REL"; active: bridge.dmmRel; onClicked: bridge.toggleDmmFlag("rel") }
                             HigButton { text: "MIN/MAX"; active: bridge.dmmMinMaxActive; onClicked: bridge.toggleDmmMinMax() }
+                            HigButton { text: "MATH"; active: bridge.dmmMathActive; onClicked: bridge.toggleDmmMath() }
+                            HigButton { text: "COMP"; active: bridge.dmmCompareActive; onClicked: bridge.toggleDmmComp() }
+                            HigButton { text: "dBm"; active: bridge.dmmLevelUnit === "dBm" || bridge.dmmLevelUnit === "W"; onClicked: bridge.toggleDmmLevel(false) }
+                            HigButton { text: "dB"; active: bridge.dmmLevelUnit === "dB"; onClicked: bridge.toggleDmmLevel(true) }
+                            HigButton { text: "2ND"; active: bridge.dmmSecond; onClicked: bridge.activateControl("GDM_BTN_2ND", 1) }
+                            HigButton { text: "MENU"; active: bridge.dmmMenuOpen; onClicked: bridge.toggleDmmMenu() }
+                            HigButton { text: bridge.dmmTrigExt ? "TRIG EXT" : "TRIG"; active: bridge.dmmTrigExt; onClicked: bridge.triggerDmmNow() }
+                            HigButton { text: "Tasa " + bridge.dmmRate; onClicked: bridge.cycleDmmRate() }
+                            HigButton { text: "Borne V"; active: !bridge.lowJack && !bridge.highJack; onClicked: bridge.selectDmmJack("V") }
+                            HigButton { text: "0.5 A"; active: bridge.lowJack; onClicked: bridge.selectDmmJack("MA") }
+                            HigButton { text: "12 A"; active: bridge.highJack; onClicked: bridge.selectDmmJack("12A") }
                         }
                     }
                 }
@@ -4905,7 +4992,11 @@ ApplicationWindow {
                     ColumnLayout {
                         id: hkCol
                         anchors.fill: parent; anchors.margins: 8; spacing: 5
-                        Label { text: "Generador Hantek HDG3000B serie"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            Label { Layout.fillWidth: true; text: "Generador Hantek HDG3000B serie"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                            HigButton { text: bridge.hanPower ? "Power ON" : "Power OFF"; active: bridge.hanPower; onClicked: bridge.activateControl("HAN_BTN_PWR", 1) }
+                        }
                         LabCombo {
                             Layout.fillWidth: true
                             model: [
@@ -4918,11 +5009,12 @@ ApplicationWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 5
+                            enabled: bridge.hanPower
                             HigButton { text: "CH" + bridge.hanChannel; onClicked: bridge.selectHanChannel(3 - bridge.hanChannel) }
                             HigButton { text: bridge.genOn ? "ON" : "OFF"; active: bridge.genOn; onClicked: bridge.activateControl("HAN_BTN_OUT" + bridge.hanChannel, 1) }
                             LabCombo {
                                 Layout.fillWidth: true
-                                model: ["sine", "square", "triangle", "ramp", "pulse", "noise", "dc"]
+                                model: ["sine", "square", "triangle", "ramp", "pulse", "noise", "arb", "harmonic", "dc"]
                                 currentIndex: Math.max(0, model.indexOf(bridge.genWave))
                                 onActivated: bridge.setGenWave(model[currentIndex])
                             }
@@ -4936,6 +5028,7 @@ ApplicationWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 4
+                            enabled: bridge.hanPower
                             Label { text: "f(Hz):"; color: fgMuted; font.pixelSize: 10 }
                             TextField {
                                 id: hkFreqField
@@ -4962,6 +5055,7 @@ ApplicationWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 4
+                            enabled: bridge.hanPower
                             Label { text: "Off(V):"; color: fgMuted; font.pixelSize: 10 }
                             TextField {
                                 Layout.preferredWidth: 54; font.family: "Consolas"; font.pixelSize: 10
@@ -4991,6 +5085,33 @@ ApplicationWindow {
                                 }
                             }
                         }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 4
+                            enabled: bridge.hanPower
+                            LabCombo {
+                                Layout.preferredWidth: 106
+                                model: ["none","am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"]
+                                currentIndex: Math.max(0, model.indexOf(bridge.hanModMode))
+                                displayText: "Mod: " + bridge.hanModMode.toUpperCase()
+                                onActivated: bridge.setHanModMode(model[currentIndex])
+                            }
+                            HigButton { text: "Sweep"; active: bridge.hanSweepOn; onClicked: bridge.setHanSweepOn(!bridge.hanSweepOn, false) }
+                            HigButton { text: "Burst"; active: bridge.hanBurstOn; onClicked: bridge.setHanBurstOn(!bridge.hanBurstOn, "TRIG") }
+                            HigButton { text: "Trigger"; onClicked: bridge.triggerHanManual() }
+                            HigButton { text: "Counter"; active: bridge.hanCounterOn; onClicked: bridge.toggleHanCounter() }
+                            HigButton { text: "Sync"; active: bridge.hanSyncOut; onClicked: bridge.setHanSyncOut(!bridge.hanSyncOut) }
+                            HigButton { text: "CH1=CH2"; onClicked: bridge.copyHanChannel() }
+                            HigButton { text: "Guardar S" + bridge.hanStoreSlot; onClicked: bridge.storeHanSlot(bridge.hanStoreSlot) }
+                            HigButton { text: "Cargar S" + bridge.hanStoreSlot; onClicked: bridge.recallHanSlot(bridge.hanStoreSlot) }
+                        }
+                        Label {
+                            visible: bridge.hanCounterOn
+                            Layout.fillWidth: true
+                            text: bridge.hanCounterValid
+                                ? ("Frecuencímetro 80 MHz: " + bridge.hanCounterHz.toFixed(2) + " Hz · Duty " + bridge.hanCounterDutyPct.toFixed(1) + "%")
+                                : "Frecuencímetro 80 MHz: sin señal"
+                            font.family: "Consolas"; font.pixelSize: 10; color: accentText
+                        }
                     }
                 }
 
@@ -4998,55 +5119,93 @@ ApplicationWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     visible: showAllControls || activeView === "GPE-2323"
-                    implicitHeight: psuCol.implicitHeight + 16
+                    implicitHeight: psuOuterCol.implicitHeight + 16
                     radius: 10; color: bgSub; border.color: hairline; border.width: 1
                     ColumnLayout {
-                        id: psuCol
-                        enabled: bridge.psuPower && !bridge.psuSettingUp
+                        id: psuOuterCol
                         anchors.fill: parent; anchors.margins: 8; spacing: 5
-                        Label { text: "GPE-2323 · Referencia 2 × 32 V / 3 A"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
-                        Flow {
-                            Layout.fillWidth: true; spacing: 5
-                            HigButton { text: bridge.psuOn ? "OUTPUT ON" : "OUTPUT OFF"; active: bridge.psuOn; onClicked: bridge.activateControl("GPE_BTN_OUTPUT", 1) }
-                            HigButton { text: "Indep"; active: bridge.psuMode === 0; onClicked: bridge.setPsuFull(bridge.psuOn, 0, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
-                            HigButton { text: "Series"; active: bridge.psuMode === 1; onClicked: bridge.setPsuFull(bridge.psuOn, 1, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
-                            HigButton { text: "Parallel"; active: bridge.psuMode === 2; onClicked: bridge.setPsuFull(bridge.psuOn, 2, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
-                        }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH1 V:"; color: fgMuted; font.pixelSize: 10 }
-                            Slider {
-                                Layout.fillWidth: true; from: 0; to: 32; stepSize: 0.5; enabled: !bridge.psuLocked; value: bridge.psuVoltage
-                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, value, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
-                            }
-                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuVout.toFixed(2) + "V/" + (bridge.psuCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
+                            Layout.fillWidth: true; spacing: 6
+                            Label { Layout.fillWidth: true; text: "GPE-2323 · Referencia 2 × 32 V / 3 A"; font.pixelSize: 12; font.weight: Font.DemiBold; color: fgMain }
+                            HigButton { text: bridge.psuPower ? "Power ON" : "Power OFF"; active: bridge.psuPower; onClicked: bridge.togglePsuPower() }
                         }
-                        RowLayout {
+                        ColumnLayout {
+                            id: psuCol
                             Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH1 I:"; color: fgMuted; font.pixelSize: 10 }
-                            Slider {
-                                Layout.fillWidth: true; from: 0.01; to: 3.0; stepSize: 0.05; value: bridge.psuIlimit
-                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, value, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
+                            enabled: bridge.psuPower && !bridge.psuSettingUp
+                            Flow {
+                                Layout.fillWidth: true; spacing: 4
+                                HigButton { text: bridge.psuOn ? "OUTPUT ON" : "OUTPUT OFF"; active: bridge.psuOn; onClicked: bridge.activateControl("GPE_BTN_OUTPUT", 1) }
+                                HigButton { text: "Indep"; active: bridge.psuMode === 0; onClicked: bridge.setPsuFull(bridge.psuOn, 0, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
+                                HigButton { text: "Series"; active: bridge.psuMode === 1; onClicked: bridge.setPsuFull(bridge.psuOn, 1, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
+                                HigButton { text: "Parallel"; active: bridge.psuMode === 2; onClicked: bridge.setPsuFull(bridge.psuOn, 2, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit) }
+                                HigButton { text: "Set View"; active: bridge.psuSetView; onClicked: bridge.togglePsuSetView() }
+                                HigButton { text: "Lock"; active: bridge.psuLocked; onClicked: bridge.togglePsuLock() }
+                                HigButton { text: bridge.psuFineStep ? "Fino" : "Grueso"; active: bridge.psuFineStep; onClicked: bridge.togglePsuFineStep() }
+                                HigButton { text: bridge.psuFourDigits ? "4 díg" : "3 díg"; active: bridge.psuFourDigits; onClicked: bridge.setPsuFourDigits(!bridge.psuFourDigits) }
+                                HigButton { text: bridge.psuStartupOn ? "Arranque ON" : "Arranque OFF"; active: bridge.psuStartupOn; onClicked: bridge.setPsuStartupOn(!bridge.psuStartupOn) }
                             }
-                            Label { text: bridge.psuIlimit.toFixed(2) + "A"; font.family: "Consolas"; font.pixelSize: 11; color: fgMuted }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH2 V:"; color: fgMuted; font.pixelSize: 10 }
-                            Slider {
-                                Layout.fillWidth: true; from: 0; to: 32; stepSize: 0.5; value: bridge.psuCh2Voltage; enabled: !bridge.psuLocked && bridge.psuMode === 0
-                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, value, bridge.psuCh2Ilimit)
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 5
+                                Label { text: "CH1 V:"; color: fgMuted; font.pixelSize: 10 }
+                                Slider {
+                                    Layout.fillWidth: true; from: 0; to: 32
+                                    stepSize: bridge.psuFineStep ? (bridge.psuFourDigits ? 0.01 : 0.1) : 0.5
+                                    enabled: !bridge.psuLocked; value: bridge.psuVoltage
+                                    onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, value, bridge.psuIlimit, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
+                                }
+                                Label { text: !bridge.psuOn ? (bridge.psuVoltage.toFixed(2) + "V") : bridge.psuVout.toFixed(2) + "V/" + (bridge.psuCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
                             }
-                            Label { text: !bridge.psuOn ? "OFF" : bridge.psuCh2Vout.toFixed(2) + "V/" + (bridge.psuCh2PanelCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCh2PanelCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 5
-                            Label { text: "CH2 I:"; color: fgMuted; font.pixelSize: 10 }
-                            Slider {
-                                Layout.fillWidth: true; from: 0.01; to: 3.0; stepSize: 0.05; value: bridge.psuCh2Ilimit; enabled: bridge.psuMode !== 2
-                                onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, value)
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 5
+                                Label { text: "CH1 I:"; color: fgMuted; font.pixelSize: 10 }
+                                Slider {
+                                    Layout.fillWidth: true; from: 0.001; to: 3.0
+                                    stepSize: bridge.psuFineStep ? (bridge.psuFourDigits ? 0.001 : 0.01) : 0.05
+                                    value: bridge.psuIlimit
+                                    onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, value, bridge.psuCh2Voltage, bridge.psuCh2Ilimit)
+                                }
+                                Label { text: (bridge.psuOn && !bridge.psuSetView ? bridge.psuIout : bridge.psuIlimit).toFixed(3) + "A"; font.family: "Consolas"; font.pixelSize: 11; color: fgMuted }
                             }
-                            Label { text: bridge.psuCh2Ilimit.toFixed(2) + "A"; font.family: "Consolas"; font.pixelSize: 11; color: fgMuted }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 5
+                                Label { text: "CH2 V:"; color: fgMuted; font.pixelSize: 10 }
+                                Slider {
+                                    Layout.fillWidth: true; from: 0; to: 32
+                                    stepSize: bridge.psuFineStep ? (bridge.psuFourDigits ? 0.01 : 0.1) : 0.5
+                                    value: bridge.psuCh2Voltage; enabled: !bridge.psuLocked && bridge.psuMode === 0
+                                    onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, value, bridge.psuCh2Ilimit)
+                                }
+                                Label { text: !bridge.psuOn ? (bridge.psuCh2Voltage.toFixed(2) + "V") : bridge.psuCh2Vout.toFixed(2) + "V/" + (bridge.psuCh2PanelCC ? "CC" : "CV"); font.family: "Consolas"; font.pixelSize: 11; color: bridge.psuCh2PanelCC ? (darkTheme ? "#FF9F0A" : "#9A4300") : (darkTheme ? "#30D158" : "#146541") }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 5
+                                Label { text: "CH2 I:"; color: fgMuted; font.pixelSize: 10 }
+                                Slider {
+                                    Layout.fillWidth: true; from: 0.001; to: 3.0
+                                    stepSize: bridge.psuFineStep ? (bridge.psuFourDigits ? 0.001 : 0.01) : 0.05
+                                    value: bridge.psuCh2Ilimit; enabled: bridge.psuMode !== 2
+                                    onMoved: bridge.setPsuFull(bridge.psuOn, bridge.psuMode, bridge.psuVoltage, bridge.psuIlimit, bridge.psuCh2Voltage, value)
+                                }
+                                Label { text: (bridge.psuOn && !bridge.psuSetView ? bridge.psuCh2Iout : bridge.psuCh2Ilimit).toFixed(3) + "A"; font.family: "Consolas"; font.pixelSize: 11; color: fgMuted }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 5
+                                Label { text: "Ripple mV:"; color: fgMuted; font.pixelSize: 10 }
+                                Slider {
+                                    Layout.fillWidth: true; from: 0; to: 100; stepSize: 1; value: bridge.psuRippleMv
+                                    onMoved: bridge.setPsuRippleMv(value)
+                                }
+                                Label { text: bridge.psuRippleMv.toFixed(0) + " mV"; font.family: "Consolas"; font.pixelSize: 10; color: fgMuted }
+                            }
+                            Label {
+                                visible: bridge.psuMode !== 0
+                                Layout.fillWidth: true
+                                text: bridge.psuMode === 1
+                                    ? ("Serie (±V): " + bridge.psuSeriesVout.toFixed(2) + " V totales")
+                                    : ("Paralelo: " + (bridge.psuIout + bridge.psuCh2Iout).toFixed(3) + " A / máx " + (2 * bridge.psuIlimit).toFixed(2) + " A")
+                                font.family: "Consolas"; font.pixelSize: 10; color: accentText
+                            }
                         }
                     }
                 }
@@ -5210,8 +5369,9 @@ ApplicationWindow {
                                 text: viewportMouse.scopeRelease; onClicked: bridge.releaseScopeContact() }
                             HigButton { text: "DMM +"; active: bridge.activeTool === "dmm_r"; onClicked: bridge.activeTool = "dmm_r" }
                             HigButton { text: "DMM COM"; active: bridge.activeTool === "dmm_b"; onClicked: bridge.activeTool = "dmm_b" }
-                            HigButton { text: "Borne V"; active: !bridge.lowJack; onClicked: bridge.activateControl("GDM_JACK_V",1) }
-                            HigButton { text: "Borne mA"; active: bridge.lowJack; onClicked: bridge.activateControl("GDM_JACK_MA",1) }
+                            HigButton { text: "Borne V"; active: !bridge.lowJack && !bridge.highJack; onClicked: bridge.selectDmmJack("V") }
+                            HigButton { text: "Borne mA"; active: bridge.lowJack; onClicked: bridge.selectDmmJack("MA") }
+                            HigButton { text: "Borne 12A"; active: bridge.highJack; onClicked: bridge.selectDmmJack("12A") }
                             HigButton { text: "+PSU2+"; onClicked: bridge.addWire("PSU_CH2_POS", "RAIL:2:1", 2) }
                             HigButton { text: "+PSU2-"; onClicked: bridge.addWire("PSU_CH2_NEG", "RAIL:3:1", 1) }
                             HigButton { text: "+PSU GND"; onClicked: bridge.addWire("PSU_GND", "RAIL:1:1", 3) }

@@ -992,6 +992,79 @@ void independentPaths() {
     refuse(r,"branch_size");
 }
 
+void loadedPotElectrical() {
+    const BuildRequest req{
+        {{"RV1","POT"},{"R1","R"}},
+        {{"PSU_CH1_POS","terminal","in"},{"PSU_CH1_NEG","terminal","ret"},
+         {"RV1","a","in"},{"RV1","b","ret"},{"RV1","c","tap"},{"R1","a","ret"},{"R1","b","tap"}},
+        {{"RV1",10000.},{"R1",1000.}},5.,.1};
+    const auto blank=lab::makePresetBench(12);
+    const auto before=lab::benchStateToJson(blank);
+    SchematicSession session;
+    const auto preview=session.preview(req,blank,13,"pot");
+    expect(preview.status.ok && preview.bench && preview.route.assignments.size()==5 &&
+           preview.route.jumpers.size()==3 && before==lab::benchStateToJson(blank),
+           "POT preview validated and non-mutating: "+preview.status.message);
+    if (!preview.bench) return;
+    auto changed=req;
+    std::swap(changed.pins[2].net,changed.pins[3].net);
+    const auto refused=session.consume(changed,blank,13,"pot");
+    expect(refused.status.code=="stale_preview" && !refused.bench && !refused.route.ok &&
+           !session.consume(req,blank,13,"pot").bench,"swapped ends invalidate the ticket even at 50 percent");
+    const auto fresh=session.preview(req,blank,13,"fresh");
+    const auto applied=session.consume(req,blank,13,"fresh");
+    expect(fresh.status.ok && applied.status.ok && applied.route==preview.route && applied.bench &&
+           applied.bench->comps.size()==2 && !applied.bench->psu.on,"consume one validated POT preview, CH1 off");
+    if (!applied.bench || applied.bench->comps.size()!=2) return;
+    auto board=lab::parseBenchStateJson(lab::benchStateToJson(*applied.bench));
+    expect(board && board->comps.size()==2 && board->comps[0].id=="RV1" && board->comps[0].potPos==.5 &&
+           board->comps[0].c=="H:4:26" && !board->psu.on &&
+           verifyBench(req.elements,req.pins,*board,req.valuesSI).ok,"physical POT cursor and position survive JSON");
+    if (!board || board->comps.size()!=2) return;
+    const auto rejectChange=[&](auto change,const std::string& label) {
+        auto faulty=*board;
+        change(faulty.comps[0]);
+        expect(!verifySerialization(req,faulty).ok,label);
+    };
+    rejectChange([](auto& p){p.c.clear();},"no implicit W node");
+    rejectChange([](auto& p){p.c="H:5:26";},"opposite clip at same row");
+    rejectChange([](auto& p){p.lifted="c";},"lifted W cannot conduct");
+    rejectChange([](auto& p){p.d="H:3:16";},"POT has no fourth pin");
+    rejectChange([](auto& p){p.potPos=.25;},"initial cursor must be centred");
+    rejectChange([](auto& p){p.potPos=std::numeric_limits<double>::quiet_NaN();},"nonfinite cursor");
+    changed=req; changed.valuesSI["RV1"]=.001;
+    expect(prepareSchematic(changed,blank).status.code=="value","both tracks require minimum contact resistance");
+    changed=req; changed.elements[1].id="rv1_a";
+    changed.pins[5].id=changed.pins[6].id="rv1_a";
+    changed.valuesSI.erase("R1"); changed.valuesSI["rv1_a"]=1000.;
+    expect(prepareSchematic(changed,blank).status.code=="component_id","reject load IDs aliasing a track");
+
+    board->solverBackend="mna";
+    board->psu.on=true;
+    // From A towards B: R(A,W) in series with R(W,B) || 1 kOhm.
+    // Check both sides of the midpoint to reveal an A/B inversion.
+    for (const auto& [position,ratio]:std::array{std::pair{.25,6./23.},std::pair{.5,1./7.},std::pair{.75,2./23.}}) {
+        board->comps[0].potPos=position;
+        const auto result=lab::solveBench(*board);
+        const auto& currents=result.dc.currents;
+        const double upper=10000.*position, lower=10000.-upper;
+        const double amps=5./(.05+upper+1000.*lower/(1000.+lower));
+        const double vin=5.-.05*amps, vw=vin*ratio;
+        const auto r=std::find_if(result.compDiags.begin(),result.compDiags.end(),[](const auto& d){return d.id=="R1";});
+        expect(result.ok && result.dc.ok && !result.psuCC && std::abs(result.psuIout-amps)<1.e-8 &&
+               std::abs(result.psuVout-vin)<1.e-5 && r!=result.compDiags.end() && !r->openBranch &&
+               std::abs(r->voltageV+vw)<1.e-5 && std::abs(r->currentA+vw/1000.)<1.e-8,
+               "loaded wiper: signed R1 voltage and current at "+std::to_string(position));
+        expect(currents.count("RV1_A") && currents.count("RV1_B") &&
+               std::abs(currents.at("RV1_A")-amps)<1.e-8 && std::abs(currents.at("RV1_B")-vw/lower)<1.e-8 &&
+               std::abs(currents.at("RV1_A")-currents.at("RV1_B")-vw/1000.)<1.e-8,
+               "loaded wiper KCL at "+std::to_string(position));
+        if (r!=result.compDiags.end())
+            std::cout<<"POT MNA: position="<<position<<" Vin="<<result.psuVout<<" V, Vw="<<-r->voltageV<<" V\n";
+    }
+    expect(!applied.bench->psu.on && before==lab::benchStateToJson(blank),"only the reloaded copy was energized");
+}
+
 void electrical() {
     auto run = [](BuildRequest request, double r1, double r2, double volts) {
         const auto blank = lab::makePresetBench(12);
@@ -1038,6 +1111,7 @@ int main() {
     reception();
     transactions();
     equalDegreeRewires();
+    loadedPotElectrical();
     electrical();
     manualParity();
     nonpolarHighPassReception();

@@ -292,6 +292,27 @@ bool FirmwareBridgeClient::sendButton(const QString& controlName) {
     return true;
 }
 
+bool FirmwareBridgeClient::sendTouch(int x, int y, const QString& action) {
+    if (!isConnected()) return false;
+    const int cx = std::clamp(x, 0, std::max(0, m_fbW - 1));
+    const int cy = std::clamp(y, 0, std::max(0, m_fbH - 1));
+    PendingCmd cmd;
+    cmd.kind = CmdKind::Button;
+    if (isJsonProtocol()) {
+        const QJsonObject obj{
+            {QStringLiteral("cmd"), QStringLiteral("touch")},
+            {QStringLiteral("x"), cx},
+            {QStringLiteral("y"), cy},
+            {QStringLiteral("action"), action.trimmed().isEmpty() ? QStringLiteral("tap") : action.trimmed().toLower()},
+        };
+        cmd.wireLine = QJsonDocument(obj).toJson(QJsonDocument::Compact) + "\n";
+    } else {
+        cmd.wireLine = QStringLiteral("TOUCH %1 %2 1\n").arg(cx).arg(cy).toUtf8();
+    }
+    enqueueCommand(cmd, true);
+    return true;
+}
+
 bool FirmwareBridgeClient::sendDut(const QString& spec) {
     if (!isConnected() || spec.trimmed().isEmpty()) return false;
     QString clean = spec.trimmed();

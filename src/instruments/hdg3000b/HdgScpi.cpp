@@ -93,6 +93,9 @@ std::string waveToScpi(const std::string& w) {
     if (w == "triangle") return "TRI";
     if (w == "pulse") return "PULS";
     if (w == "noise") return "NOIS";
+    if (w == "dc") return "DC";
+    if (w == "arb") return "ARB";
+    if (w == "harmonic") return "HARM";
     return "SIN";
 }
 
@@ -104,7 +107,44 @@ bool scpiToWave(std::string_view tok, std::string& outWave) {
     if (u == "TRI" || u == "TRIANGLE") { outWave = "triangle"; return true; }
     if (u == "PULS" || u == "PULSE") { outWave = "pulse"; return true; }
     if (u == "NOIS" || u == "NOISE") { outWave = "noise"; return true; }
-    if (u == "DC") { outWave = "sine"; return true; }
+    if (u == "DC") { outWave = "dc"; return true; }
+    if (u == "ARB" || u == "USER") { outWave = "arb"; return true; }
+    if (u == "HARM" || u == "HARMONIC") { outWave = "harmonic"; return true; }
+    return false;
+}
+
+bool parseModShapeToken(std::string_view tok, std::string& outShape) {
+    const std::string u = toUpper(trim(tok));
+    if (u == "SIN" || u == "SINE") { outShape = "sine"; return true; }
+    if (u == "SQU" || u == "SQUARE") { outShape = "square"; return true; }
+    if (u == "RAMP" || u == "TRI" || u == "TRIANGLE") { outShape = "ramp"; return true; }
+    if (u == "NOIS" || u == "NOISE") { outShape = "noise"; return true; }
+    return false;
+}
+
+std::string modShapeToScpi(const std::string& s) {
+    if (s == "square") return "SQU";
+    if (s == "ramp") return "RAMP";
+    if (s == "noise") return "NOIS";
+    return "SIN";
+}
+
+bool parseModTypeToken(std::string_view tok, std::string& outMode) {
+    const std::string u = toUpper(trim(tok));
+    if (u == "AM") { outMode = "am"; return true; }
+    if (u == "DSBAM" || u == "DSBC" || u == "DSB") { outMode = "dsbam"; return true; }
+    if (u == "FM") { outMode = "fm"; return true; }
+    if (u == "PM") { outMode = "pm"; return true; }
+    if (u == "ASK" || u == "ASKEY") { outMode = "ask"; return true; }
+    if (u == "FSK" || u == "FSKEY") { outMode = "fsk"; return true; }
+    if (u == "3FSK" || u == "3FSKEY") { outMode = "3fsk"; return true; }
+    if (u == "4FSK" || u == "4FSKEY") { outMode = "4fsk"; return true; }
+    if (u == "PSK" || u == "PSKEY") { outMode = "psk"; return true; }
+    if (u == "BPSK" || u == "BPSKEY") { outMode = "bpsk"; return true; }
+    if (u == "QPSK" || u == "QPSKEY") { outMode = "qpsk"; return true; }
+    if (u == "OSK" || u == "OSKEY") { outMode = "osk"; return true; }
+    if (u == "PWM") { outMode = "pwm"; return true; }
+    if (u == "NONE" || u == "OFF") { outMode = "none"; return true; }
     return false;
 }
 
@@ -204,7 +244,10 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         return res;
     }
     if (hUp == "*TRG" && !isQuery) {
+        m_state.gen.manualTrigSeq++;
+        m_state.gen2.manualTrigSeq++;
         res.triggered = true;
+        res.mutated = true;
         return res;
     }
 
@@ -216,7 +259,7 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         return res;
     }
 
-    // SYSTem:ERRor?
+    // SYSTem:ERRor? | VERSion? | BEEPer | CLKSource | SYNChronize:PHASe
     if (matchToken(tokens[0], "SYST", "SYSTEM")) {
         if (tokens.size() >= 2 && matchToken(tokens[1], "ERR", "ERROR") && isQuery) {
             if (m_errors.empty()) {
@@ -227,8 +270,53 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             }
             return res;
         }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "VERS", "VERSION") && isQuery) {
+            res.reply = "2024.0";
+            return res;
+        }
+        if (tokens.size() >= 2 && matchToken(tokens[1], "SYNC", "SYNCHRONIZE")) {
+            m_state.gen.phaseDeg = 0.0;
+            m_state.gen2.phaseDeg = 0.0;
+            res.mutated = true;
+            return res;
+        }
         res.ok = false;
         res.error = "Unsupported SYSTem command";
+        pushError(-113, "Undefined header");
+        return res;
+    }
+
+    // COUNter[:STATe | :GATEtime | :MEASure?]
+    if (matchToken(tokens[0], "COUN", "COUNTER")) {
+        if (tokens.size() == 1 || matchToken(tokens[1], "STAT", "STATE")) {
+            if (isQuery) { res.reply = m_state.genCounterOn ? "ON" : "OFF"; return res; }
+            bool on = false;
+            if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid COUNter:STATe"; pushError(-104, "Data type error"); return res; }
+            m_state.genCounterOn = on;
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[1], "GATE", "GATETIME")) {
+            if (isQuery) { res.reply = fmtSci(m_state.genCounterGateS); return res; }
+            double sec = 0.0;
+            if (!parseNumericWithUnit(arg, sec) || sec < 1e-3 || sec > 10.0) {
+                res.ok = false; res.error = "Counter gate time out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            m_state.genCounterGateS = sec;
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[1], "MEAS", "MEASURE") && isQuery) {
+            const LabBenchOutput out = solveBench(m_state);
+            double fHz = 0.0;
+            if (out.ok && out.ch1Acq.stats.freq > 0.0) fHz = out.ch1Acq.stats.freq;
+            else if (out.ok && out.ch2Acq.stats.freq > 0.0) fHz = out.ch2Acq.stats.freq;
+            else if (m_state.gen.on) fHz = m_state.gen.freq;
+            res.reply = fmtSci(fHz);
+            return res;
+        }
+        res.ok = false;
+        res.error = "Unsupported COUNter command";
         pushError(-113, "Undefined header");
         return res;
     }
@@ -291,7 +379,9 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         GenState& g = (ch == 2) ? m_state.gen2 : m_state.gen;
         if (tokens.size() == 1 || matchToken(tokens[1], "IMM", "IMMEDIATE")) {
             if (!isQuery) {
+                g.manualTrigSeq++;
                 res.triggered = true;
+                res.mutated = true;
                 return res;
             }
         }
@@ -336,6 +426,33 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
     }
 
     GenState& g = (ch == 2) ? m_state.gen2 : m_state.gen;
+    // Official Hantek MOD prefix (:SOURce<n>:MOD [ON|OFF] | :MOD:TYPE <type> | :MOD:<TYPE>:...)
+    if (matchToken(tokens[idx], "MOD", "MODULATION")) {
+        if (idx + 1 == tokens.size() || matchToken(tokens[idx + 1], "STAT", "STATE")) {
+            if (isQuery) { res.reply = (g.modMode != "none") ? "ON" : "OFF"; return res; }
+            bool on = false;
+            if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid MOD:STATe"; pushError(-104, "Data type error"); return res; }
+            if (on) {
+                if (g.modMode == "none") g.modMode = "am";
+                g.sweepOn = false;
+            } else {
+                g.modMode = "none";
+            }
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[idx + 1], "TYP", "TYPE")) {
+            if (isQuery) { res.reply = toUpper(g.modMode); return res; }
+            std::string m;
+            if (!parseModTypeToken(arg, m)) { res.ok = false; res.error = "Invalid MOD:TYPE"; pushError(-224, "Illegal parameter value"); return res; }
+            g.modMode = m;
+            if (m != "none") g.sweepOn = false;
+            res.mutated = true;
+            return res;
+        }
+        // Otherwise unwrap MOD: prefix so :MOD:AM:DEPTh, :MOD:FM:DEV, :MOD:FSKey:FREQ, etc. share unified logic
+        ++idx;
+    }
     const std::string& sub = tokens[idx];
 
     // APPLy:<WAVE> [freq[,amp[,offset[,phase]]]]
@@ -383,10 +500,10 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         return res;
     }
 
-    // FUNCtion[:SHAPe] | FUNCtion:SQUare:DCYCle
+    // FUNCtion[:SHAPe] | FUNCtion:SQUare:DCYCle|DPERiod | RAMP:SYMMetry | PULSe:* | ARB[:SHAPe]
     if (matchToken(sub, "FUNC", "FUNCTION")) {
         if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "SQU", "SQUARE") &&
-            matchToken(tokens[idx + 2], "DCYC", "DCYCLE")) {
+            (matchToken(tokens[idx + 2], "DCYC", "DCYCLE") || matchToken(tokens[idx + 2], "DPER", "DPERIOD"))) {
             if (isQuery) { res.reply = fmtSci(g.duty * 100.0); return res; }
             double pct = 0.0;
             if (!parseNumericWithUnit(arg, pct) || pct < 1.0 || pct > 99.0) {
@@ -396,6 +513,59 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             res.mutated = true;
             return res;
         }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "RAMP", "RAMP") &&
+            matchToken(tokens[idx + 2], "SYMM", "SYMMETRY")) {
+            if (isQuery) { res.reply = fmtSci(g.rampSymmetry * 100.0); return res; }
+            double pct = 0.0;
+            if (!parseNumericWithUnit(arg, pct) || pct < 0.0 || pct > 100.0) {
+                res.ok = false; res.error = "Ramp symmetry out of range [0..100%]"; pushError(-222, "Data out of range"); return res;
+            }
+            g.rampSymmetry = pct / 100.0;
+            res.mutated = true;
+            return res;
+        }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "PULS", "PULSE")) {
+            if (matchToken(tokens[idx + 2], "DCYC", "DCYCLE") || matchToken(tokens[idx + 2], "DPER", "DPERIOD")) {
+                if (isQuery) { res.reply = fmtSci(g.duty * 100.0); return res; }
+                double pct = 0.0;
+                if (!parseNumericWithUnit(arg, pct) || pct < 1.0 || pct > 99.0) {
+                    res.ok = false; res.error = "Pulse duty out of range [1..99%]"; pushError(-222, "Data out of range"); return res;
+                }
+                g.duty = pct / 100.0; res.mutated = true; return res;
+            }
+            if (matchToken(tokens[idx + 2], "WIDT", "WIDTH")) {
+                if (isQuery) { res.reply = fmtSci(g.duty / std::max(1e-6, g.freq)); return res; }
+                double sec = 0.0;
+                if (!parseNumericWithUnit(arg, sec) || sec <= 0.0) {
+                    res.ok = false; res.error = "Invalid pulse width"; pushError(-222, "Data out of range"); return res;
+                }
+                g.duty = std::clamp(sec * std::max(1e-6, g.freq), 0.01, 0.99);
+                res.mutated = true; return res;
+            }
+            if (matchToken(tokens[idx + 2], "TRAN", "TRANSITION")) {
+                const bool isTrail = (idx + 3 < tokens.size() && matchToken(tokens[idx + 3], "TRA", "TRAILING"));
+                if (isQuery) { res.reply = fmtSci(isTrail ? g.trailEdgeS : g.leadEdgeS); return res; }
+                double sec = 0.0;
+                if (!parseNumericWithUnit(arg, sec) || sec < 0.0) {
+                    res.ok = false; res.error = "Invalid pulse transition"; pushError(-222, "Data out of range"); return res;
+                }
+                if (isTrail) g.trailEdgeS = sec; else g.leadEdgeS = sec;
+                res.mutated = true; return res;
+            }
+        }
+        if (idx + 1 < tokens.size() && matchToken(tokens[idx + 1], "ARB", "ARBITRARY")) {
+            if (isQuery) { res.reply = toUpper(g.arbPreset); return res; }
+            std::string u = toUpper(trim(arg));
+            if (u == "SINC" || u == "EXPFALL" || u == "EXPRISE" || u == "ECG" ||
+                u == "GAUSS" || u == "HAVERSINE" || u == "LORENTZ" || u == "DUALTONE") {
+                std::string low = u;
+                for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                g.arbPreset = low;
+                g.wave = "arb";
+                res.mutated = true; return res;
+            }
+            res.ok = false; res.error = "Unknown ARB shape"; pushError(-224, "Illegal parameter value"); return res;
+        }
         if (idx + 1 == tokens.size() || matchToken(tokens[idx + 1], "SHAP", "SHAPE")) {
             if (isQuery) { res.reply = waveToScpi(g.wave); return res; }
             std::string w;
@@ -403,23 +573,85 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
                 res.ok = false; res.error = "Unsupported FUNCtion waveform"; pushError(-224, "Illegal parameter value"); return res;
             }
             g.wave = w;
-            if (toUpper(arg) == "DC") g.vpp = 0.0;
+            if (w == "dc") g.vpp = 0.0;
             res.mutated = true;
             return res;
         }
     }
 
-    // PULSe:DCYCle
-    if (matchToken(sub, "PULS", "PULSE") && idx + 1 < tokens.size() &&
-        matchToken(tokens[idx + 1], "DCYC", "DCYCLE")) {
-        if (isQuery) { res.reply = fmtSci(g.duty * 100.0); return res; }
-        double pct = 0.0;
-        if (!parseNumericWithUnit(arg, pct) || pct < 1.0 || pct > 99.0) {
-            res.ok = false; res.error = "Pulse duty out of range [1..99%]"; pushError(-222, "Data out of range"); return res;
+    // HARMonic: STATe | TYPe | ORDEr | AMPLitude | PHASe
+    if (matchToken(sub, "HARM", "HARMONIC") && idx + 1 < tokens.size()) {
+        if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
+            if (isQuery) { res.reply = (g.wave == "harmonic") ? "ON" : "OFF"; return res; }
+            bool on = false;
+            if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid HARMonic:STATe"; pushError(-104, "Data type error"); return res; }
+            g.wave = on ? "harmonic" : "sine";
+            res.mutated = true; return res;
         }
-        g.duty = pct / 100.0;
-        res.mutated = true;
-        return res;
+        if (matchToken(tokens[idx + 1], "TYP", "TYPE")) {
+            if (isQuery) { res.reply = g.harmonicType; return res; }
+            const std::string u = toUpper(arg);
+            if (u == "ALL" || u == "EVEN" || u == "ODD") { g.harmonicType = u; res.mutated = true; return res; }
+            res.ok = false; res.error = "Invalid HARMonic:TYPe"; pushError(-224, "Illegal parameter value"); return res;
+        }
+        if (matchToken(tokens[idx + 1], "ORDE", "ORDER")) {
+            if (isQuery) { res.reply = std::to_string(g.harmonicOrder); return res; }
+            double n = 0.0;
+            if (!parseNumericWithUnit(arg, n) || n < 2.0 || n > 16.0) {
+                res.ok = false; res.error = "Harmonic order out of range [2..16]"; pushError(-222, "Data out of range"); return res;
+            }
+            g.harmonicOrder = static_cast<int>(std::llround(n));
+            res.mutated = true; return res;
+        }
+        if (matchToken(tokens[idx + 1], "AMPL", "AMPLITUDE")) {
+            if (isQuery) { res.reply = fmtSci(g.harmonicAmpRatio); return res; }
+            double v = 0.0;
+            if (!parseNumericWithUnit(arg, v) || v < 0.0 || v > 20.0) {
+                res.ok = false; res.error = "Harmonic amplitude out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            g.harmonicAmpRatio = v; res.mutated = true; return res;
+        }
+        if (matchToken(tokens[idx + 1], "PHAS", "PHASE")) {
+            if (isQuery) { res.reply = fmtSci(g.harmonicPhaseDeg); return res; }
+            double deg = 0.0;
+            if (!parseNumericWithUnit(arg, deg) || std::fabs(deg) > 360.0) {
+                res.ok = false; res.error = "Harmonic phase out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            g.harmonicPhaseDeg = deg; res.mutated = true; return res;
+        }
+    }
+
+    // PULSe:DCYCle|DPERiod | WIDTh | TRANsition
+    if (matchToken(sub, "PULS", "PULSE") && idx + 1 < tokens.size()) {
+        if (matchToken(tokens[idx + 1], "DCYC", "DCYCLE") || matchToken(tokens[idx + 1], "DPER", "DPERIOD")) {
+            if (isQuery) { res.reply = fmtSci(g.duty * 100.0); return res; }
+            double pct = 0.0;
+            if (!parseNumericWithUnit(arg, pct) || pct < 1.0 || pct > 99.0) {
+                res.ok = false; res.error = "Pulse duty out of range [1..99%]"; pushError(-222, "Data out of range"); return res;
+            }
+            g.duty = pct / 100.0;
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[idx + 1], "WIDT", "WIDTH")) {
+            if (isQuery) { res.reply = fmtSci(g.duty / std::max(1e-6, g.freq)); return res; }
+            double sec = 0.0;
+            if (!parseNumericWithUnit(arg, sec) || sec <= 0.0) {
+                res.ok = false; res.error = "Invalid pulse width"; pushError(-222, "Data out of range"); return res;
+            }
+            g.duty = std::clamp(sec * std::max(1e-6, g.freq), 0.01, 0.99);
+            res.mutated = true; return res;
+        }
+        if (matchToken(tokens[idx + 1], "TRAN", "TRANSITION")) {
+            const bool isTrail = (idx + 2 < tokens.size() && matchToken(tokens[idx + 2], "TRA", "TRAILING"));
+            if (isQuery) { res.reply = fmtSci(isTrail ? g.trailEdgeS : g.leadEdgeS); return res; }
+            double sec = 0.0;
+            if (!parseNumericWithUnit(arg, sec) || sec < 0.0) {
+                res.ok = false; res.error = "Invalid pulse transition"; pushError(-222, "Data out of range"); return res;
+            }
+            if (isTrail) g.trailEdgeS = sec; else g.leadEdgeS = sec;
+            res.mutated = true; return res;
+        }
     }
 
     // FREQuency[:FIXed | :STARt | :STOP]
@@ -443,6 +675,28 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             g.sweepStopHz = hz;
             res.mutated = true;
             return res;
+        }
+        if (idx + 1 < tokens.size() && matchToken(tokens[idx + 1], "CENT", "CENTER")) {
+            if (isQuery) { res.reply = fmtSci(0.5 * (g.sweepStartHz + g.sweepStopHz)); return res; }
+            double hz = 0.0;
+            if (!parseNumericWithUnit(arg, hz) || hz <= 0.0 || hz > 100e6) {
+                res.ok = false; res.error = "Sweep center frequency out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            const double halfSpan = std::max(1.0, 0.5 * std::fabs(g.sweepStopHz - g.sweepStartHz));
+            g.sweepStartHz = std::max(1.0, hz - halfSpan);
+            g.sweepStopHz = std::min(100e6, hz + halfSpan);
+            res.mutated = true; return res;
+        }
+        if (idx + 1 < tokens.size() && matchToken(tokens[idx + 1], "SPAN", "SPAN")) {
+            if (isQuery) { res.reply = fmtSci(std::fabs(g.sweepStopHz - g.sweepStartHz)); return res; }
+            double hz = 0.0;
+            if (!parseNumericWithUnit(arg, hz) || hz < 0.0 || hz > 100e6) {
+                res.ok = false; res.error = "Sweep span out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            const double center = 0.5 * (g.sweepStartHz + g.sweepStopHz);
+            g.sweepStartHz = std::max(1.0, center - 0.5 * hz);
+            g.sweepStopHz = std::min(100e6, center + 0.5 * hz);
+            res.mutated = true; return res;
         }
         if (idx + 1 == tokens.size() || matchToken(tokens[idx + 1], "FIX", "FIXED")) {
             if (isQuery) { res.reply = fmtSci(g.freq); return res; }
@@ -482,8 +736,14 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         return res;
     }
 
-    // PHASe[:ADJust]
+    // PHASe[:ADJust | :SYNChronize]
     if (matchToken(sub, "PHAS", "PHASE")) {
+        if (idx + 1 < tokens.size() && matchToken(tokens[idx + 1], "SYNC", "SYNCHRONIZE")) {
+            m_state.gen.phaseDeg = 0.0;
+            m_state.gen2.phaseDeg = 0.0;
+            res.mutated = true;
+            return res;
+        }
         if (isQuery) { res.reply = fmtSci(g.phaseDeg); return res; }
         double deg = 0.0;
         if (!parseNumericWithUnit(arg, deg) || std::fabs(deg) > 360.0) {
@@ -526,9 +786,79 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             res.mutated = true;
             return res;
         }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "INT", "INTERNAL") &&
+            matchToken(tokens[idx + 2], "FUNC", "FUNCTION")) {
+            if (isQuery) { res.reply = modShapeToScpi(g.modShape); return res; }
+            std::string sh;
+            if (!parseModShapeToken(arg, sh)) { res.ok = false; res.error = "Invalid AM:INT:FUNC"; pushError(-224, "Illegal parameter value"); return res; }
+            g.modShape = sh; res.mutated = true; return res;
+        }
     }
 
-    // FM:STATe | FM:DEViation | FM:INTernal:FREQuency
+    // DSBAM: STATe | INTernal:FREQuency | INTernal:FUNCtion
+    if ((matchToken(sub, "DSBAM", "DSBAM") || matchToken(sub, "DSBC", "DSBC")) && idx + 1 < tokens.size()) {
+        if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
+            if (isQuery) { res.reply = (g.modMode == "dsbam") ? "ON" : "OFF"; return res; }
+            bool on = false;
+            if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid DSBAM:STATe"; pushError(-104, "Data type error"); return res; }
+            if (on) { g.modMode = "dsbam"; g.sweepOn = false; } else if (g.modMode == "dsbam") g.modMode = "none";
+            res.mutated = true; return res;
+        }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "INT", "INTERNAL") && matchToken(tokens[idx + 2], "FREQ", "FREQUENCY")) {
+            if (isQuery) { res.reply = fmtSci(g.modFreqHz); return res; }
+            double hz = 0.0;
+            if (!parseNumericWithUnit(arg, hz) || hz <= 0.0 || hz > 1e6) { res.ok = false; res.error = "DSBAM freq out of range"; pushError(-222, "Data out of range"); return res; }
+            g.modFreqHz = hz; res.mutated = true; return res;
+        }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "INT", "INTERNAL") && matchToken(tokens[idx + 2], "FUNC", "FUNCTION")) {
+            if (isQuery) { res.reply = modShapeToScpi(g.modShape); return res; }
+            std::string sh;
+            if (!parseModShapeToken(arg, sh)) { res.ok = false; res.error = "Invalid DSBAM:INT:FUNC"; pushError(-224, "Illegal parameter value"); return res; }
+            g.modShape = sh; res.mutated = true; return res;
+        }
+    }
+
+    // ASK / 3FSK / 4FSK / PSK / BPSK / QPSK / OSK digital keying modulations
+    {
+        std::string keyMode;
+        const std::string subU = toUpper(sub);
+        if (subU == "ASK" || subU == "ASKEY") keyMode = "ask";
+        else if (subU == "3FSK" || subU == "3FSKEY") keyMode = "3fsk";
+        else if (subU == "4FSK" || subU == "4FSKEY") keyMode = "4fsk";
+        else if (subU == "PSK" || subU == "PSKEY") keyMode = "psk";
+        else if (subU == "BPSK" || subU == "BPSKEY") keyMode = "bpsk";
+        else if (subU == "QPSK" || subU == "QPSKEY") keyMode = "qpsk";
+        else if (subU == "OSK" || subU == "OSKEY") keyMode = "osk";
+        if (!keyMode.empty() && idx + 1 < tokens.size()) {
+            if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
+                if (isQuery) { res.reply = (g.modMode == keyMode) ? "ON" : "OFF"; return res; }
+                bool on = false;
+                if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid keying STATe"; pushError(-104, "Data type error"); return res; }
+                if (on) { g.modMode = keyMode; g.sweepOn = false; } else if (g.modMode == keyMode) g.modMode = "none";
+                res.mutated = true; return res;
+            }
+            if (matchToken(tokens[idx + 1], "FREQ", "FREQUENCY") || matchToken(tokens[idx + 1], "HOP", "HOP")) {
+                if (isQuery) { res.reply = fmtSci(g.fskHopFreqHz); return res; }
+                double hz = 0.0;
+                if (!parseNumericWithUnit(arg, hz) || hz <= 0.0 || hz > 100e6) { res.ok = false; res.error = "Hop freq out of range"; pushError(-222, "Data out of range"); return res; }
+                g.fskHopFreqHz = hz; res.mutated = true; return res;
+            }
+            if (matchToken(tokens[idx + 1], "PHAS", "PHASE")) {
+                if (isQuery) { res.reply = fmtSci(g.pmDevDeg); return res; }
+                double deg = 0.0;
+                if (!parseNumericWithUnit(arg, deg) || deg < 0.0 || deg > 360.0) { res.ok = false; res.error = "Keying phase out of range"; pushError(-222, "Data out of range"); return res; }
+                g.pmDevDeg = deg; res.mutated = true; return res;
+            }
+            if (matchToken(tokens[idx + 1], "RATE", "RATE") ||
+                (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "INT", "INTERNAL") &&
+                 (matchToken(tokens[idx + 2], "RATE", "RATE") || matchToken(tokens[idx + 2], "FREQ", "FREQUENCY")))) {
+                if (isQuery) { res.reply = fmtSci(g.modFreqHz); return res; }
+                double hz = 0.0;
+                if (!parseNumericWithUnit(arg, hz) || hz <= 0.0 || hz > 1e6) { res.ok = false; res.error = "Keying rate out of range"; pushError(-222, "Data out of range"); return res; }
+                g.modFreqHz = hz; res.mutated = true; return res;
+            }
+        }
+    }
     if (matchToken(sub, "FM", "FM") && idx + 1 < tokens.size()) {
         if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
             if (isQuery) { res.reply = (g.modMode == "fm") ? "ON" : "OFF"; return res; }
@@ -559,6 +889,13 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             g.modFreqHz = hz;
             res.mutated = true;
             return res;
+        }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "INT", "INTERNAL") &&
+            matchToken(tokens[idx + 2], "FUNC", "FUNCTION")) {
+            if (isQuery) { res.reply = modShapeToScpi(g.modShape); return res; }
+            std::string sh;
+            if (!parseModShapeToken(arg, sh)) { res.ok = false; res.error = "Invalid FM:INT:FUNC"; pushError(-224, "Illegal parameter value"); return res; }
+            g.modShape = sh; res.mutated = true; return res;
         }
     }
 
@@ -664,9 +1001,9 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         }
     }
 
-    // SWEep: STATe | SPACing | TIME
-    if (matchToken(sub, "SWE", "SWEEP") && idx + 1 < tokens.size()) {
-        if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
+    // SWEep[:STATe] | SPACing | TIME | HTIMe | RTIMe | TRIGger:SOURce
+    if (matchToken(sub, "SWE", "SWEEP")) {
+        if (idx + 1 == tokens.size() || matchToken(tokens[idx + 1], "STAT", "STATE")) {
             if (isQuery) { res.reply = g.sweepOn ? "ON" : "OFF"; return res; }
             bool on = false;
             if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid SWEep:STATe"; pushError(-104, "Data type error"); return res; }
@@ -694,11 +1031,31 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             res.mutated = true;
             return res;
         }
+        if (matchToken(tokens[idx + 1], "HTIM", "HTIME")) {
+            if (isQuery) { res.reply = fmtSci(g.sweepHoldTimeS); return res; }
+            double sec = 0.0;
+            if (!parseNumericWithUnit(arg, sec) || sec < 0.0 || sec > 500.0) {
+                res.ok = false; res.error = "Sweep hold time out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            g.sweepHoldTimeS = sec;
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[idx + 1], "RTIM", "RTIME")) {
+            if (isQuery) { res.reply = fmtSci(g.sweepRetTimeS); return res; }
+            double sec = 0.0;
+            if (!parseNumericWithUnit(arg, sec) || sec < 0.0 || sec > 500.0) {
+                res.ok = false; res.error = "Sweep return time out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            g.sweepRetTimeS = sec;
+            res.mutated = true;
+            return res;
+        }
     }
 
-    // BURSt: STATe | NCYCles | INTernal:PERiod | MODE
-    if (matchToken(sub, "BURS", "BURST") && idx + 1 < tokens.size()) {
-        if (matchToken(tokens[idx + 1], "STAT", "STATE")) {
+    // BURSt[:STATe] | NCYCles|NPERiods | INTernal:PERiod | MODE | PHASe | GATE:POLarity
+    if (matchToken(sub, "BURS", "BURST")) {
+        if (idx + 1 == tokens.size() || matchToken(tokens[idx + 1], "STAT", "STATE")) {
             if (isQuery) { res.reply = g.burstOn ? "ON" : "OFF"; return res; }
             bool on = false;
             if (!parseBoolToken(arg, on)) { res.ok = false; res.error = "Invalid BURSt:STATe"; pushError(-104, "Data type error"); return res; }
@@ -706,7 +1063,7 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
             res.mutated = true;
             return res;
         }
-        if (matchToken(tokens[idx + 1], "NCYC", "NCYCLES")) {
+        if (matchToken(tokens[idx + 1], "NCYC", "NCYCLES") || matchToken(tokens[idx + 1], "NPER", "NPERIODS")) {
             if (isQuery) { res.reply = std::to_string(g.burstCycles); return res; }
             double n = 0.0;
             if (!parseNumericWithUnit(arg, n) || n < 1.0 || n > 1e6) {
@@ -730,13 +1087,35 @@ HdgScpiResult HdgScpi::executeSingle(std::string_view rawCmd) {
         if (matchToken(tokens[idx + 1], "MODE", "MODE")) {
             if (isQuery) { res.reply = g.burstMode.empty() ? "TRIG" : g.burstMode; return res; }
             const std::string u = toUpper(arg);
-            if (u == "TRIG" || u == "TRIGGERED") {
+            if (u == "TRIG" || u == "TRIGGERED" || u == "NCYC") {
                 g.burstMode = "TRIG";
+            } else if (u == "INF" || u == "INFINITY") {
+                g.burstMode = "INF";
             } else if (u == "GAT" || u == "GATED") {
                 g.burstMode = "GAT";
             } else {
                 res.ok = false; res.error = "Invalid BURSt:MODE"; pushError(-224, "Illegal parameter value"); return res;
             }
+            res.mutated = true;
+            return res;
+        }
+        if (matchToken(tokens[idx + 1], "PHAS", "PHASE")) {
+            if (isQuery) { res.reply = fmtSci(g.burstPhaseDeg); return res; }
+            double deg = 0.0;
+            if (!parseNumericWithUnit(arg, deg) || std::fabs(deg) > 360.0) {
+                res.ok = false; res.error = "Burst phase out of range"; pushError(-222, "Data out of range"); return res;
+            }
+            g.burstPhaseDeg = deg;
+            res.mutated = true;
+            return res;
+        }
+        if (idx + 2 < tokens.size() && matchToken(tokens[idx + 1], "GATE", "GATE") &&
+            matchToken(tokens[idx + 2], "POL", "POLARITY")) {
+            if (isQuery) { res.reply = g.gatePolarityPos ? "NORM" : "INV"; return res; }
+            const std::string u = toUpper(arg);
+            if (u == "NORM" || u == "NORMAL" || u == "POS" || u == "POSITIVE") g.gatePolarityPos = true;
+            else if (u == "INV" || u == "INVERTED" || u == "NEG" || u == "NEGATIVE") g.gatePolarityPos = false;
+            else { res.ok = false; res.error = "Invalid BURSt:GATE:POLarity"; pushError(-224, "Illegal parameter value"); return res; }
             res.mutated = true;
             return res;
         }

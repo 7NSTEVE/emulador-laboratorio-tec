@@ -163,10 +163,10 @@ INSTRUMENTS = [
             "counts": 50000,
             "display": "Dual VFD",
             "voltage_input_ohms": "10 MOhm (11.1/10.1 MOhm según escala)",
-            "current_shunts_ohms": {"le_5mA": 100.0, "50mA_to_500mA": 1.0, "5A_to_10A": 0.05},
+            "current_shunts_ohms": {"le_5mA": 100.0, "50mA_to_500mA": 1.0, "5A_to_12A": 0.01},
             "dimensions_mm": [265, 107, 302],
         },
-        "controls": ["mode", "manual_fs", "hold", "rel", "probe_r", "probe_b"],
+        "controls": ["mode", "manual_fs", "hold", "rel", "minmax", "rate", "jack", "probe_r", "probe_b"],
     },
     {
         "id": "hdg3000b",
@@ -178,9 +178,9 @@ INSTRUMENTS = [
             "channels": 2,
             "output_impedance_ohms": 50.0,
             "dimensions_mm": [308, 110, 232],
-            "waves": ["sine", "square", "triangle", "ramp", "noise"],
+            "waves": ["sine", "square", "triangle", "ramp", "pulse", "noise", "arb", "harmonic", "dc"],
         },
-        "controls": ["on", "wave", "freq", "vpp", "offset", "phase", "duty", "load50"],
+        "controls": ["channel", "on", "wave", "freq", "vpp", "offset", "phase", "duty", "load50", "mod_mode", "sweep_on", "burst_on", "sync_out"],
     },
     {
         "id": "gpe2323",
@@ -363,11 +363,11 @@ class LabSession:
         if "voltage" in args:
             p["voltage"] = max(0.0, min(32.0, float(args["voltage"])))
         if "ilimit" in args:
-            p["ilimit"] = max(0.01, min(3.2, float(args["ilimit"])))
+            p["ilimit"] = max(0.01, min(3.0, float(args["ilimit"])))
         if "ch2_voltage" in args:
             p["ch2_voltage"] = max(0.0, min(32.0, float(args["ch2_voltage"])))
         if "ch2_ilimit" in args:
-            p["ch2_ilimit"] = max(0.01, min(3.2, float(args["ch2_ilimit"])))
+            p["ch2_ilimit"] = max(0.01, min(3.0, float(args["ch2_ilimit"])))
         return self.sync()
 
     def press_button(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -390,9 +390,19 @@ class LabSession:
                 sc["bw_limit"] = not sc.get("bw_limit", False)
             elif ctl == "coupling1":
                 sc["coupling1"] = (int(sc.get("coupling1", 0)) + 1) % 3
+            elif ctl == "coupling2":
+                sc["coupling2"] = (int(sc.get("coupling2", 0)) + 1) % 3
+            elif ctl == "invert1":
+                sc["invert1"] = not sc.get("invert1", False)
+            elif ctl == "invert2":
+                sc["invert2"] = not sc.get("invert2", False)
+            elif ctl == "acquire":
+                sc["acq_mode"] = (int(sc.get("acq_mode", 0)) + 1) % 4
+            elif ctl == "math":
+                sc["math_mode"] = (int(sc.get("math_mode", 0)) + 1) % 5
             elif ctl == "default":
                 sc.update({"run": True, "vdiv1": 2.0, "vdiv2": 2.0, "sdiv": 0.001, "trig": 0.0,
-                           "coupling1": 0, "bw_limit": False, "measure_menu": False, "fft_on": False})
+                           "coupling1": 0, "coupling2": 0, "bw_limit": False, "measure_menu": False, "fft_on": False})
             elif ctl == "autoset":
                 out = self.sync()
                 vpp = max(out["scope"].get("ch1_vpp", 0.5), abs(out["scope"].get("ch1_dc", 0.0)), 0.5)
@@ -401,9 +411,9 @@ class LabSession:
                         sc["vdiv1"] = vd
                         break
             else:
-                raise ValueError(f"Botón desconocido en GDS-1202B: {ctl}")
+                raise ValueError(f"Botón desconocido en GDS-1202B (headless): {ctl}")
         elif dev in ("gdm", "gdm8341", "dmm"):
-            if ctl in ("dcv", "acv", "dci", "aci", "ohm", "cont", "diode", "cap", "freq"):
+            if ctl in ("dcv", "acv", "dci", "aci", "ohm", "cont", "diode", "cap", "freq", "period", "dbm", "dcacv", "dcaci"):
                 dm["mode"] = ctl.upper()
             elif ctl == "hold":
                 dm["hold"] = not dm.get("hold", False)
@@ -411,22 +421,49 @@ class LabSession:
                 dm["rel"] = not dm.get("rel", False)
             elif ctl == "auto":
                 dm["manual_fs"] = 0.0
+            elif ctl == "jack_v":
+                dm["low_jack"] = False
+                dm["high_jack"] = False
+            elif ctl == "jack_ma":
+                dm["low_jack"] = True
+                dm["high_jack"] = False
+            elif ctl == "jack_12a":
+                dm["low_jack"] = False
+                dm["high_jack"] = True
             else:
-                raise ValueError(f"Botón desconocido en GDM-8341: {ctl}")
+                raise ValueError(f"Botón desconocido en GDM-8341 (headless): {ctl}")
         elif dev in ("hantek", "hdg3000b", "gen"):
             if ctl == "output1":
                 self._state["gen"]["on"] = not self._state["gen"].get("on", True)
-            elif ctl == "wave_next":
-                ws = ["sine", "square", "triangle", "ramp", "noise"]
+            elif ctl == "output2":
+                self._state.setdefault("gen2", {})["on"] = not self._state.get("gen2", {}).get("on", False)
+            elif ctl in ("wave_next", "wave"):
+                ws = ["sine", "square", "triangle", "ramp", "pulse", "noise", "arb", "harmonic", "dc"]
                 cur = self._state["gen"].get("wave", "sine")
                 self._state["gen"]["wave"] = ws[(ws.index(cur) + 1) % len(ws)] if cur in ws else "sine"
+            elif ctl == "mod":
+                cur = self._state["gen"].get("mod_mode", "none")
+                self._state["gen"]["mod_mode"] = "am" if cur == "none" else "none"
+            elif ctl == "sweep":
+                self._state["gen"]["sweep_on"] = not self._state["gen"].get("sweep_on", False)
+            elif ctl == "burst":
+                self._state["gen"]["burst_on"] = not self._state["gen"].get("burst_on", False)
             else:
-                raise ValueError(f"Botón desconocido en Hantek: {ctl}")
+                raise ValueError(f"Botón desconocido en Hantek (headless): {ctl}")
         elif dev in ("psu", "dc_psu", "gpe2323"):
             if ctl == "output":
                 self._state["psu"]["on"] = not self._state["psu"].get("on", True)
+            elif ctl == "indep":
+                self._state["psu"]["mode"] = 0
+                self._state["psu"]["on"] = False
+            elif ctl == "series":
+                self._state["psu"]["mode"] = 1
+                self._state["psu"]["on"] = False
+            elif ctl == "parallel":
+                self._state["psu"]["mode"] = 2
+                self._state["psu"]["on"] = False
             else:
-                raise ValueError(f"Botón desconocido en GPE-2323: {ctl}")
+                raise ValueError(f"Botón desconocido en GPE-2323 (headless): {ctl}")
         else:
             raise ValueError(f"Instrumento desconocido: {dev}")
         return self.sync()
@@ -509,9 +546,9 @@ class LabSession:
 
     def set_scope_math(self, mode: str) -> dict[str, Any]:
         mm = {"off": 0, "sub": 1, "ch1-ch2": 1, "add": 2, "ch1+ch2": 2,
-              "mul": 3, "ch1*ch2": 3}.get(str(mode).lower())
+              "mul": 3, "ch1*ch2": 3, "div": 4, "ch1/ch2": 4}.get(str(mode).lower())
         if mm is None:
-            raise ValueError("mode debe ser off, ch1-ch2, ch1+ch2 o ch1*ch2")
+            raise ValueError("mode debe ser off, ch1-ch2, ch1+ch2, ch1*ch2 o ch1/ch2")
         self._state["scope"]["math_mode"] = mm
         return self.sync()
 
@@ -668,8 +705,10 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"name": "disconnect_pin", "description": "Desconecta o reconecta individualmente la patilla A o B de un componente.",
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "pin": {"type": "string", "enum": ["A", "B"]}, "disconnected": {"type": "boolean"}}, "required": ["id", "pin"]}},
-    {"name": "set_scope_math", "description": "Configura el canal Math del GDS-1202B (off, ch1-ch2, ch1+ch2, ch1*ch2).",
-     "inputSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["off", "ch1-ch2", "ch1+ch2", "ch1*ch2"]}}, "required": ["mode"]}},
+    {"name": "set_scope_math", "description": "Configura el canal Math del GDS-1202B (off, ch1-ch2, ch1+ch2, ch1*ch2, ch1/ch2).",
+     "inputSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["off", "ch1-ch2", "ch1+ch2", "ch1*ch2", "ch1/ch2"]}}, "required": ["mode"]}},
+    {"name": "firmware_touch", "description": "Envía un toque táctil (x 0..479, y 0..319) a la pantalla 480x320 de NanoVNA-H4 o tinySA Ultra (requiere GUI 3D en vivo).",
+     "inputSchema": {"type": "object", "properties": {"profile": {"type": "string", "enum": ["nanovna_h4", "tinysa_ultra"]}, "x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["profile", "x", "y"]}},
     {"name": "set_ground_isolator", "description": "Activa o desactiva el modelo de transformador de aislamiento / sonda diferencial del osciloscopio (nunca desconectar tierra PE física).",
      "inputSchema": {"type": "object", "properties": {"isolated": {"type": "boolean"}}, "required": ["isolated"]}},
     {"name": "export_spice_netlist", "description": "Exporta el circuito montado a una netlist SPICE estándar (.cir con .print tran).",
@@ -985,6 +1024,8 @@ def dispatch_tool(session: LabSession, name: str, args: dict[str, Any]) -> Any:
         return session.disconnect_pin(str(args["id"]), str(args["pin"]), bool(args.get("disconnected", True)))
     if name == "set_scope_math":
         return session.set_scope_math(str(args["mode"]))
+    if name in ("firmware_touch", "firmware_vm_touch"):
+        raise RuntimeError("firmware_touch requiere la GUI 3D viva (use launch_live_gui o connect_live_gui)")
     if name == "set_ground_isolator":
         return session.set_ground_isolator(bool(args["isolated"]))
     if name == "export_spice_netlist":

@@ -81,7 +81,7 @@ inline std::map<std::string, std::string> roots(const Graph& g) {
 
 // PhysicalComparison permits only independently placed components whose
 // labels/values have already been validated. The router and round-trip gates
-// call verify(), which keeps the narrower default kind list.
+// call verify(), which has its own kind list (including a three-lead POT).
 enum class PartScope { AutoLayout, PhysicalComparison };
 
 template<class Resolve>
@@ -95,7 +95,8 @@ Verification check(const std::vector<Component>& parts, const std::vector<PinNet
     std::map<std::string, std::string> kinds;
     for (const auto& part : parts) {
         if (part.kind != "R" && part.kind != "C" && part.kind != "CP" &&
-            (scope!=PartScope::PhysicalComparison || part.kind!="ZENER"))
+            (scope!=PartScope::PhysicalComparison || part.kind!="ZENER") &&
+            (scope!=PartScope::AutoLayout || part.kind!="POT"))
             return reject("unsupported", "No se admite la pieza " + part.id + " (" + part.kind + ").");
         if (!label(part.id) || terminal(part.id) || !kinds.emplace(part.id, part.kind).second)
             return reject("component_id", "Identificador inválido o repetido: " + part.id);
@@ -106,7 +107,8 @@ Verification check(const std::vector<Component>& parts, const std::vector<PinNet
     std::map<std::string, std::size_t> uses;
     for (const auto& t : pins) {
         const bool valid = terminal(t.id) ? t.pin == "terminal" :
-                           kinds.contains(t.id) && (t.pin == "a" || t.pin == "b");
+                           kinds.contains(t.id) && (t.pin == "a" || t.pin == "b" ||
+                               (kinds.at(t.id) == "POT" && t.pin == "c"));
         if (!valid || !label(t.net) || !target.emplace(Pin{t.id, t.pin}, t.net).second)
             return reject("pin", "Extremo eléctrico inválido o repetido: " + t.id + "." + t.pin);
         ++uses[t.net];
@@ -124,7 +126,15 @@ Verification check(const std::vector<Component>& parts, const std::vector<PinNet
         if (a == b) return reject("shunted", "Ambas patillas de " + part.id + " están en la misma red.");
         if (part.kind == "CP" && (a == target.at(neg) || b == target.at(pos)))
             return reject("polarity", "Revise la polaridad del capacitor " + part.id + ".");
-        edge(schematic, a, b); // only to reject floating circuit islands
+        // Resistive tracks join islands in the schematic, not copper groups.
+        if (part.kind == "POT") {
+            const Pin cursor{part.id,"c"};
+            if (!target.contains(cursor)) return reject("missing_pin", "Falta el cursor " + part.id + ".c.");
+            const auto& w = target.at(cursor);
+            if (w == a || w == b) return reject("shunted", "El cursor de " + part.id + " está puenteado.");
+            edge(schematic, a, w);
+            edge(schematic, w, b);
+        } else edge(schematic, a, b);
     }
     for (const auto& [net, count] : uses)
         if (count < 2) return reject("open", "La red " + net + " tiene una sola conexión.");

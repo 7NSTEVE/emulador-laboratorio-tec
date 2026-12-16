@@ -1555,39 +1555,81 @@ double sourceValue(const Element& el, double t) {
         case SourceDesc::Type::Dc: return s.value + rip;
         case SourceDesc::Type::Step: return (t >= s.t0 ? s.v1 : s.v0) + rip;
         case SourceDesc::Type::Sine: case SourceDesc::Type::Square: case SourceDesc::Type::Pulse:
-        case SourceDesc::Type::Triangle: case SourceDesc::Type::Ramp: case SourceDesc::Type::Noise: {
+        case SourceDesc::Type::Triangle: case SourceDesc::Type::Ramp: case SourceDesc::Type::Noise:
+        case SourceDesc::Type::Arb: case SourceDesc::Type::Harmonic: {
             const bool hasAdvanced = (s.modMode != SourceDesc::ModMode::None) || s.sweepOn || s.burstOn;
             double tEff = t;
+            double phaseOffsetDeg = s.phaseDeg;
             if (hasAdvanced && s.burstOn) {
-                const double period = std::max(1e-9, s.burstPeriodS);
-                const double tPos = std::max(0.0, t);
-                const double tInPeriod = std::fmod(tPos, period);
-                const double activeDur = static_cast<double>(std::max(1, s.burstCycles)) / std::max(1e-9, s.freq);
-                if (tInPeriod >= activeDur) return s.offset;
-                tEff = tInPeriod;
+                if (s.trigSource == "MAN" && s.manualTrigSeq <= 0) {
+                    return s.offset;
+                }
+                phaseOffsetDeg += s.burstPhaseDeg;
+                if (s.burstMode == "GAT") {
+                    const double period = std::max(1e-9, s.burstPeriodS);
+                    const double tIn = std::fmod(std::max(0.0, t), period);
+                    const bool gateHigh = tIn < 0.5 * period;
+                    if (gateHigh != s.gatePolarityPos) return s.offset;
+                    tEff = tIn;
+                } else if (s.burstMode != "INF") {
+                    const double period = std::max(1e-9, s.burstPeriodS);
+                    const double tPos = std::max(0.0, t);
+                    const double tInPeriod = std::fmod(tPos, period);
+                    const double activeDur = static_cast<double>(std::max(1, s.burstCycles)) / std::max(1e-9, s.freq);
+                    if (tInPeriod >= activeDur) return s.offset;
+                    tEff = tInPeriod;
+                }
             }
             double cycles = s.freq * tEff;
             double amp = s.vpp / 2.0;
             double duty = s.duty;
             if (hasAdvanced && s.sweepOn) {
-                const double swT = std::max(1e-9, s.sweepTimeS);
-                const double ts = std::fmod(std::max(0.0, tEff), swT);
-                const double f0 = std::max(1e-3, s.sweepStartHz);
-                const double f1 = std::max(1e-3, s.sweepStopHz);
-                if (s.sweepLog && std::fabs(f1 - f0) > 1e-12) {
-                    const double k = std::log(f1 / f0) / swT;
-                    cycles = f0 * (std::exp(k * ts) - 1.0) / k;
+                if (s.trigSource == "MAN" && s.manualTrigSeq <= 0) {
+                    cycles = std::max(1e-3, s.sweepStartHz) * tEff;
                 } else {
-                    cycles = f0 * ts + 0.5 * ((f1 - f0) / swT) * ts * ts;
+                    const double swT = std::max(1e-9, s.sweepTimeS);
+                    const double retT = std::max(0.0, s.sweepRetTimeS);
+                    const double holdT = std::max(0.0, s.sweepHoldTimeS);
+                    const double totalT = swT + holdT + retT;
+                    const double tMod = std::fmod(std::max(0.0, tEff), totalT);
+                    const double f0 = std::max(1e-3, s.sweepStartHz);
+                    const double f1 = std::max(1e-3, s.sweepStopHz);
+                    if (tMod <= swT) {
+                        if (s.sweepLog && std::fabs(f1 - f0) > 1e-12) {
+                            const double k = std::log(f1 / f0) / swT;
+                            cycles = f0 * (std::exp(k * tMod) - 1.0) / k;
+                        } else {
+                            cycles = f0 * tMod + 0.5 * ((f1 - f0) / swT) * tMod * tMod;
+                        }
+                    } else if (tMod <= swT + holdT) {
+                        cycles = f1 * (tMod - swT);
+                    } else {
+                        const double tr = tMod - swT - holdT;
+                        cycles = f1 * tr + 0.5 * ((f0 - f1) / std::max(1e-9, retT)) * tr * tr;
+                    }
                 }
             } else if (hasAdvanced && s.modMode != SourceDesc::ModMode::None) {
                 const double fm = std::max(1e-3, s.modFreqHz);
+                const double modFrac = std::fmod(std::max(0.0, fm * tEff), 1.0);
                 const double modPhase = 2.0 * M_PI * fm * tEff;
-                const double modSin = std::sin(modPhase);
+                double modWave = std::sin(modPhase);
+                if (s.modShape == "square") modWave = (modFrac < 0.5) ? 1.0 : -1.0;
+                else if (s.modShape == "ramp") modWave = -1.0 + 2.0 * modFrac;
+                else if (s.modShape == "noise") {
+                    const long long nn = static_cast<long long>(std::floor(fm * tEff * 31.0)) + s.seed * 73LL;
+                    const double h = std::sin(static_cast<double>(nn) * 127.1 + 19.3) * 43758.5453;
+                    modWave = 2.0 * ((h - std::floor(h)) - 0.5);
+                }
+                const long long symIdx = static_cast<long long>(std::floor(std::max(0.0, tEff * fm)));
                 switch (s.modMode) {
                     case SourceDesc::ModMode::AM: {
                         const double m = std::clamp(s.modDepthPct / 100.0, 0.0, 1.2);
-                        amp = amp * (1.0 + m * modSin) / (1.0 + m);
+                        amp = amp * (1.0 + m * modWave) / (1.0 + m);
+                        break;
+                    }
+                    case SourceDesc::ModMode::DSBAM: {
+                        const double m = std::clamp(s.modDepthPct / 100.0, 0.0, 1.2);
+                        amp = amp * std::clamp(m, 0.0, 1.0) * modWave;
                         break;
                     }
                     case SourceDesc::ModMode::FM: {
@@ -1596,7 +1638,11 @@ double sourceValue(const Element& el, double t) {
                         break;
                     }
                     case SourceDesc::ModMode::PM: {
-                        cycles = s.freq * tEff + (s.pmDevDeg / 360.0) * modSin;
+                        cycles = s.freq * tEff + (s.pmDevDeg / 360.0) * modWave;
+                        break;
+                    }
+                    case SourceDesc::ModMode::ASK: {
+                        amp = (modFrac < 0.5) ? (s.vpp / 2.0) : (std::max(0.0, s.askAmpVpp) / 2.0);
                         break;
                     }
                     case SourceDesc::ModMode::FSK: {
@@ -1608,26 +1654,116 @@ double sourceValue(const Element& el, double t) {
                         cycles = s.fskHopFreqHz * hopSec + s.freq * (tPos - hopSec);
                         break;
                     }
+                    case SourceDesc::ModMode::FSK3: {
+                        const int slot = static_cast<int>(symIdx % 3);
+                        const double fCur = (slot == 0) ? s.freq : (slot == 1 ? s.fskHopFreqHz : s.fskHop2FreqHz);
+                        cycles = fCur * tEff;
+                        break;
+                    }
+                    case SourceDesc::ModMode::FSK4: {
+                        const int slot = static_cast<int>(symIdx % 4);
+                        const double fCur = (slot == 0) ? s.freq : (slot == 1 ? s.fskHopFreqHz : (slot == 2 ? s.fskHop2FreqHz : s.fskHop3FreqHz));
+                        cycles = fCur * tEff;
+                        break;
+                    }
+                    case SourceDesc::ModMode::PSK:
+                    case SourceDesc::ModMode::BPSK: {
+                        if (modFrac >= 0.5) phaseOffsetDeg += s.pmDevDeg;
+                        break;
+                    }
+                    case SourceDesc::ModMode::QPSK: {
+                        static constexpr double kQpskPhases[4] = {45.0, 135.0, 225.0, 315.0};
+                        phaseOffsetDeg += kQpskPhases[symIdx & 3];
+                        break;
+                    }
+                    case SourceDesc::ModMode::OSK: {
+                        const double tSym = std::fmod(std::max(0.0, tEff), 1.0 / fm);
+                        if (tSym > std::max(1e-9, s.oskTimeS)) return s.offset;
+                        break;
+                    }
                     case SourceDesc::ModMode::PWM: {
-                        duty = std::clamp(s.duty + s.pwmDevDuty * modSin, 0.01, 0.99);
+                        duty = std::clamp(s.duty + s.pwmDevDuty * modWave, 0.01, 0.99);
                         break;
                     }
                     case SourceDesc::ModMode::None:
                         break;
                 }
             }
-            double frac = cycles + s.phaseDeg / 360.0;
+            double frac = cycles + phaseOffsetDeg / 360.0;
             frac -= std::floor(frac);
             if (s.type == SourceDesc::Type::Sine) return s.offset + amp * std::sin(2 * M_PI * frac);
-            if (s.type == SourceDesc::Type::Square || s.type == SourceDesc::Type::Pulse) {
+            if (s.type == SourceDesc::Type::Square) {
                 const double d = std::clamp(duty, 0.01, 0.99);
                 return s.offset + (frac < d ? amp : -amp);
+            }
+            if (s.type == SourceDesc::Type::Pulse) {
+                const double d = std::clamp(duty, 0.001, 0.999);
+                const double periodS = 1.0 / std::max(1e-6, s.freq);
+                const double leadF = std::clamp(s.leadEdgeS / periodS, 0.0, d * 0.45);
+                const double trailF = std::clamp(s.trailEdgeS / periodS, 0.0, (1.0 - d) * 0.45);
+                if (leadF > 1e-9 && frac < leadF)
+                    return s.offset - amp + 2.0 * amp * (frac / leadF);
+                if (frac < d) return s.offset + amp;
+                if (trailF > 1e-9 && frac < d + trailF)
+                    return s.offset + amp - 2.0 * amp * ((frac - d) / trailF);
+                return s.offset - amp;
             }
             if (s.type == SourceDesc::Type::Triangle) {
                 const double d = duty <= 0.0 || duty >= 1.0 ? 0.5 : duty;
                 return s.offset + (frac < d ? -amp + 2 * amp * (frac / d) : amp - 2 * amp * ((frac - d) / (1 - d)));
             }
-            if (s.type == SourceDesc::Type::Ramp) return s.offset - amp + 2 * amp * frac;
+            if (s.type == SourceDesc::Type::Ramp) {
+                const double sym = std::clamp(s.rampSymmetry, 0.0, 1.0);
+                if (sym >= 0.999) return s.offset - amp + 2.0 * amp * frac;
+                if (sym <= 0.001) return s.offset + amp - 2.0 * amp * frac;
+                return s.offset + (frac < sym ? (-amp + 2.0 * amp * (frac / sym))
+                                              : (amp - 2.0 * amp * ((frac - sym) / (1.0 - sym))));
+            }
+            if (s.type == SourceDesc::Type::Harmonic) {
+                double y = std::sin(2.0 * M_PI * frac);
+                const int ord = std::clamp(s.harmonicOrder, 2, 16);
+                const double phRad = s.harmonicPhaseDeg * M_PI / 180.0;
+                double norm = 1.0;
+                for (int k = 2; k <= ord; ++k) {
+                    const bool include = (s.harmonicType == "EVEN") ? (k % 2 == 0)
+                                       : (s.harmonicType == "ODD")  ? (k % 2 == 1) : true;
+                    if (!include) continue;
+                    const double ak = std::clamp(s.harmonicAmpRatio, 0.0, 1.0) / static_cast<double>(k - 1);
+                    y += ak * std::sin(2.0 * M_PI * k * frac + phRad);
+                    norm += ak;
+                }
+                return s.offset + amp * (y / std::max(1.0, norm));
+            }
+            if (s.type == SourceDesc::Type::Arb) {
+                double y = 0.0;
+                if (s.arbPreset == "expfall") {
+                    y = 2.0 * std::exp(-5.0 * frac) - 1.0;
+                } else if (s.arbPreset == "exprise") {
+                    y = 1.0 - 2.0 * std::exp(-5.0 * frac);
+                } else if (s.arbPreset == "gauss") {
+                    const double u = (frac - 0.5) * 6.0;
+                    y = 2.0 * std::exp(-0.5 * u * u) - 1.0;
+                } else if (s.arbPreset == "haversine") {
+                    y = -std::cos(2.0 * M_PI * frac);
+                } else if (s.arbPreset == "lorentz") {
+                    const double u = (frac - 0.5) * 8.0;
+                    y = 2.0 / (1.0 + u * u) - 1.0;
+                } else if (s.arbPreset == "dualtone") {
+                    y = 0.5 * (std::sin(2.0 * M_PI * frac) + std::sin(6.0 * M_PI * frac));
+                } else if (s.arbPreset == "ecg") {
+                    // Synthetic P-QRS-T cardiac complex over [0,1)
+                    auto g = [&](double c, double w, double a) {
+                        const double u = (frac - c) / w;
+                        return a * std::exp(-0.5 * u * u);
+                    };
+                    y = g(0.20, 0.035, 0.18) + g(0.37, 0.012, -0.15) + g(0.40, 0.014, 1.0)
+                        + g(0.43, 0.013, -0.28) + g(0.66, 0.055, 0.30);
+                } else { // "sinc"
+                    const double x = (frac - 0.5) * 12.0 * M_PI;
+                    y = (std::fabs(x) < 1e-6) ? 1.0 : (std::sin(x) / x);
+                }
+                return s.offset + amp * std::clamp(y, -1.0, 1.0);
+            }
             const long long nn = static_cast<long long>(std::floor(s.freq * tEff * 97.0)) + s.seed * 131LL;
             const double h = std::sin(static_cast<double>(nn) * 127.1 + s.seed * 311.7) * 43758.5453;
             return s.offset + amp * 2.0 * ((h - std::floor(h)) - 0.5);
@@ -2433,26 +2569,29 @@ PvCurveResult sweepPvCurve(const Element& pv, int numPoints) {
 std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& elements) {
     std::vector<Element> out;
     out.reserve(elements.size() * 4);
-    auto mkR = [](const std::string& id, const std::string& a, const std::string& b, double r) {
-        Element el; el.id = id; el.kind = Element::Kind::Resistor; el.a = a; el.b = b; el.R = r; return el;
+    auto addR = [&](const std::string& id, const std::string& a, const std::string& b, double r) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::Resistor; el.a = a; el.b = b; el.R = r;
     };
-    auto mkC = [](const std::string& id, const std::string& a, const std::string& b, double c) {
-        Element el; el.id = id; el.kind = Element::Kind::Capacitor; el.a = a; el.b = b; el.C = c; return el;
+    auto addC = [&](const std::string& id, const std::string& a, const std::string& b, double c) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::Capacitor; el.a = a; el.b = b; el.C = c;
     };
-    auto mkNpn = [](const std::string& id, const std::string& c, const std::string& b, const std::string& em, double bf = 200.0) {
-        Element el; el.id = id; el.kind = Element::Kind::BjtNpn; el.a = c; el.b = b; el.c = em; el.betaF = bf; el.betaR = 2.0; return el;
+    auto addNpn = [&](const std::string& id, const std::string& c, const std::string& b, const std::string& em, double bf = 200.0) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::BjtNpn; el.a = c; el.b = b; el.c = em; el.betaF = bf; el.betaR = 2.0;
     };
-    auto mkPnp = [](const std::string& id, const std::string& c, const std::string& b, const std::string& em, double bf = 80.0) {
-        Element el; el.id = id; el.kind = Element::Kind::BjtPnp; el.a = c; el.b = b; el.c = em; el.betaF = bf; el.betaR = 2.0; return el;
+    auto addPnp = [&](const std::string& id, const std::string& c, const std::string& b, const std::string& em, double bf = 80.0) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::BjtPnp; el.a = c; el.b = b; el.c = em; el.betaF = bf; el.betaR = 2.0;
     };
-    auto mkJfet = [](const std::string& id, const std::string& d, const std::string& g, const std::string& s) {
-        Element el; el.id = id; el.kind = Element::Kind::JfetN; el.a = d; el.b = g; el.c = s; el.vth = -2.0; el.kp = 1.0e-3; el.lambda = 0.01; return el;
+    auto addJfet = [&](const std::string& id, const std::string& d, const std::string& g, const std::string& s) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::JfetN; el.a = d; el.b = g; el.c = s; el.vth = -2.0; el.kp = 1.0e-3; el.lambda = 0.01;
     };
-    auto mkNmos = [](const std::string& id, const std::string& d, const std::string& g, const std::string& s) {
-        Element el; el.id = id; el.kind = Element::Kind::Nmos; el.a = d; el.b = g; el.c = s; el.vth = 1.0; el.kp = 0.05; return el;
+    auto addNmos = [&](const std::string& id, const std::string& d, const std::string& g, const std::string& s, double kp = 0.05) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::Nmos; el.a = d; el.b = g; el.c = s; el.vth = 1.0; el.kp = kp;
     };
-    auto mkPmos = [](const std::string& id, const std::string& d, const std::string& g, const std::string& s) {
-        Element el; el.id = id; el.kind = Element::Kind::Pmos; el.a = d; el.b = g; el.c = s; el.vth = 1.0; el.kp = 0.05; return el;
+    auto addPmos = [&](const std::string& id, const std::string& d, const std::string& g, const std::string& s, double kp = 0.05) {
+        auto& el = out.emplace_back(); el.id = id; el.kind = Element::Kind::Pmos; el.a = d; el.b = g; el.c = s; el.vth = 1.0; el.kp = kp;
+    };
+    auto addV = [&](const std::string& id, const std::string& a, const std::string& b, double v) {
+        auto& vs = out.emplace_back(); vs.id = id; vs.kind = Element::Kind::VSource; vs.a = a; vs.b = b; vs.source.value = v;
     };
 
     for (const auto& e : elements) {
@@ -2461,77 +2600,77 @@ std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& 
             const std::string inp = e.a, inm = e.b, vout = e.c;
             const std::string vcc = e.d.empty() ? (p + "VCC") : e.d;
             const std::string vee = e.e.empty() ? (p + "VEE") : e.e;
-            if (e.d.empty()) { Element vs; vs.id = p + "VPOS"; vs.kind = Element::Kind::VSource; vs.a = vcc; vs.b = "0"; vs.source.value = 15.0; out.push_back(vs); }
-            if (e.e.empty()) { Element vs; vs.id = p + "VNEG"; vs.kind = Element::Kind::VSource; vs.a = vee; vs.b = "0"; vs.source.value = -15.0; out.push_back(vs); }
+            if (e.d.empty()) addV(p + "VPOS", vcc, "0", 15.0);
+            if (e.e.empty()) addV(p + "VNEG", vee, "0", -15.0);
             const bool isJfetOp = (e.subtype == "TL081" || e.subtype == "TL072" || e.subtype == "TL082");
             if (isJfetOp) {
                 // TL081: par diferencial JFET + espejo activo + ganancia BJT + clase AB (16 transistores)
-                out.push_back(mkJfet(p + "J1", p + "d1", inp, p + "tail"));
-                out.push_back(mkJfet(p + "J2", p + "d2", inm, p + "tail"));
-                out.push_back(mkR(p + "RD1", vcc, p + "d1", 4700.0));
-                out.push_back(mkR(p + "RD2", vcc, p + "d2", 4700.0));
-                out.push_back(mkNpn(p + "Q1", p + "tail", p + "bref", p + "e1", 150.0));
-                out.push_back(mkR(p + "RE1", p + "e1", vee, 220.0));
-                out.push_back(mkNpn(p + "Q2", p + "bref", p + "bref", vee, 150.0));
-                out.push_back(mkR(p + "RREF", vcc, p + "bref", 24000.0));
-                out.push_back(mkPnp(p + "Q3", p + "c3", p + "d1", p + "e3", 100.0));
-                out.push_back(mkPnp(p + "Q4", p + "gnode", p + "d2", p + "e4", 100.0));
-                out.push_back(mkR(p + "RE3", vcc, p + "e3", 470.0));
-                out.push_back(mkR(p + "RE4", vcc, p + "e4", 470.0));
-                out.push_back(mkNpn(p + "Q5", p + "c3", p + "c3", vee, 150.0));
-                out.push_back(mkNpn(p + "Q6", p + "gnode", p + "c3", vee, 150.0));
-                out.push_back(mkNpn(p + "Q7", vcc, p + "gnode", p + "b8", 150.0));
-                out.push_back(mkNpn(p + "Q8", p + "ab_lo", p + "b8", p + "e8", 150.0));
-                out.push_back(mkR(p + "RE8", p + "e8", vee, 220.0));
-                out.push_back(mkPnp(p + "Q9", p + "ab_hi", p + "bref_p", vcc, 100.0));
-                out.push_back(mkPnp(p + "Q10", p + "bref_p", p + "bref_p", vcc, 100.0));
-                out.push_back(mkR(p + "RREFP", p + "bref_p", vee, 24000.0));
-                out.push_back(mkNpn(p + "Q11", p + "ab_hi", p + "ab_mid", p + "ab_lo", 150.0));
-                out.push_back(mkR(p + "RAB1", p + "ab_hi", p + "ab_mid", 7500.0));
-                out.push_back(mkR(p + "RAB2", p + "ab_mid", p + "ab_lo", 4700.0));
-                out.push_back(mkNpn(p + "Q12", vcc, p + "ab_hi", p + "e12", 150.0));
-                out.push_back(mkPnp(p + "Q13", vee, p + "ab_lo", p + "e13", 100.0));
-                out.push_back(mkNpn(p + "Q14", p + "ab_hi", p + "e12", vout, 100.0));
-                out.push_back(mkR(p + "RO1", p + "e12", vout, 25.0));
-                out.push_back(mkR(p + "RO2", vout, p + "e13", 25.0));
-                out.push_back(mkC(p + "CC", p + "ab_hi", p + "gnode", 18e-12));
+                addJfet(p + "J1", p + "d1", inp, p + "tail");
+                addJfet(p + "J2", p + "d2", inm, p + "tail");
+                addR(p + "RD1", vcc, p + "d1", 4700.0);
+                addR(p + "RD2", vcc, p + "d2", 4700.0);
+                addNpn(p + "Q1", p + "tail", p + "bref", p + "e1", 150.0);
+                addR(p + "RE1", p + "e1", vee, 220.0);
+                addNpn(p + "Q2", p + "bref", p + "bref", vee, 150.0);
+                addR(p + "RREF", vcc, p + "bref", 24000.0);
+                addPnp(p + "Q3", p + "c3", p + "d1", p + "e3", 100.0);
+                addPnp(p + "Q4", p + "gnode", p + "d2", p + "e4", 100.0);
+                addR(p + "RE3", vcc, p + "e3", 470.0);
+                addR(p + "RE4", vcc, p + "e4", 470.0);
+                addNpn(p + "Q5", p + "c3", p + "c3", vee, 150.0);
+                addNpn(p + "Q6", p + "gnode", p + "c3", vee, 150.0);
+                addNpn(p + "Q7", vcc, p + "gnode", p + "b8", 150.0);
+                addNpn(p + "Q8", p + "ab_lo", p + "b8", p + "e8", 150.0);
+                addR(p + "RE8", p + "e8", vee, 220.0);
+                addPnp(p + "Q9", p + "ab_hi", p + "bref_p", vcc, 100.0);
+                addPnp(p + "Q10", p + "bref_p", p + "bref_p", vcc, 100.0);
+                addR(p + "RREFP", p + "bref_p", vee, 24000.0);
+                addNpn(p + "Q11", p + "ab_hi", p + "ab_mid", p + "ab_lo", 150.0);
+                addR(p + "RAB1", p + "ab_hi", p + "ab_mid", 7500.0);
+                addR(p + "RAB2", p + "ab_mid", p + "ab_lo", 4700.0);
+                addNpn(p + "Q12", vcc, p + "ab_hi", p + "e12", 150.0);
+                addPnp(p + "Q13", vee, p + "ab_lo", p + "e13", 100.0);
+                addNpn(p + "Q14", p + "ab_hi", p + "e12", vout, 100.0);
+                addR(p + "RO1", p + "e12", vout, 25.0);
+                addR(p + "RO2", vout, p + "e13", 25.0);
+                addC(p + "CC", p + "ab_hi", p + "gnode", 18e-12);
             } else {
                 // LM741: topologia clasica Fairchild uA741 de 20 BJTs + Cc=30 pF
                 // Rama de polarizacion Q11, R5 (39k), Q12, Widlar Q10, lazo espejo Q8/Q9 y carga Q13
-                out.push_back(mkNpn(p + "Q11", p + "b11", p + "b11", vee));
-                out.push_back(mkPnp(p + "Q12", p + "b12", p + "b12", vcc));
-                out.push_back(mkR(p + "R5", p + "b12", p + "b11", 39000.0));
-                out.push_back(mkNpn(p + "Q10", p + "c10", p + "b11", p + "e10"));
-                out.push_back(mkR(p + "R4", p + "e10", vee, 5000.0));
-                out.push_back(mkPnp(p + "Q8", p + "q8b", p + "q8b", vcc));
-                out.push_back(mkPnp(p + "Q9", p + "c10", p + "q8b", vcc));
+                addNpn(p + "Q11", p + "b11", p + "b11", vee);
+                addPnp(p + "Q12", p + "b12", p + "b12", vcc);
+                addR(p + "R5", p + "b12", p + "b11", 39000.0);
+                addNpn(p + "Q10", p + "c10", p + "b11", p + "e10");
+                addR(p + "R4", p + "e10", vee, 5000.0);
+                addPnp(p + "Q8", p + "q8b", p + "q8b", vcc);
+                addPnp(p + "Q9", p + "c10", p + "q8b", vcc);
                 // Etapa diferencial NPN-PNP cascode Q1-Q4 + carga espejo activa Q5-Q7
-                out.push_back(mkNpn(p + "Q1", p + "q8b", inp, p + "e1"));
-                out.push_back(mkNpn(p + "Q2", p + "q8b", inm, p + "e2"));
-                out.push_back(mkPnp(p + "Q3", p + "c3", p + "c10", p + "e1"));
-                out.push_back(mkPnp(p + "Q4", p + "c4", p + "c10", p + "e2"));
-                out.push_back(mkNpn(p + "Q5", p + "c3", p + "b56", p + "e5"));
-                out.push_back(mkNpn(p + "Q6", p + "c4", p + "b56", p + "e6"));
-                out.push_back(mkR(p + "R1", p + "e5", vee, 1000.0));
-                out.push_back(mkR(p + "R2", p + "e6", vee, 1000.0));
-                out.push_back(mkNpn(p + "Q7", vcc, p + "c3", p + "b56"));
-                out.push_back(mkR(p + "R3", p + "b56", vee, 50000.0));
-                out.push_back(mkPnp(p + "Q13", p + "ab_hi", p + "b12", vcc));
-                out.push_back(mkNpn(p + "Q16", vcc, p + "c4", p + "b17"));
-                out.push_back(mkR(p + "R9", p + "b17", vee, 50000.0));
-                out.push_back(mkNpn(p + "Q17", p + "ab_lo", p + "b17", p + "e17"));
-                out.push_back(mkR(p + "R8", p + "e17", vee, 100.0));
-                out.push_back(mkNpn(p + "Q18", p + "ab_hi", p + "b18", p + "e18"));
-                out.push_back(mkNpn(p + "Q19", p + "ab_hi", p + "e18", p + "ab_lo"));
-                out.push_back(mkR(p + "R10", p + "ab_hi", p + "b18", 7500.0));
-                out.push_back(mkR(p + "R11", p + "b18", p + "ab_lo", 4500.0));
-                out.push_back(mkR(p + "R12", p + "e18", p + "ab_lo", 40000.0));
-                out.push_back(mkNpn(p + "Q14", vcc, p + "ab_hi", p + "e14"));
-                out.push_back(mkPnp(p + "Q20", vee, p + "ab_lo", p + "e20"));
-                out.push_back(mkNpn(p + "Q15", p + "ab_hi", p + "e14", vout));
-                out.push_back(mkR(p + "R6", p + "e14", vout, 25.0));
-                out.push_back(mkR(p + "R7", vout, p + "e20", 25.0));
-                out.push_back(mkC(p + "CC", p + "ab_hi", p + "c4", 30e-12));
+                addNpn(p + "Q1", p + "q8b", inp, p + "e1");
+                addNpn(p + "Q2", p + "q8b", inm, p + "e2");
+                addPnp(p + "Q3", p + "c3", p + "c10", p + "e1");
+                addPnp(p + "Q4", p + "c4", p + "c10", p + "e2");
+                addNpn(p + "Q5", p + "c3", p + "b56", p + "e5");
+                addNpn(p + "Q6", p + "c4", p + "b56", p + "e6");
+                addR(p + "R1", p + "e5", vee, 1000.0);
+                addR(p + "R2", p + "e6", vee, 1000.0);
+                addNpn(p + "Q7", vcc, p + "c3", p + "b56");
+                addR(p + "R3", p + "b56", vee, 50000.0);
+                addPnp(p + "Q13", p + "ab_hi", p + "b12", vcc);
+                addNpn(p + "Q16", vcc, p + "c4", p + "b17");
+                addR(p + "R9", p + "b17", vee, 50000.0);
+                addNpn(p + "Q17", p + "ab_lo", p + "b17", p + "e17");
+                addR(p + "R8", p + "e17", vee, 100.0);
+                addNpn(p + "Q18", p + "ab_hi", p + "b18", p + "e18");
+                addNpn(p + "Q19", p + "ab_hi", p + "e18", p + "ab_lo");
+                addR(p + "R10", p + "ab_hi", p + "b18", 7500.0);
+                addR(p + "R11", p + "b18", p + "ab_lo", 4500.0);
+                addR(p + "R12", p + "e18", p + "ab_lo", 40000.0);
+                addNpn(p + "Q14", vcc, p + "ab_hi", p + "e14");
+                addPnp(p + "Q20", vee, p + "ab_lo", p + "e20");
+                addNpn(p + "Q15", p + "ab_hi", p + "e14", vout);
+                addR(p + "R6", p + "e14", vout, 25.0);
+                addR(p + "R7", vout, p + "e20", 25.0);
+                addC(p + "CC", p + "ab_hi", p + "c4", 30e-12);
             }
         } else if (e.kind == Element::Kind::LogicGate &&
                    (e.subtype == "NOT" || e.subtype == "BUF" || e.subtype == "NAND" ||
@@ -2540,24 +2679,24 @@ std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& 
             const std::string p = e.id + "_";
             const std::string vdd = e.d.empty() ? (p + "VDD") : e.d;
             const std::string vss = e.e.empty() ? "0" : e.e;
-            if (e.d.empty()) { Element vs; vs.id = p + "VDDV"; vs.kind = Element::Kind::VSource; vs.a = vdd; vs.b = vss; vs.source.value = 5.0; out.push_back(vs); }
+            if (e.d.empty()) addV(p + "VDDV", vdd, vss, 5.0);
             auto addInv = [&](const std::string& tag, const std::string& inN, const std::string& outN) {
-                out.push_back(mkPmos(p + tag + "MP", outN, inN, vdd));
-                out.push_back(mkNmos(p + tag + "MN", outN, inN, vss));
+                addPmos(p + tag + "MP", outN, inN, vdd);
+                addNmos(p + tag + "MN", outN, inN, vss);
             };
             auto addNand = [&](const std::string& tag, const std::string& inA, const std::string& inB, const std::string& outN) {
                 const std::string mid = p + tag + "mid";
-                out.push_back(mkPmos(p + tag + "MP1", outN, inA, vdd));
-                out.push_back(mkPmos(p + tag + "MP2", outN, inB, vdd));
-                out.push_back(mkNmos(p + tag + "MN1", outN, inA, mid));
-                out.push_back(mkNmos(p + tag + "MN2", mid, inB, vss));
+                addPmos(p + tag + "MP1", outN, inA, vdd);
+                addPmos(p + tag + "MP2", outN, inB, vdd);
+                addNmos(p + tag + "MN1", outN, inA, mid);
+                addNmos(p + tag + "MN2", mid, inB, vss);
             };
             auto addNor = [&](const std::string& tag, const std::string& inA, const std::string& inB, const std::string& outN) {
                 const std::string mid = p + tag + "pmid";
-                out.push_back(mkPmos(p + tag + "MP1", mid, inA, vdd));
-                out.push_back(mkPmos(p + tag + "MP2", outN, inB, mid));
-                out.push_back(mkNmos(p + tag + "MN1", outN, inA, vss));
-                out.push_back(mkNmos(p + tag + "MN2", outN, inB, vss));
+                addPmos(p + tag + "MP1", mid, inA, vdd);
+                addPmos(p + tag + "MP2", outN, inB, mid);
+                addNmos(p + tag + "MN1", outN, inA, vss);
+                addNmos(p + tag + "MN2", outN, inB, vss);
             };
             if (e.subtype == "NOT") {
                 addInv("INV_", e.a, e.c);
@@ -2594,18 +2733,16 @@ std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& 
             const std::string p = e.id + "_TG_";
             const std::string vdd = e.d.empty() ? (p + "VDD") : e.d;
             const std::string vss = e.e.empty() ? "0" : e.e;
-            if (e.d.empty()) { Element vs; vs.id = p + "VDDV"; vs.kind = Element::Kind::VSource; vs.a = vdd; vs.b = vss; vs.source.value = 5.0; out.push_back(vs); }
+            if (e.d.empty()) addV(p + "VDDV", vdd, vss, 5.0);
             const std::string ctrlN = p + "CTRLN";
-            out.push_back(mkPmos(p + "INV_P", ctrlN, e.c, vdd));
-            out.push_back(mkNmos(p + "INV_N", ctrlN, e.c, vss));
+            addPmos(p + "INV_P", ctrlN, e.c, vdd);
+            addNmos(p + "INV_N", ctrlN, e.c, vss);
             // Scale kp so Ron = 1/(kp*(Vgs-Vth)) ~ e.rOn at Vdd=5V (Vgs-Vth ~ 3.5..4V)
             const double targetRon = std::clamp(e.rOn > 1.0 ? e.rOn : 80.0, 5.0, 2000.0);
             const double kpTg = 1.0 / (targetRon * 3.5);
-            Element mn = mkNmos(p + "PASS_N", e.a, e.c, e.b); mn.kp = kpTg; mn.vth = 1.0;
-            Element mp = mkPmos(p + "PASS_P", e.a, ctrlN, e.b); mp.kp = kpTg; mp.vth = 1.0;
-            out.push_back(mn);
-            out.push_back(mp);
-            out.push_back(mkR(p + "LEAK", e.a, e.b, 2e8));
+            addNmos(p + "PASS_N", e.a, e.c, e.b, kpTg);
+            addPmos(p + "PASS_P", e.a, ctrlN, e.b, kpTg);
+            addR(p + "LEAK", e.a, e.b, 2e8);
         } else if (e.kind == Element::Kind::Regulator) {
             // Transistor-level series linear regulator (LM78xx): Vbe-multiplier bandgap reference
             // + BJT differential error amplifier + Darlington pass stage (Q_DRV + Q_PASS).
@@ -2613,74 +2750,74 @@ std::vector<Element> expandCircuitToTransistorLevel(const std::vector<Element>& 
             const std::string vin = e.a, gnd = e.b, vout = e.c;
             const double vTarget = std::clamp(e.vReg > 1.25 ? e.vReg : 5.0, 1.5, 24.0);
             // Bias mirror + shunt Vbe-multiplier bandgap (~1.25 V across p+"vref"..gnd)
-            out.push_back(mkR(p + "RSTART", vin, p + "vref", 4700.0));
-            out.push_back(mkNpn(p + "Q_BG", p + "vref", p + "bg_b", gnd, 150.0));
-            out.push_back(mkR(p + "R_BG1", p + "vref", p + "bg_b", 9200.0));
-            out.push_back(mkR(p + "R_BG2", p + "bg_b", gnd, 10000.0));
+            addR(p + "RSTART", vin, p + "vref", 4700.0);
+            addNpn(p + "Q_BG", p + "vref", p + "bg_b", gnd, 150.0);
+            addR(p + "R_BG1", p + "vref", p + "bg_b", 9200.0);
+            addR(p + "R_BG2", p + "bg_b", gnd, 10000.0);
             // Feedback resistor divider scaling Vout down to ~1.25 V at p+"vfb"
             const double rBot = 10000.0;
             const double rTop = std::max(1000.0, rBot * (vTarget / 1.25 - 1.0));
-            out.push_back(mkR(p + "RFB_T", vout, p + "vfb", rTop));
-            out.push_back(mkR(p + "RFB_B", p + "vfb", gnd, rBot));
+            addR(p + "RFB_T", vout, p + "vfb", rTop);
+            addR(p + "RFB_B", p + "vfb", gnd, rBot);
             // Error amplifier (NPN diff pair Q_EA1/Q_EA2) driving Darlington pass stage (Q_DRV + Q_PASS)
-            out.push_back(mkNpn(p + "Q_EA1", p + "ea_c1", p + "vref", p + "ea_tail", 180.0));
-            out.push_back(mkNpn(p + "Q_EA2", p + "ea_c2", p + "vfb", p + "ea_tail", 180.0));
-            out.push_back(mkR(p + "R_EATAIL", p + "ea_tail", gnd, 470.0));
-            out.push_back(mkR(p + "R_EAC1", vin, p + "ea_c1", 12000.0));
-            out.push_back(mkR(p + "R_EAC2", vin, p + "ea_c2", 12000.0));
-            out.push_back(mkNpn(p + "Q_DRV", vin, p + "ea_c2", p + "pass_b", 120.0));
-            out.push_back(mkNpn(p + "Q_PASS", vin, p + "pass_b", vout, 80.0));
-            out.push_back(mkR(p + "R_BLEED", p + "pass_b", vout, 2200.0));
-            out.push_back(mkR(p + "R_MINLOAD", vout, gnd, 100000.0));
+            addNpn(p + "Q_EA1", p + "ea_c1", p + "vref", p + "ea_tail", 180.0);
+            addNpn(p + "Q_EA2", p + "ea_c2", p + "vfb", p + "ea_tail", 180.0);
+            addR(p + "R_EATAIL", p + "ea_tail", gnd, 470.0);
+            addR(p + "R_EAC1", vin, p + "ea_c1", 12000.0);
+            addR(p + "R_EAC2", vin, p + "ea_c2", 12000.0);
+            addNpn(p + "Q_DRV", vin, p + "ea_c2", p + "pass_b", 120.0);
+            addNpn(p + "Q_PASS", vin, p + "pass_b", vout, 80.0);
+            addR(p + "R_BLEED", p + "pass_b", vout, 2200.0);
+            addR(p + "R_MINLOAD", vout, gnd, 100000.0);
         } else if (e.kind == Element::Kind::Ne555) {
             const std::string p = e.id + "_";
             const std::string thr = e.a, disch = e.b, vout = e.c;
             const std::string vcc = e.d.empty() ? (p + "VCC") : e.d;
             const std::string gnd = e.e.empty() ? "0" : e.e;
-            if (e.d.empty()) { Element vs; vs.id = p + "VCCV"; vs.kind = Element::Kind::VSource; vs.a = vcc; vs.b = "0"; vs.source.value = 9.0; out.push_back(vs); }
-            out.push_back(mkR(p + "R_TOP", vcc, p + "v23", 5000.0));
-            out.push_back(mkR(p + "R_MID", p + "v23", p + "v13", 5000.0));
-            out.push_back(mkR(p + "R_BOT", p + "v13", gnd, 5000.0));
-            out.push_back(mkNpn(p + "Q1", vcc, thr, p + "e1"));
-            out.push_back(mkR(p + "R_E1", p + "e1", gnd, 100000.0));
-            out.push_back(mkNpn(p + "Q2", p + "c2", p + "e1", p + "tail_th"));
-            out.push_back(mkNpn(p + "Q3", p + "c3", p + "e4", p + "tail_th"));
-            out.push_back(mkNpn(p + "Q4", vcc, p + "v23", p + "e4"));
-            out.push_back(mkR(p + "R_E4", p + "e4", gnd, 100000.0));
-            out.push_back(mkR(p + "R_C2", vcc, p + "c2", 6800.0));
-            out.push_back(mkR(p + "R_C3", vcc, p + "c3", 6800.0));
-            out.push_back(mkR(p + "R_TH", p + "tail_th", gnd, 10000.0));
-            out.push_back(mkPnp(p + "Q7", p + "b7", p + "b7", vcc));
-            out.push_back(mkR(p + "R_B7", p + "b7", gnd, 47000.0));
-            out.push_back(mkPnp(p + "Q8", p + "b5", p + "c2", vcc));
-            out.push_back(mkR(p + "R_B5", p + "b5", gnd, 4700.0));
-            out.push_back(mkNpn(p + "Q5", p + "b5", p + "b5", gnd));
-            out.push_back(mkNpn(p + "Q6", p + "c6", p + "b5", gnd));
-            out.push_back(mkR(p + "R_C6", vcc, p + "c6", 6800.0));
-            out.push_back(mkPnp(p + "Q9", p + "c9", p + "b7", vcc));
-            out.push_back(mkPnp(p + "Q10", gnd, thr, p + "e10"));
-            out.push_back(mkR(p + "R_E10", vcc, p + "e10", 100000.0));
-            out.push_back(mkPnp(p + "Q11", p + "c11", p + "e10", p + "c9"));
-            out.push_back(mkPnp(p + "Q12", p + "c12", p + "e13", p + "c9"));
-            out.push_back(mkPnp(p + "Q13", gnd, p + "v13", p + "e13"));
-            out.push_back(mkR(p + "R_E13", vcc, p + "e13", 100000.0));
-            out.push_back(mkR(p + "R_C11", p + "c11", gnd, 10000.0));
-            out.push_back(mkR(p + "R_C12", p + "c12", gnd, 10000.0));
-            out.push_back(mkNpn(p + "Q14", p + "ff_q", p + "b5", gnd));
-            out.push_back(mkNpn(p + "Q15", p + "ff_qn", p + "ff_q", gnd));
-            out.push_back(mkNpn(p + "Q16", p + "ff_qn", p + "c11", gnd));
-            out.push_back(mkPnp(p + "Q17", p + "ff_q", p + "b7", vcc));
-            out.push_back(mkPnp(p + "Q18", p + "ff_qn", p + "b7", vcc));
-            out.push_back(mkR(p + "R_FF1", vcc, p + "ff_q", 47000.0));
-            out.push_back(mkR(p + "R_FF2", vcc, p + "ff_qn", 47000.0));
-            out.push_back(mkNpn(p + "Q19", p + "drv", p + "ff_qn", p + "e19"));
-            out.push_back(mkNpn(p + "Q20", vcc, p + "drv", p + "b21"));
-            out.push_back(mkNpn(p + "Q21", vcc, p + "b21", vout));
-            out.push_back(mkNpn(p + "Q22", vout, p + "e19", gnd));
-            out.push_back(mkNpn(p + "Q23", disch, p + "e19", gnd));
-            out.push_back(mkR(p + "R_DRV", vcc, p + "drv", 15000.0));
-            out.push_back(mkR(p + "R_E19", p + "e19", gnd, 1500.0));
-            out.push_back(mkR(p + "R_B21", p + "b21", vout, 220.0));
+            if (e.d.empty()) addV(p + "VCCV", vcc, "0", 9.0);
+            addR(p + "R_TOP", vcc, p + "v23", 5000.0);
+            addR(p + "R_MID", p + "v23", p + "v13", 5000.0);
+            addR(p + "R_BOT", p + "v13", gnd, 5000.0);
+            addNpn(p + "Q1", vcc, thr, p + "e1");
+            addR(p + "R_E1", p + "e1", gnd, 100000.0);
+            addNpn(p + "Q2", p + "c2", p + "e1", p + "tail_th");
+            addNpn(p + "Q3", p + "c3", p + "e4", p + "tail_th");
+            addNpn(p + "Q4", vcc, p + "v23", p + "e4");
+            addR(p + "R_E4", p + "e4", gnd, 100000.0);
+            addR(p + "R_C2", vcc, p + "c2", 6800.0);
+            addR(p + "R_C3", vcc, p + "c3", 6800.0);
+            addR(p + "R_TH", p + "tail_th", gnd, 10000.0);
+            addPnp(p + "Q7", p + "b7", p + "b7", vcc);
+            addR(p + "R_B7", p + "b7", gnd, 47000.0);
+            addPnp(p + "Q8", p + "b5", p + "c2", vcc);
+            addR(p + "R_B5", p + "b5", gnd, 4700.0);
+            addNpn(p + "Q5", p + "b5", p + "b5", gnd);
+            addNpn(p + "Q6", p + "c6", p + "b5", gnd);
+            addR(p + "R_C6", vcc, p + "c6", 6800.0);
+            addPnp(p + "Q9", p + "c9", p + "b7", vcc);
+            addPnp(p + "Q10", gnd, thr, p + "e10");
+            addR(p + "R_E10", vcc, p + "e10", 100000.0);
+            addPnp(p + "Q11", p + "c11", p + "e10", p + "c9");
+            addPnp(p + "Q12", p + "c12", p + "e13", p + "c9");
+            addPnp(p + "Q13", gnd, p + "v13", p + "e13");
+            addR(p + "R_E13", vcc, p + "e13", 100000.0);
+            addR(p + "R_C11", p + "c11", gnd, 10000.0);
+            addR(p + "R_C12", p + "c12", gnd, 10000.0);
+            addNpn(p + "Q14", p + "ff_q", p + "b5", gnd);
+            addNpn(p + "Q15", p + "ff_qn", p + "ff_q", gnd);
+            addNpn(p + "Q16", p + "ff_qn", p + "c11", gnd);
+            addPnp(p + "Q17", p + "ff_q", p + "b7", vcc);
+            addPnp(p + "Q18", p + "ff_qn", p + "b7", vcc);
+            addR(p + "R_FF1", vcc, p + "ff_q", 47000.0);
+            addR(p + "R_FF2", vcc, p + "ff_qn", 47000.0);
+            addNpn(p + "Q19", p + "drv", p + "ff_qn", p + "e19");
+            addNpn(p + "Q20", vcc, p + "drv", p + "b21");
+            addNpn(p + "Q21", vcc, p + "b21", vout);
+            addNpn(p + "Q22", vout, p + "e19", gnd);
+            addNpn(p + "Q23", disch, p + "e19", gnd);
+            addR(p + "R_DRV", vcc, p + "drv", 15000.0);
+            addR(p + "R_E19", p + "e19", gnd, 1500.0);
+            addR(p + "R_B21", p + "b21", vout, 220.0);
         } else {
             out.push_back(e);
         }
@@ -2731,12 +2868,36 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
             res.samples[i] = res.samples[i - 1] + alpha * (res.samples[i] - res.samples[i - 1]);
     }
 
-    // Detectar cruce real de disparo sobre la traza acondicionada
-    for (size_t i = 1; i < n; ++i) {
-        const bool crossed = (cfg.trigSlope == TrigSlope::Rising)
-            ? (res.samples[i - 1] < cfg.trigLevel && res.samples[i] >= cfg.trigLevel)
-            : (res.samples[i - 1] > cfg.trigLevel && res.samples[i] <= cfg.trigLevel);
-        if (crossed) {
+    // Detectar cruce real de disparo sobre la traza acondicionada (con acoplamiento, holdoff, slope Either y tipo)
+    {
+        std::vector<double> trigSig = res.samples;
+        if (cfg.trigCoupling == 1 || cfg.trigCoupling == 3) { // AC or LF Reject
+            double mTrig = 0.0;
+            for (double v : trigSig) mTrig += v;
+            mTrig /= static_cast<double>(n);
+            for (double& v : trigSig) v -= mTrig;
+        }
+        if (cfg.trigCoupling == 2 && dt > 0.0) { // HF Reject (~50 kHz LPF)
+            const double rc = 1.0 / (2.0 * M_PI * 50e3);
+            const double a = dt / (rc + dt);
+            for (size_t i = 1; i < n; ++i) trigSig[i] = trigSig[i - 1] + a * (trigSig[i] - trigSig[i - 1]);
+        }
+        const double hyst = (cfg.trigCoupling == 4) ? std::max(0.15 * (cfg.voltsPerDiv > 0 ? cfg.voltsPerDiv : 1.0), 1e-4) : 0.0;
+        const size_t holdoffSamples = (cfg.trigHoldoffS > 0.0 && dt > 0.0)
+            ? std::min(n > 2 ? n - 2 : size_t(0), static_cast<size_t>(std::llround(cfg.trigHoldoffS / dt))) : size_t(0);
+        const size_t startIdx = std::max(size_t(1), holdoffSamples);
+        for (size_t i = startIdx; i < n; ++i) {
+            const bool rise = (trigSig[i - 1] < cfg.trigLevel - hyst && trigSig[i] >= cfg.trigLevel + hyst);
+            const bool fall = (trigSig[i - 1] > cfg.trigLevel + hyst && trigSig[i] <= cfg.trigLevel - hyst);
+            const bool crossed = (cfg.trigSlope == TrigSlope::Rising) ? rise
+                               : (cfg.trigSlope == TrigSlope::Falling) ? fall
+                               : (rise || fall);
+            if (!crossed) continue;
+            if (cfg.trigType == 1 && cfg.trigPulseWidthS > 0.0 && dt > 0.0) { // PulseWidth > threshold
+                size_t j = i + 1;
+                while (j < n && ((rise && trigSig[j] >= cfg.trigLevel) || (fall && trigSig[j] <= cfg.trigLevel))) ++j;
+                if (static_cast<double>(j - i) * dt < cfg.trigPulseWidthS) continue;
+            }
             res.triggered = true;
             res.trigIndex = i;
             break;
@@ -2749,8 +2910,15 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
     const double clipLim = 4.2 * vdiv;
     const double vShift = cfg.offsetDiv * vdiv;
     double effNoise = cfg.noiseSigmaDiv;
-    if (cfg.acqMode == ScopeAcqMode::Average) effNoise *= 0.25;
-    else if (cfg.acqMode == ScopeAcqMode::HighRes) effNoise *= 0.35;
+    if (cfg.acqMode == ScopeAcqMode::Average) {
+        const double avgN = static_cast<double>(std::clamp(cfg.averageCount, 2, 256));
+        effNoise *= 0.25 * std::sqrt(4.0 / avgN);
+    } else if (cfg.acqMode == ScopeAcqMode::HighRes) {
+        effNoise *= 0.35;
+    } else if (cfg.acqMode == ScopeAcqMode::PeakDetect) {
+        // PeakDetect retains local extrema envelopes (slightly elevated peak envelope when noisy)
+        effNoise *= 1.35;
+    }
     for (size_t i = 0; i < n; ++i) {
         double v = res.samples[i] + vShift;
         if (effNoise > 0.0) {
@@ -2782,7 +2950,7 @@ ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double d
     return res;
 }
 
-FFTResult computeFFT(const std::vector<double>& y, double dt) {
+FFTResult computeFFT(const std::vector<double>& y, double dt, FftWindow win) {
     FFTResult out;
     const size_t n = y.size();
     if (n < 4 || dt <= 0.0) return out;
@@ -2794,10 +2962,22 @@ FFTResult computeFFT(const std::vector<double>& y, double dt) {
     mean /= static_cast<double>(N);
 
     std::vector<std::complex<double>> buf(N);
+    double coherentGain = 0.0;
     for (size_t i = 0; i < N; ++i) {
-        const double w = 0.5 * (1.0 - std::cos(2.0 * M_PI * static_cast<double>(i) / static_cast<double>(N - 1)));
+        const double frac = static_cast<double>(i) / static_cast<double>(N - 1);
+        double w = 1.0;
+        if (win == FftWindow::Hanning) {
+            w = 0.5 * (1.0 - std::cos(2.0 * M_PI * frac));
+        } else if (win == FftWindow::Hamming) {
+            w = 0.54 - 0.46 * std::cos(2.0 * M_PI * frac);
+        } else if (win == FftWindow::Blackman) {
+            w = 0.42 - 0.5 * std::cos(2.0 * M_PI * frac) + 0.08 * std::cos(4.0 * M_PI * frac);
+        }
+        coherentGain += w;
         buf[i] = std::complex<double>((y[i] - mean) * w, 0.0);
     }
+    const double normDen = (win == FftWindow::Hanning) ? (static_cast<double>(N) * 0.5)
+                                                        : std::max(1.0, coherentGain);
     // Reordenamiento bit-reversal
     for (size_t i = 1, j = 0; i < N; ++i) {
         size_t bit = N >> 1;
@@ -2825,11 +3005,13 @@ FFTResult computeFFT(const std::vector<double>& y, double dt) {
     const size_t half = N / 2;
     out.freqs.resize(half + 1);
     out.magDb.resize(half + 1);
+    out.magLinear.resize(half + 1);
     for (size_t k = 0; k <= half; ++k) {
-        const double mag = (2.0 * std::abs(buf[k])) / (static_cast<double>(N) * 0.5);
+        const double mag = (2.0 * std::abs(buf[k])) / normDen;
         const double db = 20.0 * std::log10(std::max(mag, 1e-6));
         out.freqs[k] = static_cast<double>(k) / (static_cast<double>(N) * dt);
         out.magDb[k] = db;
+        out.magLinear[k] = mag / std::sqrt(2.0); // Vrms
         if (k > 0 && db > out.peakDb) {
             out.peakDb = db;
             out.peakFreq = out.freqs[k];
@@ -2839,30 +3021,32 @@ FFTResult computeFFT(const std::vector<double>& y, double dt) {
 }
 
 double dmmShuntOhms(double rangeFullScaleA) {
-    // Ficha oficial GW Instek GDM-8341:
-    //   500 uA / 5 mA -> 100 Ohm; 50 mA / 500 mA -> 1 Ohm; 5 A / 10 A -> 0.05 Ohm (aprox.)
+    // Ficha oficial GW Instek GDM-8341 (manual Rev. D p. 151):
+    //   500 uA / 5 mA -> 100 Ohm; 50 mA / 500 mA -> 1 Ohm; 5 A / 10 A -> 0.01 Ohm
     if (rangeFullScaleA <= 0.0055) return 100.0;
     if (rangeFullScaleA <= 0.55) return 1.0;
-    return 0.05;
+    return 0.01;
 }
 
-double dmmInputOhms(double rangeFullScaleV) {
-    // Ficha oficial GDM-8341: 500 mV y 5 V = 10 MOhm, 50 V = 11.1 MOhm, 500 V = 10.1 MOhm, 1000 V = 10 MOhm
-    if (rangeFullScaleV <= 5.5) return 10.0e6;
+double dmmInputOhms(double rangeFullScaleV, bool highInputZ) {
+    // Ficha oficial GDM-8341 (pp. 80, 151): 500 mV y 5 V = 10 MOhm o >10 GOhm (INPUT R);
+    // 50 V = 11.1 MOhm, 500 V = 10.1 MOhm, 1000 V = 10 MOhm
+    if (rangeFullScaleV <= 5.5) return highInputZ ? 10.0e9 : 10.0e6;
     if (rangeFullScaleV <= 55.0) return 11.1e6;
     if (rangeFullScaleV <= 550.0) return 10.1e6;
     return 10.0e6;
 }
 
-DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
+DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale, double contThresholdOhms) {
     DmmReading r;
     struct RangeSpec { double fs; double res; const char* unit; double scale; int dec; const char* label; };
+    const bool acLimit750 = (mode == DmmMode::ACV || mode == DmmMode::DCACV);
     const RangeSpec vRanges[] = {
         {0.5,    1e-5, "mV", 1000.0, 2, "500 mV"},
         {5.0,    1e-4, "V",  1.0,    4, "5 V"},
         {50.0,   1e-3, "V",  1.0,    3, "50 V"},
         {500.0,  1e-2, "V",  1.0,    2, "500 V"},
-        {mode == DmmMode::ACV ? 750.0 : 1000.0, 1e-1, "V", 1.0, 1, mode == DmmMode::ACV ? "750 V" : "1000 V"},
+        {acLimit750 ? 750.0 : 1000.0, 1e-1, "V", 1.0, 1, acLimit750 ? "750 V" : "1000 V"},
     };
     static const RangeSpec iRanges[] = {
         {0.0005, 1e-8, "uA", 1e6,    2, "500 uA"},
@@ -2883,7 +3067,7 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
 
     // GDM-834X manual pp.34, 39, 44, 154. Numerical envelopes, not safe input ratings.
     const auto limit = [mode](double fs) {
-        return fs * (((mode == DmmMode::DCI || mode == DmmMode::ACI) && fs == 10.) ? 1.20 : 1.02);
+        return fs * (((mode == DmmMode::DCI || mode == DmmMode::ACI || mode == DmmMode::DCACI) && fs == 10.) ? 1.20 : 1.02);
     };
     static const RangeSpec cRanges[] = {
         {5e-9,   1e-12, "nF", 1e9, 3, "5 nF"},
@@ -2912,13 +3096,13 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
         r.inputOhms = (mode == DmmMode::ACV || mode == DmmMode::DCACV) ? 1.e6 : (spec ? dmmInputOhms(spec->fs) : 10.0e6);
     } else if (mode == DmmMode::DBM) {
         return measureDmmDbm(rawValue, 600.0);
-    } else if (mode == DmmMode::DCI || mode == DmmMode::ACI) {
+    } else if (mode == DmmMode::DCI || mode == DmmMode::ACI || mode == DmmMode::DCACI) {
         spec = pick(iRanges, 6, rawValue);
-        r.shuntOhms = spec ? dmmShuntOhms(spec->fs) : 0.05;
+        r.shuntOhms = spec ? dmmShuntOhms(spec->fs) : 0.01;
     } else if (mode == DmmMode::OHM || mode == DmmMode::CONT) {
         if (rawValue < 0.0 || !std::isfinite(rawValue)) spec = nullptr;
         else if (mode == DmmMode::CONT) {
-            // GW GDM-834X, pp.49,145,153. Fixed 5000 ohm range; default PASS beep flag only.
+            // GW GDM-834X, pp.49,145,153. Fixed 5000 ohm range; configurable PASS beep threshold (0-1000 Ohm).
             static constexpr RangeSpec continuity{5000.,.1,"Ω",1.,1,"5000 Ω"};
             spec = &continuity;
         } else spec = pick(rRanges, 6, rawValue);
@@ -2951,10 +3135,9 @@ DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale) {
 
     double q = std::round(rawValue / spec->res) * spec->res;
     if (std::fabs(q) < spec->res * 0.5) q = 0.0;
-    // GDM-834X pp.49,153: PASS below 10 ohms, resolution 0.1 ohm.
-    // Model convention at equality: the displayed 10.0 count is not below
-    // threshold, even if an ideal 10 ohm resistor has pS numerical leakage.
-    if (mode == DmmMode::CONT) r.continuityBeep = q < 10.;
+    // GDM-834X pp.49,153: PASS below configured threshold (default 10 ohms), resolution 0.1 ohm.
+    const double thr = std::clamp(contThresholdOhms, 0.0, 1000.0);
+    if (mode == DmmMode::CONT) r.continuityBeep = q < thr;
     r.value = q;
     r.fullScale = spec->fs;
     r.unit = spec->unit;

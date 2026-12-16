@@ -546,6 +546,134 @@ std::vector<MenuSlotView> GdsMenuModel::bottomSlots() const {
         }
         return slots;
     }
+    if (n->root == "acquire") {
+        auto fmtLen = [](int len) -> std::string {
+            if (len >= 1000000) return std::to_string(len / 1000000) + "M";
+            if (len >= 1000) return std::to_string(len / 1000) + "k";
+            return std::to_string(len);
+        };
+        std::string modeTxt = (m_settings.acquire.mode == "PEAKDETECT") ? "Peak Detect"
+            : (m_settings.acquire.mode == "AVERAGE") ? ("Average " + std::to_string(m_settings.acquire.averageCount))
+            : (m_settings.acquire.mode == "HIGHRES") ? "High Res" : "Sample";
+        std::vector<MenuSlotView> out = {
+            {1, "f1", "Mode\n" + modeTxt, n->id == "acquire_001"},
+            {2, "f2", "Reset H Pos\nto 0s", false},
+            {3, "f3", std::string("XY\n") + (m_settings.acquire.xyMode ? "Triggered XY" : "OFF (YT)"), n->id == "acquire_002"},
+            {4, "f4", "", false},
+            {5, "f5", "Record Length\n" + fmtLen(m_settings.acquire.recordLength), n->id == "acquire_003"},
+            {6, "f6", "", false},
+            {7, "f7", std::string("Expand\n") + (m_settings.ch[0].expand == "CENTER" ? "By Center" : "By Ground"), false},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "display") {
+        std::string persTxt = m_settings.display.persistenceInf ? "Infinite"
+            : (m_settings.display.persistenceS <= 0.001 ? "OFF"
+            : (std::to_string(int(std::llround(m_settings.display.persistenceS * 1000.0))) + " ms"));
+        std::string gratTxt = (m_settings.display.graticule == "GRID") ? "Grid"
+            : (m_settings.display.graticule == "CROSS") ? "Cross Hair"
+            : (m_settings.display.graticule == "FRAME") ? "Frame" : "Full";
+        std::vector<MenuSlotView> out = {
+            {1, "f1", std::string("Display\n") + (m_settings.display.waveform == "DOTS" ? "Dots" : "Vectors"), false},
+            {2, "f2", "Persistence\n" + persTxt, n->id == "display_001"},
+            {3, "f3", "Intensity\n" + std::to_string(m_settings.display.intensityWaveform) + "%", n->id == "display_002"},
+            {4, "f4", "", false},
+            {5, "f5", "Graticule\n" + gratTxt, n->id == "display_003"},
+            {6, "f6", "", false},
+            {7, "f7", "", false},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "zoom") {
+        auto fmtS = [](double s) -> std::string {
+            char b[32];
+            if (std::abs(s) >= 1.0) std::snprintf(b, sizeof(b), "%.2fs", s);
+            else if (std::abs(s) >= 1e-3) std::snprintf(b, sizeof(b), "%.2fms", s * 1e3);
+            else if (std::abs(s) >= 1e-6) std::snprintf(b, sizeof(b), "%.1fus", s * 1e6);
+            else std::snprintf(b, sizeof(b), "%.0fns", s * 1e9);
+            return b;
+        };
+        std::vector<MenuSlotView> out = {
+            {1, "f1", "Zoom Pos\n" + fmtS(m_settings.timebase.windowPosition), true},
+            {2, "f2", "Zoom Time/Div\n" + fmtS(m_settings.timebase.windowScale), false},
+            {3, "f3", std::string("Zoom Step\n") + (m_settings.timebase.fineScale ? "Fine" : "Coarse"), false},
+            {4, "f4", "Reset Zoom\n& H Pos 0s", false},
+            {5, "f5", std::string("Play/Pause\n") + (m_settings.timebase.playingZoom ? "Playing" : "Paused"), m_settings.timebase.playingZoom},
+            {6, "f6", "", false},
+            {7, "f7", "", false},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "ref") {
+        std::vector<MenuSlotView> out;
+        for (int i = 0; i < 4; ++i) {
+            out.push_back({i + 1, "f" + std::to_string(i + 1),
+                           "R" + std::to_string(i + 1) + "\n" + (m_settings.ref[size_t(i)].display ? "ON" : "OFF"),
+                           m_settings.activeRefSlot == i});
+        }
+        out.push_back({5, "f5", "Save CH1\nto R" + std::to_string(m_settings.activeRefSlot + 1), false});
+        out.push_back({6, "f6", "", false});
+        out.push_back({7, "f7", "", false});
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "bus") {
+        std::vector<MenuSlotView> out = {
+            {1, "f1", "Bus B1\n" + m_settings.bus.type, n->id == "bus_001"},
+            {2, "f2", "Define\nInputs", n->id == "bus_002"},
+            {3, "f3", "Threshold\n" + std::to_string(int(std::llround(m_settings.bus.threshold1V * 100.0)) / 100.0).substr(0, 4) + "V", n->id == "bus_003"},
+            {4, "f4", "Configure\n" + std::to_string(m_settings.bus.baudRate), n->id == "bus_004"},
+            {5, "f5", std::string("Bus Display\n") + (m_settings.bus.display ? "ON" : "OFF"), n->id == "bus_005"},
+            {6, "f6", std::string("Event Table\n") + (m_settings.bus.eventTable ? "ON" : "OFF"), n->id == "bus_006"},
+            {7, "f7", "Edit Labels", n->id == "bus_007"},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "save_recall") {
+        std::vector<MenuSlotView> out = {
+            {1, "f1", "Save Image\n(" + m_settings.hardcopy.saveFormat + ")", n->id == "save_recall_001"},
+            {2, "f2", "Save Wfm\nCH" + std::to_string(m_settings.saveSource), n->id == "save_recall_002"},
+            {3, "f3", "Save Setup\nS" + std::to_string(m_settings.saveSlot), n->id == "save_recall_003"},
+            {4, "f4", "Recall Wfm\nR" + std::to_string(m_settings.activeRefSlot + 1), n->id == "save_recall_004"},
+            {5, "f5", "Recall Setup\nS" + std::to_string(m_settings.saveSlot), n->id == "save_recall_005"},
+            {6, "f6", "Edit File\nLabel", n->id == "save_recall_006"},
+            {7, "f7", "", false},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "utility") {
+        char pcBuf[32];
+        std::snprintf(pcBuf, sizeof(pcBuf), "%.0fkHz", m_settings.utility.probeCompFreqHz / 1000.0);
+        std::vector<MenuSlotView> out = {
+            {1, "f1", es ? "Idioma\nEspañol" : "Language\nEnglish", n->id == "utility_001"},
+            {2, "f2", "System", n->id == "utility_002" || n->id == "utility_006" || n->id == "utility_008"},
+            {3, "f3", "", false},
+            {4, "f4", "Hardcopy\n" + m_settings.hardcopy.mode, n->id == "utility_003"},
+            {5, "f5", "File Utilities", false},
+            {6, "f6", "I/O\n" + m_settings.utility.usbDevicePort, n->id == "utility_004" || n->id == "utility_007"},
+            {7, "f7", std::string("Probe Comp.\n") + pcBuf, n->id == "utility_005"},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
+    if (n->root == "app") {
+        std::vector<MenuSlotView> out = {
+            {1, "f1", "APP\n" + m_settings.app.activeApp, true},
+            {2, "f2", "DVM\nCH" + std::to_string(m_settings.app.dvmSource), m_settings.app.activeApp == "DVM"},
+            {3, "f3", "Go-NoGo\n±" + std::to_string(int(m_settings.app.goNoGoTolPct)) + "%", m_settings.app.activeApp == "GONOGO"},
+            {4, "f4", "Filter\n" + m_settings.app.filterType, m_settings.app.activeApp == "FILTER"},
+            {5, "f5", std::string("DataLog\n") + (m_settings.app.dataLogOn ? "RUN" : "OFF"), m_settings.app.activeApp == "DATALOG"},
+            {6, "f6", "", false},
+            {7, "f7", "APP Off", false},
+        };
+        if (es) for (auto& sl : out) sl.label = translateUiLabel(sl.label, true);
+        return out;
+    }
     if ((n->id == "utility_000" || n->root == "utility") && !slots.empty() && slots[0].slot == 1) {
         slots[0].label = es ? "Idioma\nEspañol" : "Language\nEnglish";
     }
@@ -559,12 +687,177 @@ std::vector<MenuSlotView> GdsMenuModel::sideSlots() const {
     const auto* n = currentNode();
     if (!n) return {};
     const bool es = isSpanish();
+    auto tr = [&](std::vector<MenuSlotView> v) {
+        if (es) for (auto& sl : v) sl.label = translateUiLabel(sl.label, true);
+        return v;
+    };
     if (n->id == "utility_001") {
         // Explicit bilingual selector on Utility -> Language (English default, optional Spanish)
         return {
             MenuSlotView{1, "side1", "English", !es},
             MenuSlotView{2, "side2", "Español", es},
         };
+    }
+    if (n->id == "acquire_001") {
+        return tr({
+            {1, "side1", "Sample", m_settings.acquire.mode == "SAMPLE"},
+            {2, "side2", "Peak Detect", m_settings.acquire.mode == "PEAKDETECT"},
+            {3, "side3", "Average\n" + std::to_string(m_settings.acquire.averageCount), m_settings.acquire.mode == "AVERAGE"},
+            {4, "side4", "High Res", m_settings.acquire.mode == "HIGHRES"},
+            {5, "side5", "", false},
+        });
+    }
+    if (n->id == "acquire_002") {
+        return tr({
+            {1, "side1", "OFF (YT)", !m_settings.acquire.xyMode},
+            {2, "side2", "Triggered XY", m_settings.acquire.xyMode},
+        });
+    }
+    if (n->id == "acquire_003") {
+        const int rl = m_settings.acquire.recordLength;
+        return tr({
+            {1, "side1", "1k points", rl == 1000},
+            {2, "side2", "10k points", rl == 10000},
+            {3, "side3", "100k points", rl == 100000},
+            {4, "side4", "1M points", rl == 1000000},
+            {5, "side5", "10M points", rl == 10000000},
+        });
+    }
+    if (n->id == "display_001") {
+        std::string pt = m_settings.display.persistenceInf ? "Infinite"
+            : (m_settings.display.persistenceS <= 0.001 ? "OFF"
+            : (std::to_string(int(std::llround(m_settings.display.persistenceS * 1000.0))) + " ms"));
+        return tr({
+            {1, "side1", "Time\n" + pt, true},
+            {2, "side2", "Clear\nPersistence", false},
+        });
+    }
+    if (n->id == "display_002") {
+        return tr({
+            {1, "side1", "Waveform\n" + std::to_string(m_settings.display.intensityWaveform) + "%", m_lastSideAction != "side2"},
+            {2, "side2", "Graticule\n" + std::to_string(m_settings.display.intensityGraticule) + "%", m_lastSideAction == "side2"},
+            {3, "side3", "Backlight\n80%", false},
+            {4, "side4", "Auto-Dim\nOFF", false},
+            {5, "side5", "Default\n50%", false},
+        });
+    }
+    if (n->id == "display_003") {
+        const auto& g = m_settings.display.graticule;
+        return tr({
+            {1, "side1", "Full", g == "FULL"},
+            {2, "side2", "Grid", g == "GRID"},
+            {3, "side3", "Cross Hair", g == "CROSS"},
+            {4, "side4", "Frame", g == "FRAME"},
+        });
+    }
+    if (n->id == "utility_002") {
+        return tr({
+            {1, "side1", "System Info", m_settings.utility.systemInfoOpen},
+            {2, "side2", "SPC", m_settings.utility.spcDone},
+            {3, "side3", "Erase Memory", false},
+            {4, "side4", "Erase Disk", false},
+            {5, "side5", "more 1 of 3", false},
+        });
+    }
+    if (n->id == "utility_003") {
+        return tr({
+            {1, "side1", "Function\n" + m_settings.hardcopy.mode, false},
+            {2, "side2", std::string("Ink Saver\n") + (m_settings.hardcopy.saveInkSaver ? "ON" : "OFF"), false},
+            {3, "side3", "File Format\n" + m_settings.hardcopy.saveFormat, false},
+            {4, "side4", "Assign\n" + m_settings.hardcopy.assign, false},
+        });
+    }
+    if (n->id == "utility_004" || n->id == "utility_007") {
+        return tr({
+            {1, "side1", "Computer", m_settings.utility.usbDevicePort == "COMPUTER"},
+            {2, "side2", "Printer", m_settings.utility.usbDevicePort == "PRINTER"},
+            {5, "side5", "Go Back", false},
+        });
+    }
+    if (n->id == "utility_005") {
+        char fBuf[32], dBuf[32];
+        std::snprintf(fBuf, sizeof(fBuf), "%.0f kHz", m_settings.utility.probeCompFreqHz / 1000.0);
+        std::snprintf(dBuf, sizeof(dBuf), "%.0f%%", m_settings.utility.probeCompDutyPct);
+        return tr({
+            {1, "side1", std::string("Frequency\n") + fBuf, m_lastSideAction != "side2"},
+            {2, "side2", std::string("Duty Cycle\n") + dBuf, m_lastSideAction == "side2"},
+            {3, "side3", "Set to Defaults", false},
+        });
+    }
+    if (n->id == "bus_001") {
+        return tr({
+            {1, "side1", "Bus Type\n" + m_settings.bus.type, true},
+            {2, "side2", std::string("Display\n") + (m_settings.bus.display ? "ON" : "OFF"), m_settings.bus.display},
+            {4, "side4", "Source\nCH1/CH2", false},
+        });
+    }
+    if (n->id == "bus_003") {
+        char tb[24];
+        std::snprintf(tb, sizeof(tb), "%.2f V", m_settings.bus.threshold1V);
+        return tr({
+            {1, "side1", "Select Tx", false},
+            {2, "side2", std::string("Threshold\n") + tb, true},
+            {3, "side3", "Preset TTL\n1.40 V", false},
+        });
+    }
+    if (n->id == "bus_004") {
+        return tr({
+            {1, "side1", "Baud Rate\n" + std::to_string(m_settings.bus.baudRate), true},
+            {2, "side2", "Data Bits\n" + std::to_string(m_settings.bus.dataBits), false},
+            {3, "side3", "Parity\n" + m_settings.bus.parity, false},
+        });
+    }
+    if (n->id == "bus_006") {
+        return tr({
+            {1, "side1", std::string("Event Table\n") + (m_settings.bus.eventTable ? "ON" : "OFF"), m_settings.bus.eventTable},
+            {2, "side2", "Save Table", false},
+        });
+    }
+    if (n->id == "save_recall_001") {
+        return tr({
+            {1, "side1", "Format\n" + m_settings.hardcopy.saveFormat, false},
+            {2, "side2", std::string("Ink Saver\n") + (m_settings.hardcopy.saveInkSaver ? "ON" : "OFF"), false},
+            {4, "side4", "Save Now", false},
+        });
+    }
+    if (n->id == "save_recall_002") {
+        return tr({
+            {1, "side1", "From CH" + std::to_string(m_settings.saveSource), false},
+            {2, "side2", "To R" + std::to_string(m_settings.activeRefSlot + 1), false},
+            {4, "side4", "Save Now", false},
+        });
+    }
+    if (n->id == "save_recall_003" || n->id == "save_recall_005") {
+        return tr({
+            {1, "side1", "Setup Slot\nS" + std::to_string(m_settings.saveSlot), true},
+            {2, "side2", "Next Slot", false},
+            {4, "side4", n->id == "save_recall_003" ? "Save Now" : "Recall Now", false},
+        });
+    }
+    if (n->id == "save_recall_004") {
+        return tr({
+            {1, "side1", "From R" + std::to_string(m_settings.activeRefSlot + 1), true},
+            {4, "side4", "Recall Now", false},
+        });
+    }
+    if (n->id == "ref_001" || n->id == "ref_005") {
+        const auto& rf = m_settings.ref[size_t(std::clamp(m_settings.activeRefSlot, 0, 3))];
+        return tr({
+            {1, "side1", std::string("R") + std::to_string(m_settings.activeRefSlot + 1) + (rf.display ? " ON" : " OFF"), rf.display},
+            {2, "side2", "Capture\nCH1", false},
+            {3, "side3", "Capture\nCH2", false},
+            {4, "side4", "Ref Details", m_settings.refDetailsOpen},
+            {5, "side5", "Clear Ref", false},
+        });
+    }
+    if (n->id == "app_001") {
+        return tr({
+            {1, "side1", "DVM", m_settings.app.activeApp == "DVM"},
+            {2, "side2", "Go-NoGo", m_settings.app.activeApp == "GONOGO"},
+            {3, "side3", "Digital Filter", m_settings.app.activeApp == "FILTER"},
+            {4, "side4", "DataLog", m_settings.app.activeApp == "DATALOG"},
+            {5, "side5", "APP Off", m_settings.app.activeApp == "NONE"},
+        });
     }
     auto slots = n->sideSlots;
     if (es) {
@@ -931,6 +1224,219 @@ ActionFeedback GdsMenuModel::pressKey(std::string_view keyToken) {
         return fb;
     }
 
+    // Semantic panel actions on nodes where menu_atlas.json had noop edges (preserving exact edge.to graph for verifyAllAtlasEdges!)
+    auto applySemanticAction = [&](const std::string& nid, const std::string& k) -> std::string {
+        // Acquire
+        if (nid == "acquire_001") {
+            if (k == "side1") { m_settings.acquire.mode = "SAMPLE"; return "Acquire: Sample"; }
+            if (k == "side2") { m_settings.acquire.mode = "PEAKDETECT"; return "Acquire: Peak Detect"; }
+            if (k == "side3") {
+                if (m_settings.acquire.mode == "AVERAGE") {
+                    auto it = std::find(kAverageCounts.begin(), kAverageCounts.end(), m_settings.acquire.averageCount);
+                    size_t idx = (it != kAverageCounts.end()) ? (size_t(it - kAverageCounts.begin()) + 1) % kAverageCounts.size() : 1;
+                    m_settings.acquire.averageCount = kAverageCounts[idx];
+                }
+                m_settings.acquire.mode = "AVERAGE";
+                return "Acquire: Average " + std::to_string(m_settings.acquire.averageCount);
+            }
+            if (k == "side4") { m_settings.acquire.mode = "HIGHRES"; return "Acquire: High Res"; }
+        }
+        if (nid == "acquire_002") {
+            if (k == "side1") { m_settings.acquire.xyMode = false; m_settings.timebase.mode = "MAIN"; return "XY: OFF (YT)"; }
+            if (k == "side2") { m_settings.acquire.xyMode = true; m_settings.timebase.mode = "XY"; return "XY: Triggered XY"; }
+        }
+        if (nid == "acquire_003" && k.starts_with("side")) {
+            int s = k.back() - '1';
+            if (s >= 0 && s < int(kRecordLengths.size())) {
+                m_settings.acquire.recordLength = kRecordLengths[size_t(s)];
+                return "Record Length: " + std::to_string(m_settings.acquire.recordLength);
+            }
+        }
+        if (nid.starts_with("acquire_") && k == "f2") {
+            m_settings.timebase.position = 0.0;
+            return "Horizontal Position = 0s";
+        }
+        if (nid.starts_with("acquire_") && k == "f7") {
+            const std::string nextExp = (m_settings.ch[0].expand == "CENTER") ? "GROUND" : "CENTER";
+            m_settings.ch[0].expand = m_settings.ch[1].expand = nextExp;
+            return "Expand: " + nextExp;
+        }
+        // Display
+        if (nid.starts_with("display_") && k == "f1") {
+            m_settings.display.waveform = (m_settings.display.waveform == "DOTS") ? "VECTOR" : "DOTS";
+            return "Display: " + m_settings.display.waveform;
+        }
+        if (nid == "display_001") {
+            if (k == "side1") {
+                if (m_settings.display.persistenceInf) { m_settings.display.persistenceInf = false; m_settings.display.persistenceS = 0.0; }
+                else if (m_settings.display.persistenceS <= 0.001) m_settings.display.persistenceS = 0.24;
+                else if (m_settings.display.persistenceS < 1.0) m_settings.display.persistenceS = 1.0;
+                else if (m_settings.display.persistenceS < 4.0) m_settings.display.persistenceS = 4.0;
+                else m_settings.display.persistenceInf = true;
+                return "Persistence updated";
+            }
+            if (k == "side2") { m_settings.display.persistenceInf = false; m_settings.display.persistenceS = 0.0; return "Persistence cleared"; }
+        }
+        if (nid == "display_002") {
+            if (k == "side1") { m_settings.display.intensityWaveform = (m_settings.display.intensityWaveform >= 100) ? 20 : m_settings.display.intensityWaveform + 10; return "Waveform Intensity " + std::to_string(m_settings.display.intensityWaveform) + "%"; }
+            if (k == "side2") { m_settings.display.intensityGraticule = (m_settings.display.intensityGraticule >= 100) ? 20 : m_settings.display.intensityGraticule + 10; return "Graticule Intensity " + std::to_string(m_settings.display.intensityGraticule) + "%"; }
+            if (k == "side5") { m_settings.display.intensityWaveform = 50; m_settings.display.intensityGraticule = 50; return "Intensity Default 50%"; }
+        }
+        if (nid == "display_003") {
+            if (k == "side1") { m_settings.display.graticule = "FULL"; return "Graticule: Full"; }
+            if (k == "side2") { m_settings.display.graticule = "GRID"; return "Graticule: Grid"; }
+            if (k == "side3") { m_settings.display.graticule = "CROSS"; return "Graticule: Cross Hair"; }
+            if (k == "side4") { m_settings.display.graticule = "FRAME"; return "Graticule: Frame"; }
+        }
+        // Zoom
+        if (nid == "zoom_000") {
+            if (k == "f3") { m_settings.timebase.fineScale = !m_settings.timebase.fineScale; return m_settings.timebase.fineScale ? "Zoom Step: Fine" : "Zoom Step: Coarse"; }
+            if (k == "f4") { m_settings.timebase.position = 0.0; m_settings.timebase.windowPosition = 0.0; return "Zoom & H Pos reset to 0s"; }
+            if (k == "f5") { m_settings.timebase.playingZoom = !m_settings.timebase.playingZoom; return m_settings.timebase.playingZoom ? "Zoom Play" : "Zoom Pause"; }
+        }
+        // Ref R1..R4
+        if (nid.starts_with("ref_")) {
+            if (k == "f1" || k == "f2" || k == "f3" || k == "f4") {
+                int slot = k.back() - '1';
+                if (m_settings.activeRefSlot == slot) m_settings.ref[size_t(slot)].display = !m_settings.ref[size_t(slot)].display;
+                else { m_settings.activeRefSlot = slot; m_settings.ref[size_t(slot)].display = true; }
+                return "Ref R" + std::to_string(slot + 1) + (m_settings.ref[size_t(slot)].display ? " ON" : " OFF");
+            }
+            if ((nid == "ref_001" || nid == "ref_005") && k == "side1") {
+                auto& rf = m_settings.ref[size_t(std::clamp(m_settings.activeRefSlot, 0, 3))];
+                rf.display = !rf.display;
+                return "Ref R" + std::to_string(m_settings.activeRefSlot + 1) + (rf.display ? " ON" : " OFF");
+            }
+            if ((nid == "ref_001" || nid == "ref_005") && k == "side4") {
+                m_settings.refDetailsOpen = !m_settings.refDetailsOpen;
+                return m_settings.refDetailsOpen ? "Ref Details ON" : "Ref Details OFF";
+            }
+            if ((nid == "ref_001" || nid == "ref_005") && k == "side5") {
+                auto& rf = m_settings.ref[size_t(std::clamp(m_settings.activeRefSlot, 0, 3))];
+                rf.display = false; rf.samples.clear();
+                return "Ref R" + std::to_string(m_settings.activeRefSlot + 1) + " cleared";
+            }
+        }
+        // Bus
+        if (nid == "bus_001") {
+            if (k == "side1") {
+                static constexpr const char* kBusTypes[] = {"UART", "I2C", "SPI", "CAN", "LIN"};
+                size_t cur = 0;
+                for (size_t i = 0; i < 5; ++i) if (m_settings.bus.type == kBusTypes[i]) cur = i;
+                m_settings.bus.type = kBusTypes[(cur + 1) % 5];
+                m_settings.bus.display = true;
+                return "Bus Type: " + m_settings.bus.type;
+            }
+            if (k == "side2") { m_settings.bus.display = !m_settings.bus.display; return m_settings.bus.display ? "Bus Display ON" : "Bus Display OFF"; }
+        }
+        if (nid == "bus_003" && k == "side3") { m_settings.bus.threshold1V = 1.4; m_settings.bus.threshold2V = 1.4; return "Bus Threshold: TTL 1.40 V"; }
+        if (nid == "bus_004") {
+            if (k == "side1") {
+                static constexpr int kBauds[] = {9600, 19200, 38400, 57600, 115200};
+                size_t cur = 0;
+                for (size_t i = 0; i < 5; ++i) if (m_settings.bus.baudRate == kBauds[i]) cur = i;
+                m_settings.bus.baudRate = kBauds[(cur + 1) % 5];
+                return "UART Baud: " + std::to_string(m_settings.bus.baudRate);
+            }
+            if (k == "side2") { m_settings.bus.dataBits = (m_settings.bus.dataBits == 8) ? 7 : 8; return "UART Bits: " + std::to_string(m_settings.bus.dataBits); }
+            if (k == "side3") {
+                m_settings.bus.parity = (m_settings.bus.parity == "NONE") ? "EVEN" : (m_settings.bus.parity == "EVEN" ? "ODD" : "NONE");
+                return "UART Parity: " + m_settings.bus.parity;
+            }
+        }
+        if (nid == "bus_006" && k == "side1") {
+            m_settings.bus.eventTable = !m_settings.bus.eventTable;
+            if (m_settings.bus.eventTable) m_settings.bus.display = true;
+            return m_settings.bus.eventTable ? "Bus Event Table ON" : "Bus Event Table OFF";
+        }
+        // Save/Recall S1..S20
+        if (nid == "save_recall_001") {
+            if (k == "side1") { m_settings.hardcopy.saveFormat = (m_settings.hardcopy.saveFormat == "PNG") ? "BMP" : "PNG"; return "Image Format: " + m_settings.hardcopy.saveFormat; }
+            if (k == "side2") { m_settings.hardcopy.saveInkSaver = !m_settings.hardcopy.saveInkSaver; return m_settings.hardcopy.saveInkSaver ? "Ink Saver ON" : "Ink Saver OFF"; }
+            if (k == "side4") { fb.requestedHardcopy = true; return "Save Image requested"; }
+        }
+        if (nid == "save_recall_002") {
+            if (k == "side1") { m_settings.saveSource = (m_settings.saveSource == 1) ? 2 : 1; return "Save Wfm Source: CH" + std::to_string(m_settings.saveSource); }
+            if (k == "side2") { m_settings.activeRefSlot = (m_settings.activeRefSlot + 1) % 4; return "Target Ref: R" + std::to_string(m_settings.activeRefSlot + 1); }
+        }
+        if (nid == "save_recall_003" || nid == "save_recall_005") {
+            if (k == "side1" || k == "side2") {
+                m_settings.saveSlot = (m_settings.saveSlot % 20) + 1;
+                return "Setup Slot: S" + std::to_string(m_settings.saveSlot);
+            }
+            if (k == "side4") {
+                const std::string cmd = (nid == "save_recall_003" ? "*SAV " : "*RCL ") + std::to_string(m_settings.saveSlot);
+                m_scpi.execute(cmd);
+                return (nid == "save_recall_003" ? "Saved Setup S" : "Recalled Setup S") + std::to_string(m_settings.saveSlot);
+            }
+        }
+        // Utility
+        if (nid == "utility_002") {
+            if (k == "side1") { m_settings.utility.systemInfoOpen = !m_settings.utility.systemInfoOpen; return m_settings.utility.systemInfoOpen ? "System Info ON" : "System Info OFF"; }
+            if (k == "side2") { m_settings.utility.spcDone = true; return "Signal Path Compensation OK"; }
+        }
+        if (nid == "utility_003") {
+            if (k == "side1") { m_settings.hardcopy.mode = (m_settings.hardcopy.mode == "SAVE") ? "PRINT" : "SAVE"; return "Hardcopy Mode: " + m_settings.hardcopy.mode; }
+            if (k == "side2") { m_settings.hardcopy.saveInkSaver = !m_settings.hardcopy.saveInkSaver; return m_settings.hardcopy.saveInkSaver ? "Ink Saver ON" : "Ink Saver OFF"; }
+            if (k == "side3") { m_settings.hardcopy.saveFormat = (m_settings.hardcopy.saveFormat == "PNG") ? "BMP" : "PNG"; return "Hardcopy Format: " + m_settings.hardcopy.saveFormat; }
+            if (k == "side4") {
+                m_settings.hardcopy.assign = (m_settings.hardcopy.assign == "IMAGE") ? "WAVEFORM"
+                    : (m_settings.hardcopy.assign == "WAVEFORM" ? "SETUP" : (m_settings.hardcopy.assign == "SETUP" ? "ALL" : "IMAGE"));
+                return "Hardcopy Assign: " + m_settings.hardcopy.assign;
+            }
+        }
+        if (nid == "utility_004" || nid == "utility_007") {
+            if (k == "side1") { m_settings.utility.usbDevicePort = "COMPUTER"; return "USB Port: Computer"; }
+            if (k == "side2") { m_settings.utility.usbDevicePort = "PRINTER"; return "USB Port: Printer"; }
+        }
+        if (nid == "utility_005") {
+            if (k == "side1") {
+                static constexpr double kPcFreqs[] = {1000.0, 2000.0, 5000.0, 10000.0, 50000.0, 100000.0, 200000.0};
+                size_t cur = 0;
+                for (size_t i = 0; i < 7; ++i) if (std::abs(m_settings.utility.probeCompFreqHz - kPcFreqs[i]) < 50.0) cur = i;
+                m_settings.utility.probeCompFreqHz = kPcFreqs[(cur + 1) % 7];
+                return "Probe Comp Freq: " + std::to_string(int(m_settings.utility.probeCompFreqHz / 1000.0)) + " kHz";
+            }
+            if (k == "side2") {
+                static constexpr double kPcDuties[] = {50.0, 25.0, 75.0, 10.0, 90.0};
+                size_t cur = 0;
+                for (size_t i = 0; i < 5; ++i) if (std::abs(m_settings.utility.probeCompDutyPct - kPcDuties[i]) < 1.0) cur = i;
+                m_settings.utility.probeCompDutyPct = kPcDuties[(cur + 1) % 5];
+                return "Probe Comp Duty: " + std::to_string(int(m_settings.utility.probeCompDutyPct)) + "%";
+            }
+            if (k == "side3") { m_settings.utility.probeCompFreqHz = 1000.0; m_settings.utility.probeCompDutyPct = 50.0; return "Probe Comp Default (1 kHz 50%)"; }
+        }
+        // APP (DVM, Go-NoGo, Digital Filter, DataLog)
+        if (nid.starts_with("app_")) {
+            if (k == "f2" || (nid == "app_001" && k == "side1")) {
+                if (m_settings.app.activeApp == "DVM") m_settings.app.dvmSource = (m_settings.app.dvmSource == 1) ? 2 : 1;
+                m_settings.app.activeApp = "DVM";
+                return "APP: DVM (CH" + std::to_string(m_settings.app.dvmSource) + ")";
+            }
+            if (k == "f3" || (nid == "app_001" && k == "side2")) {
+                if (m_settings.app.activeApp == "GONOGO") m_settings.app.goNoGoTolPct = (m_settings.app.goNoGoTolPct >= 20.0) ? 5.0 : m_settings.app.goNoGoTolPct + 5.0;
+                m_settings.app.activeApp = "GONOGO";
+                return "APP: Go-NoGo (±" + std::to_string(int(m_settings.app.goNoGoTolPct)) + "%)";
+            }
+            if (k == "f4" || (nid == "app_001" && k == "side3")) {
+                if (m_settings.app.activeApp == "FILTER") m_settings.app.filterType = (m_settings.app.filterType == "LOWPASS") ? "HIGHPASS" : "LOWPASS";
+                m_settings.app.activeApp = "FILTER";
+                return "APP: Digital Filter (" + m_settings.app.filterType + ")";
+            }
+            if (k == "f5" || (nid == "app_001" && k == "side4")) {
+                m_settings.app.activeApp = "DATALOG";
+                m_settings.app.dataLogOn = !m_settings.app.dataLogOn;
+                return m_settings.app.dataLogOn ? "APP: DataLog RUN" : "APP: DataLog PAUSE";
+            }
+            if (k == "f7" || (nid == "app_001" && k == "side5")) {
+                m_settings.app.activeApp = "NONE";
+                m_settings.app.dataLogOn = false;
+                return "APP: OFF";
+            }
+        }
+        return {};
+    };
+
     for (const auto& edge : dispatchNode->edges) {
         if (edge.action != key) continue;
         fb.handled = true;
@@ -943,8 +1449,16 @@ ActionFeedback GdsMenuModel::pressKey(std::string_view keyToken) {
             return fb;
         }
         if (edge.kind == "noop") {
+            const std::string sem = applySemanticAction(dispatchNode->id, key);
+            if (!sem.empty()) {
+                if (key.starts_with("side")) m_lastSideAction = key;
+                fb.settingsChanged = true;
+                fb.menuChanged = true;
+                fb.statusMessage = sem;
+            } else {
+                fb.statusMessage = key + " (no change)";
+            }
             fb.currentNodeId = m_currentNodeId;
-            fb.statusMessage = key + " (no change)";
             return fb;
         }
         if (edge.kind == "close" || edge.to == "CLOSED") {
@@ -987,6 +1501,10 @@ ActionFeedback GdsMenuModel::pressKey(std::string_view keyToken) {
             applyScpiPairs(edge.scpiChanges, true);
             fb.settingsChanged = true;
         }
+        if (const std::string sem = applySemanticAction(dispatchNode->id, key); !sem.empty()) {
+            fb.settingsChanged = true;
+            fb.statusMessage = sem;
+        }
         if (key.starts_with("side")) {
             m_lastSideAction = key;
         } else {
@@ -1000,7 +1518,17 @@ ActionFeedback GdsMenuModel::pressKey(std::string_view keyToken) {
         }
         fb.currentNodeId = m_currentNodeId;
         fb.popupMessage = m_popupMessage;
-        fb.statusMessage = key + " -> " + m_currentNodeId;
+        if (fb.statusMessage.empty()) fb.statusMessage = key + " -> " + m_currentNodeId;
+        return fb;
+    }
+
+    // Handle direct semantic softkeys that don't have an edge in menu_atlas.json (e.g. APP F2..F7, Ref F5, Zoom F5)
+    if (const std::string sem = applySemanticAction(dispatchNode->id, key); !sem.empty()) {
+        fb.handled = true;
+        fb.settingsChanged = true;
+        fb.menuChanged = true;
+        fb.currentNodeId = m_currentNodeId;
+        fb.statusMessage = sem;
         return fb;
     }
 
@@ -1083,6 +1611,89 @@ ActionFeedback GdsMenuModel::turnEncoder(std::string_view encoderToken, int delt
                 fb.menuChanged = true;
                 fb.settingsChanged = true;
                 fb.statusMessage = isSpanish() ? "Idioma GDS-1202B -> Español" : "GDS-1202B Language -> English";
+                return fb;
+            }
+            // Accumulating continuous VARIABLE adjustments per active submenu
+            if (n->id == "acquire_001" && m_settings.acquire.mode == "AVERAGE") {
+                auto it = std::find(kAverageCounts.begin(), kAverageCounts.end(), m_settings.acquire.averageCount);
+                int idx = (it != kAverageCounts.end()) ? int(it - kAverageCounts.begin()) : 1;
+                idx = std::clamp(idx + deltaSteps, 0, int(kAverageCounts.size()) - 1);
+                m_settings.acquire.averageCount = kAverageCounts[size_t(idx)];
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Average: " + std::to_string(m_settings.acquire.averageCount);
+                return fb;
+            }
+            if (n->id == "display_001") {
+                static constexpr double kPers[] = {0.0, 0.016, 0.08, 0.24, 0.5, 1.0, 2.0, 4.0, -1.0};
+                int cur = m_settings.display.persistenceInf ? 8 : 3;
+                if (!m_settings.display.persistenceInf) {
+                    double best = 1e9;
+                    for (int i = 0; i < 8; ++i) {
+                        double e = std::abs(m_settings.display.persistenceS - kPers[i]);
+                        if (e < best) { best = e; cur = i; }
+                    }
+                }
+                cur = std::clamp(cur + deltaSteps, 0, 8);
+                m_settings.display.persistenceInf = (cur == 8);
+                m_settings.display.persistenceS = (cur == 8) ? 4.0 : kPers[cur];
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = m_settings.display.persistenceInf ? "Persistence: Infinite" : "Persistence updated";
+                return fb;
+            }
+            if (n->id == "display_002") {
+                if (m_lastSideAction == "side2") {
+                    m_settings.display.intensityGraticule = std::clamp(m_settings.display.intensityGraticule + deltaSteps * 5, 10, 100);
+                    fb.statusMessage = "Graticule Intensity: " + std::to_string(m_settings.display.intensityGraticule) + "%";
+                } else {
+                    m_settings.display.intensityWaveform = std::clamp(m_settings.display.intensityWaveform + deltaSteps * 5, 10, 100);
+                    fb.statusMessage = "Waveform Intensity: " + std::to_string(m_settings.display.intensityWaveform) + "%";
+                }
+                fb.menuChanged = fb.settingsChanged = true;
+                return fb;
+            }
+            if (n->id == "zoom_000") {
+                const double step = (m_settings.timebase.fineScale ? 0.05 : 0.25) * m_settings.timebase.scale;
+                m_settings.timebase.windowPosition = std::clamp(
+                    m_settings.timebase.windowPosition + deltaSteps * step,
+                    -4.5 * m_settings.timebase.scale, 4.5 * m_settings.timebase.scale);
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Zoom Position adjusted";
+                return fb;
+            }
+            if (n->id == "utility_005") {
+                if (m_lastSideAction == "side2") {
+                    m_settings.utility.probeCompDutyPct = std::clamp(m_settings.utility.probeCompDutyPct + deltaSteps * 5.0, 5.0, 95.0);
+                    fb.statusMessage = "Probe Comp Duty: " + std::to_string(int(m_settings.utility.probeCompDutyPct)) + "%";
+                } else {
+                    m_settings.utility.probeCompFreqHz = std::clamp(m_settings.utility.probeCompFreqHz + deltaSteps * 1000.0, 1000.0, 200000.0);
+                    fb.statusMessage = "Probe Comp Freq: " + std::to_string(int(m_settings.utility.probeCompFreqHz / 1000.0)) + " kHz";
+                }
+                fb.menuChanged = fb.settingsChanged = true;
+                return fb;
+            }
+            if (n->id == "bus_003") {
+                m_settings.bus.threshold1V = std::clamp(m_settings.bus.threshold1V + deltaSteps * 0.1, -5.0, 5.0);
+                m_settings.bus.threshold2V = m_settings.bus.threshold1V;
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Bus Threshold adjusted";
+                return fb;
+            }
+            if (n->id == "save_recall_003" || n->id == "save_recall_005") {
+                m_settings.saveSlot = std::clamp(m_settings.saveSlot + deltaSteps, 1, 20);
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Setup Slot: S" + std::to_string(m_settings.saveSlot);
+                return fb;
+            }
+            if (n->root == "app" && m_settings.app.activeApp == "GONOGO") {
+                m_settings.app.goNoGoTolPct = std::clamp(m_settings.app.goNoGoTolPct + deltaSteps * 1.0, 1.0, 30.0);
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Go-NoGo Tolerance: ±" + std::to_string(int(m_settings.app.goNoGoTolPct)) + "%";
+                return fb;
+            }
+            if (n->root == "app" && m_settings.app.activeApp == "FILTER") {
+                m_settings.app.filterCutoffHz = std::clamp(m_settings.app.filterCutoffHz * std::pow(1.25, deltaSteps), 100.0, 50e6);
+                fb.menuChanged = fb.settingsChanged = true;
+                fb.statusMessage = "Filter Cutoff adjusted";
                 return fb;
             }
             // Apply atlas-recorded Variable knob SCPI binding if active on current side menu / selected item

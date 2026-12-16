@@ -125,13 +125,24 @@ Dialog {
     }
     function padAt(p, i) {
         const part = partFor(p.ref)
-        return localPoint(p,i*part.pitch,part.pads[i].offsetY || 0)
+        const pad=part.pads[i]
+        return localPoint(p,pad.offsetX===undefined ? i*part.pitch : pad.offsetX,pad.offsetY || 0)
     }
     function boundsOf(p, part) {
-        const last=padAt(p,part.pads.length-1)
-        const extra=part.pads.length>1 && part.pads[1].offsetY ? padAt(p,1) : p
-        return {x0:Math.min(p.x,last.x,extra.x),y0:Math.min(p.y,last.y,extra.y),
-                x1:Math.max(p.x,last.x,extra.x),y1:Math.max(p.y,last.y,extra.y)}
+        const box={x0:p.x,y0:p.y,x1:p.x,y1:p.y}
+        for (let i=0;i<part.pads.length;++i) {
+            const q=padAt(p,i)
+            box.x0=Math.min(box.x0,q.x); box.y0=Math.min(box.y0,q.y)
+            box.x1=Math.max(box.x1,q.x); box.y1=Math.max(box.y1,q.y)
+        }
+        return box
+    }
+    function wrongFace(key) {
+        if (!key || layer!=="B.Cu") return false
+        const part=partFor(key.split(".")[0])
+        if (!part || part.drill!==0) return false
+        note("El pad SMD "+key+" solo conecta en F.Cu. Elija la cara superior.",true)
+        return true
     }
     function padPoint(key) {
         if (!key) return null
@@ -165,8 +176,10 @@ Dialog {
             if (!placed.has(part.ref)) continue
             for (const p of part.pads) {
                 pads.set(p.key,p)
-                rows.push({pad:p.key,track:-1,layer:"*.Cu",net:p.net,alias:p.label || "",
-                           title:"Pad "+p.key+"  ·  "+padName(p)+"  ·  Pasante"})
+                const smd=part.drill===0
+                if (smd && !showFront) continue
+                rows.push({pad:p.key,track:-1,layer:smd ? "F.Cu" : "*.Cu",net:p.net,alias:p.label || "",
+                           title:"Pad "+p.key+"  ·  "+padName(p)+(smd ? "  ·  SMD · F.Cu" : "  ·  Pasante")})
             }
         }
         for (let i=0; i<design.tracks.length; ++i) {
@@ -504,7 +517,7 @@ Dialog {
         if (edit(next,msg)) clearPointer()
     }
     function updateTrace() {
-        if (!trace || stale) return
+        if (!trace || stale || wrongFace(trace.from) || wrongFace(trace.to)) return
         const next=copy(design)
         next.tracks[selectedTrace].layer=layer
         next.tracks[selectedTrace].width=traceWidth
@@ -514,6 +527,7 @@ Dialog {
         let best="",m=0
         for (const place of design.placements) {
             const part=partFor(place.ref)
+            if (part.drill===0 && !showFront) continue
             for (let i=0;i<part.pads.length;++i) {
                 const q=padAt(place,i), dist=Math.hypot(p.x-q.x,p.y-q.y)
                 if (dist<=Math.max(8/scaleMm, Math.max(part.padWidth,part.padHeight)*.7) && (!best || dist<m)) {
@@ -590,6 +604,7 @@ Dialog {
         const pad=padFor(key)
         if (!pad || !padPoint(key)) { note("Coloque esta huella primero.",true); return }
         if (!pad.net) { note(key+" está desconectado en el origen.",true); return }
+        if (wrongFace(startPad) || wrongFace(key)) return
         if (!routing) tool(true)
         if (!startPad) { startPad=key; pointed=""; note(""); refresh(); return }
         if (startPad===key) { note("Elija otro pad de "+padName(pad)+".",true); return }
@@ -1217,7 +1232,7 @@ Dialog {
             color: pcb.warn
             text: "Separe los perfiles en naranja. Es un aviso de montaje, no un fallo del cobre."
         }
-        Caption { text: "Se exportan soportes THT didácticos. Verifique el encapsulado y ejecute el DRC en KiCad antes de fabricar." }
+        Caption { text: "Se exportan soportes didácticos THT y SMD. Verifique el encapsulado y ejecute el DRC en KiCad antes de fabricar." }
     }
 
     contentItem: ColumnLayout {
@@ -1435,7 +1450,8 @@ Dialog {
                         visible: !!pcb.selectedPart
                         text: pcb.selectedPart ?
                             (pcb.selectedPart.libraryPads ? "Pads KiCad 10" : "Pads didácticos")
-                            +" · broca Ø "+String(pcb.selectedPart.drill).replace(".",",")+" mm" : ""
+                            +(pcb.selectedPart.drill===0 ? " · SMD · F.Cu" :
+                              " · broca Ø "+String(pcb.selectedPart.drill).replace(".",",")+" mm") : ""
                     }
                     Caption {
                         visible: pcb.footprintOptions.length>0
@@ -1578,6 +1594,8 @@ Dialog {
                                 if (s>=13 && part.value.length<17)
                                     label(x+dx/2,bottomLabel+fontSize*.68,part.value,"#bcc7d1",fontSize-2)
                             }
+                            const smd=part.drill===0
+                            if (smd && !pcb.showFront && !ghost) return
                             for (let i=0;i<part.pads.length;++i) {
                                 const p=pcb.pixel(pcb.padAt(pos,i)), pad=part.pads[i]
                                 const rx=Math.max(3,s*(pos.turn%2 ? part.padHeight : part.padWidth)*.5)
@@ -1589,13 +1607,18 @@ Dialog {
                                     c.lineWidth=chosen?2.4:1.6; c.strokeStyle=chosen?"#ffffff":"#46ffe0"; c.stroke()
                                 }
                                 const color=ghost?"#94dcff":(!pad.net ? "#98a4b2" : target ? "#6debc8" : "#f3ba57")
-                                if (i===0 && part.corner===0) {
+                                if (!smd && i===0 && part.corner===0) {
                                     c.fillStyle=color; c.fillRect(p.x-rx,p.y-ry,2*rx,2*ry)
-                                } else if ((i===0 && part.corner<.5) || Math.abs(rx-ry)>.001) {
-                                    const radius=Math.min(rx,ry)*(i===0 ? 2*part.corner : 1)
+                                } else if (smd || (i===0 && part.corner<.5) || Math.abs(rx-ry)>.001) {
+                                    const radius=Math.min(rx,ry)*(smd ? .5 : i===0 ? 2*part.corner : 1)
                                     c.beginPath(); c.roundedRect(p.x-rx,p.y-ry,rx*2,ry*2,radius,radius)
                                     c.fillStyle=color; c.fill()
                                 } else ellipse(p,rx,ry,color)
+                                if (smd) {
+                                    if (!ghost && Math.min(rx,ry)>=5.5)
+                                        label(p.x,p.y,pad.number,"#06172b",Math.min(14,Math.floor(1.6*Math.min(rx,ry))))
+                                    continue
+                                }
                                 const hole=Math.max(1.8,part.drill*s/2)
                                 ellipse(p,hole,hole,"#06172b")
                                 if (!ghost && hole>=5.5) label(p.x,p.y,pad.number,"#f3f9fa",Math.min(14,Math.floor(1.6*hole)))

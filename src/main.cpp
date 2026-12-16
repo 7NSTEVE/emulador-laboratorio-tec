@@ -76,16 +76,16 @@ struct VfdWidget : QWidget {
         qp.drawRect(rect().adjusted(0, 0, -1, -1));
         qp.setPen(QColor(82, 232, 184));
         qp.setFont(QFont("Consolas", 23, QFont::Bold));
-        qp.drawText(QRect(10, 6, width() - 120, 36), Qt::AlignVCenter | Qt::AlignLeft, mainText);
+        qp.drawText(QRect(10, 6, width() - 190, 36), Qt::AlignVCenter | Qt::AlignLeft, mainText);
         qp.setPen(QColor(255, 200, 92));
         qp.setFont(QFont("Consolas", 11, QFont::Bold));
-        qp.drawText(QRect(10, 44, width() - 150, 24), Qt::AlignVCenter | Qt::AlignLeft, subText);
+        qp.drawText(QRect(10, 44, std::max(120, width() - 300), 24), Qt::AlignVCenter | Qt::AlignLeft, subText);
         qp.setPen(QColor(160, 215, 255));
         qp.setFont(QFont("Consolas", 11, QFont::Bold));
-        qp.drawText(QRect(width() - 140, 8, 130, 24), Qt::AlignRight | Qt::AlignVCenter, modeText);
+        qp.drawText(QRect(width() - 180, 8, 170, 24), Qt::AlignRight | Qt::AlignVCenter, modeText);
         qp.setPen(QColor(255, 130, 120));
         qp.setFont(QFont("Segoe UI", 9, QFont::Bold));
-        qp.drawText(QRect(width() - 140, 44, 130, 22), Qt::AlignRight | Qt::AlignVCenter, statusText);
+        qp.drawText(QRect(width() - 290, 44, 280, 22), Qt::AlignRight | Qt::AlignVCenter, statusText);
     }
 };
 
@@ -699,8 +699,43 @@ public:
     QDoubleSpinBox* psuCh1V = nullptr;
     QDoubleSpinBox* psuCh1I = nullptr;
     QDoubleSpinBox* psuCh2V = nullptr;
+    QDoubleSpinBox* psuCh2I = nullptr;
+    QComboBox* psuModeCombo = nullptr;
+    QCheckBox* psuFineBox = nullptr;
+    QCheckBox* psuSetViewBox = nullptr;
+    QCheckBox* psuLockBox = nullptr;
+    QComboBox* genChCombo = nullptr;
+    QComboBox* genVariantCombo = nullptr;
     QDoubleSpinBox* genFreqSpin = nullptr;
     QDoubleSpinBox* genVppSpin = nullptr;
+    QDoubleSpinBox* genOffSpin = nullptr;
+    QDoubleSpinBox* genPhaseSpin = nullptr;
+    QDoubleSpinBox* genDutySpin = nullptr;
+    QCheckBox* genLoad50Box = nullptr;
+    QComboBox* genModCombo = nullptr;
+    QCheckBox* genSweepBox = nullptr;
+    QCheckBox* genBurstBox = nullptr;
+    QComboBox* probe2Combo = nullptr;
+    QCheckBox* ch1Box = nullptr;
+    QCheckBox* ch2Box = nullptr;
+    QComboBox* coup1Combo = nullptr;
+    QComboBox* coup2Combo = nullptr;
+    QCheckBox* inv1Box = nullptr;
+    QCheckBox* inv2Box = nullptr;
+    QCheckBox* bwBox = nullptr;
+    QComboBox* vdiv1Combo = nullptr;
+    QComboBox* vdiv2Combo = nullptr;
+    QComboBox* sdivCombo = nullptr;
+    QDoubleSpinBox* trigSpin = nullptr;
+    QComboBox* trigSlopeCombo = nullptr;
+    QComboBox* mathCombo = nullptr;
+    QCheckBox* fftBox = nullptr;
+    QComboBox* acqCombo = nullptr;
+    QCheckBox* runBox = nullptr;
+    QCheckBox* dmmHoldBox = nullptr;
+    QCheckBox* dmmRelBox = nullptr;
+    QCheckBox* dmmMinMaxBox = nullptr;
+    QComboBox* dmmRateCombo = nullptr;
     QCheckBox* psuOnBox = nullptr;
     QCheckBox* genOnBox = nullptr;
     QCheckBox* xyBox = nullptr;
@@ -940,6 +975,8 @@ public:
         scopeDisp->setAccessibleName("Osciloscopio GDS-1202B");
         scopeLay->addWidget(scopeDisp);
         auto* scopeCtrls = new QHBoxLayout();
+        ch1Box = new QCheckBox("CH1");
+        connect(ch1Box, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.ch1On = v; recompute(false); } });
         probeCombo = new QComboBox();
         probeCombo->setAccessibleName("Sonda del canal 1");
         probeCombo->addItems({"off", "bnc", "1x", "10x"});
@@ -948,12 +985,76 @@ public:
             state.scope.screenAttn1 = (state.scope.probe1 == "10x") ? 10 : 1;
             recompute();
         });
-        xyBox = new QCheckBox("Modo XY");
-        connect(xyBox, &QCheckBox::toggled, [this](bool v) {
-            if (updatingUi) return;
-            state.scope.xyMode = v;
-            recompute(false);
+        ch2Box = new QCheckBox("CH2");
+        connect(ch2Box, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.ch2On = v; recompute(false); } });
+        probe2Combo = new QComboBox();
+        probe2Combo->setAccessibleName("Sonda del canal 2");
+        probe2Combo->addItems({"off", "bnc", "1x", "10x"});
+        connect(probe2Combo, QOverload<int>::of(&QComboBox::activated), [this](int) {
+            state.scope.probe2 = probe2Combo->currentText().toStdString();
+            state.scope.screenAttn2 = (state.scope.probe2 == "10x") ? 10 : 1;
+            recompute();
         });
+        coup1Combo = new QComboBox(); coup1Combo->addItems({"DC", "AC", "GND"});
+        coup1Combo->setToolTip("Acoplamiento CH1");
+        connect(coup1Combo, QOverload<int>::of(&QComboBox::activated), [this](int idx) { state.scope.coupling1 = idx; recompute(false); });
+        coup2Combo = new QComboBox(); coup2Combo->addItems({"DC", "AC", "GND"});
+        coup2Combo->setToolTip("Acoplamiento CH2");
+        connect(coup2Combo, QOverload<int>::of(&QComboBox::activated), [this](int idx) { state.scope.coupling2 = idx; recompute(false); });
+        inv1Box = new QCheckBox("Inv1");
+        connect(inv1Box, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.invert1 = v; recompute(false); } });
+        inv2Box = new QCheckBox("Inv2");
+        connect(inv2Box, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.invert2 = v; recompute(false); } });
+        bwBox = new QCheckBox("BW 20M");
+        connect(bwBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.bwLimit = v; recompute(false); } });
+        scopeCtrls->addWidget(ch1Box);
+        scopeCtrls->addWidget(probeCombo);
+        scopeCtrls->addWidget(coup1Combo);
+        scopeCtrls->addWidget(inv1Box);
+        scopeCtrls->addWidget(ch2Box);
+        scopeCtrls->addWidget(probe2Combo);
+        scopeCtrls->addWidget(coup2Combo);
+        scopeCtrls->addWidget(inv2Box);
+        scopeCtrls->addWidget(bwBox);
+        scopeCtrls->addStretch();
+        scopeLay->addLayout(scopeCtrls);
+
+        auto* scopeCtrls2 = new QHBoxLayout();
+        static const double kVdivVals[] = {0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0};
+        vdiv1Combo = new QComboBox();
+        vdiv2Combo = new QComboBox();
+        for (double v : kVdivVals) {
+            const QString lbl = v < 1.0 ? QString("%1mV").arg(qRound(v * 1000.0)) : QString("%1V").arg(v, 0, 'g', 3);
+            vdiv1Combo->addItem(lbl, v);
+            vdiv2Combo->addItem(lbl, v);
+        }
+        vdiv1Combo->setToolTip("Escala vertical CH1 (V/div)");
+        vdiv2Combo->setToolTip("Escala vertical CH2 (V/div)");
+        connect(vdiv1Combo, QOverload<int>::of(&QComboBox::activated), [this](int) { state.scope.vdiv1 = vdiv1Combo->currentData().toDouble(); recompute(false); });
+        connect(vdiv2Combo, QOverload<int>::of(&QComboBox::activated), [this](int) { state.scope.vdiv2 = vdiv2Combo->currentData().toDouble(); recompute(false); });
+        static const double kSdivVals[] = {1e-6, 5e-6, 1e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 5e-2, 0.1, 0.5};
+        sdivCombo = new QComboBox();
+        for (double s : kSdivVals) sdivCombo->addItem(formatSI(s, "s"), s);
+        sdivCombo->setToolTip("Base de tiempo (s/div)");
+        connect(sdivCombo, QOverload<int>::of(&QComboBox::activated), [this](int) { state.scope.sdiv = sdivCombo->currentData().toDouble(); recompute(false); });
+        trigSpin = new QDoubleSpinBox(); trigSpin->setRange(-20.0, 20.0); trigSpin->setDecimals(2); trigSpin->setSingleStep(0.25); trigSpin->setSuffix(" V");
+        trigSpin->setToolTip("Nivel de disparo (Trigger)");
+        connect(trigSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.scope.trigLevel = v; recompute(false); } });
+        trigSlopeCombo = new QComboBox(); trigSlopeCombo->addItems({"↑", "↓", "↕"});
+        trigSlopeCombo->setToolTip("Flanco de disparo");
+        connect(trigSlopeCombo, QOverload<int>::of(&QComboBox::activated), [this](int idx) { state.scope.trigSlope = idx; recompute(false); });
+        mathCombo = new QComboBox(); mathCombo->addItems({"Math Off", "1−2", "1+2", "1×2", "1÷2"});
+        connect(mathCombo, QOverload<int>::of(&QComboBox::activated), [this](int idx) { state.scope.mathMode = idx; if (idx > 0) state.scope.fftOn = false; recompute(false); });
+        fftBox = new QCheckBox("FFT");
+        connect(fftBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.fftOn = v; recompute(false); } });
+        acqCombo = new QComboBox(); acqCombo->addItems({"Sample", "Peak", "Avg", "HiRes"});
+        connect(acqCombo, QOverload<int>::of(&QComboBox::activated), [this](int idx) { state.scope.acqMode = idx; state.scope.highResAcq = (idx == 3); recompute(false); });
+        xyBox = new QCheckBox("XY");
+        connect(xyBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.xyMode = v; recompute(false); } });
+        runBox = new QCheckBox("Run");
+        connect(runBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.scope.run = v; recompute(false); } });
+        auto* btnSingle = new QPushButton("Single");
+        connect(btnSingle, &QPushButton::clicked, [this] { state.scope.run = false; recompute(false); });
         auto* btnAuto = new QPushButton("Autoset");
         connect(btnAuto, &QPushButton::clicked, [this] {
             double v = std::max(0.5, std::max(out.ch1Acq.stats.vpp, std::fabs(out.ch1DisplayedDc)));
@@ -961,12 +1062,29 @@ public:
             for (double vd : steps) if (vd * 3.2 >= v) { state.scope.vdiv1 = vd; break; }
             recompute(false);
         });
-        scopeCtrls->addWidget(new QLabel("Sonda CH1:"));
-        scopeCtrls->addWidget(probeCombo);
-        scopeCtrls->addWidget(xyBox);
-        scopeCtrls->addWidget(btnAuto);
-        scopeCtrls->addStretch();
-        scopeLay->addLayout(scopeCtrls);
+        auto* btnDef = new QPushButton("Default");
+        connect(btnDef, &QPushButton::clicked, [this] {
+            state.scope.ch1On = true; state.scope.ch2On = false; state.scope.run = true;
+            state.scope.vdiv1 = 2.0; state.scope.vdiv2 = 2.0; state.scope.sdiv = 0.001;
+            state.scope.coupling1 = 0; state.scope.coupling2 = 0; state.scope.invert1 = state.scope.invert2 = false;
+            state.scope.bwLimit = false; state.scope.mathMode = 0; state.scope.fftOn = false; state.scope.xyMode = false;
+            state.scope.acqMode = 0; state.scope.trigLevel = 0.0; state.scope.trigSlope = 0;
+            recompute(false);
+        });
+        scopeCtrls2->addWidget(vdiv1Combo);
+        scopeCtrls2->addWidget(vdiv2Combo);
+        scopeCtrls2->addWidget(sdivCombo);
+        scopeCtrls2->addWidget(trigSpin);
+        scopeCtrls2->addWidget(trigSlopeCombo);
+        scopeCtrls2->addWidget(mathCombo);
+        scopeCtrls2->addWidget(fftBox);
+        scopeCtrls2->addWidget(acqCombo);
+        scopeCtrls2->addWidget(xyBox);
+        scopeCtrls2->addWidget(runBox);
+        scopeCtrls2->addWidget(btnSingle);
+        scopeCtrls2->addWidget(btnAuto);
+        scopeCtrls2->addWidget(btnDef);
+        scopeLay->addLayout(scopeCtrls2);
         leftLay->addWidget(scopeGrp, 3);
 
         auto* dmmGrp = new QGroupBox("Multímetro   /   GW Instek GDM-8341");
@@ -977,7 +1095,7 @@ public:
         auto* dmmRow = new QHBoxLayout();
         dmmModeCombo = new QComboBox();
         dmmModeCombo->setAccessibleName("Función del multímetro");
-        dmmModeCombo->addItems({"DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV"});
+        dmmModeCombo->addItems({"DCV", "ACV", "DCI", "ACI", "OHM", "CONT", "DIODE", "CAP", "FREQ", "PERIOD", "DBM", "DCACV", "DCACI"});
         connect(dmmModeCombo, QOverload<int>::of(&QComboBox::activated), [this](int) {
             state.dmm.mode = dmmModeCombo->currentText().toStdString();
             recompute();
@@ -985,14 +1103,43 @@ public:
         dmmRow->addWidget(new QLabel("Función:"));
         dmmRow->addWidget(dmmModeCombo);
         dmmJackCombo = new QComboBox();
-        dmmJackCombo->addItems({"V/Ω", "mA"});
+        dmmJackCombo->addItems({"V/Ω", "0.5 A", "12 A"});
         dmmJackCombo->setAccessibleName("Borne de la punta roja");
-        dmmJackCombo->setToolTip("Borne rojo del GDM virtual, independiente de la función");
+        dmmJackCombo->setToolTip("Borne rojo del GDM virtual (V/Ω, 0.5 A fusible T0.5A, 12 A shunt 0.01 Ω)");
         connect(dmmJackCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int idx) {
-            state.dmm.lowJack = idx == 1;
+            state.dmm.lowJack = (idx == 1);
+            state.dmm.highJack = (idx == 2);
             recompute();
         });
         dmmRow->addWidget(dmmJackCombo);
+        dmmHoldBox = new QCheckBox("HOLD");
+        connect(dmmHoldBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.dmm.hold = v; recompute(false); } });
+        dmmRelBox = new QCheckBox("REL");
+        connect(dmmRelBox, &QCheckBox::toggled, [this](bool v) {
+            if (!updatingUi) {
+                state.dmm.rel = v;
+                if (v && out.dmmConnected) state.dmm.relRef = out.dmmMain.value;
+                recompute(false);
+            }
+        });
+        dmmMinMaxBox = new QCheckBox("MIN/MAX");
+        connect(dmmMinMaxBox, &QCheckBox::toggled, [this](bool v) {
+            if (!updatingUi) {
+                state.dmm.minMaxActive = v;
+                if (v) { state.dmm.minVal = 1e30; state.dmm.maxVal = -1e30; }
+                recompute(false);
+            }
+        });
+        dmmRateCombo = new QComboBox(); dmmRateCombo->addItems({"S", "M", "F"});
+        dmmRateCombo->setToolTip("Velocidad de muestreo (Slow / Medium / Fast)");
+        connect(dmmRateCombo, QOverload<int>::of(&QComboBox::activated), [this](int idx) {
+            state.dmm.detRate = (idx == 0) ? 'S' : (idx == 2 ? 'F' : 'M');
+            recompute(false);
+        });
+        dmmRow->addWidget(dmmHoldBox);
+        dmmRow->addWidget(dmmRelBox);
+        dmmRow->addWidget(dmmMinMaxBox);
+        dmmRow->addWidget(dmmRateCombo);
         dmmRow->addStretch();
         dmmLeads = new QPushButton();
         connect(dmmLeads, &QPushButton::clicked, this, [this] {
@@ -1015,19 +1162,48 @@ public:
         auto* srcRow = new QHBoxLayout();
         auto* psuGrp = new QGroupBox("Fuente   /   GPE-2323");
         auto* psuForm = new QFormLayout(psuGrp);
+        auto* psuTopRow = new QHBoxLayout();
         psuOnBox = new QCheckBox("Salida");
         connect(psuOnBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.psu.on = v; recompute(); } });
-        psuCh1V = new QDoubleSpinBox(); psuCh1V->setRange(0, 32); psuCh1V->setSingleStep(0.5); psuCh1V->setSuffix(" V");
+        psuModeCombo = new QComboBox(); psuModeCombo->addItems({"Indep", "Serie", "Paralelo"});
+        connect(psuModeCombo, QOverload<int>::of(&QComboBox::activated), [this](int idx) {
+            state.psu.mode = idx;
+            state.psu.on = false;
+            recompute();
+        });
+        psuTopRow->addWidget(psuOnBox);
+        psuTopRow->addWidget(psuModeCombo);
+        psuCh1V = new QDoubleSpinBox(); psuCh1V->setRange(0, 32); psuCh1V->setDecimals(2); psuCh1V->setSingleStep(0.5); psuCh1V->setSuffix(" V");
         connect(psuCh1V, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.psu.voltage = v; recompute(); } });
-        psuCh1I = new QDoubleSpinBox(); psuCh1I->setRange(0.01, 3.0); psuCh1I->setSingleStep(0.05); psuCh1I->setSuffix(" A");
+        psuCh1I = new QDoubleSpinBox(); psuCh1I->setRange(0.01, 3.0); psuCh1I->setDecimals(3); psuCh1I->setSingleStep(0.05); psuCh1I->setSuffix(" A");
         connect(psuCh1I, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.psu.ilimit = v; recompute(); } });
-        psuCh2V = new QDoubleSpinBox(); psuCh2V->setRange(0, 32); psuCh2V->setSingleStep(0.5); psuCh2V->setSuffix(" V");
+        psuCh2V = new QDoubleSpinBox(); psuCh2V->setRange(0, 32); psuCh2V->setDecimals(2); psuCh2V->setSingleStep(0.5); psuCh2V->setSuffix(" V");
         connect(psuCh2V, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.psu.ch2Voltage = v; recompute(); } });
+        psuCh2I = new QDoubleSpinBox(); psuCh2I->setRange(0.01, 3.0); psuCh2I->setDecimals(3); psuCh2I->setSingleStep(0.05); psuCh2I->setSuffix(" A");
+        connect(psuCh2I, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.psu.ch2Ilimit = v; recompute(); } });
+        auto* psuOptRow = new QHBoxLayout();
+        psuFineBox = new QCheckBox("Fino");
+        connect(psuFineBox, &QCheckBox::toggled, [this](bool v) {
+            const double vStep = v ? 0.01 : 0.5;
+            const double iStep = v ? 0.001 : 0.05;
+            psuCh1V->setSingleStep(vStep); psuCh2V->setSingleStep(vStep);
+            psuCh1I->setSingleStep(iStep); psuCh2I->setSingleStep(iStep);
+        });
+        psuSetViewBox = new QCheckBox("SetView");
+        connect(psuSetViewBox, &QCheckBox::toggled, [this](bool) { if (!updatingUi) recompute(false); });
+        psuLockBox = new QCheckBox("Lock");
+        connect(psuLockBox, &QCheckBox::toggled, [this](bool v) {
+            psuCh1V->setEnabled(!v); psuCh1I->setEnabled(!v);
+            psuCh2V->setEnabled(!v); psuCh2I->setEnabled(!v);
+        });
+        psuOptRow->addWidget(psuFineBox);
+        psuOptRow->addWidget(psuSetViewBox);
+        psuOptRow->addWidget(psuLockBox);
         psuReadoutLbl = new QLabel();
-        psuForm->addRow(psuOnBox);
-        psuForm->addRow("CH1 V:", psuCh1V);
-        psuForm->addRow("CH1 Ilim:", psuCh1I);
-        psuForm->addRow("CH2 V:", psuCh2V);
+        psuForm->addRow(psuTopRow);
+        psuForm->addRow("CH1 V / I:", [&]{ auto* w = new QWidget(); auto* l = new QHBoxLayout(w); l->setContentsMargins(0,0,0,0); l->addWidget(psuCh1V); l->addWidget(psuCh1I); return w; }());
+        psuForm->addRow("CH2 V / I:", [&]{ auto* w = new QWidget(); auto* l = new QHBoxLayout(w); l->setContentsMargins(0,0,0,0); l->addWidget(psuCh2V); l->addWidget(psuCh2I); return w; }());
+        psuForm->addRow(psuOptRow);
         psuReadoutLbl->setObjectName("quiet");
         psuReadoutLbl->setWordWrap(true);
         psuForm->addRow(psuReadoutLbl);
@@ -1035,30 +1211,77 @@ public:
 
         auto* genGrp = new QGroupBox("Generador   /   Hantek HDG3000B");
         auto* genForm = new QFormLayout(genGrp);
-        genOnBox = new QCheckBox("Salida CH1");
-        connect(genOnBox, &QCheckBox::toggled, [this](bool v) { if (!updatingUi) { state.gen.on = v; recompute(); } });
+        auto activeGen = [this]() -> GenState& { return (genChCombo && genChCombo->currentIndex() == 1) ? state.gen2 : state.gen; };
+        auto* genTopRow = new QHBoxLayout();
+        genChCombo = new QComboBox(); genChCombo->addItems({"CH1", "CH2"});
+        connect(genChCombo, QOverload<int>::of(&QComboBox::activated), [this](int) { recompute(false); });
+        genOnBox = new QCheckBox("Salida");
+        connect(genOnBox, &QCheckBox::toggled, [this, activeGen](bool v) { if (!updatingUi) { activeGen().on = v; recompute(); } });
+        genLoad50Box = new QCheckBox("50 Ω");
+        connect(genLoad50Box, &QCheckBox::toggled, [this, activeGen](bool v) { if (!updatingUi) { activeGen().load50 = v; recompute(); } });
+        genVariantCombo = new QComboBox();
+        for (int mhz : {15, 30, 60, 80, 100}) genVariantCombo->addItem(QString("%1 MHz").arg(mhz), mhz);
+        genVariantCombo->setCurrentIndex(2); // 60 MHz por defecto
+        connect(genVariantCombo, QOverload<int>::of(&QComboBox::activated), [this](int) {
+            genFreqSpin->setMaximum(genVariantCombo->currentData().toDouble() * 1e6);
+        });
+        genTopRow->addWidget(genChCombo);
+        genTopRow->addWidget(genOnBox);
+        genTopRow->addWidget(genLoad50Box);
+        genTopRow->addWidget(genVariantCombo);
         genWaveCombo = new QComboBox();
         genWaveCombo->setAccessibleName("Forma de onda del generador");
-        const QStringList names={"Senoidal","Cuadrada","Triangular","Rampa","Pulso","Ruido","Continua"};
-        const QStringList codes={"sine","square","triangle","ramp","pulse","noise","dc"};
+        const QStringList names={"Senoidal","Cuadrada","Triangular","Rampa","Pulso","Ruido","Arb","Armónica","Continua"};
+        const QStringList codes={"sine","square","triangle","ramp","pulse","noise","arb","harmonic","dc"};
         for(int i=0;i<names.size();++i)genWaveCombo->addItem(names[i],codes[i]);
-        connect(genWaveCombo, QOverload<int>::of(&QComboBox::activated), [this](int) {
-            state.gen.wave = genWaveCombo->currentData().toString().toStdString();
+        connect(genWaveCombo, QOverload<int>::of(&QComboBox::activated), [this, activeGen](int) {
+            activeGen().wave = genWaveCombo->currentData().toString().toStdString();
             recompute();
         });
-        genFreqSpin = new QDoubleSpinBox(); genFreqSpin->setRange(0.1, 5e6); genFreqSpin->setDecimals(2); genFreqSpin->setSuffix(" Hz");
-        connect(genFreqSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.gen.freq = v; recompute(); } });
+        genFreqSpin = new QDoubleSpinBox(); genFreqSpin->setRange(0.1, 60e6); genFreqSpin->setDecimals(2); genFreqSpin->setSuffix(" Hz");
+        connect(genFreqSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this, activeGen](double v) { if (!updatingUi) { activeGen().freq = v; recompute(); } });
         genVppSpin = new QDoubleSpinBox(); genVppSpin->setRange(0.01, 20.0); genVppSpin->setDecimals(2); genVppSpin->setSuffix(" Vpp");
-        connect(genVppSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this](double v) { if (!updatingUi) { state.gen.vpp = v; recompute(); } });
-        genForm->addRow(genOnBox);
-        genForm->addRow("Onda:", genWaveCombo);
-        genForm->addRow("Frecuencia:", genFreqSpin);
-        genForm->addRow("Amplitud:", genVppSpin);
+        connect(genVppSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this, activeGen](double v) { if (!updatingUi) { activeGen().vpp = v; recompute(); } });
+        genOffSpin = new QDoubleSpinBox(); genOffSpin->setRange(-10.0, 10.0); genOffSpin->setDecimals(2); genOffSpin->setSuffix(" V");
+        connect(genOffSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this, activeGen](double v) { if (!updatingUi) { activeGen().offset = v; recompute(); } });
+        genPhaseSpin = new QDoubleSpinBox(); genPhaseSpin->setRange(0.0, 360.0); genPhaseSpin->setDecimals(1); genPhaseSpin->setSuffix(" °");
+        connect(genPhaseSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this, activeGen](double v) { if (!updatingUi) { activeGen().phaseDeg = v; recompute(); } });
+        genDutySpin = new QDoubleSpinBox(); genDutySpin->setRange(1.0, 99.0); genDutySpin->setDecimals(1); genDutySpin->setSuffix(" %");
+        connect(genDutySpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [this, activeGen](double v) { if (!updatingUi) { activeGen().duty = v / 100.0; recompute(); } });
+        auto* genAdvRow = new QHBoxLayout();
+        genModCombo = new QComboBox();
+        const QStringList modCodes = {"none","am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"};
+        for (const QString& mc : modCodes) genModCombo->addItem(mc == "none" ? "Mod Off" : mc.toUpper(), mc);
+        connect(genModCombo, QOverload<int>::of(&QComboBox::activated), [this, activeGen](int) {
+            activeGen().modMode = genModCombo->currentData().toString().toStdString();
+            if (activeGen().modMode != "none") { activeGen().sweepOn = false; activeGen().burstOn = false; }
+            recompute();
+        });
+        genSweepBox = new QCheckBox("Sweep");
+        connect(genSweepBox, &QCheckBox::toggled, [this, activeGen](bool v) {
+            if (!updatingUi) { activeGen().sweepOn = v; if (v) { activeGen().modMode = "none"; activeGen().burstOn = false; } recompute(); }
+        });
+        genBurstBox = new QCheckBox("Burst");
+        connect(genBurstBox, &QCheckBox::toggled, [this, activeGen](bool v) {
+            if (!updatingUi) { activeGen().burstOn = v; if (v) { activeGen().modMode = "none"; activeGen().sweepOn = false; } recompute(); }
+        });
+        auto* btnGenTrig = new QPushButton("Trig");
+        connect(btnGenTrig, &QPushButton::clicked, [this, activeGen] { ++activeGen().manualTrigSeq; recompute(); });
+        genAdvRow->addWidget(genModCombo);
+        genAdvRow->addWidget(genSweepBox);
+        genAdvRow->addWidget(genBurstBox);
+        genAdvRow->addWidget(btnGenTrig);
+        genForm->addRow(genTopRow);
+        genForm->addRow("Onda / Freq:", [&]{ auto* w = new QWidget(); auto* l = new QHBoxLayout(w); l->setContentsMargins(0,0,0,0); l->addWidget(genWaveCombo); l->addWidget(genFreqSpin); return w; }());
+        genForm->addRow("Vpp / Offset:", [&]{ auto* w = new QWidget(); auto* l = new QHBoxLayout(w); l->setContentsMargins(0,0,0,0); l->addWidget(genVppSpin); l->addWidget(genOffSpin); return w; }());
+        genForm->addRow("Fase / Duty:", [&]{ auto* w = new QWidget(); auto* l = new QHBoxLayout(w); l->setContentsMargins(0,0,0,0); l->addWidget(genPhaseSpin); l->addWidget(genDutySpin); return w; }());
+        genForm->addRow(genAdvRow);
         psuOnBox->setAccessibleName("Salida de la fuente GPE-2323");
         genOnBox->setAccessibleName("Salida del generador, canal 1");
         psuCh1V->setAccessibleName("Tensión de la fuente, canal 1");
         psuCh1I->setAccessibleName("Límite de corriente, canal 1");
         psuCh2V->setAccessibleName("Tensión de la fuente, canal 2");
+        psuCh2I->setAccessibleName("Límite de corriente, canal 2");
         genFreqSpin->setAccessibleName("Frecuencia del generador");
         genVppSpin->setAccessibleName("Amplitud pico a pico del generador");
         srcRow->addWidget(genGrp, 1);
@@ -1432,10 +1655,39 @@ public:
         labCombo->setToolTip(labCombo->currentText());
         presetCombo->setToolTip(presetCombo->currentText());
         solverCombo->setCurrentText(QString::fromStdString(state.solverBackend));
+        ch1Box->setChecked(state.scope.ch1On);
         probeCombo->setCurrentText(QString::fromStdString(state.scope.probe1));
+        ch2Box->setChecked(state.scope.ch2On);
+        probe2Combo->setCurrentText(QString::fromStdString(state.scope.probe2));
+        coup1Combo->setCurrentIndex(std::clamp(state.scope.coupling1, 0, 2));
+        coup2Combo->setCurrentIndex(std::clamp(state.scope.coupling2, 0, 2));
+        inv1Box->setChecked(state.scope.invert1);
+        inv2Box->setChecked(state.scope.invert2);
+        bwBox->setChecked(state.scope.bwLimit);
+        auto selectNearestCombo = [](QComboBox* cb, double target) {
+            int best = 0; double bestErr = 1e99;
+            for (int i = 0; i < cb->count(); ++i) {
+                const double e = std::fabs(cb->itemData(i).toDouble() - target);
+                if (e < bestErr) { bestErr = e; best = i; }
+            }
+            cb->setCurrentIndex(best);
+        };
+        selectNearestCombo(vdiv1Combo, state.scope.vdiv1);
+        selectNearestCombo(vdiv2Combo, state.scope.vdiv2);
+        selectNearestCombo(sdivCombo, state.scope.sdiv);
+        trigSpin->setValue(state.scope.trigLevel);
+        trigSlopeCombo->setCurrentIndex(std::clamp(state.scope.trigSlope, 0, 2));
+        mathCombo->setCurrentIndex(std::clamp(state.scope.mathMode, 0, 4));
+        fftBox->setChecked(state.scope.fftOn);
+        acqCombo->setCurrentIndex(std::clamp(state.scope.acqMode, 0, 3));
         xyBox->setChecked(state.scope.xyMode);
+        runBox->setChecked(state.scope.run);
         dmmModeCombo->setCurrentText(QString::fromStdString(state.dmm.mode));
-        dmmJackCombo->setCurrentIndex(state.dmm.lowJack ? 1 : 0);
+        dmmJackCombo->setCurrentIndex(state.dmm.highJack ? 2 : (state.dmm.lowJack ? 1 : 0));
+        dmmHoldBox->setChecked(state.dmm.hold);
+        dmmRelBox->setChecked(state.dmm.rel);
+        dmmMinMaxBox->setChecked(state.dmm.minMaxActive);
+        dmmRateCombo->setCurrentIndex(state.dmm.detRate == 'S' ? 0 : (state.dmm.detRate == 'F' ? 2 : 1));
         const bool detached = dmmProbesDetached(state);
         const bool parked = !parkedRed.empty() || !parkedBlack.empty();
         dmmLeads->setText(!detached ? "Retirar puntas" : parked ? "Reconectar" : "Sin puntas");
@@ -1446,19 +1698,29 @@ public:
         const bool canRepairBoard = lab::canRepairBoardFaults(state);
         repair->setEnabled(fuseReady || canReplaceDmm2Fuse(state) || (boardFault && canRepairBoard));
         QStringList repairNotes;
-        if (state.dmm.fuseOpen && !fuseReady) repairNotes << "Para el fusible de mA, retire ambas puntas del GDM.";
+        if ((state.dmm.fuseOpen || state.dmm.fuse12AOpen) && !fuseReady) repairNotes << "Para el fusible del GDM, retire ambas puntas.";
         if (state.dmm2.installed && state.dmm2.fuseOpen && !canReplaceDmm2Fuse(state))
             repairNotes << "Para el segundo fusible, retire ambas puntas del GDM 2.";
         if (boardFault && !canRepairBoard) repairNotes << "Apague las salidas para reparar los fallos de la placa en modo Real.";
         repair->setToolTip(repairNotes.isEmpty() ? QStringLiteral("Reparar fallos del banco virtual") : repairNotes.join("\n"));
         psuOnBox->setChecked(state.psu.on);
+        psuModeCombo->setCurrentIndex(std::clamp(state.psu.mode, 0, 2));
         psuCh1V->setValue(state.psu.voltage);
         psuCh1I->setValue(state.psu.ilimit);
         psuCh2V->setValue(state.psu.ch2Voltage);
-        genOnBox->setChecked(state.gen.on);
-        genWaveCombo->setCurrentIndex(genWaveCombo->findData(QString::fromStdString(state.gen.wave)));
-        genFreqSpin->setValue(state.gen.freq);
-        genVppSpin->setValue(state.gen.vpp);
+        psuCh2I->setValue(state.psu.ch2Ilimit);
+        const auto& gCur = (genChCombo && genChCombo->currentIndex() == 1) ? state.gen2 : state.gen;
+        genOnBox->setChecked(gCur.on);
+        genLoad50Box->setChecked(gCur.load50);
+        genWaveCombo->setCurrentIndex(std::max(0, genWaveCombo->findData(QString::fromStdString(gCur.wave))));
+        genFreqSpin->setValue(gCur.freq);
+        genVppSpin->setValue(gCur.vpp);
+        genOffSpin->setValue(gCur.offset);
+        genPhaseSpin->setValue(gCur.phaseDeg);
+        genDutySpin->setValue(gCur.duty * 100.0);
+        genModCombo->setCurrentIndex(std::max(0, genModCombo->findData(QString::fromStdString(gCur.modMode))));
+        genSweepBox->setChecked(gCur.sweepOn);
+        genBurstBox->setChecked(gCur.burstOn);
         updatingUi = false;
 
         scopeDisp->state = state;
@@ -1473,24 +1735,36 @@ public:
         else if (detached) dmmVfd->mainText = "SIN PUNTAS";
         else if (state.dmm.probeR.empty() || state.dmm.probeB.empty()) dmmVfd->mainText = "1 PUNTA";
         else if (out.jackMismatch) dmmVfd->mainText = "BORNE";
+        else if (state.dmm.highJack && state.dmm.fuse12AOpen) dmmVfd->mainText = "FUSIBLE 12A";
         else if (state.dmm.lowJack && state.dmm.fuseOpen) dmmVfd->mainText = "FUSIBLE mA";
         else dmmVfd->mainText = "ABIERTO";
         dmmVfd->subText = out.dmmSub.formatted.empty()
             ? ""
             : (QString::fromStdString(out.dmmSub.formatted) + " " + QString::fromStdString(out.dmmSub.unit));
-        if (state.dmm.fuseOpen && !out.dmmConnected)
+        if ((state.dmm.fuseOpen || state.dmm.fuse12AOpen) && !out.dmmConnected)
             dmmVfd->subText = fuseReady ? "Reparar fallos" : "Retire puntas";
         dmmVfd->modeText = QString::fromStdString(state.dmm.mode);
-        dmmVfd->statusText = state.dmm.fuseOpen ? "FUSIBLE" : (out.jackMismatch ? "REVISE ENTRADA" : "50 000 cuentas");
+        QStringList dmmFlags;
+        if (state.dmm.fuseOpen || state.dmm.fuse12AOpen) dmmFlags << "FUSIBLE";
+        else if (out.jackMismatch) dmmFlags << "REVISE ENTRADA";
+        else dmmFlags << "50 000 cuentas";
+        if (state.dmm.hold) dmmFlags << "HOLD";
+        if (state.dmm.rel) dmmFlags << "REL";
+        if (state.dmm.minMaxActive) dmmFlags << "MIN/MAX";
+        dmmFlags << QString("Rate %1").arg(QChar(state.dmm.detRate));
+        dmmVfd->statusText = dmmFlags.join(" · ");
         dmmVfd->setAccessibleDescription(dmmVfd->modeText + " · " + dmmVfd->mainText + " · " +
                                          dmmVfd->subText + " · " + dmmVfd->statusText);
         dmmVfd->update();
 
-        psuReadoutLbl->setText(QString("CH1 %1 V / %2 (%3) | CH2 %4 V")
-                               .arg(out.psuVout, 0, 'f', 2)
-                               .arg(formatSI(out.psuIout, "A"))
+        const bool sv = psuSetViewBox && psuSetViewBox->isChecked();
+        psuReadoutLbl->setText(QString("%1CH1 %2 V / %3 (%4) | CH2 %5 V / %6")
+                               .arg(sv ? "[SET] " : "")
+                               .arg(sv ? state.psu.voltage : out.psuVout, 0, 'f', 2)
+                               .arg(formatSI(sv ? state.psu.ilimit : out.psuIout, "A"))
                                .arg(out.psuCC ? "CC" : "CV")
-                               .arg(out.psuCh2Vout, 0, 'f', 2));
+                               .arg(sv ? state.psu.ch2Voltage : out.psuCh2Vout, 0, 'f', 2)
+                               .arg(formatSI(sv ? state.psu.ch2Ilimit : out.psuCh2Iout, "A")));
 
         boardCanvas->state = &state;
         boardCanvas->out = &out;

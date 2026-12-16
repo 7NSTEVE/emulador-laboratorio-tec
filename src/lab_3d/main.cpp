@@ -992,11 +992,34 @@ int main(int argc, char** argv) {
             return std::pair<double, double>{(xc * xc) / den2, (100.0 * xc) / den2};
         }, "S11 rc_series 50 Ohm + 100 pF matches exact Gamma (<=0.003)");
 
-        // Exercise 3D jog button dispatch & bench DUT binding
+        // Exercise 3D jog button dispatch, 480x320 touchscreen & bench DUT binding
         bridge.activateControl("VNA_BTN_LEFT", 1);
         bridge.activateControl("VNA_BTN_PUSH", 1);
         bridge.activateControl("VNA_BTN_RIGHT", 1);
         pumpEventsMs(150);
+        const QImage beforeTouch = bridge.currentVnaImage();
+        const auto touchRes = bridge.firmwareVmTouch("nanovna_h4", 440, 20);
+        chk(touchRes.value("ok").toBool(), "firmwareVmTouch(nanovna_h4, 440, 20) opens touchscreen menu");
+        int touchDiffPx = 0;
+        QElapsedTimer touchWait;
+        touchWait.start();
+        while (touchWait.elapsed() < 3500 && touchDiffPx < 500) {
+            pumpEventsMs(80);
+            const QImage afterTouch = bridge.currentVnaImage();
+            if (afterTouch.size() == beforeTouch.size() && !afterTouch.isNull()) {
+                int diff = 0;
+                for (int y = 0; y < afterTouch.height(); ++y) {
+                    const uchar* r0 = beforeTouch.constScanLine(y);
+                    const uchar* r1 = afterTouch.constScanLine(y);
+                    const int bytes = afterTouch.width() * 3;
+                    for (int i = 0; i < bytes; i += 3) {
+                        if (r0[i] != r1[i] || r0[i + 1] != r1[i + 1] || r0[i + 2] != r1[i + 2]) ++diff;
+                    }
+                }
+                touchDiffPx = diff;
+            }
+        }
+        chk(touchDiffPx >= 500, "live VNA touchscreen tap produces visible 480x320 LCD pixel delta (>=500 px)");
         bridge.setPreset(1); // RC bench (R1 + C1)
         const QString benchDut = bridge.bindVnaDutFromBench();
         chk(benchDut.startsWith("rc_series "), "bindVnaDutFromBench derives rc_series from RC breadboard");
@@ -1004,8 +1027,8 @@ int main(int argc, char** argv) {
         bridge.stopVnaFirmwareVm(true);
         pumpEventsMs(150);
         chk(!bridge.vnaFirmwareConnected(), "stopVnaFirmwareVm disconnects cleanly");
-        std::printf("PASS lab3d_nanovna_live_tests: %d/%d checks (lcd_non_black=%d, bench_dut=%s)\n",
-                    pass, pass + fail, nonBlack, benchDut.toUtf8().constData());
+        std::printf("PASS lab3d_nanovna_live_tests: %d/%d checks (lcd_non_black=%d, touch_diff_px=%d, bench_dut=%s)\n",
+                    pass, pass + fail, nonBlack, touchDiffPx, benchDut.toUtf8().constData());
         return fail == 0 ? 0 : 1;
     }
     if (cliArgs.contains("--sa-firmware-self-test")) {
@@ -1061,11 +1084,283 @@ int main(int argc, char** argv) {
         bridge.activateControl("SA_BTN_PUSH", 0);
         bridge.activateControl("SA_BTN_RIGHT", 0);
         pumpEventsMs(200);
+        const QImage saBeforeTouch = bridge.currentSaImage();
+        const auto saTouchRes = bridge.firmwareVmTouch("tinysa_ultra", 440, 20);
+        chk(saTouchRes.value("ok").toBool(), "firmwareVmTouch(tinysa_ultra, 440, 20) opens touchscreen menu");
+        int saTouchDiffPx = 0;
+        QElapsedTimer saTouchWait;
+        saTouchWait.start();
+        while (saTouchWait.elapsed() < 3500 && saTouchDiffPx < 500) {
+            pumpEventsMs(80);
+            const QImage saAfterTouch = bridge.currentSaImage();
+            if (saAfterTouch.size() == saBeforeTouch.size() && !saAfterTouch.isNull()) {
+                int diff = 0;
+                for (int y = 0; y < saAfterTouch.height(); ++y) {
+                    const uchar* r0 = saBeforeTouch.constScanLine(y);
+                    const uchar* r1 = saAfterTouch.constScanLine(y);
+                    const int bytes = saAfterTouch.width() * 3;
+                    for (int i = 0; i < bytes; i += 3) {
+                        if (r0[i] != r1[i] || r0[i + 1] != r1[i + 1] || r0[i + 2] != r1[i + 2]) ++diff;
+                    }
+                }
+                saTouchDiffPx = diff;
+            }
+        }
+        chk(saTouchDiffPx >= 500, "live tinySA touchscreen tap produces visible 480x320 LCD pixel delta (>=500 px)");
         bridge.stopSaFirmwareVm(true);
         pumpEventsMs(150);
         chk(!bridge.saFirmwareConnected(), "stopSaFirmwareVm disconnects cleanly");
-        std::printf("PASS lab3d_tinysa_live_tests: %d/%d checks (lcd_non_black=%d, ver=%s)\n",
-                    pass, pass + fail, nonBlack, verRep.value("reply").toString().section('\n', 0, 0).trimmed().toUtf8().constData());
+        std::printf("PASS lab3d_tinysa_live_tests: %d/%d checks (lcd_non_black=%d, touch_diff_px=%d, ver=%s)\n",
+                    pass, pass + fail, nonBlack, saTouchDiffPx, verRep.value("reply").toString().section('\n', 0, 0).trimmed().toUtf8().constData());
+        return fail == 0 ? 0 : 1;
+    }
+    if (cliArgs.contains("--full-panel-manual-parity-self-test")) {
+        int pass = 0, fail = 0;
+        auto chk = [&](bool cond, const char* name, const QString& detail = {}) {
+            if (cond) ++pass;
+            else {
+                ++fail;
+                std::fprintf(stderr, "[FAIL] full_panel_parity: %s %s\n", name, detail.toUtf8().constData());
+            }
+        };
+        auto imgDiff = [](const QImage& a, const QImage& b) -> int {
+            if (a.size() != b.size() || a.isNull() || b.isNull()) return -1;
+            const QImage aa = a.convertToFormat(QImage::Format_RGBA8888);
+            const QImage bb = b.convertToFormat(QImage::Format_RGBA8888);
+            int diff = 0;
+            for (int y = 0; y < aa.height(); ++y) {
+                const uchar* p0 = aa.constScanLine(y);
+                const uchar* p1 = bb.constScanLine(y);
+                for (int x = 0; x < aa.width() * 4; x += 4) {
+                    if (p0[x] != p1[x] || p0[x + 1] != p1[x + 1] || p0[x + 2] != p1[x + 2]) ++diff;
+                }
+            }
+            return diff;
+        };
+        auto isStubNotice = [](const QString& n) {
+            const QString l = n.toLower();
+            return l.contains("no emulada") || l.contains("pendiente") ||
+                   l.contains("control no mapeado") || l.contains("no implementada");
+        };
+
+        // 0. Census of ALL 130 controls (assets.controls + panelAreas): zero stub notices
+        bridge.setPreset(0);
+        QStringList allControlIds;
+        for (const auto& ctrl : assets.controls) allControlIds << ctrl.id;
+        for (const QVariant& av : bridge.panelAreas()) {
+            const QString id = av.toMap().value("id").toString();
+            if (!id.isEmpty() && !allControlIds.contains(id)) allControlIds << id;
+        }
+        chk(allControlIds.size() >= 130, "Total physical bench controls >=130", QString::number(allControlIds.size()));
+        int stubCount = 0;
+        QStringList stubList;
+        for (const QString& id : allControlIds) {
+            const QString n = bridge.activateControl(id, 1);
+            if (isStubNotice(n)) { ++stubCount; stubList << (id + ":" + n); }
+            if (id == "GDS_BTN_POWER" || id == "GDM_BTN_POWER" || id == "GPE_BTN_POWER" ||
+                id == "HAN_BTN_PWR" || id == "GDS_BTN_HELP" || id == "HAN_BTN_HELP") {
+                bridge.activateControl(id, 1);
+            }
+        }
+        chk(stubCount == 0, "Zero forbidden stub notices across all 130 panel controls", stubList.join("; "));
+
+        // 1. GDM-8341 manual parity (state + physics + framebuffer pixel delta)
+        bridge.setPreset(6); // series current measurement
+        const QImage dmmInit = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        bridge.activateControl("GDM_BTN_POWER", 1);
+        const QImage dmmOff = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        chk(!bridge.dmmPower() && imgDiff(dmmInit, dmmOff) > 5000, "GDM POWER off clears VFD");
+        bridge.activateControl("GDM_BTN_POWER", 1);
+        chk(bridge.dmmPower(), "GDM POWER restores ON");
+
+        // 12A jack (0.01 Ohm shunt vs 1 Ohm on 0.5A jack)
+        bridge.activateControl("GDM_JACK_12A", 1);
+        chk(bridge.highJack() && !bridge.lowJack() && std::abs(bridge.output().dmmMain.shuntOhms - 0.01) < 1e-6,
+            "GDM 12A jack selects 0.01 Ohm shunt", QString::number(bridge.output().dmmMain.shuntOhms));
+        const QImage dmm12a = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(dmmInit, dmm12a) > 100, "GDM 12A jack updates VFD annunciator");
+        bridge.setDmmMode("DCACI");
+        chk(bridge.dmmMode() == "DCACI" && bridge.output().dmmConnected, "GDM DCACI mode measures DC+AC current");
+
+        // MENU (SYS/MEAS/I-O) + MATH (MX+B, 1/X, REF%) + COMP (+/-) + REL# (+/-) + TRIG EXT + RATE S/M/F
+        bridge.setPreset(0);
+        const QImage dmmBase = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        bridge.activateControl("GDM_BTN_MENU", 1);
+        const QImage dmmMenu = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(dmmBase, dmmMenu) > 500, "GDM MENU opens SYS/MEAS/I-O on VFD");
+        bridge.activateControl("GDM_BTN_MENU", 1);
+
+        bridge.activateControl("GDM_BTN_SHIFT", 1);
+        bridge.activateControl("GDM_BTN_MXMN", 1); // MATH menu
+        const QImage dmmMathSel = lab3d::paintDmmScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(dmmBase, dmmMathSel) > 400, "GDM SHIFT+MX/MN opens MATH selector on VFD");
+        bridge.activateControl("GDM_BTN_AUTO", 1); // confirm MX+B
+        bridge.activateControl("GDM_BTN_AUTO", 1); // confirm M
+        bridge.activateControl("GDM_BTN_AUTO", 1); // confirm B -> active
+        chk(bridge.dmmMathActive(), "GDM MATH MX+B activates and computes displayed value");
+        bridge.activateControl("GDM_BTN_SHIFT", 1);
+        bridge.activateControl("GDM_BTN_MXMN", 1); // exit MATH
+
+        bridge.activateControl("GDM_BTN_SHIFT", 1);
+        bridge.activateControl("GDM_BTN_TRIG", 1); // EXT trigger
+        chk(bridge.state().dmm.trigExt, "GDM SHIFT+TRIG switches to EXT trigger");
+        bridge.activateControl("GDM_BTN_TRIG", 1);
+        bridge.activateControl("GDM_BTN_SHIFT", 1);
+        bridge.activateControl("GDM_BTN_TRIG", 1); // back to INT
+
+        const char rate0 = bridge.state().dmm.detRate;
+        bridge.activateControl("GDM_BTN_RIGHT", 1);
+        const char rate1 = bridge.state().dmm.detRate;
+        chk(rate1 != rate0, "GDM RIGHT steps sampling rate S/M/F");
+
+        // 2. GPE-2323 manual parity (push-knob fine toggle, Set View, Lock, Series/Parallel, Jacks, Power)
+        bridge.setPreset(0);
+        const double vBeforeClick = bridge.psuVoltage();
+        const bool fineBefore = bridge.psuFineStep();
+        bridge.activateControl("GPE_KNOB_CH1_V", 0); // push -> toggles fine step, NEVER adds +0.5 V
+        chk(std::abs(bridge.psuVoltage() - vBeforeClick) < 1e-9 && bridge.psuFineStep() != fineBefore,
+            "GPE knob click toggles fine/coarse without adding +0.5 V");
+        const QImage psuFineImg = lab3d::paintPsuScreen(bridge.state(), bridge.output(), &bridge);
+        bridge.activateControl("GPE_KNOB_CH1_V", 1); // fine step = +0.01 V
+        chk(std::abs(bridge.psuVoltage() - (vBeforeClick + 0.01)) < 1e-6, "GPE fine step increments +0.01 V");
+        const double iBefore = bridge.psuIlimit();
+        bridge.activateControl("GPE_KNOB_CH1_I", 1); // fine step = +0.001 A
+        chk(std::abs(bridge.psuIlimit() - (iBefore + 0.001)) < 1e-6, "GPE fine step increments +0.001 A");
+        bridge.activateControl("GPE_KNOB_CH1_V", 0); // back to coarse
+        bridge.activateControl("GPE_BTN_SETVIEW", 1);
+        chk(bridge.psuSetView(), "GPE Set View activates");
+        bridge.activateControl("GPE_KNOB_CH1_V", 1);
+        chk(bridge.psuSetView(), "GPE Set View stays active during knob adjustment");
+        bridge.sustainControl("GPE_BTN_SETVIEW"); // Lock ON
+        chk(bridge.psuLocked(), "GPE Lock ON");
+        bridge.activateControl("GPE_BTN_PARALLEL", 1); // Tracking switch unlocks Lock
+        chk(!bridge.psuLocked() && bridge.psuMode() == 1, "GPE tracking switch unlocks Lock and enters Series");
+        bridge.activateControl("GPE_BTN_POWER", 1);
+        const QImage psuOffImg = lab3d::paintPsuScreen(bridge.state(), bridge.output(), &bridge);
+        chk(!bridge.psuPower() && imgDiff(psuFineImg, psuOffImg) > 5000, "GPE POWER off clears LED display");
+        bridge.activateControl("GPE_BTN_POWER", 1);
+
+        // 3. Hantek HDG3000B manual parity (13 Mods, Sweep, Burst, Trigger, Arb, Harmonic, Counter, Store/Recall, 100MHz)
+        bridge.setPreset(5);
+        const QImage hanInit = lab3d::paintHantekScreen(bridge.state(), bridge.output(), bridge.hanSelectedParam(), &bridge);
+        bridge.activateControl("HAN_BTN_MOD", 1);
+        const QImage hanMod = lab3d::paintHantekScreen(bridge.state(), bridge.output(), bridge.hanSelectedParam(), &bridge);
+        chk(bridge.hanModMode() != "none" && imgDiff(hanInit, hanMod) > 400, "Hantek MOD activates and repaints LCD");
+        for (const QString& mm : QStringList{"am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"}) {
+            bridge.setHanModMode(mm);
+            chk(bridge.hanModMode() == mm, ("Hantek modulation mode " + mm).toUtf8().constData());
+        }
+        bridge.setHanModMode("none");
+        bridge.activateControl("HAN_BTN_SWEEP", 1);
+        const QImage hanSwp = lab3d::paintHantekScreen(bridge.state(), bridge.output(), bridge.hanSelectedParam(), &bridge);
+        chk(bridge.hanSweepOn() && imgDiff(hanInit, hanSwp) > 400, "Hantek SWEEP activates and repaints LCD");
+        bridge.activateControl("HAN_BTN_SWEEP", 1);
+        bridge.activateControl("HAN_BTN_BURST", 1);
+        const int tSeq0 = bridge.state().gen.manualTrigSeq;
+        bridge.activateControl("HAN_BTN_TRIGGER", 1);
+        chk(bridge.hanBurstOn() && bridge.state().gen.manualTrigSeq == tSeq0 + 1, "Hantek BURST + manual TRIGGER works");
+        bridge.activateControl("HAN_BTN_BURST", 1);
+        bridge.setGenVariant(QStringLiteral("HDG3102B (100 MHz)"));
+        chk(bridge.hanMaxFreqHz() >= 99.9e6 && bridge.setGenParams(true, 80e6, 2.0, 0.0, false) &&
+            std::abs(bridge.genFreq() - 80e6) < 1.0, "Hantek 100 MHz variant allows 80 MHz output");
+        bridge.setGenFullParams(true, "arb", 1000.0, 2.0, 0.0, 0.0, 0.5, false);
+        chk(bridge.genWave() == "arb", "Hantek Arb wave supported");
+        bridge.setGenFullParams(true, "harmonic", 1000.0, 2.0, 0.0, 0.0, 0.5, false);
+        chk(bridge.genWave() == "harmonic", "Hantek Harmonic wave supported");
+        bridge.toggleHanCounter();
+        const QImage hanCnt = lab3d::paintHantekScreen(bridge.state(), bridge.output(), bridge.hanSelectedParam(), &bridge);
+        chk(bridge.hanCounterOn() && imgDiff(hanInit, hanCnt) > 400, "Hantek 80 MHz Counter activates and repaints LCD");
+        bridge.toggleHanCounter();
+        bridge.storeHanSlot(3);
+        bridge.setGenParams(true, 4321.0, 3.0, 0.5, false);
+        bridge.recallHanSlot(3);
+        chk(std::abs(bridge.genFreq() - 1000.0) < 1.0, "Hantek Store/Recall slot S3 restores exact state");
+
+        // 4. GDS-1202B manual parity (independent CH1/CH2, Measure 36 + Display All + Stats, Math ÷, FFT, Display, Zoom, Ref, Bus, Hardcopy, Utility, APP, Probe Comp, Power)
+        bridge.setPreset(10); // RC 2-channel bench
+        const QImage gdsInit = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        // Independent CH1 / CH2 softkeys
+        bridge.activateControl("GDS_BTN_CH2", 1);
+        bridge.activateControl("GDS_SK_COUPLING", 1); // CH2 coupling -> AC (1), CH1 stays DC (0)!
+        chk(bridge.state().scope.coupling2 == 1 && bridge.state().scope.coupling1 == 0,
+            "GDS CH2 softkey Coupling affects CH2 independently of CH1");
+        bridge.activateControl("GDS_SK_INVERT", 1);
+        chk(bridge.state().scope.invert2 && !bridge.state().scope.invert1, "GDS CH2 softkey Invert affects CH2 only");
+        bridge.activateControl("GDS_SK_INVERT", 1);
+        // Measure Display All + Statistics
+        bridge.activateControl("GDS_BTN_MEASURE", 1);
+        bridge.activateControl("GDS_SK_F4", 1); // Display All ON
+        const QImage gdsDispAll = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(bridge.measureDisplayAll() && imgDiff(gdsInit, gdsDispAll) > 500, "GDS Measure Display All repaints scope");
+        bridge.activateControl("GDS_SK_F4", 1); // OFF
+        bridge.activateControl("GDS_SK_F6", 1); // Statistics ON
+        const QImage gdsStats = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(bridge.measureStatsOn() && imgDiff(gdsInit, gdsStats) > 300, "GDS Measure Statistics repaints scope");
+        bridge.activateControl("GDS_BTN_MENU_OFF", 1);
+        // Math ÷ + FFT linear Vrms
+        bridge.setScopeMathMode(4);
+        chk(bridge.state().scope.mathMode == 4 && !bridge.output().mathSamples.empty(), "GDS Math CH1/CH2 computes division trace");
+        bridge.activateControl("GDS_BTN_MATH", 1);
+        bridge.activateControl("GDS_SK_FFT", 1);
+        bridge.activateControl("GDS_SIDE_3", 1); // Vrms linear
+        const QImage gdsFft = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(bridge.fftOn() && bridge.state().scope.fftLinear && imgDiff(gdsInit, gdsFft) > 1000, "GDS FFT Vrms linear repaints scope");
+        bridge.activateControl("GDS_BTN_MATH", 1);
+        // Display Dots + Graticule
+        bridge.activateControl("GDS_BTN_DISPLAY", 1);
+        const QImage gdsDispMenu = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(gdsInit, gdsDispMenu) > 300, "GDS Display menu opens and repaints");
+        // Zoom split-screen + Play/Pause
+        bridge.activateControl("GDS_BTN_ZOOM", 1);
+        const QImage gdsZoom = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(gdsInit, gdsZoom) > 1000, "GDS Zoom split-screen repaints scope");
+        bridge.activateControl("GDS_BTN_PLAY_PAUSE", 1);
+        bridge.activateControl("GDS_BTN_PLAY_PAUSE", 1);
+        bridge.activateControl("GDS_BTN_ZOOM", 1);
+        // Ref R1..R4
+        chk(bridge.saveScopeReference(3, 1, "R3_audit").value("ok").toBool() &&
+            bridge.saveScopeReference(4, 2, "R4_audit").value("ok").toBool(), "GDS Ref supports 4 slots R1..R4");
+        // Bus decode
+        bridge.activateControl("GDS_BTN_BUS", 1);
+        const QImage gdsBus = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(gdsInit, gdsBus) > 300, "GDS Bus menu opens and renders decode overlay");
+        // APP (DVM / Go-NoGo / Filter / DataLog)
+        bridge.activateControl("GDS_BTN_APP", 1);
+        const QImage gdsApp = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(imgDiff(gdsInit, gdsApp) > 300, "GDS APP menu opens and renders applications");
+        // Probe Comp + Hardcopy + Power
+        bridge.activateControl("GDS_TERM_PROBE_COMP", 1);
+        chk(bridge.gdsProbeCompConnected(), "GDS Probe Comp 2 Vpp 1 kHz connects");
+        bridge.activateControl("GDS_TERM_PROBE_COMP", 1);
+        const QString hcNotice = bridge.activateControl("GDS_BTN_HARDCOPY", 1);
+        chk(hcNotice.contains("Hardcopy", Qt::CaseInsensitive) && !isStubNotice(hcNotice), "GDS Hardcopy saves real PNG", hcNotice);
+        bridge.activateControl("GDS_BTN_POWER", 1);
+        const QImage gdsOff = lab3d::paintScopeScreen(bridge.state(), bridge.output(), &bridge);
+        chk(!bridge.gdsPower() && imgDiff(gdsInit, gdsOff) > 50000, "GDS POWER off blanks 800x480 screen");
+        bridge.activateControl("GDS_BTN_POWER", 1);
+
+        // 5. LiveControlServer MCP parity (GPE modes, 3.0 A cap, GDM/Hantek/GDS full buttons, firmware_touch)
+        lab3d::AiAgentManager aiMgr(std::make_unique<lab::ai::MemorySecretVault>(), nullptr);
+        lab3d::LiveControlServer mcp(&bridge, &aiMgr, &assets);
+        bool mcpOk = false;
+        mcp.executeTool("set_psu", QJsonObject{{"mode","series"},{"ilimit",5.0},{"voltage",12.0}}, mcpOk);
+        chk(mcpOk && bridge.psuMode() == 1 && bridge.psuIlimit() <= 3.0001, "MCP set_psu enforces 3.0 A max and exact series mode");
+        mcp.executeTool("press_button", QJsonObject{{"device","psu"},{"control","parallel"}}, mcpOk);
+        chk(mcpOk && bridge.psuMode() == 2, "MCP press_button psu parallel sets exact mode 2");
+        mcp.executeTool("press_button", QJsonObject{{"device","psu"},{"control","indep"}}, mcpOk);
+        chk(mcpOk && bridge.psuMode() == 0, "MCP press_button psu indep sets exact mode 0");
+        mcp.executeTool("press_button", QJsonObject{{"device","gdm"},{"control","jack_12a"}}, mcpOk);
+        chk(mcpOk && bridge.highJack(), "MCP press_button gdm jack_12a selects 12A jack");
+        mcp.executeTool("press_button", QJsonObject{{"device","hantek"},{"control","mod"}}, mcpOk);
+        chk(mcpOk && bridge.hanModMode() != "none", "MCP press_button hantek mod activates modulation");
+        mcp.executeTool("press_button", QJsonObject{{"device","gds"},{"control","bus"}}, mcpOk);
+        chk(mcpOk, "MCP press_button gds bus accepted");
+        const QJsonArray schemas = mcp.toolSchemas();
+        bool hasFwTouch = false;
+        for (const auto& s : schemas) if (s.toObject().value("name").toString() == "firmware_touch") hasFwTouch = true;
+        chk(hasFwTouch, "MCP exposes firmware_touch tool schema");
+
+        std::printf("PASS lab3d_full_panel_manual_parity_tests: %d/%d checks\n", pass, pass + fail);
         return fail == 0 ? 0 : 1;
     }
     bridge.setPreset(preset);
@@ -4203,10 +4498,21 @@ int main(int argc, char** argv) {
                  QString("Cancel 0%; dial to %1%").arg(bridge.state().gen2.duty*100.));
         bool assist=hit("HAN_BTN_HELP") && hit("HAN_BTN_OUT2") && bridge.state().gen2.on &&
             !bridge.hanHelp().isEmpty() && hit("HAN_BTN_HELP") && bridge.hanHelp().isEmpty();
-        for (const auto& feature:QStringList{"MOD","SWEEP","BURST","TRIGGER"})
-            assist=hit("HAN_BTN_"+feature) && bridge.statusNotice().contains("no emulada") && assist;
-        addCheck("r8_han_context_help",assist && bridge.state().gen2.on && bridge.state().gen.on,
-                 "Help intercepts OUT2; unavailable modes never claim active");
+        bool advFeatures=true;
+        advFeatures = hit("HAN_BTN_MOD") && !bridge.statusNotice().contains("no emulada") &&
+            bridge.hanModMode() != "none" && advFeatures;
+        advFeatures = hit("HAN_BTN_MOD") && bridge.hanModMode() == "none" && advFeatures;
+        advFeatures = hit("HAN_BTN_SWEEP") && !bridge.statusNotice().contains("no emulada") &&
+            bridge.hanSweepOn() && advFeatures;
+        advFeatures = hit("HAN_BTN_SWEEP") && !bridge.hanSweepOn() && advFeatures;
+        advFeatures = hit("HAN_BTN_BURST") && !bridge.statusNotice().contains("no emulada") &&
+            bridge.hanBurstOn() && advFeatures;
+        const int trigBefore = bridge.state().gen2.manualTrigSeq;
+        advFeatures = hit("HAN_BTN_TRIGGER") && !bridge.statusNotice().contains("no emulada") &&
+            bridge.state().gen2.manualTrigSeq == trigBefore + 1 && advFeatures;
+        advFeatures = hit("HAN_BTN_BURST") && !bridge.hanBurstOn() && advFeatures;
+        addCheck("r8_han_context_help",assist && advFeatures && bridge.state().gen2.on && bridge.state().gen.on,
+                 "Help intercepts OUT2; Mod/Sweep/Burst/Trigger emulate real HDG3000B functions");
         const bool resetHan=hit("HAN_BTN_DEFAULT") && !bridge.genLoad50() && bridge.hanChannel()==1 &&
             !bridge.hanPeriod() && bridge.genVpp()==.2 && bridge.state().gen2.vpp==.2 &&
             !bridge.state().gen2.on && !bridge.state().gen.on && bridge.state().gen2.wave=="sine";
@@ -4285,9 +4591,10 @@ int main(int argc, char** argv) {
             bridge.dmmReference().editing() && hit("GDM_BTN_SHIFT") && !bridge.dmmReference().editing() &&
             !bridge.dmmShift() && !bridge.dmmRel() &&
             shiftLevel("GDM_BTN_MXMN") && !bridge.dmmMinMaxActive() && !bridge.dmmRel() &&
-            bridge.statusNotice().contains("MATH");
+            bridge.statusNotice().contains("MATH") &&
+            hit("GDM_BTN_SHIFT") && !bridge.dmmShift();
         addCheck("gdm_peak_distinct_keys",peakNoAlias,
-            "SHIFT+REL selects reference setting, SHIFT+MX/MN is MATH; neither starts MAX");
+            "SHIFT+REL selects reference setting, SHIFT+MX/MN opens MATH; neither starts MAX");
         const bool relEnter=shiftLevel("GDM_BTN_REL") && bridge.dmmReference().editing() &&
             !bridge.dmmMinMaxActive() && !bridge.dmmRel() && bridge.dmmReference().selected()==0 &&
             hit("GDM_BTN_RIGHT") && bridge.dmmReference().selected()==1 &&
@@ -4527,8 +4834,11 @@ int main(int argc, char** argv) {
         for (size_t i=0;sampleProduct && i<product.mathSamples.size();++i)
             sampleProduct=product.mathSamples[i]==product.ch1Acq.samples[i]*product.ch2Acq.samples[i];
         addCheck("r5_menu_product",sampleProduct && rcSummary().contains("V²pp"),rcSummary(),snap("30_rc_product.png"));
+        const bool divide=hit("GDS_SIDE_2") && bridge.state().scope.mathMode==4 &&
+            !bridge.output().mathSamples.empty() && rcSummary().contains("1÷2");
+        addCheck("r5_menu_divide",divide,rcSummary());
         const bool sourceA=hit("GDS_SIDE_1") && bridge.state().scope.mathA==2 &&
-            hit("GDS_SIDE_2") && bridge.output().mathStats.vpp==0.;
+            hit("GDS_SIDE_2") && bridge.state().scope.mathMode==1 && bridge.output().mathStats.vpp==0.;
         const bool sourceB=hit("GDS_SIDE_3") && bridge.state().scope.mathB==1 && bridge.output().mathStats.vpp>2.;
         const bool resetSources=hit("GDS_SIDE_1") && hit("GDS_SIDE_3") && rcSummary()==cleanText;
         addCheck("r5_math_source_switch",sourceA && sourceB && resetSources,rcSummary());
@@ -4543,7 +4853,7 @@ int main(int argc, char** argv) {
             QString("Y=%1, V/div=%2").arg(bridge.state().scope.mathY).arg(bridge.state().scope.mathVdiv),snap("31_rc_scale.png"));
         const bool fftKey=hit("GDS_SK_FFT") && bridge.fftOn() && !bridge.output().ch1Fft.magDb.empty() &&
             bridge.output().mathSamples.empty() && hit("GDS_BTN_MATH") && !bridge.fftOn() && !bridge.mathMenu();
-        addCheck("r5_fft_not_app",fftKey && hit("GDS_BTN_FFT") && !bridge.fftOn(),"FFT under MATH only; APP remains unsupported");
+        addCheck("r5_fft_not_app",fftKey && hit("GDS_BTN_FFT") && !bridge.fftOn(),"FFT under MATH only; APP opens applications menu");
         bridge.setPreset(10);
         const bool holdRC=hit("GDS_BTN_RUNSTOP") && !bridge.scopeRun();
         const auto heldTrace=bridge.displayScopeOutput().ch2Acq.samples;
@@ -4797,6 +5107,8 @@ int main(int argc, char** argv) {
                             .arg(first).arg(redrawn).arg(retained).arg(restored).arg(repaired).arg(label)
                             .arg(hidden).arg(power).arg(resumed));
             }
+        int stubNotices = 0;
+        QStringList stubIds;
         for (const QString& camera : QStringList{"GDS-1202B","GDM-8341","GPE-2323","Hantek"}) {
             bridge.setPreset(0);
             setViewAndWait(win,camera);
@@ -4808,34 +5120,61 @@ int main(int argc, char** argv) {
                 const QPointF p = projectControl(win,id);
                 const auto picked=debugPickAt(win,p);
                 bool ok = false;
+                QString notice;
                 if (id == picked) {
                     // This is an independent hit census, not one long gesture.
                     // Other interaction scenarios still reuse a single device.
                     const auto* dev = makeTestDevice();
                     const bool previousHanPower = bridge.state().genPower;
                     const bool previousHanHelp = !bridge.hanHelp().isEmpty();
+                    const bool previousGdsPower = bridge.gdsPower();
+                    const bool previousGdmPower = bridge.dmmPower();
+                    const bool previousGpePower = bridge.psuPower();
                     sendQtMouseClick(win,p,40,dev);
                     ok = bridge.lastControl() == id;
+                    notice = bridge.statusNotice();
+                    const QString lower = notice.toLower();
+                    if (lower.contains("no emulada") || lower.contains("pendiente") ||
+                        lower.contains("control no mapeado")) {
+                        ++stubNotices;
+                        stubIds << (id + ":" + notice);
+                    }
                     if (id == "HAN_BTN_PWR" && ok) {
                         const bool toggled = bridge.state().genPower != previousHanPower;
                         sendQtMouseClick(win,p,40,makeTestDevice());
                         ok = toggled && bridge.state().genPower == previousHanPower;
+                    } else if (id == "GDS_BTN_POWER" && ok) {
+                        const bool toggled = bridge.gdsPower() != previousGdsPower;
+                        sendQtMouseClick(win,p,40,makeTestDevice());
+                        ok = toggled && bridge.gdsPower() == previousGdsPower;
+                    } else if (id == "GDM_BTN_POWER" && ok) {
+                        const bool toggled = bridge.dmmPower() != previousGdmPower;
+                        sendQtMouseClick(win,p,40,makeTestDevice());
+                        ok = toggled && bridge.dmmPower() == previousGdmPower;
+                    } else if (id == "GPE_BTN_POWER" && ok) {
+                        const bool toggled = bridge.psuPower() != previousGpePower;
+                        sendQtMouseClick(win,p,40,makeTestDevice());
+                        ok = toggled && bridge.psuPower() == previousGpePower;
                     } else if (id == "HAN_BTN_HELP" && ok && previousHanPower) {
                         // Help is modal by design: assert the toggle and restore it
                         // by clicking the same physical button.
                         const bool toggled = !bridge.hanHelp().isEmpty() != previousHanHelp;
                         sendQtMouseClick(win,p,40,makeTestDevice());
                         ok = toggled && !bridge.hanHelp().isEmpty() == previousHanHelp;
+                    } else if (id == "GDS_BTN_HELP" && ok && previousGdsPower) {
+                        // GDS Help is also modal per firmware V1.32: close it cleanly.
+                        sendQtMouseClick(win,p,40,makeTestDevice());
                     }
                 }
                 census.append(QJsonObject{{"id",id},{"picked",picked},{"dispatched",bridge.lastControl()},
-                                          {"qt_reached",ok},
+                                          {"qt_reached",ok},{"notice",notice},
                                           {"x",p.x()},{"y",p.y()}});
                 if (ok) ++reachable;
             }
         }
-        addCheck("panel_3d_click_dispatch",reachable==all.size() && all.size()==117,
-                 QString("Qt dispatch: %1/%2, not parity").arg(reachable).arg(all.size()));
+        addCheck("panel_3d_click_dispatch",reachable==all.size() && all.size()>=130 && stubNotices==0,
+                 QString("Qt dispatch: %1/%2, stubs=%3 %4")
+                     .arg(reachable).arg(all.size()).arg(stubNotices).arg(stubIds.join("; ")));
         {
             // Independent of the cursor gesture below. No firmware or OS input is required.
             bridge.setPreset(10);

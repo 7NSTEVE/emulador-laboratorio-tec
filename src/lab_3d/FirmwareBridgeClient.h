@@ -35,6 +35,7 @@ public:
     void disconnectAndStop(bool stopRemoteDaemon = false);
 
     bool sendButton(const QString& controlName);
+    bool sendTouch(int x, int y, const QString& action = QStringLiteral("tap"));
     bool sendKnob(const QString& controlName, int deltaSteps);
     bool sendKnobPush(const QString& controlName);
     bool sendDut(const QString& spec);

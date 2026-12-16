@@ -169,14 +169,22 @@ def fix_build_ninja_paths(build_dir: Path) -> None:
     if not bn.exists():
         return
     raw = bn.read_bytes()
+    orig = raw
     pat = re.compile(rb"D(?:\$:|:)/Lenguajes[^/\"'\r\n]*/msys64")
     if pat.search(raw):
-        new_raw = pat.sub(
+        raw = pat.sub(
             lambda mm: b"D$:/DevTools/msys64" if b"$:" in mm.group(0) else b"D:/DevTools/msys64",
             raw,
         )
-        bn.write_bytes(new_raw)
-        print("[fix] normalized non-ASCII MSYS2 junction path in build.ninja -> D:/DevTools/msys64")
+    # Normalize relocated D:/gds1000b-vm paths to relative paths so incremental ninja works in-repo
+    if b"gds1000b-vm/" in raw and not Path(r"D:\gds1000b-vm\src\qemu-10.0.0").is_dir():
+        raw = raw.replace(b"D$:/gds1000b-vm/src/", b"../src/")
+        raw = raw.replace(b"D:/gds1000b-vm/src/", b"../src/")
+        raw = raw.replace(b"D$:/gds1000b-vm/build/", b"./")
+        raw = raw.replace(b"D:/gds1000b-vm/build/", b"./")
+    if raw != orig:
+        bn.write_bytes(raw)
+        print("[fix] normalized paths in build.ninja for in-repo incremental build")
 
 
 def msys_path(p: Path) -> str:
@@ -187,19 +195,21 @@ def msys_path(p: Path) -> str:
 
 
 def run_ninja(qemu_root: Path, build_dir: Path) -> None:
-    pyfix = msys_path(qemu_root / "pyfix")
-    bdir = msys_path(build_dir)
+    import shlex
+    pyfix = shlex.quote(msys_path(qemu_root / "pyfix"))
+    bdir = shlex.quote(msys_path(build_dir))
     env_prefix = (
         f"export PATH=/ucrt64/bin:/usr/bin; export LC_ALL=C; export LANG=C; "
         f"export TEMP=/d/Temp; export TMP=/d/Temp; export PYTHONPATH={pyfix}; "
     )
-    # 1. Regenerate build.ninja ONLY if meson.build changed, then normalize junction path
-    #    BEFORE compiling so all 1500 cached .obj files stay incremental (5s build)!
-    meson_regen = env_prefix + f"ninja -C {bdir} build.ninja"
-    subprocess.run([str(MSYS2_BASH), "-lc", meson_regen], check=False)
+    # 1. Normalize relocated/non-ASCII paths BEFORE invoking ninja so all cached .obj stay incremental
     fix_build_ninja_paths(build_dir)
+    if Path(r"D:\gds1000b-vm\src\qemu-10.0.0").is_dir():
+        meson_regen = env_prefix + f"ninja -C {bdir} build.ninja"
+        subprocess.run([str(MSYS2_BASH), "-lc", meson_regen], check=False)
+        fix_build_ninja_paths(build_dir)
 
-    # 2. Now compile only the changed GDS-1000B C files and link qemu-system-arm.exe
+    # 2. Now compile only the changed GDS-1000B / NanoVNA / tinySA C files and link qemu-system-arm.exe
     cmd_str = env_prefix + f"ninja -C {bdir} qemu-system-arm.exe"
     r = subprocess.run([str(MSYS2_BASH), "-lc", cmd_str], check=False)
     if r.returncode != 0:

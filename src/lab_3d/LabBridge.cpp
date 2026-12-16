@@ -718,6 +718,21 @@ void LabScreenTextureData::updateHantek(const lab::LabBenchState& st,
             const auto& ch=second ? st.gen2 : st.gen;
             stream << second << ch.on << ch.load50 << QByteArray::fromStdString(ch.wave)
                    << ch.freq << ch.vpp << ch.offset << ch.phaseDeg << ch.duty
+                   << QByteArray::fromStdString(ch.modMode) << QByteArray::fromStdString(ch.modShape)
+                   << ch.modFreqHz << ch.modDepthPct << ch.fmDevHz << ch.pmDevDeg
+                   << ch.fskHopFreqHz << ch.fskHop2FreqHz << ch.fskHop3FreqHz
+                   << ch.askAmpVpp << ch.oskTimeS << ch.pwmDevDuty
+                   << ch.rampSymmetry << ch.leadEdgeS << ch.trailEdgeS
+                   << ch.sweepOn << ch.sweepLog << ch.sweepStartHz << ch.sweepStopHz
+                   << ch.sweepTimeS << ch.sweepRetTimeS << ch.sweepHoldTimeS << ch.sweepMarkHz
+                   << ch.burstOn << ch.burstCycles << ch.burstPeriodS << ch.burstPhaseDeg
+                   << QByteArray::fromStdString(ch.burstMode) << ch.gatePolarityPos
+                   << QByteArray::fromStdString(ch.trigSource) << ch.manualTrigSeq
+                   << QByteArray::fromStdString(ch.arbPreset) << ch.harmonicOrder
+                   << QByteArray::fromStdString(ch.harmonicType) << ch.harmonicAmpRatio << ch.harmonicPhaseDeg
+                   << ch.syncOut << st.genCounterOn << out.genCounterValid << out.genCounterHz
+                   << out.genCounterDutyPct << st.genClockExt << st.genStartupLast << st.genBrightness
+                   << panel.hanStoreSlot() << panel.hanTrigFlash()
                    << selected << panel.hanEntry() << panel.hanMenu() << panel.hanPeriod()
                    << panel.hanDigit() << panel.hanHelp() << panel.hanSoftkeys();
             if (ch.on) {
@@ -853,6 +868,21 @@ LabBridge::LabBridge(QObject* parent) : QObject(parent) {
         if (!psuSettingUp()) return;
         m_psuBlinkOn = !m_psuBlinkOn;
         m_psuTex->updateFromImage(paintPsuScreen(m_state,m_output,this));
+    });
+    m_zoomPlayTimer.setInterval(220);
+    connect(&m_zoomPlayTimer, &QTimer::timeout, this, [this] {
+        auto& tb = m_gdsModel.settings().timebase;
+        if (!m_gdsPower || !tb.playingZoom || tb.mode != "WINDOW") {
+            m_zoomPlayTimer.stop();
+            return;
+        }
+        const double halfSpan = std::max(1e-7, m_state.scope.sdiv * 4.5);
+        const double step = std::max(1e-8, m_state.scope.sdiv * (tb.fineScale ? 0.12 : 0.45));
+        tb.windowPosition += step;
+        if (tb.windowPosition > halfSpan) tb.windowPosition = -halfSpan;
+        if (m_scopeTex) m_scopeTex->updateFromImage(currentScopeImage());
+        ++m_tick;
+        emit stateChanged();
     });
     m_state = lab::makePresetBench(0);
     m_hdgScpi = std::make_unique<lab::hdg3000b::HdgScpi>(m_state);
@@ -1576,7 +1606,13 @@ void LabBridge::syncScopeToFirmware(bool force) {
     const lab::LabBenchOutput& scopeDisp = displayScopeOutput();
 
     const bool ch2Active = m_state.scope.ch2On && scopeDisp.ch2Connected;
-    if (force || std::fabs(m_state.scope.vdiv1 - m_lastFwVdiv1) > 1e-9 ||
+    if (m_skipNextFwScaleSync && !force) {
+        m_skipNextFwScaleSync = false;
+        m_lastFwVdiv1 = m_state.scope.vdiv1;
+        m_lastFwVdiv2 = m_state.scope.vdiv2;
+        m_lastFwSdiv = m_state.scope.sdiv;
+        m_lastFwCh2On = ch2Active;
+    } else if (force || std::fabs(m_state.scope.vdiv1 - m_lastFwVdiv1) > 1e-9 ||
         std::fabs(m_state.scope.vdiv2 - m_lastFwVdiv2) > 1e-9 ||
         std::fabs(m_state.scope.sdiv - m_lastFwSdiv) > 1e-12 ||
         ch2Active != m_lastFwCh2On) {
@@ -1768,11 +1804,13 @@ void LabBridge::recompute(const QString& msg) {
     // Undo/redo can restore measurement state without setDmmMode().
     // Never carry a volts comparison into a current or dual reading.
     if (m_compare.active() && !m_compare.compatible(m_state.dmm)) m_compare.reset();
+    if (m_math.open() && !m_math.compatible(m_state.dmm)) m_math.reset();
+    if (!m_state.dmm.trigExt) m_dmmTrigFrozen = false;
     m_peak.observe(m_state.dmm,m_output.dmmMain,m_output.dmmConnected);
     m_reference.restore(m_state.dmm,m_output.dmmMain,m_output.dmmConnected);
     // Levels are computed from the actual sampled voltage. Preserve DCV/ACV
     // in the circuit outputs, so a log unit cannot masquerade as volts.
-    if (m_state.dmm.rel || m_state.dmm.hold || m_state.dmm.minMaxActive ||
+    if (m_state.dmm.rel || m_state.dmm.hold || m_state.dmm.minMaxActive || m_math.open() ||
         !m_state.dmm.secondary.empty()) m_level.clear();
     else m_level.refresh(m_state.dmm.mode,m_output.dmmMain,m_output.dmmConnected);
 
@@ -1799,6 +1837,29 @@ void LabBridge::recompute(const QString& msg) {
     }
     phaseTimer.restart();
     const lab::LabBenchOutput& scopeDisp = displayScopeOutput();
+    if (m_measures.statisticsOn) m_measures.updateStatistics(m_state.scope, scopeDisp);
+    {
+        auto& app = m_gdsModel.settings().app;
+        if (app.activeApp == "GONOGO" && scopeDisp.ch1Connected && !scopeDisp.ch1Acq.samples.empty()) {
+            const auto& ref1 = m_scopeRefs[0];
+            bool pass = true;
+            if (ref1.valid && !ref1.samples.empty()) {
+                const double tol = std::max(0.05, std::max(ref1.vpp, 0.5) * (app.goNoGoTolPct / 100.0));
+                const std::size_t n = std::min(ref1.samples.size(), scopeDisp.ch1Acq.samples.size());
+                for (std::size_t i = 0; i < n; ++i) {
+                    if (std::fabs(scopeDisp.ch1Acq.samples[i] - ref1.samples[i]) > tol) { pass = false; break; }
+                }
+            } else {
+                const double limitV = std::max(0.1, m_state.scope.vdiv1 * 3.8 * (1.0 - app.goNoGoTolPct * 0.005));
+                pass = (std::fabs(scopeDisp.ch1Acq.stats.vmax) <= limitV && std::fabs(scopeDisp.ch1Acq.stats.vmin) <= limitV);
+            }
+            app.goNoGoPass = pass;
+            if (pass) ++app.goNoGoPassed;
+            else ++app.goNoGoFailed;
+        } else if (app.activeApp == "DATALOG" && app.dataLogOn) {
+            ++app.dataLogCount;
+        }
+    }
     if (m_scopeTex) m_scopeTex->updateFromImage(currentScopeImage());
     if (!m_syncingFromScpi) {
         syncScopeToFirmware(false);
@@ -1846,7 +1907,11 @@ void LabBridge::refreshDmmPanel(const QString& message) {
 }
 
 QString LabBridge::dmmText() const {
-    if (dmmProbes() && lowJack() && fuseOpen()) return "FUSIBLE ABIERTO";
+    if (!m_dmmPower) return "APAGADO";
+    if (m_dmmMenu.open()) {
+        return QString::fromStdString(m_dmmMenu.primaryText() + " " + m_dmmMenu.secondaryText(m_state.dmm));
+    }
+    if (dmmProbes() && ((lowJack() && fuseOpen()) || (highJack() && fuse12AOpen()))) return "FUSIBLE ABIERTO";
     if (jackMismatch()) return "REVISAR BORNE";
     if (!m_output.dmmConnected) {
         if (dmmProbesDetached()) return "SIN PUNTAS";
@@ -1945,17 +2010,25 @@ bool LabBridge::controlDepressed(const QString& id) const {
     if (id == "GDS_BTN_REF")      return m_gdsAtlasOverlay && m_gdsModel.currentRoot() == "ref";
     if (id == "GDS_BTN_BUS")      return m_gdsModel.settings().bus.display || (m_gdsAtlasOverlay && m_gdsModel.currentRoot() == "bus");
     if (id == "GDS_BTN_POWER")    return m_gdsPower;
+    if (id == "GDS_BTN_PLAY_PAUSE") return m_gdsModel.settings().timebase.playingZoom;
     if (id == "GDS_TERM_PROBE_COMP") return m_gdsProbeCompConnected;
     if (id == "GDS_JACK_EXT_TRIG") return m_gdsExtTrigConnected;
     if (id == "GPE_BTN_SERIES")   return m_leftIn;
     if (id == "GPE_BTN_PARALLEL") return m_state.psu.mode != 0;
     if (id == "GPE_BTN_OUTPUT")   return m_state.psu.on;
     if (id == "HAN_BTN_OUT1")     return m_state.genPower && m_state.gen.on;
-    if (id == "GDM_BTN_HOLD")     return m_state.dmm.hold || m_compare.active();
-    if (id == "GDM_BTN_REL")      return m_state.dmm.rel;
-    if (id == "GDM_BTN_MXMN")     return m_state.dmm.minMaxActive;
-    if (id == "GDM_BTN_2ND")      return m_dmmSecond || m_level.showingRef() || m_peak.showing() || m_reference.showing();
-    if (id == "GDM_BTN_SHIFT")    return m_dmmShift;
+    if (id == "HAN_BTN_MOD")      return m_state.genPower && generator().modMode != "none" && !generator().modMode.empty();
+    if (id == "HAN_BTN_SWEEP")    return m_state.genPower && generator().sweepOn;
+    if (id == "HAN_BTN_BURST")    return m_state.genPower && generator().burstOn;
+    if (id == "HAN_BTN_TRIGGER")  return m_state.genPower && m_hanTrigFlash;
+    if (id == "GDM_BTN_POWER")    return m_dmmPower;
+    if (id == "GDM_BTN_MENU")     return m_dmmPower && m_dmmMenu.open();
+    if (id == "GDM_BTN_TRIG")     return m_dmmPower && m_state.dmm.trigExt;
+    if (id == "GDM_BTN_HOLD")     return m_dmmPower && (m_state.dmm.hold || m_compare.active());
+    if (id == "GDM_BTN_REL")      return m_dmmPower && m_state.dmm.rel;
+    if (id == "GDM_BTN_MXMN")     return m_dmmPower && (m_state.dmm.minMaxActive || m_math.active());
+    if (id == "GDM_BTN_2ND")      return m_dmmPower && (m_dmmSecond || m_level.showingRef() || m_peak.showing() || m_reference.showing());
+    if (id == "GDM_BTN_SHIFT")    return m_dmmPower && m_dmmShift;
     if (id == "GPE_BTN_SETVIEW")  return m_psuView;
     if (id == "HAN_BTN_OUT2")     return m_state.genPower && m_state.gen2.on;
     return id == m_lastPressedBtn;
@@ -1992,9 +2065,6 @@ QString LabBridge::controlHint(const QString& id) const {
     if (id == "GDS_BTN_MEASURE") return "GDS Measure: añadir o quitar mediciones";
     if (measureMenu()) {
         if (id == "GDS_KNOB_VARIABLE") return "Measure: gire VARIABLE y pulse Select";
-        if (id == "GDS_SK_COUPLING") return "Add Measurement";
-        if (id == "GDS_SK_FFT") return "Remove Measurement";
-        if (id.startsWith("GDS_SK_")) return "Measure: opción no emulada";
         if (id.startsWith("GDS_SIDE_")) return "Measure: tecla lateral " + id.right(1);
     }
     if (id=="GDS_KNOB_VARIABLE") {
@@ -2032,32 +2102,70 @@ QString LabBridge::controlHint(const QString& id) const {
     if (id=="GDS_BTN_POWER") return m_gdsPower ? "GDS Power: apagar osciloscopio" : "GDS Power: encender osciloscopio";
     if (id.startsWith("GDS_SIDE_")) return (m_mathMenu || m_gdsAtlasOverlay) ? "GDS: tecla lateral "+id.right(1) : "Tecla lateral: abra un menú con submenú";
     // The same physical slot has different functions in each scope menu.
-    if (id=="GDS_SK_COUPLING" || id=="GDS_SK_FFT" || id=="GDS_SK_INVERT" || id=="GDS_SK_BWLIMIT") {
-        const int slot=id=="GDS_SK_COUPLING" ? 1 : id=="GDS_SK_FFT" ? 2 : id=="GDS_SK_INVERT" ? 3 : 4;
+    if (id=="GDS_SK_COUPLING" || id=="GDS_SK_FFT" || id=="GDS_SK_INVERT" || id=="GDS_SK_BWLIMIT" ||
+        id=="GDS_SK_F5" || id=="GDS_SK_F6" || id=="GDS_SK_PROBE") {
+        const int slot = id=="GDS_SK_COUPLING" ? 1 : id=="GDS_SK_FFT" ? 2 : id=="GDS_SK_INVERT" ? 3
+                       : id=="GDS_SK_BWLIMIT" ? 4 : id=="GDS_SK_F5" ? 5 : id=="GDS_SK_F6" ? 6 : 7;
         if (m_gdsAtlasOverlay) return QString("F%1: opción del menú en pantalla").arg(slot);
+        if (measureMenu()) {
+            static constexpr const char* kMeasHints[7] = {
+                "F1: Añadir medición (36 ítems: V/I, Time, Delay)",
+                "F2: Quitar medición",
+                "F3: Gating (Pantalla / Cursores)",
+                "F4: Mostrar todas las mediciones (Display All)",
+                "F5: Método High-Low (Auto / Histogram / MinMax)",
+                "F6: Estadísticas (Mean / Min / Max / StdDev)",
+                "F7: Niveles de referencia (90-50-10% / 80-50-20%)"
+            };
+            return QString::fromUtf8(kMeasHints[slot - 1]);
+        }
         if (m_mathMenu) {
-            if (slot==1) return "F1: operaciones entre canales";
-            if (slot==2) return "F2: espectro de frecuencia (FFT)";
-            return QString("F%1: sin asignación en Math").arg(slot);
+            if (slot==1) return "F1: Math dual (+, −, ×, ÷)";
+            if (slot==2) return "F2: Espectro de frecuencia (FFT)";
+            if (slot==3) return "F3: Math avanzado (expresión)";
+            return QString("F%1: opción en Math").arg(slot);
         }
         if (m_triggerMenu) {
-            if (slot==1) return "F1: cambiar la fuente de disparo";
-            if (slot==2) return "F2: sin asignación en Trigger";
-            if (slot==3) return "F3: cambiar el flanco del disparo";
-            return "F4: cambiar el modo de disparo";
+            static constexpr const char* kTrigHints[7] = {
+                "F1 Type: Edge / Delay / Pulse / Video",
+                "F2 Source: CH1 / CH2 / EXT / LINE",
+                "F3 Slope: Subida / Bajada / Ambos (Either)",
+                "F4 Mode: Auto / Normal",
+                "F5 Coupling: DC / AC / HFR / LFR / NoiseRej",
+                "F6 Holdoff: tiempo de retención de disparo",
+                "F7 Level: 50% / TTL (1.4 V) / ECL (-1.3 V)"
+            };
+            return QString::fromUtf8(kTrigHints[slot - 1]);
         }
-        if (slot==1) return "F1 Coupling: cambiar el acoplamiento";
-        if (slot==2) return "F2 Impedance: entrada fija de 1 MΩ";
-        if (slot==3) return "F3 Invert: invertir la señal";
-        return "F4 BW Limit: limitar el ancho de banda";
+        const QString chTag = QString("CH%1").arg(m_gdsActiveChannel);
+        if (slot==1) return QString("F1 Coupling (%1): DC / AC / GND").arg(chTag);
+        if (slot==2) return QString("F2 Impedance (%1): entrada fija de 1 MΩ").arg(chTag);
+        if (slot==3) return QString("F3 Invert (%1): invertir la señal").arg(chTag);
+        if (slot==4) return QString("F4 BW Limit (%1): Full / 20 MHz / 100 MHz").arg(chTag);
+        if (slot==5) return QString("F5 Expand (%1): Por Tierra / Por Centro").arg(chTag);
+        if (slot==6) return QString("F6 Position (%1): fijar posición vertical a 0 V").arg(chTag);
+        return QString("F7 Probe (%1): atenuación de pantalla (1x / 10x / 100x)").arg(chTag);
     }
     if ((m_mathMenu || m_gdsAtlasOverlay) && id.startsWith("GDS_SK_")) return "GDS Softkey: "+id.mid(7);
-    if (id == "GDS_SK_PROBE") return "GDS: factor de pantalla (sin cambiar la carga)";
     if (id == "GDS_JACK_CH1") return QString("GDS Sonda CH1: %1 (clic alterna off/1x/10x/bnc)").arg(probe1());
     if (id == "GDS_JACK_CH2") return m_state.scope.probe2=="off" ? "CH2: conectar sonda 1x" : "CH2: retirar la sonda";
+    if (id == "GDM_BTN_POWER") return m_dmmPower ? "GDM Power: apagar multímetro" : "GDM Power: encender multímetro";
+    if (id == "GDM_BTN_MENU") return m_dmmShift ? "SHIFT + MENU: USB STO solo en GDM-8342" : (m_dmmMenu.open() ? "MENU: cerrar configuración" : "MENU: SYSTEM / MEAS / I-O");
+    if (id == "GDM_BTN_TRIG") return m_dmmShift ? "SHIFT + TRIG: alternar disparo INT / EXT" : (m_state.dmm.trigExt ? "TRIG: adquirir muestra manual (EXT)" : "TRIG: disparo interno continuo");
+    if (m_dmmMenu.open() && id.startsWith("GDM_BTN_")) {
+        return QString::fromStdString(m_dmmMenu.statusSummary(m_state.dmm));
+    }
+    if (m_math.selecting() || m_math.editing()) {
+        if (id=="GDM_BTN_LEFT" || id=="GDM_BTN_RIGHT") return m_math.selecting() ? "MATH: elegir MX+B / 1/X / REF%" : "MATH: elegir dígito o punto decimal";
+        if (id=="GDM_BTN_RANGE_UP" || id=="GDM_BTN_RANGE_DN") return m_math.selecting() ? "MATH: elegir MX+B / 1/X / REF%" : "MATH: ajustar dígito o punto decimal";
+        if (id=="GDM_BTN_2ND") return "MATH: cambiar signo (+/-)";
+        if (id=="GDM_BTN_AUTO") return "Enter: confirmar parámetro MATH";
+        if (id=="GDM_BTN_SHIFT") return "Exit: salir de MATH";
+    }
     if (m_compare.editing()) {
         if (id=="GDM_BTN_LEFT" || id=="GDM_BTN_RIGHT") return "COMP: elegir dígito o punto decimal";
         if (id=="GDM_BTN_RANGE_UP" || id=="GDM_BTN_RANGE_DN") return "COMP: editar dígito o mover punto";
+        if (id=="GDM_BTN_2ND") return "COMP: cambiar signo (+/-)";
         if (id=="GDM_BTN_AUTO") return m_compare.stage()==lab::GdmComparePanel::Stage::Upper ?
             "Enter: guardar HIGH y pasar a LOW" : "Enter: guardar LOW e iniciar COMP";
         if (id=="GDM_BTN_SHIFT") return "Exit: descartar los límites";
@@ -2065,18 +2173,20 @@ QString LabBridge::controlHint(const QString& id) const {
     if (m_reference.editing()) {
         if (id=="GDM_BTN_LEFT" || id=="GDM_BTN_RIGHT") return "REL#: elegir dígito o punto decimal";
         if (id=="GDM_BTN_RANGE_UP" || id=="GDM_BTN_RANGE_DN") return "REL#: editar dígito o mover punto";
+        if (id=="GDM_BTN_2ND") return "REL#: cambiar signo (+/-)";
         if (id=="GDM_BTN_AUTO") return "Enter: guardar referencia manual";
         if (id=="GDM_BTN_SHIFT") return "Exit: descartar la edición";
     }
-    if (id=="GDM_BTN_LEFT" || id=="GDM_BTN_RIGHT") return "Edite con SHIFT + REL (referencia) o SHIFT + HOLD (límites)";
+    if (id=="GDM_BTN_LEFT" || id=="GDM_BTN_RIGHT") return QString("GDM tasa de refresco (%1): ◁ ▷ alternan S / M / F").arg(dmmRate());
+    if (id=="GDM_BTN_2ND" && m_dmmShift) return "SHIFT + 2ND (LOCAL): devolver control al panel frontal";
     if (id=="GDM_BTN_2ND" && m_state.dmm.rel)
         return m_reference.showing() ? "2ND: volver a la diferencia" : "2ND: ver la referencia REL";
     if (id == "GDM_BTN_ACV") {
-        if (m_dmmSecond) return "ACV: tensión alterna como lectura secundaria";
+        if (m_dmmSecond) return m_dmmShift ? "ACI: corriente alterna como lectura secundaria" : "ACV: tensión alterna como lectura secundaria";
         return m_dmmShift ? "ACI: medir corriente alterna" : "ACV: medir tensión alterna";
     }
     if (id == "GDM_BTN_OHM") {
-        if (m_dmmSecond) return "Ω: vuelva a la lectura principal con 2ND";
+        if (m_dmmSecond) return "Ω: resistencia como lectura secundaria (solo con Ω primario)";
         if (m_dmmShift) return m_level.relative() ? "Salir de dB" : "Ω con SHIFT: dB respecto de la primera lectura";
         return dmmMode()=="OHM" ? "Ω: comprobar continuidad" : "Ω: medir resistencia";
     }
@@ -2090,7 +2200,7 @@ QString LabBridge::controlHint(const QString& id) const {
         }
         return dmmMode()=="DIODE" ? "Capacitor: medir capacitancia" : "Diodo: medir caída de tensión";
     }
-    if (id == "GDM_BTN_MXMN" && m_dmmShift) return "MX/MN con SHIFT: MATH pendiente de implementar";
+    if (id == "GDM_BTN_MXMN" && m_dmmShift) return m_math.open() ? "SHIFT + MX/MN: desactivar MATH" : "SHIFT + MX/MN: abrir MATH (MX+B, 1/X, REF%)";
     if (id == "GDM_BTN_MXMN") return !m_state.dmm.minMaxActive ? "MX/MN: iniciar registro (MAX)" :
         m_peak.minimum() ? "MX/MN: seleccionar MAX; mantener 2 s para salir" :
                            "MX/MN: seleccionar MIN; mantener 2 s para salir";
@@ -2148,23 +2258,35 @@ QString LabBridge::controlHint(const QString& id) const {
         const QString key=hanSoftkeys().value(slotIndex).simplified();
         return key.isEmpty() ? QString("Sin asignación en este menú") : QString("Hantek: ")+key;
     }
-    if (id=="HAN_BTN_MOD" || id=="HAN_BTN_SWEEP" || id=="HAN_BTN_BURST" || id=="HAN_BTN_TRIGGER")
-        return id.mid(8)+": función no emulada";
+    if (id == "HAN_BTN_MOD") return QString("Mod: 13 modulaciones (%1)").arg(hanModMode().toUpper());
+    if (id == "HAN_BTN_SWEEP") return hanSweepOn() ? "Sweep: barrido de frecuencia activo" : "Sweep: configurar barrido lineal/log";
+    if (id == "HAN_BTN_BURST") return hanBurstOn() ? "Burst: ráfaga activa (N-Cycle/Inf/Gated)" : "Burst: configurar ráfagas";
+    if (id == "HAN_BTN_TRIGGER") return "Trigger: disparar ráfaga/barrido manual";
+    if (id == "HAN_PORT_USB_HOST") return "Hantek USB Host frontal (Store/Recall)";
+    if (id == "HAN_JACK_OUT1") return QString("Hantek BNC CH1 (50 Ω · %1)").arg(m_state.gen.on ? "ON" : "OFF");
+    if (id == "HAN_JACK_OUT2") return QString("Hantek BNC CH2 (50 Ω · %1)").arg(m_state.gen2.on ? "ON" : "OFF");
     if (id=="HAN_BTN_LEFT" || id=="HAN_BTN_RIGHT") return "Mover el cursor decimal";
     if (id == "HAN_BTN_PWR") return m_state.genPower ? "Power: apagar el generador" : "Power: encender el generador";
     if (id == "HAN_BTN_KEY_DOT") return "Punto decimal: introducir una fracción";
     if (id == "HAN_BTN_KEY_SIGN") return "±: cambiar el signo del valor";
     if (id.startsWith("HAN_BTN_KEY_")) return QString("Tecla %1: introducir un dígito").arg(id.right(1));
-    if (id == "GDM_JACK_MA") return "Borne 0,5 A · conexión física de la punta roja";
-    if (id == "GDM_JACK_V" && lowJack()) return "Mover punta roja al borne V";
+    if (id == "GDM_JACK_MA") return "Borne 0,5 A (fusible T0.5A) · conexión física de la punta roja";
+    if (id == "GDM_JACK_12A") return "Borne 10 A / MAX 12 A (shunt 0,01 Ω) · alta corriente";
+    if (id == "GDM_JACK_COM") return "Borne COM (común, máx. 500 Vpk a tierra) · clic conecta/retira puntas";
+    if (id == "GDM_JACK_V" && (lowJack() || highJack())) return "Mover punta roja al borne V/Ω";
     if (id == "GDM_JACK_V") {
         if (dmmProbesDetached()) return "GDM Puntas desconectadas (clic conecta)";
         return dmmProbes() ? "GDM Puntas conectadas (clic retira)" : "GDM Una punta conectada (clic retira)";
     }
-    if (id == "GPE_KNOB_CH1_V")    return QString("GPE-2323 CH1 Voltaje: %1 V (rueda/arrastrar)").arg(m_state.psu.voltage, 0, 'f', 2);
-    if (id == "GPE_KNOB_CH1_I")    return QString("GPE-2323 CH1 Corriente límite: %1 A").arg(m_state.psu.ilimit, 0, 'f', 2);
-    if (id == "GPE_KNOB_CH2_V")    return QString("GPE-2323 CH2 Voltaje: %1 V").arg(psuCh2Voltage(), 0, 'f', 2);
-    if (id == "GPE_KNOB_CH2_I")    return QString("GPE-2323 CH2 Corriente límite: %1 A").arg(psuCh2Ilimit(), 0, 'f', 2);
+    if (id == "GPE_JACK_CH1_POS") return QString("GPE Borne CH1+ (Master +): %1 V").arg(psuVout(), 0, 'f', 2);
+    if (id == "GPE_JACK_CH1_NEG") return psuMode() == 1 ? "GPE Borne CH1− (COM en Serie)" : "GPE Borne CH1− (retorno Master)";
+    if (id == "GPE_JACK_GND")     return "GPE Borne GND (Tierra de protección PE 0,000 V)";
+    if (id == "GPE_JACK_CH2_POS") return QString("GPE Borne CH2+ (Slave): %1 V").arg(psuCh2Vout(), 0, 'f', 2);
+    if (id == "GPE_JACK_CH2_NEG") return psuMode() == 1 ? "GPE Borne CH2− (salida negativa Serie −V)" : "GPE Borne CH2− (retorno Slave)";
+    if (id == "GPE_KNOB_CH1_V")    return QString("GPE-2323 CH1 Voltaje: %1 V (%2; clic alterna paso)").arg(m_state.psu.voltage, 0, 'f', 2).arg(m_psuFineStep ? "fino" : "grueso");
+    if (id == "GPE_KNOB_CH1_I")    return QString("GPE-2323 CH1 Corriente límite: %1 A (%2)").arg(m_state.psu.ilimit, 0, 'f', 3).arg(m_psuFineStep ? "fino" : "grueso");
+    if (id == "GPE_KNOB_CH2_V")    return QString("GPE-2323 CH2 Voltaje: %1 V (%2)").arg(psuCh2Voltage(), 0, 'f', 2).arg(m_psuFineStep ? "fino" : "grueso");
+    if (id == "GPE_KNOB_CH2_I")    return QString("GPE-2323 CH2 Corriente límite: %1 A (%2)").arg(psuCh2Ilimit(), 0, 'f', 3).arg(m_psuFineStep ? "fino" : "grueso");
     if (id == "GPE_BTN_SERIES")    return "Tracking izquierdo: serie / paralelo si el derecho está dentro";
     if (id == "GPE_BTN_PARALLEL")  return "Tracking derecho: independiente / seguimiento";
     if (id == "GPE_BTN_SETVIEW")   return "SET VIEW: consultar V/I. Mantenga 2 s para bloquear tensión";
@@ -2177,10 +2299,28 @@ QString LabBridge::controlHint(const QString& id) const {
     if (id == "HAN_BTN_LOAD") return "Setting: parámetros de la señal";
     if (id == "HAN_BTN_UTILITY") return "Utility: impedancia y unidades";
     if (id == "HAN_BTN_WAVE")      return QString("Hantek Forma de onda: %1").arg(genWave());
+    if (id == "VNA_SCREEN")        return "NanoVNA-H4 Pantalla táctil 480×320 (clic abre menús y marcadores)";
+    if (id == "VNA_BTN_POWER")     return vnaFirmwareState() == "off" ? "NanoVNA-H4 Power: iniciar firmware real" : "NanoVNA-H4 Power: detener firmware real";
+    if (id == "VNA_BTN_LEFT")      return "NanoVNA-H4 Jog ◀ (izquierda / anterior)";
+    if (id == "VNA_BTN_PUSH")      return "NanoVNA-H4 Jog ● (menú / confirmar)";
+    if (id == "VNA_BTN_RIGHT")     return "NanoVNA-H4 Jog ▶ (derecha / siguiente)";
+    if (id == "VNA_JACK_CH0")      return "NanoVNA-H4 Puerto CH0 (S11 Reflexión · clic enlaza DUT del banco)";
+    if (id == "VNA_JACK_CH1")      return "NanoVNA-H4 Puerto CH1 (S21 Transmisión · clic envía tabla S11/S21)";
+    if (id == "SA_SCREEN")         return "tinySA Ultra Pantalla táctil 480×320 (clic abre menús y marcadores)";
+    if (id == "SA_BTN_POWER")      return saFirmwareState() == "off" ? "tinySA Ultra Power: iniciar firmware real" : "tinySA Ultra Power: detener firmware real";
+    if (id == "SA_BTN_LEFT")       return "tinySA Ultra Jog ◀ (izquierda / mover marcador)";
+    if (id == "SA_BTN_PUSH")       return "tinySA Ultra Jog ● (menú / confirmar)";
+    if (id == "SA_BTN_RIGHT")      return "tinySA Ultra Jog ▶ (derecha / mover marcador)";
+    if (id == "SA_JACK_RF")        return "tinySA Ultra Conector RF IN (clic inyecta espectro FFT del banco)";
+    if (id == "SA_JACK_CAL")       return "tinySA Ultra Conector CAL OUT (clic alterna salida calibrador 30 MHz)";
     return id;
 }
 
 QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) {
+    return activateControlFine(rawControlId, deltaSteps, false);
+}
+
+QString LabBridge::activateControlFine(const QString& rawControlId, int deltaSteps, bool fine) {
     if (rawControlId.isEmpty()) return {};
     // Normalizar alias canónicos del plan GDS-1202B (GDS_BTN_APP, GDS_BTN_TRIG_MENU, GDS_SK_F1..F7)
     // preservando compatibilidad 100% con los IDs físicos de scene_manifest.json / PanelAreas.inc.
@@ -2196,18 +2336,89 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     const int dir = (deltaSteps == 0) ? 1 : (deltaSteps > 0 ? 1 : -1);
     const int mag = std::max(1, std::abs(deltaSteps));
 
-    // Reenvío directo de controles físicos 3D del NanoVNA-H4 (VNA_BTN_LEFT / PUSH / RIGHT) y tinySA Ultra (SA_*)
+    // Reenvío directo de controles físicos 3D del NanoVNA-H4 (VNA_*) y tinySA Ultra (SA_*)
+    if (controlId == "VNA_BTN_POWER") {
+        if (vnaFirmwareState() == QLatin1String("off")) {
+            startVnaFirmwareVm(18431);
+            m_notice = QStringLiteral("NanoVNA-H4: iniciando firmware real STM32F303...");
+        } else {
+            stopVnaFirmwareVm(true);
+            m_notice = QStringLiteral("NanoVNA-H4: apagado");
+        }
+        emit stateChanged();
+        return m_notice;
+    }
+    if (controlId == "VNA_JACK_CH0") {
+        if (m_vnaFirmware && m_vnaFirmware->isConnected()) {
+            bindVnaDutFromBench();
+        } else {
+            m_notice = QStringLiteral("NanoVNA-H4 CH0 (S11): encienda el firmware para enlazar el DUT del banco");
+            emit stateChanged();
+        }
+        return m_notice;
+    }
+    if (controlId == "VNA_JACK_CH1") {
+        if (m_vnaFirmware && m_vnaFirmware->isConnected()) {
+            pushBenchVnaTableToFirmware(QStringLiteral("H:0:2"), QStringLiteral("H:0:8"), QStringLiteral("H:0:14"), 10e6, 50e6);
+        } else {
+            m_notice = QStringLiteral("NanoVNA-H4 CH1 (S21): encienda el firmware para medir transmisión S21");
+            emit stateChanged();
+        }
+        return m_notice;
+    }
     if (controlId.startsWith("VNA_BTN_")) {
         sendVnaPress(controlId);
         return m_notice;
     }
+    if (controlId == "SA_BTN_POWER") {
+        if (saFirmwareState() == QLatin1String("off")) {
+            startSaFirmwareVm(18435);
+            m_notice = QStringLiteral("tinySA Ultra: iniciando firmware real STM32F303...");
+        } else {
+            stopSaFirmwareVm(true);
+            m_notice = QStringLiteral("tinySA Ultra: apagado");
+        }
+        emit stateChanged();
+        return m_notice;
+    }
+    if (controlId == "SA_JACK_RF") {
+        if (saFirmwareLive()) {
+            sendSaSpectrumFromBench();
+        } else {
+            m_notice = QStringLiteral("tinySA Ultra RF IN: encienda el firmware para inyectar el espectro del banco");
+            emit stateChanged();
+        }
+        return m_notice;
+    }
+    if (controlId == "SA_JACK_CAL") {
+        if (saFirmwareLive()) {
+            static bool saCalOn = false;
+            saCalOn = !saCalOn;
+            executeSaShell(saCalOn ? QStringLiteral("caloutput 30") : QStringLiteral("caloutput off"), 3000);
+            m_notice = saCalOn ? QStringLiteral("tinySA Ultra CAL OUT: 30 MHz ON")
+                               : QStringLiteral("tinySA Ultra CAL OUT: OFF");
+            emit stateChanged();
+        } else {
+            m_notice = QStringLiteral("tinySA Ultra CAL OUT: encienda el firmware para activar salida de calibración");
+            emit stateChanged();
+        }
+        return m_notice;
+    }
     if (controlId.startsWith("SA_") && m_fwBus) {
-        m_fwBus->routeControlByPrefix(controlId, deltaSteps, deltaSteps == 0);
+        if (!m_fwBus->routeControlByPrefix(controlId, deltaSteps, deltaSteps == 0)) {
+            m_notice = QStringLiteral("tinySA Ultra (%1): encienda el firmware real").arg(controlId);
+        } else {
+            m_notice = QStringLiteral("tinySA Ultra: %1").arg(controlId);
+        }
+        emit stateChanged();
         return m_notice;
     }
 
     // Reenvío bidireccional en vivo al firmware oficial GDS-1000B cuando el puente VM está activo
     if (m_firmware && m_firmware->isConnected() && controlId.startsWith("GDS_")) {
+        if (controlId == "GDS_BTN_DEFAULT" || controlId == "GDS_BTN_AUTOSET") {
+            m_skipNextFwScaleSync = true;
+        }
         if (controlId.startsWith("GDS_KNOB_")) {
             if (deltaSteps == 0) {
                 m_firmware->sendKnobPush(controlId);
@@ -2272,10 +2483,27 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         }
         return m_notice;
     }
+    auto performHardcopySave = [this]() -> QString {
+        ++m_hardcopySeq;
+        QDir outDir(QStringLiteral("evidencias/hardcopy"));
+        outDir.mkpath(QStringLiteral("."));
+        const auto& hc = m_gdsModel.settings().hardcopy;
+        const bool isWfm = (hc.assign == "WAVEFORM");
+        const QString ext = isWfm ? QStringLiteral("csv")
+                                  : (hc.saveFormat == "BMP" ? QStringLiteral("bmp") : QStringLiteral("png"));
+        const QString path = outDir.filePath(QStringLiteral("gds_hardcopy_%1.%2")
+                                                 .arg(m_hardcopySeq, 4, 10, QChar('0'))
+                                                 .arg(ext));
+        bool ok = false;
+        if (isWfm) ok = exportScopeCsv(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()).toString());
+        else ok = currentScopeImage().save(path);
+        return ok ? QStringLiteral("Hardcopy guardado: %1").arg(path)
+                  : QStringLiteral("Hardcopy (%1): error al escribir %2").arg(QString::fromStdString(hc.assign), path);
+    };
     if (controlId == "GDS_BTN_HARDCOPY") {
         const auto fb = m_gdsModel.pressKey("hardcopy");
-        m_gdsPopup = "Hardcopy: Save to USB (" + QString::fromStdString(m_gdsModel.settings().hardcopy.assign) + ")";
-        refreshScopePanel(QString::fromStdString(fb.statusMessage));
+        m_gdsPopup = performHardcopySave();
+        refreshScopePanel(m_gdsPopup.isEmpty() ? QString::fromStdString(fb.statusMessage) : m_gdsPopup);
         return m_notice;
     }
     if (controlId == "GDS_BTN_OPTION" || controlId == "GDS_BTN_SEARCH" ||
@@ -2312,9 +2540,29 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         m_state.scope.measureMenu = false;
         m_measures.closeSide();
         m_gdsPopup.clear();
+        if (controlId == "GDS_BTN_PLAY_PAUSE") {
+            auto& tb = m_gdsModel.settings().timebase;
+            if (tb.mode != "WINDOW") tb.mode = "WINDOW";
+            tb.playingZoom = !tb.playingZoom;
+            if (tb.playingZoom) m_zoomPlayTimer.start();
+            else m_zoomPlayTimer.stop();
+            refreshScopePanel(tb.playingZoom ? QStringLiteral("GDS Zoom Play activo")
+                                             : QStringLiteral("GDS Zoom Pausa"));
+            return m_notice;
+        }
         const std::string keyArg = (controlId == "GDS_BTN_FFT") ? "app" : controlId.toStdString();
         const auto fb = m_gdsModel.pressKey(keyArg);
         m_gdsAtlasOverlay = m_gdsModel.isMenuOpen();
+        if (controlId == "GDS_BTN_ZOOM") {
+            auto& tb = m_gdsModel.settings().timebase;
+            if (tb.mode == "WINDOW" && tb.windowScale >= m_state.scope.sdiv) {
+                tb.windowScale = std::max(1e-7, m_state.scope.sdiv * 0.2);
+            }
+            if (tb.mode != "WINDOW") {
+                tb.playingZoom = false;
+                m_zoomPlayTimer.stop();
+            }
+        }
         if (fb.settingsChanged) {
             m_syncingFromScpi = true;
             m_gdsModel.settings().applyToScopeState(m_state.scope);
@@ -2335,6 +2583,8 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
          controlId == "GDS_BTN_MENU_OFF" || controlId == "GDS_BTN_SELECT" ||
          (controlId == "GDS_KNOB_VARIABLE" && m_gdsModel.isSideMenuOpen()))) {
         m_gdsPopup.clear();
+        const std::string prevNode = m_gdsModel.currentNodeId();
+        const std::string keyCanon = gds1202b::GdsMenuModel::canonicalKey(controlId.toStdString());
         gds1202b::ActionFeedback fb;
         if (controlId == "GDS_KNOB_VARIABLE") {
             fb = m_gdsModel.turnEncoder("variable", dir);
@@ -2345,6 +2595,34 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         if (!fb.popupMessage.empty()) m_gdsPopup = QString::fromStdString(fb.popupMessage);
         if (fb.requestedTrig50) {
             return activateControl("GDS_BTN_TRIG_50", 1);
+        }
+        if (fb.requestedHardcopy) {
+            m_gdsPopup = performHardcopySave();
+        }
+        // Sincronizar acciones reales de Ref R1..R4 y Save Waveform / Zoom Play
+        if (prevNode.rfind("ref_", 0) == 0) {
+            const int slot1 = std::clamp(m_gdsModel.settings().activeRefSlot + 1, 1, 4);
+            if (keyCanon == "f5" || ((prevNode == "ref_001" || prevNode == "ref_005") && keyCanon == "side2")) {
+                saveScopeReference(slot1, 1, QString("R%1").arg(slot1));
+                m_gdsModel.settings().ref[static_cast<size_t>(slot1 - 1)].display = true;
+            } else if ((prevNode == "ref_001" || prevNode == "ref_005") && keyCanon == "side3") {
+                saveScopeReference(slot1, 2, QString("R%1").arg(slot1));
+                m_gdsModel.settings().ref[static_cast<size_t>(slot1 - 1)].display = true;
+            } else if ((prevNode == "ref_001" || prevNode == "ref_005") && keyCanon == "side5") {
+                clearScopeReference(slot1);
+            } else {
+                for (int ri = 0; ri < 4; ++ri) {
+                    if (m_scopeRefs[static_cast<size_t>(ri)].valid)
+                        m_scopeRefs[static_cast<size_t>(ri)].visible = m_gdsModel.settings().ref[static_cast<size_t>(ri)].display;
+                }
+            }
+        } else if (prevNode == "save_recall_002" && keyCanon == "side4") {
+            const int slot1 = std::clamp(m_gdsModel.settings().activeRefSlot + 1, 1, 4);
+            saveScopeReference(slot1, m_gdsModel.settings().saveSource, QString("R%1").arg(slot1));
+        } else if (prevNode == "zoom_000") {
+            auto& tb = m_gdsModel.settings().timebase;
+            if (tb.playingZoom && tb.mode == "WINDOW") m_zoomPlayTimer.start();
+            else m_zoomPlayTimer.stop();
         }
         if (fb.settingsChanged) {
             m_syncingFromScpi = true;
@@ -2388,12 +2666,55 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             refreshScopePanel("Measure: elija una opción lateral");
             return m_notice;
         }
-        if (controlId.startsWith("GDS_SK_") || controlId.startsWith("GDS_SIDE_") ||
+        if (controlId == "GDS_SK_INVERT") {
+            m_measures.gatingCursors = !m_measures.gatingCursors;
+            m_gdsModel.settings().measure.gating = m_measures.gatingCursors ? "CURSORS" : "SCREEN";
+            refreshScopePanel("Measure Gating -> " + m_measures.gatingLabel());
+            return m_notice;
+        }
+        if (controlId == "GDS_SK_BWLIMIT") {
+            m_measures.displayAll = !m_measures.displayAll;
+            m_gdsModel.settings().measure.displayAll = m_measures.displayAll;
+            if (m_measures.displayAll) m_measures.closeSide();
+            refreshScopePanel(m_measures.displayAll ? QStringLiteral("Measure: Display All ON (36 ítems)")
+                                                    : QStringLiteral("Measure: Display All OFF"));
+            return m_notice;
+        }
+        if (controlId == "GDS_SK_F5") {
+            m_measures.highLowMode = (m_measures.highLowMode + 1) % 3;
+            m_gdsModel.settings().measure.highLowMethod = m_measures.toMeasureSettings().highLowMethod;
+            refreshScopePanel("Measure High-Low -> " + m_measures.highLowLabel());
+            return m_notice;
+        }
+        if (controlId == "GDS_SK_F6") {
+            m_measures.statisticsOn = !m_measures.statisticsOn;
+            m_gdsModel.settings().measure.statisticsOn = m_measures.statisticsOn;
+            if (m_measures.statisticsOn) {
+                m_measures.resetStats();
+                m_measures.updateStatistics(m_state.scope, displayScopeOutput());
+            }
+            refreshScopePanel(m_measures.statisticsOn ? QStringLiteral("Measure: Statistics ON")
+                                                      : QStringLiteral("Measure: Statistics OFF"));
+            return m_notice;
+        }
+        if (controlId == "GDS_SK_PROBE") {
+            m_measures.refLevelPreset = 1 - m_measures.refLevelPreset;
+            const auto ms = m_measures.toMeasureSettings();
+            m_gdsModel.settings().measure.refHighPct = ms.refHighPct;
+            m_gdsModel.settings().measure.refMidPct = ms.refMidPct;
+            m_gdsModel.settings().measure.refLowPct = ms.refLowPct;
+            refreshScopePanel("Measure Ref Levels -> " + m_measures.refLevelsLabel());
+            return m_notice;
+        }
+        if (controlId.startsWith("GDS_SIDE_") ||
             controlId == "GDS_KNOB_VARIABLE" || controlId == "GDS_BTN_SELECT") {
             if (controlId == "GDS_KNOB_VARIABLE") refreshScopePanel(m_measures.rotate(dir));
-            else if (controlId == "GDS_BTN_SELECT") refreshScopePanel(m_measures.confirm());
-            else if (controlId.startsWith("GDS_SIDE_")) refreshScopePanel(m_measures.side(controlId.right(1).toInt()));
-            else refreshScopePanel("Measure: opción no emulada");
+            else if (controlId == "GDS_BTN_SELECT") {
+                const QString m = m_measures.confirm();
+                if (m_measures.statisticsOn) m_measures.updateStatistics(m_state.scope, displayScopeOutput());
+                refreshScopePanel(m);
+            }
+            else refreshScopePanel(m_measures.side(controlId.right(1).toInt()));
             return m_notice;
         }
         if (controlId == "GDS_BTN_MENU_OFF") {
@@ -2419,7 +2740,7 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         if (m_mathMenu) { sc.mathMode=0; sc.fftOn=false; m_gdsModel.closeMenu(); }
         else { m_gdsModel.pressKey("math"); }
         m_mathMenu=!m_mathMenu; m_mathAdjust=0;
-        recompute(m_mathMenu?"MATH: seleccione Math o FFT abajo":"MATH apagado");
+        recompute(m_mathMenu?"MATH: seleccione Math, FFT o Adv Math abajo":"MATH apagado");
         return m_notice;
     }
     if (m_mathMenu && (controlId.startsWith("GDS_SK_") || controlId.startsWith("GDS_SIDE_") ||
@@ -2428,12 +2749,32 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         if (controlId=="GDS_SK_COUPLING") {
             sc.fftOn=false;
             if (!sc.mathMode) sc.mathMode=2;
+            m_gdsModel.settings().math.type = "DUAL";
             m_mathAdjust=0;
         } else if (controlId=="GDS_SK_FFT") {
-            sc.fftOn=true; sc.mathMode=0; m_mathAdjust=0;
+            sc.fftOn=true; sc.mathMode=0;
+            m_gdsModel.settings().math.type = "FFT";
+            m_mathAdjust=0;
+        } else if (controlId=="GDS_SK_INVERT") {
+            sc.fftOn=false;
+            if (!sc.mathMode) sc.mathMode=1;
+            m_gdsModel.settings().math.type = "ADVANCED";
+            m_mathAdjust=0;
+        } else if (sc.fftOn) {
+            if (controlId=="GDS_SIDE_1") {
+                sc.fftSource = (sc.fftSource == 1) ? 2 : 1;
+                m_gdsModel.settings().math.fftSource = (sc.fftSource == 2) ? "CH2" : "CH1";
+            } else if (controlId=="GDS_SIDE_2") {
+                sc.fftWindow = (sc.fftWindow + 1) % 4;
+                static constexpr const char* kWin[4] = {"HANNING", "HAMMING", "BLACKMAN", "RECTANGULAR"};
+                m_gdsModel.settings().math.fftWindow = kWin[sc.fftWindow];
+            } else if (controlId=="GDS_SIDE_3") {
+                sc.fftLinear = !sc.fftLinear;
+                m_gdsModel.settings().math.fftMag = sc.fftLinear ? "LINEAR" : "DB";
+            }
         } else if (sc.mathMode) {
             if (controlId=="GDS_SIDE_1") sc.mathA=3-sc.mathA;
-            if (controlId=="GDS_SIDE_2") sc.mathMode=sc.mathMode%3+1; // − → + → × → −
+            if (controlId=="GDS_SIDE_2") sc.mathMode=(sc.mathMode % 4) + 1; // − → + → × → ÷ → −
             if (controlId=="GDS_SIDE_3") sc.mathB=3-sc.mathB;
             if (controlId=="GDS_SIDE_4") m_mathAdjust=1;
             if (controlId=="GDS_SIDE_5") m_mathAdjust=2;
@@ -2442,7 +2783,10 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             if (controlId=="GDS_KNOB_VARIABLE" && m_mathAdjust==2)
                 sc.mathVdiv=kScopeVdivSteps[std::clamp(nearestStepIndex(sc.mathVdiv,kScopeVdivSteps,11)+dir,0,10)];
         }
-        recompute(sc.fftOn ? "FFT de CH1" : (m_mathAdjust ? "MATH: ajuste con VARIABLE" : "MATH de canales de voltaje"));
+        static constexpr const char* kWinLbl[4] = {"Hanning", "Hamming", "Blackman", "Rect"};
+        recompute(sc.fftOn
+                  ? QString("FFT CH%1 · %2 · %3").arg(sc.fftSource).arg(kWinLbl[std::clamp(sc.fftWindow,0,3)]).arg(sc.fftLinear ? "Vrms" : "dB")
+                  : (m_mathAdjust ? "MATH: ajuste con VARIABLE" : "MATH de canales de voltaje"));
         return m_notice;
     }
     if (controlId == "GDS_KNOB_CH1_VDIV") {
@@ -2467,7 +2811,9 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         return m_notice;
     }
     if (controlId == "GDS_KNOB_TRIG") {
-        m_state.scope.trigLevel = std::max(-20.0, std::min(20.0, m_state.scope.trigLevel + dir * 0.25 * std::max(0.2, m_state.scope.vdiv1)));
+        const double scaleV = (m_state.scope.trigSource == 2) ? m_state.scope.vdiv2
+                            : (m_state.scope.trigSource == 3) ? 0.4 : m_state.scope.vdiv1;
+        m_state.scope.trigLevel = std::max(-20.0, std::min(20.0, m_state.scope.trigLevel + dir * 0.25 * std::max(0.2, scaleV)));
         recompute(QString("GDS Trig Level -> %1 V").arg(m_state.scope.trigLevel, 0, 'f', 2));
         return m_notice;
     }
@@ -2538,23 +2884,37 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     }
     if (controlId == "GDS_BTN_CH1")      {
         m_gdsAtlasOverlay = false;
-        toggleScopeFlag("ch1");
-        m_gdsModel.settings().ch[0].display = m_state.scope.ch1On;
-        if (m_state.scope.ch1On) {
+        if (m_state.scope.ch1On && m_gdsActiveChannel != 1) {
+            m_gdsActiveChannel = 1;
             if (m_gdsModel.currentRoot() != "ch1") m_gdsModel.pressKey("ch1");
-        } else if (m_gdsModel.currentRoot() == "ch1") {
-            m_gdsModel.closeMenu();
+            refreshScopePanel(QStringLiteral("GDS CH1 seleccionado (menú CH1)"));
+        } else {
+            m_gdsActiveChannel = 1;
+            toggleScopeFlag("ch1");
+            m_gdsModel.settings().ch[0].display = m_state.scope.ch1On;
+            if (m_state.scope.ch1On) {
+                if (m_gdsModel.currentRoot() != "ch1") m_gdsModel.pressKey("ch1");
+            } else if (m_gdsModel.currentRoot() == "ch1") {
+                m_gdsModel.closeMenu();
+            }
         }
         return m_notice;
     }
     if (controlId == "GDS_BTN_CH2")      {
         m_gdsAtlasOverlay = false;
-        toggleScopeFlag("ch2");
-        m_gdsModel.settings().ch[1].display = m_state.scope.ch2On;
-        if (m_state.scope.ch2On) {
+        if (m_state.scope.ch2On && m_gdsActiveChannel != 2) {
+            m_gdsActiveChannel = 2;
             if (m_gdsModel.currentRoot() != "ch2") m_gdsModel.pressKey("ch2");
-        } else if (m_gdsModel.currentRoot() == "ch2") {
-            m_gdsModel.closeMenu();
+            refreshScopePanel(QStringLiteral("GDS CH2 seleccionado (menú CH2)"));
+        } else {
+            m_gdsActiveChannel = 2;
+            toggleScopeFlag("ch2");
+            m_gdsModel.settings().ch[1].display = m_state.scope.ch2On;
+            if (m_state.scope.ch2On) {
+                if (m_gdsModel.currentRoot() != "ch2") m_gdsModel.pressKey("ch2");
+            } else if (m_gdsModel.currentRoot() == "ch2") {
+                m_gdsModel.closeMenu();
+            }
         }
         return m_notice;
     }
@@ -2571,16 +2931,60 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     }
 
     if (m_triggerMenu && controlId.startsWith("GDS_SK_")) {
+        auto& tr = m_gdsModel.settings().trigger;
         if (controlId == "GDS_SK_COUPLING") {
-            // Returning from EXT/LINE must select CH1, not invalid channel 0.
-            const bool first=m_gdsModel.settings().trigger.source=="CH1";
-            m_state.scope.trigSource=first ? 2 : 1;
-            m_gdsModel.settings().trigger.source=first ? "CH2" : "CH1";
+            // F1: Source (preserva compatibilidad con pruebas existentes que rotan fuente en F1)
+            const bool dualOn = m_state.scope.ch1On && m_state.scope.ch2On;
+            if (tr.source == "CH1") { m_state.scope.trigSource = 2; tr.source = "CH2"; }
+            else if (tr.source == "CH2" && !dualOn) { m_state.scope.trigSource = 3; tr.source = "EXT"; }
+            else if (tr.source == "EXT") { m_state.scope.trigSource = 4; tr.source = "LINE"; }
+            else { m_state.scope.trigSource = 1; tr.source = "CH1"; }
+        } else if (controlId == "GDS_SK_FFT") {
+            // F2: Trigger Type (EDGE -> DELAY -> PULSE -> VIDEO)
+            static constexpr const char* kTypes[4] = {"EDGE", "DELAY", "PULSE", "VIDEO"};
+            int idx = 0;
+            for (int i = 0; i < 4; ++i) if (tr.type == kTypes[i]) idx = i;
+            tr.type = kTypes[(idx + 1) % 4];
+        } else if (controlId == "GDS_SK_INVERT") {
+            // F3: Slope (Rising -> Falling -> Either)
+            m_state.scope.trigSlope = (m_state.scope.trigSlope + 1) % 3;
+            tr.edgeSlope = (m_state.scope.trigSlope == 1) ? "FALL" : (m_state.scope.trigSlope == 2 ? "EITHER" : "RISE");
+        } else if (controlId == "GDS_SK_BWLIMIT") {
+            // F4: Mode (Auto / Normal)
+            m_state.scope.trigMode = 1 - m_state.scope.trigMode;
+            tr.mode = (m_state.scope.trigMode == 1) ? "NORMAL" : "AUTO";
+        } else if (controlId == "GDS_SK_F5") {
+            // F5: Trigger Coupling (DC -> AC -> HFR -> LFR -> NoiseRej)
+            m_state.scope.trigCoupling = (m_state.scope.trigCoupling + 1) % 5;
+            static constexpr const char* kCpl[5] = {"DC", "AC", "HFR", "LFR", "DC"};
+            tr.couple = kCpl[m_state.scope.trigCoupling];
+            tr.noiseReject = (m_state.scope.trigCoupling == 4);
+        } else if (controlId == "GDS_SK_F6") {
+            // F6: Holdoff (4ns -> 100ns -> 1us -> 10us -> 1ms)
+            static constexpr double kHold[5] = {4e-9, 1e-7, 1e-6, 1e-5, 1e-3};
+            int idx = 0;
+            for (int i = 0; i < 5; ++i) if (std::fabs(m_state.scope.trigHoldoffS - kHold[i]) < kHold[i] * 0.25) idx = i;
+            m_state.scope.trigHoldoffS = kHold[(idx + 1) % 5];
+            tr.holdoffS = m_state.scope.trigHoldoffS;
+        } else if (controlId == "GDS_SK_PROBE") {
+            // F7: Level preset (50% -> TTL 1.4V -> ECL -1.3V)
+            if (std::fabs(m_state.scope.trigLevel - 1.4) < 0.05) {
+                m_state.scope.trigLevel = -1.3;
+                tr.levelHighV = -1.3;
+                recompute("GDS Trigger Level -> ECL (-1.30 V)");
+                return m_notice;
+            } else if (std::fabs(m_state.scope.trigLevel + 1.3) < 0.05) {
+                return activateControl("GDS_BTN_TRIG_50", 1);
+            } else {
+                m_state.scope.trigLevel = 1.4;
+                tr.levelHighV = 1.4;
+                recompute("GDS Trigger Level -> TTL (1.40 V)");
+                return m_notice;
+            }
         }
-        if (controlId == "GDS_SK_INVERT") m_state.scope.trigSlope = 1 - m_state.scope.trigSlope;
-        if (controlId == "GDS_SK_BWLIMIT") m_state.scope.trigMode = 1 - m_state.scope.trigMode;
-        if (controlId == "GDS_SK_PROBE") m_triggerMenu = false;
-        recompute("GDS: configuración del disparo"); return m_notice;
+        recompute(QString("GDS Trigger: %1 · %2 · %3").arg(QString::fromStdString(tr.type),
+                  QString::fromStdString(tr.source), QString::fromStdString(tr.edgeSlope)));
+        return m_notice;
     }
     if (controlId == "GDS_BTN_TRIG_50")  {
         const auto& source=m_gdsModel.settings().trigger.source;
@@ -2604,28 +3008,63 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         return m_notice;
     }
     if (controlId == "GDS_BTN_TRIG_FORCE") { m_forceTrigger = true; recompute("GDS Force-Trig"); return m_notice; }
-    if (controlId == "GDS_SK_COUPLING")  { cycleScopeCoupling(); return m_notice; }
-    if (controlId == "GDS_SK_INVERT")    { toggleScopeFlag("invert"); return m_notice; }
-    if (controlId == "GDS_SK_BWLIMIT")   { toggleScopeFlag("bw"); return m_notice; }
+    if (controlId == "GDS_SK_COUPLING")  {
+        if (m_gdsActiveChannel == 2) cycleScopeCoupling2();
+        else cycleScopeCoupling();
+        return m_notice;
+    }
+    if (controlId == "GDS_SK_INVERT")    {
+        if (m_gdsActiveChannel == 2) toggleScopeInvert2();
+        else toggleScopeFlag("invert");
+        return m_notice;
+    }
+    if (controlId == "GDS_SK_BWLIMIT")   {
+        const int chIdx = (m_gdsActiveChannel == 2) ? 1 : 0;
+        auto& bw = m_gdsModel.settings().ch[static_cast<size_t>(chIdx)].bwLimit;
+        if (bw == "FULL") bw = "20MHz";
+        else if (bw == "20MHz") bw = "100MHz";
+        else bw = "FULL";
+        const double bwHz = (bw == "20MHz") ? 20e6 : (bw == "100MHz" ? 100e6 : 200e6);
+        if (chIdx == 0) {
+            m_state.scope.bwLimit = (bw != "FULL");
+            m_state.scope.bwLimit1Hz = bwHz;
+        } else {
+            m_state.scope.bwLimit2Hz = bwHz;
+        }
+        recompute(QString("GDS CH%1 Bandwidth -> %2").arg(chIdx + 1).arg(QString::fromStdString(bw)));
+        return m_notice;
+    }
     if (controlId == "GDS_SK_F5")        {
-        auto& exp = m_gdsModel.settings().ch[0].expand;
+        const int chIdx = (m_gdsActiveChannel == 2) ? 1 : 0;
+        auto& exp = m_gdsModel.settings().ch[static_cast<size_t>(chIdx)].expand;
         exp = (exp == "GROUND") ? "CENTER" : "GROUND";
-        refreshScopePanel("GDS CH1 Expand -> " + QString::fromStdString(exp));
+        refreshScopePanel(QString("GDS CH%1 Expand -> %2").arg(chIdx + 1).arg(QString::fromStdString(exp)));
         return m_notice;
     }
     if (controlId == "GDS_SK_F6")        {
-        m_state.scope.offset1Div = 0.0;
-        recompute("GDS CH1 Position -> 0.00 V");
+        if (m_gdsActiveChannel == 2) {
+            m_state.scope.offset2Div = 0.0;
+            recompute("GDS CH2 Position -> 0.00 V");
+        } else {
+            m_state.scope.offset1Div = 0.0;
+            recompute("GDS CH1 Position -> 0.00 V");
+        }
         return m_notice;
     }
     if (controlId == "GDS_SK_FFT")       {
-        refreshScopePanel("GDS CH1 Impedance: 1 MOhm (fija en GDS-1202B)");
+        refreshScopePanel(QString("GDS CH%1 Impedance: 1 MOhm (fija en GDS-1202B)").arg(m_gdsActiveChannel));
         return m_notice;
     }
     if (controlId == "GDS_SK_PROBE" || controlId == "GDS_JACK_CH1") {
         QString next = (m_state.scope.probe1 == "off") ? "1x" : (m_state.scope.probe1 == "1x" ? "10x" : (m_state.scope.probe1 == "10x" ? "bnc" : "off"));
         if (controlId == "GDS_SK_PROBE") {
-            setScreenAttn(m_state.scope.screenAttn1 == 1 ? 10 : 1);
+            if (m_gdsActiveChannel == 2) {
+                const int nextAttn = (m_state.scope.screenAttn2 == 1) ? 10 : (m_state.scope.screenAttn2 == 10 ? 100 : 1);
+                setScreenAttn2(nextAttn);
+            } else {
+                const int nextAttn = (m_state.scope.screenAttn1 == 1) ? 10 : 1;
+                setScreenAttn(nextAttn);
+            }
             return m_notice;
         }
         setProbe(next);
@@ -2640,6 +3079,113 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     }
 
     // --- GDM-8341 ---
+    if (controlId == "GDM_BTN_POWER") {
+        toggleDmmPower();
+        return m_notice;
+    }
+    if (controlId.startsWith("GDM_") && !m_dmmPower) return "GDM-8341 OFF";
+    if (controlId == "GDM_BTN_MENU") {
+        if (m_dmmShift) {
+            m_dmmShift = false;
+            refreshDmmPanel("GDM-8341: USB STO disponible solo en el modelo GDM-8342");
+            return m_notice;
+        }
+        toggleDmmMenu();
+        return m_notice;
+    }
+    if (m_dmmMenu.open() && controlId.startsWith("GDM_BTN_")) {
+        m_dmmShift = false;
+        if (controlId == "GDM_BTN_SHIFT") {
+            m_dmmMenu.exitLevel();
+        } else if (controlId == "GDM_BTN_AUTO") {
+            m_dmmMenu.enter(m_state.dmm);
+        } else if (controlId == "GDM_BTN_LEFT" || controlId == "GDM_BTN_RIGHT") {
+            m_dmmMenu.moveHorizontal(controlId == "GDM_BTN_LEFT" ? -1 : 1, m_state.dmm);
+        } else if (controlId == "GDM_BTN_RANGE_UP" || controlId == "GDM_BTN_RANGE_DN") {
+            m_dmmMenu.moveVertical(controlId == "GDM_BTN_RANGE_UP" ? 1 : -1, m_state.dmm);
+        } else {
+            refreshDmmPanel("GDM MENU: use ↑↓/◁▷ para navegar, Enter confirmar, SHIFT salir");
+            return m_notice;
+        }
+        if (m_dmmMenu.factoryResetPending()) {
+            m_dmmMenu.clearFactoryResetFlag();
+            const std::string pR = m_state.dmm.probeR, pB = m_state.dmm.probeB;
+            const bool f1 = m_state.dmm.fuseOpen, f2 = m_state.dmm.fuse12AOpen;
+            const bool lj = m_state.dmm.lowJack, hj = m_state.dmm.highJack;
+            m_state.dmm = lab::DmmState{};
+            m_state.dmm.probeR = pR; m_state.dmm.probeB = pB;
+            m_state.dmm.fuseOpen = f1; m_state.dmm.fuse12AOpen = f2;
+            m_state.dmm.lowJack = lj; m_state.dmm.highJack = hj;
+            m_peak.clearPanel(); m_reference = {}; m_compare.reset(); m_math.reset();
+            m_level = {}; m_dmmSecond = false; m_dmmTrigFrozen = false;
+            recompute("GDM-8341: configuración de fábrica restaurada");
+            return m_notice;
+        }
+        if (const auto req = m_dmmMenu.requestedModeSwitch(); !req.empty()) {
+            m_dmmMenu.clearRequestedModeSwitch();
+            setDmmMode(QString::fromStdString(req));
+            return m_notice;
+        }
+        recompute(QString::fromStdString(m_dmmMenu.statusSummary(m_state.dmm)));
+        return m_notice;
+    }
+    if (controlId == "GDM_BTN_TRIG") {
+        if (m_dmmShift) {
+            m_dmmShift = false;
+            m_state.dmm.trigExt = !m_state.dmm.trigExt;
+            m_dmmTrigFrozen = m_state.dmm.trigExt;
+            if (m_dmmTrigFrozen) m_dmmTrigSnapshot = m_output.dmmMain;
+            recompute(m_state.dmm.trigExt ? "GDM TRIG: modo EXT (pulse TRIG para adquirir muestra)"
+                                          : "GDM TRIG: modo INT (disparo continuo)");
+            return m_notice;
+        }
+        triggerDmmNow();
+        return m_notice;
+    }
+    if ((m_math.selecting() || m_math.editing()) && controlId.startsWith("GDM_BTN_")) {
+        if (controlId == "GDM_BTN_SHIFT") {
+            m_math.reset();
+            m_dmmShift = false;
+            refreshDmmPanel("GDM: MATH cancelado");
+        } else if (controlId == "GDM_BTN_AUTO") {
+            const bool ok = m_math.enter(m_state.dmm, m_output.dmmMain, m_output.dmmConnected);
+            if (!ok) refreshDmmPanel("GDM MATH: valor inválido o entrada desconectada");
+            else if (m_math.editing())
+                refreshDmmPanel(QString("GDM MATH: edite %1 · ◁▷ elegir, ↑↓ ajustar, 2ND ±, Enter confirmar")
+                                .arg(QString::fromLatin1(m_math.auxWord())));
+            else
+                refreshDmmPanel(QString("GDM MATH activo (%1) · SHIFT + MX/MN para salir")
+                                .arg(QString::fromLatin1(m_math.auxWord())));
+        } else if (controlId == "GDM_BTN_2ND" && m_math.editing()) {
+            m_math.toggleSign();
+            refreshDmmPanel("GDM MATH: signo cambiado (+/-)");
+        } else if (controlId == "GDM_BTN_LEFT" || controlId == "GDM_BTN_RIGHT") {
+            const int step = (controlId == "GDM_BTN_LEFT") ? -1 : 1;
+            if (m_math.selecting()) {
+                m_math.stepMode(step);
+                refreshDmmPanel(QString("GDM MATH: %1 · Enter para configurar")
+                                .arg(QString::fromLatin1(m_math.auxWord())));
+            } else {
+                m_math.move(step);
+                refreshDmmPanel(m_math.selected() == 5 ? "GDM MATH: punto decimal"
+                                : QString("GDM MATH: dígito %1").arg(m_math.selected() + 1));
+            }
+        } else if (controlId == "GDM_BTN_RANGE_UP" || controlId == "GDM_BTN_RANGE_DN") {
+            const int step = (controlId == "GDM_BTN_RANGE_UP") ? 1 : -1;
+            if (m_math.selecting()) {
+                m_math.stepMode(step);
+                refreshDmmPanel(QString("GDM MATH: %1 · Enter para configurar")
+                                .arg(QString::fromLatin1(m_math.auxWord())));
+            } else {
+                m_math.change(step);
+                refreshDmmPanel(m_math.selected() == 5 ? "GDM MATH: posición decimal"
+                                : QString("GDM MATH: dígito %1").arg(m_math.selected() + 1));
+            }
+        } else {
+            refreshDmmPanel("GDM MATH: confirme con Enter o cancele con SHIFT/Exit");
+        }
+        return m_notice;
+    }
     if (m_compare.editing() && controlId.startsWith("GDM_BTN_")) {
         if (controlId=="GDM_BTN_SHIFT") {
             m_compare.reset();
@@ -2650,6 +3196,9 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             refreshDmmPanel(!ok ? "GDM: verifique la entrada y que LOW no supere HIGH" :
                             m_compare.editing() ? "GDM: edite el límite LOW y pulse Enter" :
                                                   "GDM: COMP activo; SHIFT + HOLD para salir");
+        } else if (controlId=="GDM_BTN_2ND") {
+            m_compare.toggleSign();
+            refreshDmmPanel("GDM COMP: signo cambiado (+/-)");
         } else if (controlId=="GDM_BTN_LEFT" || controlId=="GDM_BTN_RIGHT" ||
                    controlId=="GDM_BTN_RANGE_UP" || controlId=="GDM_BTN_RANGE_DN") {
             if (controlId=="GDM_BTN_LEFT" || controlId=="GDM_BTN_RIGHT")
@@ -2661,7 +3210,7 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         return m_notice;
     }
     if (m_compare.active() && (controlId=="GDM_BTN_2ND" || controlId=="GDM_BTN_REL" ||
-        controlId=="GDM_BTN_MXMN" || controlId=="GDM_BTN_TRIG" || controlId=="GDM_BTN_LEFT" ||
+        controlId=="GDM_BTN_MXMN" || controlId=="GDM_BTN_LEFT" ||
         controlId=="GDM_BTN_RIGHT" || (controlId=="GDM_BTN_HOLD" && !m_dmmShift) ||
         ((controlId=="GDM_BTN_OHM" || controlId=="GDM_BTN_DIODE") && m_dmmShift))) {
         m_dmmShift=false;
@@ -2680,6 +3229,11 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             } else refreshDmmPanel("GDM: verifique conexión y lectura; SHIFT para salir");
             return m_notice;
         }
+        if (controlId=="GDM_BTN_2ND") {
+            m_reference.toggleSign();
+            refreshDmmPanel("GDM REL#: signo cambiado (+/-)");
+            return m_notice;
+        }
         if (controlId=="GDM_BTN_LEFT" || controlId=="GDM_BTN_RIGHT") {
             m_reference.move(controlId=="GDM_BTN_LEFT" ? -1 : 1);
         } else if (controlId=="GDM_BTN_RANGE_UP" || controlId=="GDM_BTN_RANGE_DN") {
@@ -2694,10 +3248,23 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     }
     if (controlId=="GDM_BTN_LEFT" || controlId=="GDM_BTN_RIGHT") {
         m_dmmShift=false;
-        refreshDmmPanel("GDM: ◁ ▷ disponibles al editar con SHIFT + REL o SHIFT + HOLD");
+        const int dirRate = (controlId == "GDM_BTN_RIGHT") ? 1 : -1;
+        static constexpr char kRates[3] = {'S', 'M', 'F'};
+        int idx = 1;
+        for (int i = 0; i < 3; ++i) if (m_state.dmm.detRate == kRates[i]) idx = i;
+        m_state.dmm.detRate = kRates[(idx + (dirRate > 0 ? 1 : 2)) % 3];
+        const QString rLabel = (m_state.dmm.detRate == 'S') ? "Slow (2.5 rdg/s)"
+                             : (m_state.dmm.detRate == 'F' ? "Fast (40 rdg/s)" : "Medium (10 rdg/s)");
+        recompute("GDM tasa de lectura -> " + rLabel);
         return m_notice;
     }
     if (controlId == "GDM_BTN_SHIFT") { m_dmmShift = !m_dmmShift; refreshDmmPanel("SHIFT"); return m_notice; }
+    if (controlId == "GDM_BTN_2ND" && m_dmmShift) {
+        m_dmmShift = false;
+        m_state.dmm.remoteMode = false;
+        refreshDmmPanel("GDM LOCAL: control devuelto al panel frontal");
+        return m_notice;
+    }
     if (m_state.dmm.rel && controlId=="GDM_BTN_2ND") {
         m_dmmShift=false;
         m_reference.show(!m_reference.showing());
@@ -2708,7 +3275,11 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         const bool modifier=m_dmmShift;
         m_dmmShift=false;
         if (modifier) {
-            refreshDmmPanel("GDM: MATH pendiente de implementar; no se modifica MX/MN");
+            toggleDmmMath();
+            return m_notice;
+        }
+        if (m_math.open()) {
+            refreshDmmPanel("GDM: salga de MATH con SHIFT + MX/MN antes de usar MX/MN");
             return m_notice;
         }
         if (m_dmmSecond || m_level.active() ||
@@ -2750,17 +3321,29 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     if (m_dmmSecond && (controlId == "GDM_BTN_DCV" || controlId == "GDM_BTN_ACV" ||
             controlId == "GDM_BTN_FREQ" || controlId == "GDM_BTN_OHM" || controlId == "GDM_BTN_DIODE" ||
             controlId == "GDM_BTN_RANGE_UP" || controlId == "GDM_BTN_RANGE_DN" || controlId == "GDM_BTN_AUTO")) {
-        auto key=controlId.mid(8);
-        const auto main=dmmMode();
-        if (key=="FREQ" && m_state.dmm.secondary=="FREQ") key="PERIOD";
-        const bool ok = !m_dmmShift && ((main=="ACV" && (key=="DCV" || key=="FREQ" || key=="PERIOD")) ||
-            ((main=="DCV" || main=="FREQ" || main=="PERIOD") && key=="ACV"));
-        m_dmmShift=false;
+        QString key = controlId.mid(8);
+        const bool shiftActive = m_dmmShift;
+        m_dmmShift = false;
+        if (key == "DCV" && shiftActive) key = "DCI";
+        else if (key == "ACV" && shiftActive) key = "ACI";
+        else if (key == "FREQ" && m_state.dmm.secondary == "FREQ") key = "PERIOD";
+        const auto main = dmmMode();
+        const bool ok =
+            (main == "ACV" && (key == "DCV" || key == "ACV" || key == "FREQ" || key == "PERIOD")) ||
+            (main == "DCV" && (key == "ACV" || key == "DCV")) ||
+            ((main == "FREQ" || main == "PERIOD") && (key == "ACV" || key == "ACI" || key == "FREQ" || key == "PERIOD")) ||
+            (main == "DCI" && (key == "ACI" || key == "DCI")) ||
+            (main == "ACI" && (key == "DCI" || key == "ACI" || key == "FREQ" || key == "PERIOD")) ||
+            (main == "OHM" && key == "OHM") ||
+            (main == "DCACV" && (key == "DCV" || key == "ACV")) ||
+            (main == "DCACI" && (key == "DCI" || key == "ACI"));
         if (ok) {
-            m_state.dmm.secondary=key.toStdString();
-            m_state.dmm.hold=false;
+            m_state.dmm.secondary = key.toStdString();
+            m_state.dmm.hold = false;
+            recompute(QString("GDM 2ND: %1").arg(key));
+        } else {
+            refreshDmmPanel(QString("GDM 2ND: par %1 + %2 no permitido según tabla del manual; pulse 2ND para volver").arg(main, key));
         }
-        recompute(ok ? QString("GDM 2ND: %1").arg(key) : "Combinación no implementada: 2ND para volver a la lectura primaria");
         return m_notice;
     }
     if (controlId == "GDM_BTN_DCV") { setDmmMode(m_dmmShift ? "DCI" : "DCV"); return m_notice; }
@@ -2768,16 +3351,7 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     if (controlId == "GDM_BTN_OHM" || controlId == "GDM_BTN_DIODE") {
         if (m_dmmShift) {
             m_dmmShift = false;
-            const auto& d=m_state.dmm;
-            if (d.hold || d.rel || d.minMaxActive || !d.secondary.empty()) {
-                refreshDmmPanel("GDM: salga de HOLD, REL, MX/MN o la lectura dual antes de medir niveles");
-                return m_notice;
-            }
-            const bool ok=m_level.press(controlId=="GDM_BTN_OHM", d.mode,
-                                         m_output.dmmMain, m_output.dmmConnected);
-            refreshDmmPanel(!ok ? QStringLiteral("GDM: seleccione DCV o ACV con lectura válida; dB requiere señal no nula") :
-                      m_level.active() ? QString("GDM: %1").arg(QString::fromStdString(m_level.primary().unit)) :
-                      QStringLiteral("GDM: tensión medida"));
+            toggleDmmLevel(controlId == "GDM_BTN_OHM");
             return m_notice;
         }
         if (controlId == "GDM_BTN_OHM") setDmmMode(dmmMode() == "OHM" ? "CONT" : "OHM");
@@ -2787,25 +3361,17 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     if (m_dmmShift && (controlId=="GDM_BTN_FREQ" || controlId=="GDM_BTN_REL" || controlId=="GDM_BTN_HOLD")) {
         m_dmmShift=false;
         if (controlId=="GDM_BTN_REL") {
-            const bool editing=!m_level.active() && !m_dmmSecond &&
+            const bool editing=!m_level.active() && !m_dmmSecond && !m_math.open() &&
                 m_reference.begin(m_state.dmm,m_output.dmmMain,m_output.dmmConnected);
-            refreshDmmPanel(editing ? "GDM: editar referencia · ◁ ▷ elegir, ↑ ↓ ajustar, Enter guardar, SHIFT cancelar" :
+            refreshDmmPanel(editing ? "GDM: editar referencia · ◁ ▷ elegir, ↑ ↓ ajustar, 2ND ±, Enter guardar, SHIFT cancelar" :
                             "GDM: referencia requiere lectura válida sin HOLD, MATH, MX/MN, niveles ni dual");
             return m_notice;
         }
         if (controlId=="GDM_BTN_HOLD") {
-            if (m_compare.active()) {
-                m_compare.reset();
-                refreshDmmPanel("GDM: comparación desactivada");
-            } else {
-                const bool ok=!m_level.active() && !m_dmmSecond &&
-                    m_compare.begin(m_state.dmm,m_output.dmmMain,m_output.dmmConnected);
-                refreshDmmPanel(ok ? "GDM: límite HIGH · ◁ ▷ elegir, ↑ ↓ ajustar, Enter guardar, SHIFT cancelar" :
-                                     "GDM: COMP requiere entrada válida sin REL, HOLD, niveles, MX/MN ni dual");
-            }
+            toggleDmmComp();
             return m_notice;
         }
-        refreshDmmPanel("GDM-8341 no tiene TEMP");
+        refreshDmmPanel("GDM-8341 no tiene TEMP (disponible solo en GDM-8342)");
         return m_notice;
     }
     if (controlId == "GDM_BTN_FREQ") {
@@ -2828,8 +3394,11 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         const auto mode=dmmMode();
         std::vector<double> spans;
         if (mode=="DCV") spans={.5,5.,50.,500.,1000.};
-        else if (mode=="ACV" || mode=="FREQ" || mode=="PERIOD") spans={.5,5.,50.,500.,750.};
-        else if (mode=="DCI" || mode=="ACI") spans={.0005,.005,.05,.5}; // low jack only
+        else if (mode=="ACV" || mode=="DCACV" || mode=="FREQ" || mode=="PERIOD") spans={.5,5.,50.,500.,750.};
+        else if (mode=="DCI" || mode=="ACI" || mode=="DCACI") {
+            if (m_state.dmm.highJack && !m_state.dmm.lowJack) spans={5.,10.};
+            else spans={.0005,.005,.05,.5};
+        }
         else if (mode=="OHM") spans={500.,5e3,50e3,500e3,5e6,50e6};
         else if (mode=="CAP") spans={5e-9,50e-9,500e-9,5e-6,50e-6};
         else { recompute("GDM: rango fijo"); return m_notice; }
@@ -2844,23 +3413,49 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         }
         recompute(fs>0. ? "GDM: rango manual" : "GDM: rango AUTO"); return m_notice;
     }
-    if (controlId=="GDM_JACK_V" || controlId=="GDM_JACK_MA") {
-        const bool low=controlId=="GDM_JACK_MA";
-        const bool move=low!=m_state.dmm.lowJack;
-        m_state.dmm.lowJack=low;
-        if (move && !dmmProbesDetached()) recompute(low?"Entrada GDM: 0,5 A":"Entrada GDM: V");
-        else setDmmProbes(dmmProbesDetached());
+    if (controlId=="GDM_JACK_V" || controlId=="GDM_JACK_MA" || controlId=="GDM_JACK_12A") {
+        const QString target = (controlId == "GDM_JACK_MA") ? "MA"
+                             : (controlId == "GDM_JACK_12A" ? "12A" : "V");
+        const bool alreadyThere =
+            (target == "V" && !m_state.dmm.lowJack && !m_state.dmm.highJack) ||
+            (target == "MA" && m_state.dmm.lowJack && !m_state.dmm.highJack) ||
+            (target == "12A" && !m_state.dmm.lowJack && m_state.dmm.highJack);
+        if (!alreadyThere) {
+            selectDmmJack(target);
+        } else {
+            setDmmProbes(dmmProbesDetached());
+        }
+        return m_notice;
+    }
+    if (controlId == "GDM_JACK_COM") {
+        setDmmProbes(dmmProbesDetached());
         return m_notice;
     }
 
     if (controlId == "GPE_BTN_POWER") {
-        m_psuBlink.stop();
-        m_psuSetup = PsuSetup::None; // unconfirmed choice discarded
-        m_psuPower = !m_psuPower;
-        m_psuView = m_psuLock = false;
-        m_state.psu.on = m_psuPower && m_psuStartup;
-        recompute(!m_psuPower ? "GPE apagada. Arrastre SET VIEW u ON/OFF a POWER para configurar" :
-                  (m_state.psu.on ? "GPE: arranque con salida ON" : "GPE: conectado, salida OFF"));
+        togglePsuPower();
+        return m_notice;
+    }
+    if (controlId == "GPE_JACK_CH1_POS" || controlId == "GPE_JACK_CH1_NEG" ||
+        controlId == "GPE_JACK_GND" || controlId == "GPE_JACK_CH2_POS" ||
+        controlId == "GPE_JACK_CH2_NEG") {
+        if (controlId == "GPE_JACK_GND") {
+            m_notice = "GPE Borne GND: tierra de protección chasis PE = 0.000 V";
+        } else if (!m_psuPower || !m_state.psu.on) {
+            m_notice = QString("%1: salida desactivada (0.000 V)").arg(controlHint(controlId));
+        } else if (controlId == "GPE_JACK_CH1_POS" || controlId == "GPE_JACK_CH1_NEG") {
+            m_notice = QString("GPE CH1 (%1): V=%2 V · I=%3 A %4")
+                .arg(controlId == "GPE_JACK_CH1_POS" ? "+" : "−")
+                .arg(psuVout(), 0, 'f', 2).arg(psuIout(), 0, 'f', 3)
+                .arg(psuCC() ? "[CC]" : "[CV]");
+        } else {
+            m_notice = QString("GPE CH2 (%1): V=%2 V · I=%3 A %4%5")
+                .arg(controlId == "GPE_JACK_CH2_POS" ? "+" : "−")
+                .arg(psuCh2Vout(), 0, 'f', 2).arg(psuCh2Iout(), 0, 'f', 3)
+                .arg(psuCh2PanelCC() ? "[CC]" : "[CV]")
+                .arg(psuMode() == 1 ? QString(" · Serie=%1 V").arg(psuSeriesVout(), 0, 'f', 2) : QString());
+        }
+        emit stateChanged();
         return m_notice;
     }
     if (controlId.startsWith("GPE_") && !m_psuPower) return "GPE OFF";
@@ -2874,12 +3469,18 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
                 (m_psuChoice ? "Proximo encendido: salida ON" : "Proximo encendido: salida OFF");
             m_notice += ". ON/OFF confirma; POWER cancela";
         } else if (controlId=="GPE_BTN_OUTPUT") {
-            if (m_psuSetup==PsuSetup::Resolution) m_psuFour=m_psuChoice;
-            else m_psuStartup=m_psuChoice;
+            const bool wasRes = (m_psuSetup == PsuSetup::Resolution);
+            if (wasRes) m_psuFour = m_psuChoice;
+            else m_psuStartup = m_psuChoice;
             m_psuBlink.stop();
-            m_psuSetup=PsuSetup::None;
-            m_notice = m_psuStartup ? "Guardado. Salida OFF ahora; proximo encendido ON"
-                                    : "Guardado. Salida OFF ahora y al encender";
+            m_psuSetup = PsuSetup::None;
+            if (wasRes) {
+                m_notice = m_psuFour ? "Guardado: resolucion LCD de 4 digitos (0.01 V / 0.001 A)"
+                                     : "Guardado: resolucion LCD de 3 digitos (0.1 V / 0.01 A)";
+            } else {
+                m_notice = m_psuStartup ? "Guardado. Salida OFF ahora; proximo encendido ON"
+                                        : "Guardado. Salida OFF ahora y al encender";
+            }
         } else return m_notice;
         m_psuTex->updateFromImage(paintPsuScreen(m_state,m_output,this));
         ++m_tick;
@@ -2890,8 +3491,8 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
     if ((controlId=="GPE_KNOB_CH2_V" && psuMode()!=0) ||
         (controlId=="GPE_KNOB_CH2_I" && psuMode()==2)) return controlHint(controlId);
     if (controlId == "GPE_BTN_SETVIEW") {
-        m_psuView = m_state.psu.on && !m_psuView;
-        recompute(m_psuView ? "GPE: consignas V/I" : "GPE: lectura de salida"); return m_notice;
+        togglePsuSetView();
+        return m_notice;
     }
     if (controlId == "GPE_BTN_SERIES" || controlId == "GPE_BTN_PARALLEL") {
         // Original mesh IDs are misleading: left switch, then right switch.
@@ -2902,37 +3503,36 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         setPsuFull(ps.on, mode, ps.voltage, ps.ilimit, ps.ch2Voltage, ps.ch2Ilimit);
         return m_notice;
     }
-    // --- GPE-2323 (Dual CH1/CH2 + Series/Parallel/Indep + Output) ---
-    if (controlId == "GPE_KNOB_CH1_V") {
-        double next = std::max(0.0, std::min(32.0, m_state.psu.voltage + dir * 0.5 * mag));
-        setPsuFull(m_state.psu.on, m_state.psu.mode, next, m_state.psu.ilimit, m_state.psu.ch2Voltage, m_state.psu.ch2Ilimit);
-        return m_notice;
-    }
-    if (controlId == "GPE_KNOB_CH1_I") {
-        double next = lab::PsuState::limitA(m_state.psu.ilimit + dir * 0.05 * mag);
-        setPsuFull(m_state.psu.on, m_state.psu.mode, m_state.psu.voltage, next, m_state.psu.ch2Voltage, m_state.psu.ch2Ilimit);
-        return m_notice;
-    }
-    if (controlId == "GPE_KNOB_CH2_V") {
-        double next = std::max(0.0, std::min(32.0, m_state.psu.ch2Voltage + dir * 0.5 * mag));
-        setPsuFull(m_state.psu.on, m_state.psu.mode, m_state.psu.voltage, m_state.psu.ilimit, next, m_state.psu.ch2Ilimit);
-        return m_notice;
-    }
-    if (controlId == "GPE_KNOB_CH2_I") {
-        double next = lab::PsuState::limitA(m_state.psu.ch2Ilimit + dir * 0.05 * mag);
-        setPsuFull(m_state.psu.on, m_state.psu.mode, m_state.psu.voltage, m_state.psu.ilimit, m_state.psu.ch2Voltage, next);
+    // --- GPE-2323 (Dual CH1/CH2 + Series/Parallel/Indep + Output + Paso fino/grueso) ---
+    if (controlId == "GPE_KNOB_CH1_V" || controlId == "GPE_KNOB_CH1_I" ||
+        controlId == "GPE_KNOB_CH2_V" || controlId == "GPE_KNOB_CH2_I") {
+        if (deltaSteps == 0) {
+            togglePsuFineStep();
+            return m_notice;
+        }
+        const bool useFine = fine || m_psuFineStep;
+        const double vStep = useFine ? (m_psuFour ? 0.01 : 0.1) : 0.5;
+        const double iStep = useFine ? (m_psuFour ? 0.001 : 0.01) : 0.05;
+        auto ps = m_state.psu;
+        if (controlId == "GPE_KNOB_CH1_V")
+            ps.voltage = std::clamp(std::round((ps.voltage + dir * vStep * mag) * 1000.0) / 1000.0, 0.0, 32.0);
+        else if (controlId == "GPE_KNOB_CH1_I")
+            ps.ilimit = lab::PsuState::limitA(std::round((ps.ilimit + dir * iStep * mag) * 1000.0) / 1000.0);
+        else if (controlId == "GPE_KNOB_CH2_V")
+            ps.ch2Voltage = std::clamp(std::round((ps.ch2Voltage + dir * vStep * mag) * 1000.0) / 1000.0, 0.0, 32.0);
+        else
+            ps.ch2Ilimit = lab::PsuState::limitA(std::round((ps.ch2Ilimit + dir * iStep * mag) * 1000.0) / 1000.0);
+        setPsuFull(ps.on, ps.mode, ps.voltage, ps.ilimit, ps.ch2Voltage, ps.ch2Ilimit);
         return m_notice;
     }
     if (controlId == "GPE_BTN_OUTPUT")   { setPsuFull(!m_state.psu.on, m_state.psu.mode, m_state.psu.voltage, m_state.psu.ilimit, m_state.psu.ch2Voltage, m_state.psu.ch2Ilimit); return m_notice; }
 
-    // --- Hantek HDG3000B: series manual §§4.4–4.6, 5.2, 13.2 ---
+    // --- Hantek HDG3000B: series manual §§4.4–4.6, 5–13 ---
     if (controlId.startsWith("HAN_")) {
         const int sk = QStringList{"HAN_SK_BACK","HAN_SK_FREQ","HAN_SK_AMP","HAN_SK_OFFSET",
                                    "HAN_SK_PHASE","HAN_SK_WAVE"}.indexOf(controlId);
         const auto keys = hanSoftkeys();
         auto done = [this](const QString& msg, bool commit=false) {
-            // Reading help or typing must not advance the circuit, arm a fault or
-            // trigger an acquisition; update just the local display in this case.
             if (commit) recompute("Hantek: "+msg);
             else {
                 m_notice = "Hantek: "+msg;
@@ -2944,20 +3544,30 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         };
         if (controlId == "HAN_BTN_PWR") {
             m_state.genPower = !m_state.genPower;
-            m_state.gen.on = m_state.gen2.on = false;
-            m_hanEntry.clear(); m_hanMenu.clear(); m_hanHelp.clear();
+            if (!m_state.genPower) {
+                m_state.gen.on = m_state.gen2.on = false;
+            }
+            m_hanEntry.clear(); m_hanMenu.clear(); m_hanHelp.clear(); m_hanTrigFlash = false;
             return done(m_state.genPower ? "ON, CH1/2 OFF" : "OFF",true);
         }
         if (!m_state.genPower) return "Hantek OFF";
+        if (controlId == "HAN_PORT_USB_HOST") {
+            return done(QString("USB Host listo (Store/Recall S1..S10, slot actual S%1)").arg(m_hanStoreSlot));
+        }
+        if (controlId == "HAN_JACK_OUT1" || controlId == "HAN_JACK_OUT2") {
+            const int ch = controlId.endsWith('2') ? 2 : 1;
+            selectHanChannel(ch);
+            const auto& outG = (ch == 2) ? m_state.gen2 : m_state.gen;
+            return done(QString("BNC CH%1 (%2 · %3 · %4)")
+                        .arg(ch).arg(outG.on ? "ON" : "OFF", outG.load50 ? "50 Ω" : "HighZ",
+                                     QString::fromStdString(outG.wave)));
+        }
         if (controlId=="HAN_BTN_HELP") {
             m_hanHelp = m_hanHelp.isEmpty() ? "Pulse una tecla para consultar su función." : QString();
             return done(m_hanHelp.isEmpty()?"Ayuda cerrada":"Ayuda · ? para salir");
         }
-        const bool unavailable = controlId=="HAN_BTN_MOD" || controlId=="HAN_BTN_SWEEP" ||
-                                 controlId=="HAN_BTN_BURST" || controlId=="HAN_BTN_TRIGGER";
         if (!m_hanHelp.isEmpty()) {
-            if (unavailable) m_hanHelp = controlId.mid(8)+": función no emulada.";
-            else if (sk >= 0) {
+            if (sk >= 0) {
                 const QString key = keys.at(sk).simplified();
                 m_hanHelp = key.isEmpty() ? "Sin asignación en este menú." :
                     (key=="Duty" ? "Duty: porcentaje del período en nivel alto." :
@@ -2967,19 +3577,72 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             else if (controlId=="HAN_BTN_LEFT" || controlId=="HAN_BTN_RIGHT") m_hanHelp="Cambie el dígito que ajustará la perilla.";
             else if (controlId.startsWith("HAN_BTN_OUT")) m_hanHelp="Active o apague solo la salida CH"+controlId.right(1)+".";
             else if (controlId=="HAN_KNOB_MAIN") m_hanHelp="Gire para cambiar el dígito resaltado.";
-            else if (controlId=="HAN_BTN_WAVE") m_hanHelp="Elija una forma de onda del canal activo.";
+            else if (controlId=="HAN_BTN_WAVE") m_hanHelp="Wave: elija Sine, Square, Triangle, Ramp, Pulse, Noise, Arb, Harmonic o DC.";
+            else if (controlId=="HAN_BTN_MOD") m_hanHelp="Mod: modulación AM, FM, PM, ASK, FSK, PSK, PWM, SUM, DSB-SC, BFSK, QPSK u OSK.";
+            else if (controlId=="HAN_BTN_SWEEP") m_hanHelp="Sweep: barrido lineal o logarítmico entre Start y Stop.";
+            else if (controlId=="HAN_BTN_BURST") m_hanHelp="Burst: ráfagas N-Cycle, Infinite o Gated con disparo INT/EXT/MAN.";
+            else if (controlId=="HAN_BTN_TRIGGER") m_hanHelp="Trigger: envía disparo manual inmediato a Sweep o Burst.";
             else if (controlId=="HAN_BTN_CHANNEL") m_hanHelp="Cambie de canal sin apagar las salidas.";
             else if (controlId=="HAN_BTN_DEFAULT") m_hanHelp="P: inicie ambos canales con 1 kHz, 200 mVpp y salidas apagadas.";
             else if (controlId=="HAN_BTN_LOAD") m_hanHelp="Setting: ajuste los parámetros de la señal.";
-            else m_hanHelp="Utility: impedancia de carga y unidades.";
+            else m_hanHelp="Utility: impedancia, Sync, CH1=CH2, unidades, frecuencímetro 80 MHz y Store/Recall.";
             return done("Ayuda · ? para salir");
         }
-        if (unavailable) return done(controlId.mid(8)+": función no emulada");
-        if (controlId=="HAN_BTN_DEFAULT") {
-            for (auto g : {&m_state.gen,&m_state.gen2}) {
-                *g = lab::GenState{}; g->on = false; g->vpp = .2;
+        auto& g = generator();
+        const double maxHz = hanMaxFreqHz();
+        if (controlId == "HAN_BTN_TRIGGER") {
+            triggerHanManual();
+            return m_notice;
+        }
+        if (controlId == "HAN_BTN_MOD") {
+            m_hanEntry.clear();
+            if (m_hanMenu == "mod") {
+                g.modMode = (g.modMode == "none" || g.modMode.empty()) ? "am" : "none";
+                if (g.modMode != "none") { g.sweepOn = false; g.burstOn = false; }
+                return done(QString("Modulación -> %1").arg(QString::fromStdString(g.modMode).toUpper()), true);
             }
+            m_hanMenu = "mod";
+            if (g.modMode == "none" || g.modMode.empty()) {
+                g.modMode = "am"; g.sweepOn = false; g.burstOn = false;
+                return done("Modulación activa: AM (13 modos en F1)", true);
+            }
+            return done(QString("Menú Mod (%1)").arg(QString::fromStdString(g.modMode).toUpper()));
+        }
+        if (controlId == "HAN_BTN_SWEEP") {
+            m_hanEntry.clear();
+            if (m_hanMenu == "sweep") {
+                g.sweepOn = !g.sweepOn;
+                if (g.sweepOn) { g.burstOn = false; g.modMode = "none"; }
+                return done(g.sweepOn ? "Sweep ON" : "Sweep OFF", true);
+            }
+            m_hanMenu = "sweep";
+            if (!g.sweepOn) {
+                g.sweepOn = true; g.burstOn = false; g.modMode = "none";
+                return done(QString("Sweep ON (%1: %2..%3 Hz)").arg(g.sweepLog ? "Log" : "Linear").arg(g.sweepStartHz).arg(g.sweepStopHz), true);
+            }
+            return done("Menú Sweep");
+        }
+        if (controlId == "HAN_BTN_BURST") {
+            m_hanEntry.clear();
+            if (m_hanMenu == "burst") {
+                g.burstOn = !g.burstOn;
+                if (g.burstOn) { g.sweepOn = false; g.modMode = "none"; }
+                return done(g.burstOn ? "Burst ON" : "Burst OFF", true);
+            }
+            m_hanMenu = "burst";
+            if (!g.burstOn) {
+                g.burstOn = true; g.sweepOn = false; g.modMode = "none";
+                return done(QString("Burst ON (%1 · %2 ciclos)").arg(QString::fromStdString(g.burstMode)).arg(g.burstCycles), true);
+            }
+            return done("Menú Burst");
+        }
+        if (controlId=="HAN_BTN_DEFAULT") {
+            for (auto gp : {&m_state.gen,&m_state.gen2}) {
+                *gp = lab::GenState{}; gp->on = false; gp->vpp = .2;
+            }
+            m_state.genCounterOn = false;
             m_hanPeriod = false;
+            m_hanTrigFlash = false;
             selectHanChannel(1);
             return done("P: 1 kHz · 200 mVpp · HighZ · CH1/2 OFF",true);
         }
@@ -3000,42 +3663,182 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
         if (sk >= 0 && keys[sk].isEmpty()) return done("Sin asignación en este menú");
         if (sk == 0) {
             m_hanEntry.clear();
-            m_hanMenu = (m_hanMenu=="load" || m_hanMenu=="units") ? "utility" : "";
+            if (m_hanMenu=="wave2") m_hanMenu = "wave";
+            else if (m_hanMenu=="load" || m_hanMenu=="units" || m_hanMenu=="counter" || m_hanMenu=="utility2") m_hanMenu="utility";
+            else if (m_hanMenu=="store" || m_hanMenu=="sysinfo") m_hanMenu="utility2";
+            else m_hanMenu.clear();
             return done("Volver");
         }
         if (!m_hanMenu.isEmpty()) {
-            if (sk < 0) return done("Primero seleccione una opción del menú");
             if (m_hanMenu=="wave") {
-                setGenWave(QStringList{"sine","square","triangle","ramp","noise"}.at(sk-1));
+                if (sk < 0) return done("Seleccione una forma de onda");
+                if (sk == 5) { m_hanMenu = "wave2"; return done("Wave 2/2: Pulse, Noise, Arb, Harmonic, DC"); }
+                setGenWave(QStringList{"sine","square","triangle","ramp"}.at(sk-1));
+                return m_notice;
+            }
+            if (m_hanMenu=="wave2") {
+                if (sk < 0) return done("Seleccione una forma de onda");
+                setGenWave(QStringList{"pulse","noise","arb","harmonic","dc"}.at(sk-1));
                 return m_notice;
             }
             if (m_hanMenu=="utility") {
-                if (sk==3) m_hanMenu="units";
-                else { m_hanChannel=sk; m_hanMenu="load"; m_hanParam="freq"; m_hanDigit=m_hanPeriod?-4:0; }
+                if (sk < 0) return done("Seleccione una opción de Utility");
+                if (sk==1 || sk==2) { m_hanChannel=sk; m_hanMenu="load"; m_hanParam="freq"; m_hanDigit=m_hanPeriod?-4:0; }
+                else if (sk==3) m_hanMenu="units";
+                else if (sk==4) m_hanMenu="counter";
+                else if (sk==5) m_hanMenu="utility2";
                 return done(keys[sk]);
             }
-            if (m_hanMenu=="load") { setGeneratorLoad(!genLoad50()); return m_notice; }
+            if (m_hanMenu=="utility2") {
+                if (sk < 0) return done("Seleccione una opción de Utility 2/2");
+                if (sk==1) { m_hanMenu="store"; return done(QString("Store/Recall (Slot S%1)").arg(m_hanStoreSlot)); }
+                if (sk==2) { m_state.genClockExt = !m_state.genClockExt; return done(m_state.genClockExt ? "Reloj 10 MHz: Externo" : "Reloj 10 MHz: Interno", true); }
+                if (sk==3) { m_state.genStartupLast = !m_state.genStartupLast; return done(m_state.genStartupLast ? "Arranque: Last Setup" : "Arranque: Default"); }
+                if (sk==4) { m_state.genBrightness = (m_state.genBrightness % 5) + 1; return done(QString("Brillo LCD -> %1/5").arg(m_state.genBrightness)); }
+                if (sk==5) { m_hanMenu="sysinfo"; return done("Sys Info: " + m_genVariant); }
+            }
+            if (m_hanMenu=="load") {
+                if (sk < 0) return done("Seleccione Imped, Sync o CH1=CH2");
+                if (sk==1) { setGeneratorLoad(!genLoad50()); return m_notice; }
+                if (sk==2) { setHanSyncOut(!g.syncOut); return m_notice; }
+                if (sk==3) { copyHanChannel(); return m_notice; }
+                return done(keys[sk]);
+            }
             if (m_hanMenu=="units") {
+                if (sk < 0) return done("Pulse F1 para alternar Freq/Period");
                 m_hanPeriod=!m_hanPeriod; m_hanDigit=m_hanPeriod?-4:0; m_hanParam="freq";
                 return done(m_hanPeriod?"Período en segundos":"Frecuencia en Hz");
             }
+            if (m_hanMenu=="counter") {
+                if (sk < 0) return done("Configure el frecuencímetro 80 MHz");
+                if (sk==1) { toggleHanCounter(); return m_notice; }
+                if (sk==2) { m_state.genCounterAcCoupling = !m_state.genCounterAcCoupling; return done(m_state.genCounterAcCoupling ? "Counter Coupling -> AC" : "Counter Coupling -> DC", true); }
+                if (sk==3) { m_state.genCounterHfReject = !m_state.genCounterHfReject; return done(m_state.genCounterHfReject ? "Counter HF Reject -> ON" : "Counter HF Reject -> OFF", true); }
+                return done(keys[sk]);
+            }
+            if (m_hanMenu=="store") {
+                if (sk == 1) { m_hanStoreSlot = (m_hanStoreSlot <= 1) ? 10 : m_hanStoreSlot - 1; return done(QString("Slot S%1").arg(m_hanStoreSlot)); }
+                if (sk == 2) { m_hanStoreSlot = (m_hanStoreSlot >= 10) ? 1 : m_hanStoreSlot + 1; return done(QString("Slot S%1").arg(m_hanStoreSlot)); }
+                if (sk == 3) { storeHanSlot(m_hanStoreSlot); return m_notice; }
+                if (sk == 4) { recallHanSlot(m_hanStoreSlot); return m_notice; }
+                return done("Store/Recall S1..S10");
+            }
+            if (m_hanMenu=="mod") {
+                static const QStringList kMods{"none","am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"};
+                static const QStringList kShapes{"sine","square","ramp","noise"};
+                if (sk == 1) {
+                    int idx = kMods.indexOf(QString::fromStdString(g.modMode).toLower());
+                    const QString next = kMods.at((idx + 1) % kMods.size());
+                    setHanModMode(next);
+                    return m_notice;
+                }
+                if (sk == 2) {
+                    g.trigSource = (g.trigSource == "EXT") ? "INT" : "EXT";
+                    return done(QString("Mod Source -> %1").arg(QString::fromStdString(g.trigSource)), true);
+                }
+                if (sk == 3) {
+                    int idx = kShapes.indexOf(QString::fromStdString(g.modShape).toLower());
+                    g.modShape = kShapes.at((idx + 1) % kShapes.size()).toStdString();
+                    return done(QString("Mod Shape -> %1").arg(QString::fromStdString(g.modShape)), true);
+                }
+                if (sk == 4) { m_hanParam = "modfreq"; m_hanDigit = 1; return done("Mod Freq (use dial o teclado)"); }
+                if (sk == 5) { m_hanParam = "moddepth"; m_hanDigit = 0; return done("Mod Depth/Dev/Hop (use dial)"); }
+                if (controlId == "HAN_KNOB_MAIN" && deltaSteps != 0) {
+                    m_hanAngle = std::fmod(m_hanAngle + dir * mag * 12., 360.);
+                    if (m_hanParam == "modfreq") {
+                        g.modFreqHz = std::clamp(g.modFreqHz + dir * mag * std::pow(10., std::clamp(m_hanDigit, 0, 4)), 0.1, 1e6);
+                        return done(QString("Mod Freq -> %1 Hz").arg(g.modFreqHz), true);
+                    }
+                    if (g.modMode == "fm") {
+                        g.fmDevHz = std::clamp(g.fmDevHz + dir * mag * 50.0, 1.0, maxHz * 0.5);
+                        return done(QString("FM Dev -> %1 Hz").arg(g.fmDevHz), true);
+                    }
+                    if (g.modMode == "fsk" || g.modMode == "3fsk" || g.modMode == "4fsk") {
+                        g.fskHopFreqHz = std::clamp(g.fskHopFreqHz + dir * mag * 100.0, 1.0, maxHz);
+                        return done(QString("FSK Hop -> %1 Hz").arg(g.fskHopFreqHz), true);
+                    }
+                    if (g.modMode == "pm") {
+                        g.pmDevDeg = std::clamp(g.pmDevDeg + dir * mag * 5.0, 0.0, 360.0);
+                        return done(QString("PM Dev -> %1 deg").arg(g.pmDevDeg, 0, 'f', 1), true);
+                    }
+                    if (g.modMode == "pwm") {
+                        g.pwmDevDuty = std::clamp(g.pwmDevDuty + dir * mag * 0.02, 0.01, 0.45);
+                        return done(QString("PWM Dev -> %1%").arg(g.pwmDevDuty * 100.0, 0, 'f', 1), true);
+                    }
+                    g.modDepthPct = std::clamp(g.modDepthPct + dir * mag * 5.0, 0.0, 120.0);
+                    return done(QString("Mod Depth -> %1%").arg(g.modDepthPct, 0, 'f', 1), true);
+                }
+                if (controlId == "HAN_BTN_LEFT" || controlId == "HAN_BTN_RIGHT") {
+                    m_hanDigit = std::clamp(m_hanDigit + (controlId.endsWith("LEFT") ? 1 : -1), 0, 4);
+                    return done("Mod: posición decimal");
+                }
+                return done("Menú Mod: F1 Modo, F2 Fuente, F3 Forma, F4 Freq, F5 Profundidad");
+            }
+            if (m_hanMenu=="sweep") {
+                if (sk == 1) { setHanSweepOn(!g.sweepOn, g.sweepLog); return m_notice; }
+                if (sk == 2) { g.sweepLog = !g.sweepLog; return done(g.sweepLog ? "Sweep Type -> Log" : "Sweep Type -> Linear", true); }
+                if (sk == 3) { m_hanParam = "swstart"; return done("Sweep Start Freq (use dial)"); }
+                if (sk == 4) { m_hanParam = "swstop"; return done("Sweep Stop Freq (use dial)"); }
+                if (sk == 5) { m_hanParam = "swtime"; return done("Sweep Time (use dial)"); }
+                if (controlId == "HAN_KNOB_MAIN" && deltaSteps != 0) {
+                    m_hanAngle = std::fmod(m_hanAngle + dir * mag * 12., 360.);
+                    if (m_hanParam == "swstart") g.sweepStartHz = std::clamp(g.sweepStartHz + dir * mag * 100.0, 0.1, maxHz);
+                    else if (m_hanParam == "swstop") g.sweepStopHz = std::clamp(g.sweepStopHz + dir * mag * 500.0, 0.1, maxHz);
+                    else g.sweepTimeS = std::clamp(g.sweepTimeS + dir * mag * 0.1, 0.001, 500.0);
+                    return done(QString("Sweep: %1..%2 Hz (%3 s)").arg(g.sweepStartHz).arg(g.sweepStopHz).arg(g.sweepTimeS, 0, 'f', 2), true);
+                }
+                return done("Menú Sweep: F1 ON/OFF, F2 Lin/Log, F3 Start, F4 Stop, F5 Time");
+            }
+            if (m_hanMenu=="burst") {
+                if (sk == 1) { setHanBurstOn(!g.burstOn, QString::fromStdString(g.burstMode)); return m_notice; }
+                if (sk == 2) {
+                    g.burstMode = (g.burstMode == "TRIG") ? "INF" : (g.burstMode == "INF" ? "GAT" : "TRIG");
+                    return done("Burst Mode -> " + QString::fromStdString(g.burstMode), true);
+                }
+                if (sk == 3) { m_hanParam = "bcyc"; return done("Burst Cycles (use dial)"); }
+                if (sk == 4) { m_hanParam = "bper"; return done("Burst Period (use dial)"); }
+                if (sk == 5) {
+                    g.trigSource = (g.trigSource == "INT") ? "EXT" : (g.trigSource == "EXT" ? "MAN" : "INT");
+                    return done("Burst Trigger -> " + QString::fromStdString(g.trigSource), true);
+                }
+                if (controlId == "HAN_KNOB_MAIN" && deltaSteps != 0) {
+                    m_hanAngle = std::fmod(m_hanAngle + dir * mag * 12., 360.);
+                    if (m_hanParam == "bper") g.burstPeriodS = std::clamp(g.burstPeriodS + dir * mag * 0.002, 1e-5, 500.0);
+                    else g.burstCycles = std::clamp(g.burstCycles + dir * mag, 1, 1000000);
+                    return done(QString("Burst: %1 ciclos · T=%2 ms").arg(g.burstCycles).arg(g.burstPeriodS * 1e3, 0, 'f', 2), true);
+                }
+                return done("Menú Burst: F1 ON/OFF, F2 Modo, F3 Ciclos, F4 Período, F5 Trigger");
+            }
+            if (m_hanMenu == "sysinfo") {
+                return done("Sys Info: " + m_genVariant + QString(" (máx %1 MHz)").arg(maxHz / 1e6, 0, 'f', 0));
+            }
         }
-        auto& g = generator();
         const bool period = m_hanParam=="freq" && m_hanPeriod;
         const double factor = g.load50 ? .5 : 1.;
         const double minVpp = (g.wave=="noise" ? .01 : .002) * factor;
         if (controlId.startsWith("HAN_BTN_KEY_")) {
             const QString key = controlId.mid(12);
-            if (key=="SIGN" && m_hanEntry.isEmpty() && (m_hanParam=="offset" ||
-                (m_hanParam=="vpp" && lab::hdg3000b::allowDbm(g)))) m_hanEntry="-";
-            else if (key=="DOT" && !m_hanEntry.contains('.') && m_hanEntry.size()<11) {
+            if (key=="SIGN") {
+                const bool allowNeg = (m_hanParam=="offset" || m_hanParam=="phase" ||
+                    (m_hanParam=="vpp" && lab::hdg3000b::allowDbm(g)));
+                if (allowNeg) {
+                    if (m_hanEntry.startsWith('-')) m_hanEntry.remove(0, 1);
+                    else m_hanEntry.prepend('-');
+                }
+            } else if (key=="DOT" && !m_hanEntry.contains('.') && m_hanEntry.size()<11) {
                 if (m_hanEntry.isEmpty() || m_hanEntry=="-") m_hanEntry+="0";
                 m_hanEntry+=".";
             } else if (key.size()==1 && key[0].isDigit() && m_hanEntry.size()<11) m_hanEntry+=key;
             return done("Seleccione unidad para confirmar");
         }
         if (!m_hanEntry.isEmpty()) {
-            if (sk<0) return done("Confirme el valor o pulse Cancel");
+            if (sk<0) {
+                if (controlId == "HAN_KNOB_MAIN" && deltaSteps == 0) {
+                    // Push knob confirms numeric entry with primary unit (slot 1)
+                    return activateControlFine("HAN_SK_FREQ", 0, false);
+                }
+                return done("Confirme el valor o pulse Cancel");
+            }
             if (sk==5) { m_hanEntry.chop(1); return done("Corregir"); }
             bool ok=false; double v=m_hanEntry.toDouble(&ok);
             if (m_hanParam=="freq") {
@@ -3043,15 +3846,25 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
                 constexpr double hertz[]{1.,1e3,1e6,1e-3};
                 v *= period ? seconds[sk-1] : hertz[sk-1];
                 if (period && v>0) v=1./v;
-                ok = ok && v>=.1 && v<=5.e6;
+                ok = ok && v>=.1 && v<=maxHz;
                 if (ok) g.freq=v;
             } else if (m_hanParam=="phase") {
-                ok = ok && v>=0. && v<=360.;
-                if (ok) g.phaseDeg=std::fmod(v,360.);
+                ok = ok && v>=-360. && v<=360.;
+                if (ok) g.phaseDeg=std::fmod(std::fmod(v,360.)+360.,360.);
             } else if (m_hanParam=="duty") {
-                // Conservative teaching range; not a bandwidth specification.
-                ok = ok && g.wave=="square" && v>=1. && v<=99.;
+                ok = ok && (g.wave=="square" || g.wave=="pulse") && v>=1. && v<=99.;
                 if (ok) g.duty=v/100.;
+            } else if (m_hanParam=="symmetry") {
+                ok = ok && g.wave=="ramp" && v>=0. && v<=100.;
+                if (ok) g.rampSymmetry=v/100.;
+            } else if (m_hanParam=="edge") {
+                const double scale = (sk == 2) ? 1e-6 : 1e-9;
+                v *= scale;
+                ok = ok && g.wave=="pulse" && v>=5e-9 && v<=0.1;
+                if (ok) { g.leadEdgeS = v; g.trailEdgeS = v; }
+            } else if (m_hanParam=="harmorder") {
+                ok = ok && g.wave=="harmonic" && v>=2. && v<=16.;
+                if (ok) g.harmonicOrder = static_cast<int>(std::llround(v));
             } else if (m_hanParam=="vpp") {
                 if (sk==4) {
                     ok = ok && lab::hdg3000b::allowDbm(g);
@@ -3070,23 +3883,55 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             return done(ok?"Parámetro aplicado":"Valor fuera del rango simulado",ok);
         }
         if (sk>0) {
+            if (g.wave == "ramp" && sk == 5) {
+                m_hanParam = "symmetry"; m_hanDigit = 0; return done("Symmetry");
+            }
+            if (g.wave == "pulse" && sk == 4) {
+                m_hanParam = "duty"; m_hanDigit = 0; return done("Pulse Duty");
+            }
+            if (g.wave == "pulse" && sk == 5) {
+                m_hanParam = "edge"; m_hanDigit = 0; return done("Pulse Edge (ns)");
+            }
+            if (g.wave == "arb" && sk == 5) {
+                static const QStringList kArbs{"sinc","expfall","exprise","ecg","gauss","haversine","lorentz","dualtone"};
+                int idx = kArbs.indexOf(QString::fromStdString(g.arbPreset).toLower());
+                setHanArbPreset(kArbs.at((idx + 1) % kArbs.size()));
+                return m_notice;
+            }
+            if (g.wave == "harmonic" && sk == 4) {
+                m_hanParam = "harmorder"; m_hanDigit = 0; return done("Harmonic Order (2..16)");
+            }
+            if (g.wave == "harmonic" && sk == 5) {
+                const QString next = (g.harmonicType == "EVEN") ? "ODD" : (g.harmonicType == "ODD" ? "ALL" : "EVEN");
+                setHanHarmonic(g.harmonicOrder, next, g.harmonicAmpRatio, g.harmonicPhaseDeg);
+                return m_notice;
+            }
             m_hanParam=QStringList{"freq","vpp","offset","phase","duty"}.at(sk-1);
             m_hanDigit=sk==1 && m_hanPeriod ? -4 : 0;
             return done(keys[sk]);
         }
         if (controlId=="HAN_BTN_LEFT" || controlId=="HAN_BTN_RIGHT") {
-            const int lo=period?-9:(m_hanParam=="freq"||m_hanParam=="duty")?-1:m_hanParam=="phase"?-2:-3;
-            const int hi=period?1:m_hanParam=="freq"?6:m_hanParam=="phase"?2:1;
+            const int lo=period?-9:(m_hanParam=="freq"||m_hanParam=="duty"||m_hanParam=="symmetry")?-1:m_hanParam=="phase"?-2:-3;
+            const int hi=period?1:m_hanParam=="freq"?7:m_hanParam=="phase"?2:1;
             m_hanDigit=std::clamp(m_hanDigit+(controlId.endsWith("LEFT")?1:-1),lo,hi);
             return done("Cambio de posición decimal");
         }
         if (controlId=="HAN_KNOB_MAIN") {
+            if (deltaSteps == 0) {
+                return done(QString("Dial confirmado (%1)").arg(m_hanParam));
+            }
             const auto previous = g;
             const double delta=dir*mag*std::pow(10.,m_hanDigit);
             m_hanAngle=std::fmod(m_hanAngle+dir*mag*12.,360.);
-            if (period) g.freq=1./std::clamp(1./std::max(.1,g.freq)+delta,1./5.e6,10.);
-            else if (m_hanParam=="freq") g.freq=std::clamp(g.freq+delta,.1,5.e6);
-            else if (m_hanParam=="duty" && g.wave=="square") g.duty=std::clamp(g.duty+delta/100.,.01,.99);
+            if (period) g.freq=1./std::clamp(1./std::max(.1,g.freq)+delta,1./maxHz,10.);
+            else if (m_hanParam=="freq") g.freq=std::clamp(g.freq+delta,.1,maxHz);
+            else if (m_hanParam=="duty" && (g.wave=="square" || g.wave=="pulse")) g.duty=std::clamp(g.duty+delta/100.,.01,.99);
+            else if (m_hanParam=="symmetry" && g.wave=="ramp") g.rampSymmetry=std::clamp(g.rampSymmetry+delta/100.,0.,1.);
+            else if (m_hanParam=="edge" && g.wave=="pulse") {
+                const double nextEdge = std::clamp(g.leadEdgeS + dir * mag * 5e-9, 5e-9, 0.05);
+                g.leadEdgeS = g.trailEdgeS = nextEdge;
+            }
+            else if (m_hanParam=="harmorder" && g.wave=="harmonic") g.harmonicOrder=std::clamp(g.harmonicOrder+dir*mag,2,16);
             else if (m_hanParam=="phase") g.phaseDeg=std::fmod(std::fmod(g.phaseDeg+delta,360.)+360.,360.);
             else if (m_hanParam=="vpp") g.vpp=std::clamp(g.vpp+delta,minVpp,20.*factor);
             else if (m_hanParam=="offset") g.offset=std::clamp(g.offset+delta,-10.*factor,10.*factor);
@@ -3096,6 +3941,11 @@ QString LabBridge::activateControl(const QString& rawControlId, int deltaSteps) 
             }
             return done(period?"Period":m_hanParam,true);
         }
+    }
+    if (controlId.startsWith("GDS_SIDE_")) {
+        const QString idxStr = controlId.right(1);
+        refreshScopePanel(QString("GDS Tecla lateral S%1: abra un menú con panel lateral (Measure, Math, Trigger, Display, Utility, Bus, Ref o APP)").arg(idxStr));
+        return m_notice;
     }
     return "Control no mapeado: " + controlId;
 }
@@ -3212,9 +4062,10 @@ QString LabBridge::rcReading() const {
         return "Se necesitan CH1 y CH2 activos con ambas sondas conectadas.";
     QString result=QString("CH1 %1 Vpp    CH2 %2 Vpp").arg(fmt(y.ch1Acq.stats.vpp),fmt(y.ch2Acq.stats.vpp));
     if (!y.mathSamples.empty()) {
-        const auto op = sc.mathMode == 1 ? "-" : (sc.mathMode == 2 ? "+" : "×");
+        const auto op = sc.mathMode == 1 ? "-" : (sc.mathMode == 2 ? "+" : (sc.mathMode == 3 ? "×" : "÷"));
+        const auto unit = sc.mathMode == 3 ? "V²pp" : (sc.mathMode == 4 ? "pp" : "Vpp");
         result += QString("    M (%1%2%3) %4 %5").arg(sc.mathA).arg(op).arg(sc.mathB)
-            .arg(fmt(y.mathStats.vpp)).arg(sc.mathMode == 3 ? "V²pp" : "Vpp");
+            .arg(fmt(y.mathStats.vpp)).arg(unit);
     }
     if (y.ch1Acq.clipped || y.ch2Acq.clipped) return result+"   |   Recorte";
     if (y.ch1Acq.aliased || y.ch2Acq.aliased) return result+"   |   Aliasing";
@@ -3344,9 +4195,9 @@ QVector3D LabBridge::resolveEndpoint3D(const std::string& ep, QVector3D& outTang
         return term(ep.rfind("GEN2_",0) == 0 ? "HAN_OUT2" : "HAN_OUT1");  // inner pin and shield of the same connector
     }
     if (ep == "DMM_HI") {
-        bool isCur = m_state.dmm.lowJack;
         outTangent = QVector3D(-0.16f, 0.25f, 0.95f).normalized();
-        return term(isCur ? "GDM_MA" : "GDM_HI");
+        if (m_state.dmm.highJack && !m_state.dmm.lowJack) return term("GDM_12A");
+        return term(m_state.dmm.lowJack ? "GDM_MA" : "GDM_HI");
     }
     if (ep == "DMM_LO") {
         outTangent = QVector3D(-0.16f, 0.25f, 0.95f).normalized();
@@ -5822,12 +6673,13 @@ QVariantList LabBridge::connectionTraces() const {
     QString state;
     if (!dmmProbes()) state = dmmProbesDetached() ? "Sin puntas" : "Falta una punta";
     else if (dm.lowJack && dm.fuseOpen) state = "Fusible de mA abierto";
+    else if (dm.highJack && dm.fuse12AOpen) state = "Fusible de 12 A abierto";
     else if (node(dm.probeR) == node(dm.probeB)) state = "Mismo nodo";
-    else if (m_output.jackMismatch) state = dm.lowJack ? "Borne incorrecto · shunt conectado" : "Borne incorrecto";
+    else if (m_output.jackMismatch) state = (dm.lowJack || dm.highJack) ? "Borne incorrecto · shunt conectado" : "Borne incorrecto";
     else state = m_output.dmmConnected ? "Entrada conectada" : "Entrada no confirmada";
     for (const bool red : {true, false}) {
         const auto& end = red ? dm.probeR : dm.probeB;
-        const QString jack = red ? (dm.lowJack ? "mA" : "V") : "COM";
+        const QString jack = red ? (dm.highJack ? "12A" : (dm.lowJack ? "mA" : "V")) : "COM";
         const auto& touch=red ? m_redTouch : m_blackTouch;
         const auto destination=touch.part.empty() ? label(end) : touch.label()+" · "+label(end);
         append(red ? "gdm:red" : "gdm:com", "GDM · " + jack, destination,
@@ -5898,21 +6750,28 @@ void LabBridge::resetPanelState() {
     endPanelHold(true);
     m_hanEntry.clear(); m_hanMenu.clear(); m_hanChannel = 1; m_hanDigit = 0;
     m_hanHelp.clear(); m_hanPeriod = false; m_hanAngle = 0.; m_hanParam = "freq";
+    m_hanTrigFlash = false;
+    m_dmmPower = true;
+    m_dmmTrigFrozen = false;
     m_dmmHeld = m_dmmShift = m_dmmSecond = false;
     m_peak.clearPanel();
     m_reference = {};
     m_compare.reset();
+    m_math.reset();
+    m_dmmMenu.close();
     m_level = {};
     m_level.selectOhms(m_state.dmm.dbmRefOhms);
     m_mathMenu=false; m_mathAdjust=0;
     m_measures = {};
+    m_gdsActiveChannel = 1;
+    m_zoomPlayTimer.stop();
     m_gdsPower = true;
     m_gdsAtlasOverlay = false;
     m_gdsProbeCompConnected = false;
     m_gdsExtTrigConnected = false;
     m_gdsPopup.clear();
     m_gdsModel.resetDefault();
-    m_psuView = m_psuLock = m_forceTrigger = m_triggerMenu = false;
+    m_psuView = m_psuLock = m_psuFineStep = m_forceTrigger = m_triggerMenu = false;
     m_psuBlink.stop();
     m_psuSetup = PsuSetup::None;
     m_psuFour = true;
@@ -6079,8 +6938,11 @@ void LabBridge::setDmmMode(const QString& mode) {
     m_peak.reset(m_state.dmm);
     m_reference.reset(m_state.dmm);
     m_compare.reset();
+    m_math.reset();
+    m_dmmMenu.close();
     m_level.clear();
     m_dmmShift = false;
+    m_dmmTrigFrozen = false;
     if (dmmMode() != mode) {
         m_dmmSecond = false; m_state.dmm.secondary.clear();
         m_state.dmm.hold = m_state.dmm.rel = false;
@@ -6088,6 +6950,347 @@ void LabBridge::setDmmMode(const QString& mode) {
     }
     m_state.dmm.mode = mode.toStdString();
     recompute(QString("GDM-8341 -> %1").arg(mode));
+}
+
+void LabBridge::setDmmHold(bool on) {
+    if (!m_dmmPower) return;
+    if (!on) {
+        m_state.dmm.hold = false;
+        m_dmmHeld = false;
+        refreshDmmPanel("GDM: lectura continua");
+    } else {
+        toggleDmmFlag("hold");
+    }
+}
+
+void LabBridge::toggleDmmLevel(bool relativeDb) {
+    if (!m_dmmPower) return;
+    const auto& d = m_state.dmm;
+    if (d.hold || d.rel || d.minMaxActive || m_math.open() || m_compare.active() || !d.secondary.empty()) {
+        refreshDmmPanel("GDM: salga de HOLD, REL, MATH, COMP, MX/MN o la lectura dual antes de medir niveles");
+        return;
+    }
+    const bool ok = m_level.press(relativeDb, d.mode, m_output.dmmMain, m_output.dmmConnected);
+    refreshDmmPanel(!ok ? QStringLiteral("GDM: seleccione DCV o ACV con lectura válida; dB requiere señal no nula") :
+              m_level.active() ? QString("GDM: %1").arg(QString::fromStdString(m_level.primary().unit)) :
+              QStringLiteral("GDM: tensión medida"));
+}
+
+void LabBridge::cycleDmmRate() {
+    if (!m_dmmPower) return;
+    static constexpr char kRates[3] = {'S', 'M', 'F'};
+    int idx = 1;
+    for (int i = 0; i < 3; ++i) if (m_state.dmm.detRate == kRates[i]) idx = i;
+    m_state.dmm.detRate = kRates[(idx + 1) % 3];
+    const QString rLabel = (m_state.dmm.detRate == 'S') ? "Slow (2.5 rdg/s)"
+                         : (m_state.dmm.detRate == 'F' ? "Fast (40 rdg/s)" : "Medium (10 rdg/s)");
+    recompute("GDM tasa de lectura -> " + rLabel);
+}
+
+void LabBridge::selectDmmJack(const QString& jack) {
+    const QString j = jack.trimmed().toUpper();
+    if (j == "MA" || j == "0.5A" || j == "500MA") {
+        m_state.dmm.lowJack = true;
+        m_state.dmm.highJack = false;
+        recompute("Entrada GDM: borne 0,5 A (fusible T0.5A)");
+    } else if (j == "12A" || j == "10A" || j == "HI_A") {
+        m_state.dmm.lowJack = false;
+        m_state.dmm.highJack = true;
+        recompute("Entrada GDM: borne 10 A / MAX 12 A (shunt 0,01 Ω)");
+    } else {
+        m_state.dmm.lowJack = false;
+        m_state.dmm.highJack = false;
+        recompute("Entrada GDM: borne V / Ω / Hz");
+    }
+}
+
+void LabBridge::toggleDmmPower() {
+    m_dmmPower = !m_dmmPower;
+    if (!m_dmmPower) {
+        m_dmmMenu.close();
+        m_math.reset();
+        m_compare.reset();
+        m_reference.cancel();
+        m_dmmShift = false;
+        m_dmmTrigFrozen = false;
+    }
+    refreshDmmPanel(m_dmmPower ? "GDM-8341 encendido" : "GDM-8341 apagado");
+}
+
+void LabBridge::toggleDmmMenu() {
+    if (!m_dmmPower) return;
+    m_dmmMenu.toggle();
+    refreshDmmPanel(QString::fromStdString(m_dmmMenu.statusSummary(m_state.dmm)));
+}
+
+void LabBridge::triggerDmmNow() {
+    if (!m_dmmPower) return;
+    if (m_state.dmm.trigExt) {
+        m_dmmTrigFrozen = false;
+        recompute("GDM TRIG: muestra única adquirida (EXT)");
+        m_dmmTrigSnapshot = m_output.dmmMain;
+        m_dmmTrigFrozen = true;
+        refreshDmmPanel("GDM TRIG: muestra única retenida (EXT)");
+    } else {
+        recompute("GDM TRIG: lectura disparada (INT)");
+    }
+}
+
+void LabBridge::toggleDmmMath() {
+    if (!m_dmmPower) return;
+    if (m_math.open()) {
+        m_math.reset();
+        refreshDmmPanel("GDM: MATH desactivado");
+    } else if (!m_level.active() && !m_dmmSecond && !m_compare.active() &&
+               m_math.begin(m_state.dmm, m_output.dmmMain, m_output.dmmConnected)) {
+        refreshDmmPanel("GDM MATH: MX+B / 1/X / REF% · ↑↓ elegir · Enter confirmar · SHIFT salir");
+    } else {
+        refreshDmmPanel("GDM: MATH requiere lectura válida sin HOLD, REL, MX/MN, COMP, niveles ni dual");
+    }
+}
+
+void LabBridge::toggleDmmComp() {
+    if (!m_dmmPower) return;
+    if (m_compare.active()) {
+        m_compare.reset();
+        refreshDmmPanel("GDM: comparación desactivada");
+    } else {
+        const bool ok = !m_level.active() && !m_dmmSecond && !m_math.open() &&
+            m_compare.begin(m_state.dmm, m_output.dmmMain, m_output.dmmConnected);
+        refreshDmmPanel(ok ? "GDM: límite HIGH · ◁ ▷ elegir, ↑ ↓ ajustar, 2ND ±, Enter guardar, SHIFT cancelar" :
+                             "GDM: COMP requiere entrada válida sin REL, HOLD, MATH, niveles, MX/MN ni dual");
+    }
+}
+
+void LabBridge::togglePsuPower() {
+    m_psuBlink.stop();
+    m_psuSetup = PsuSetup::None;
+    m_psuPower = !m_psuPower;
+    m_psuView = m_psuLock = false;
+    m_state.psu.on = m_psuPower && m_psuStartup;
+    recompute(!m_psuPower ? "GPE apagada. Arrastre SET VIEW u ON/OFF a POWER para configurar" :
+              (m_state.psu.on ? "GPE: arranque con salida ON" : "GPE: conectado, salida OFF"));
+}
+
+void LabBridge::togglePsuSetView() {
+    if (!m_psuPower || psuSettingUp()) return;
+    m_psuView = m_state.psu.on && !m_psuView;
+    recompute(m_psuView ? "GPE: consignas V/I" : "GPE: lectura de salida");
+}
+
+void LabBridge::togglePsuLock() {
+    if (!m_psuPower || psuSettingUp()) return;
+    m_psuView = false;
+    m_psuLock = !m_psuLock;
+    if (!m_psuLock) m_state.psu.on = false;
+    recompute(m_psuLock ? "GPE: V bloqueado (KEY LOCK)" : "GPE: desbloqueado, salida OFF");
+}
+
+void LabBridge::togglePsuFineStep() {
+    if (!m_psuPower || psuSettingUp()) return;
+    m_psuFineStep = !m_psuFineStep;
+    m_notice = m_psuFineStep
+        ? (m_psuFour ? "GPE-2323 paso FINO (0.01 V / 0.001 A)" : "GPE-2323 paso FINO (0.1 V / 0.01 A)")
+        : "GPE-2323 paso GRUESO (0.5 V / 0.05 A)";
+    ++m_tick;
+    emit stateChanged();
+}
+
+void LabBridge::setPsuFourDigits(bool four) {
+    if (m_psuFour == four) return;
+    m_psuFour = four;
+    if (m_psuTex) m_psuTex->updateFromImage(paintPsuScreen(m_state, m_output, this));
+    m_notice = m_psuFour ? "GPE-2323 resolución LCD: 4 dígitos (0.01 V / 0.001 A)"
+                         : "GPE-2323 resolución LCD: 3 dígitos (0.1 V / 0.01 A)";
+    ++m_tick;
+    emit stateChanged();
+}
+
+void LabBridge::setPsuStartupOn(bool on) {
+    m_psuStartup = on;
+    m_notice = m_psuStartup ? "GPE-2323 arranque: salida ON al encender"
+                            : "GPE-2323 arranque: salida OFF al encender";
+    emit stateChanged();
+}
+
+void LabBridge::setPsuRippleMv(double mv) {
+    if (!std::isfinite(mv)) return;
+    m_state.psu.rippleVrms = std::clamp(mv, 0.0, 200.0) * 1e-3;
+    recompute(QString("GPE-2323 ripple AC -> %1 mVrms").arg(m_state.psu.rippleVrms * 1e3, 0, 'f', 1));
+}
+
+void LabBridge::setGdsActiveChannel(int ch) {
+    m_gdsActiveChannel = (ch == 2) ? 2 : 1;
+    refreshScopePanel(QString("GDS canal activo -> CH%1").arg(m_gdsActiveChannel));
+}
+
+double LabBridge::hanMaxFreqHz() const {
+    const QString v = m_genVariant.toUpper();
+    if (v.contains("3015")) return 15e6;
+    if (v.contains("3025")) return 25e6;
+    if (v.contains("3040") || v.contains("3042")) return 40e6;
+    if (v.contains("3060") || v.contains("3062")) return 60e6;
+    if (v.contains("3080") || v.contains("3082")) return 80e6;
+    return 100e6;
+}
+
+void LabBridge::setHanModMode(const QString& mode) {
+    if (!m_state.genPower) return;
+    const QString m = mode.trimmed().toLower();
+    static const QStringList kAllowed{"none","am","dsbam","fm","pm","ask","fsk","3fsk","4fsk","psk","bpsk","qpsk","osk","pwm"};
+    if (!kAllowed.contains(m)) return;
+    auto& g = generator();
+    g.modMode = m.toStdString();
+    if (m != "none") { g.sweepOn = false; g.burstOn = false; }
+    recompute(QString("Hantek CH%1 Modulación -> %2").arg(m_hanChannel).arg(m.toUpper()));
+}
+
+void LabBridge::setHanSweepOn(bool on, bool logSweep) {
+    if (!m_state.genPower) return;
+    auto& g = generator();
+    g.sweepOn = on;
+    g.sweepLog = logSweep;
+    if (on) { g.burstOn = false; g.modMode = "none"; }
+    recompute(QString("Hantek CH%1 Sweep %2 (%3)").arg(m_hanChannel).arg(on ? "ON" : "OFF", logSweep ? "Log" : "Linear"));
+}
+
+void LabBridge::setHanBurstOn(bool on, const QString& burstMode) {
+    if (!m_state.genPower) return;
+    auto& g = generator();
+    g.burstOn = on;
+    const QString bm = burstMode.trimmed().toUpper();
+    if (bm == "TRIG" || bm == "INF" || bm == "GAT") g.burstMode = bm.toStdString();
+    if (on) { g.sweepOn = false; g.modMode = "none"; }
+    recompute(QString("Hantek CH%1 Burst %2 (%3)").arg(m_hanChannel).arg(on ? "ON" : "OFF", QString::fromStdString(g.burstMode)));
+}
+
+void LabBridge::triggerHanManual() {
+    if (!m_state.genPower) return;
+    auto& g = generator();
+    ++g.manualTrigSeq;
+    m_hanTrigFlash = true;
+    recompute(QString("Hantek CH%1 Trigger manual #%2").arg(m_hanChannel).arg(g.manualTrigSeq));
+    QTimer::singleShot(350, this, [this]() {
+        if (m_hanTrigFlash) {
+            m_hanTrigFlash = false;
+            refreshHantekScreen();
+            ++m_tick;
+            emit stateChanged();
+        }
+    });
+}
+
+void LabBridge::toggleHanCounter() {
+    if (!m_state.genPower) return;
+    m_state.genCounterOn = !m_state.genCounterOn;
+    recompute(m_state.genCounterOn ? "Hantek Counter 80 MHz ON" : "Hantek Counter OFF");
+}
+
+void LabBridge::copyHanChannel() {
+    if (!m_state.genPower) return;
+    if (m_hanChannel == 1) {
+        const bool wasOn = m_state.gen2.on;
+        m_state.gen2 = m_state.gen;
+        m_state.gen2.on = wasOn;
+        recompute("Hantek: configuración CH1 copiada a CH2 (CH1=CH2)");
+    } else {
+        const bool wasOn = m_state.gen.on;
+        m_state.gen = m_state.gen2;
+        m_state.gen.on = wasOn;
+        recompute("Hantek: configuración CH2 copiada a CH1 (CH2=CH1)");
+    }
+}
+
+void LabBridge::setHanSyncOut(bool on) {
+    if (!m_state.genPower) return;
+    generator().syncOut = on;
+    recompute(QString("Hantek CH%1 Sync Out -> %2").arg(m_hanChannel).arg(on ? "ON" : "OFF"));
+}
+
+void LabBridge::setHanRampSymmetry(double sym) {
+    if (!m_state.genPower || !std::isfinite(sym)) return;
+    generator().rampSymmetry = std::clamp(sym, 0.0, 1.0);
+    recompute(QString("Hantek CH%1 Ramp Symmetry -> %2%").arg(m_hanChannel).arg(generator().rampSymmetry * 100.0, 0, 'f', 1));
+}
+
+void LabBridge::setHanPulseEdges(double leadS, double trailS) {
+    if (!m_state.genPower || !std::isfinite(leadS) || !std::isfinite(trailS)) return;
+    auto& g = generator();
+    g.leadEdgeS = std::clamp(leadS, 5e-9, 0.1);
+    g.trailEdgeS = std::clamp(trailS, 5e-9, 0.1);
+    recompute(QString("Hantek CH%1 Pulse Edges -> %2/%3 ns").arg(m_hanChannel)
+              .arg(g.leadEdgeS * 1e9, 0, 'f', 1).arg(g.trailEdgeS * 1e9, 0, 'f', 1));
+}
+
+void LabBridge::setHanArbPreset(const QString& preset) {
+    if (!m_state.genPower || preset.trimmed().isEmpty()) return;
+    generator().arbPreset = preset.trimmed().toLower().toStdString();
+    recompute(QString("Hantek CH%1 Arb Preset -> %2").arg(m_hanChannel).arg(preset.trimmed()));
+}
+
+void LabBridge::setHanHarmonic(int order, const QString& type, double ampRatio, double phaseDeg) {
+    if (!m_state.genPower) return;
+    auto& g = generator();
+    g.harmonicOrder = std::clamp(order, 2, 16);
+    const QString t = type.trimmed().toUpper();
+    if (t == "EVEN" || t == "ODD" || t == "ALL") g.harmonicType = t.toStdString();
+    if (std::isfinite(ampRatio)) g.harmonicAmpRatio = std::clamp(ampRatio, 0.0, 1.0);
+    if (std::isfinite(phaseDeg)) g.harmonicPhaseDeg = std::fmod(std::fmod(phaseDeg, 360.0) + 360.0, 360.0);
+    recompute(QString("Hantek CH%1 Harmonic N=%2 (%3)").arg(m_hanChannel).arg(g.harmonicOrder).arg(QString::fromStdString(g.harmonicType)));
+}
+
+void LabBridge::storeHanSlot(int slot) {
+    const int idx = std::clamp(slot, 1, 10) - 1;
+    m_hanStoreSlot = idx + 1;
+    m_hanSavedCh1[static_cast<std::size_t>(idx)] = m_state.gen;
+    m_hanSavedCh2[static_cast<std::size_t>(idx)] = m_state.gen2;
+    m_hanSavedValid[static_cast<std::size_t>(idx)] = true;
+    m_notice = QString("Hantek: setup guardado en slot S%1").arg(m_hanStoreSlot);
+    refreshHantekScreen();
+    ++m_tick;
+    emit stateChanged();
+}
+
+void LabBridge::recallHanSlot(int slot) {
+    const int idx = std::clamp(slot, 1, 10) - 1;
+    m_hanStoreSlot = idx + 1;
+    if (!m_hanSavedValid[static_cast<std::size_t>(idx)]) {
+        m_notice = QString("Hantek: slot S%1 vacío (use Store primero)").arg(m_hanStoreSlot);
+        refreshHantekScreen();
+        emit stateChanged();
+        return;
+    }
+    m_state.gen = m_hanSavedCh1[static_cast<std::size_t>(idx)];
+    m_state.gen2 = m_hanSavedCh2[static_cast<std::size_t>(idx)];
+    recompute(QString("Hantek: setup recuperado desde slot S%1").arg(m_hanStoreSlot));
+}
+
+QVariantMap LabBridge::firmwareVmTouch(const QString& profileId, int x, int y) {
+    const QString pid = profileId.trimmed().toLower();
+    const int cx = std::clamp(x, 0, 479);
+    const int cy = std::clamp(y, 0, 319);
+    bool ok = false;
+    QString via;
+    if (pid == QLatin1String("nanovna_h4")) {
+        if (m_vnaFirmware && m_vnaFirmware->isConnected()) {
+            ok = m_vnaFirmware->sendTouch(cx, cy, QStringLiteral("tap"));
+            via = QStringLiteral("vna_touch_rpc");
+            m_notice = QStringLiteral("NanoVNA-H4 táctil (%1, %2)").arg(cx).arg(cy);
+        } else {
+            m_notice = QStringLiteral("NanoVNA-H4: inicie el firmware real para usar la pantalla táctil");
+        }
+        emit stateChanged();
+    } else if (pid == QLatin1String("tinysa_ultra")) {
+        if (m_fwBus && m_fwBus->sendTouch(QStringLiteral("tinysa_ultra"), cx, cy, QStringLiteral("tap"))) {
+            ok = true;
+            via = QStringLiteral("sa_touch_rpc");
+            m_notice = QStringLiteral("tinySA Ultra táctil (%1, %2)").arg(cx).arg(cy);
+        } else {
+            m_notice = QStringLiteral("tinySA Ultra: inicie el firmware real para usar la pantalla táctil");
+        }
+        emit stateChanged();
+    }
+    return {{"ok", ok}, {"profile", pid}, {"x", cx}, {"y", cy}, {"via", via}};
 }
 
 void LabBridge::setDmmProbes(bool on) {
@@ -6150,6 +7353,10 @@ bool LabBridge::replaceDmm2FuseNow() {
 void LabBridge::toggleDmmFlag(const QString& flag) {
     if (m_compare.active()) {
         refreshDmmPanel("GDM: cierre COMP antes de REL o HOLD");
+        return;
+    }
+    if (m_math.open()) {
+        refreshDmmPanel("GDM: salga de MATH con SHIFT + MX/MN antes de REL o HOLD");
         return;
     }
     if (m_reference.editing() || (flag=="hold" && m_state.dmm.rel)) {
@@ -6257,19 +7464,58 @@ void LabBridge::sustainControl(const QString& control) {
 
 // In order of the six physical keys. A blank label has no action.
 QStringList LabBridge::hanSoftkeys() const {
-    if (m_hanMenu=="wave") return {"Return","Sine","Square","Triangle","Ramp","Noise"};
-    if (m_hanMenu=="utility") return {"Return","CH1 Set","CH2 Set","Units","",""};
-    if (m_hanMenu=="load") return {"Return",genLoad50()?"Imped\n50 Ω":"Imped\nHighZ","","","",""};
+    if (m_hanMenu=="wave") return {"Return","Sine","Square","Triangle","Ramp","More 1/2"};
+    if (m_hanMenu=="wave2") return {"Return","Pulse","Noise","Arb","Harmonic","DC"};
+    if (m_hanMenu=="utility") return {"Return","CH1 Set","CH2 Set","Units","Counter","More 1/2"};
+    if (m_hanMenu=="utility2") return {"Return","Store/Rec",m_state.genClockExt?"Clock\nEXT":"Clock\nINT",
+                                       m_state.genStartupLast?"Start\nLast":"Start\nDef",
+                                       QString("Light\n%1/5").arg(m_state.genBrightness),"Sys Info"};
+    if (m_hanMenu=="load") return {"Return",genLoad50()?"Imped\n50 Ω":"Imped\nHighZ",
+                                   generator().syncOut?"Sync\nON":"Sync\nOFF","CH1=CH2","",""};
     if (m_hanMenu=="units") return {"Return",m_hanPeriod?"Period\n→ Freq":"Freq\n→ Period","","","",""};
+    if (m_hanMenu=="counter") return {"Return",m_state.genCounterOn?"Counter\nON":"Counter\nOFF",
+                                      m_state.genCounterAcCoupling?"Coupl\nAC":"Coupl\nDC",
+                                      m_state.genCounterHfReject?"HF Rej\nON":"HF Rej\nOFF","",""};
+    if (m_hanMenu=="store") return {"Return","Slot -","Slot +","Store","Recall",""};
+    if (m_hanMenu=="sysinfo") return {"Return","","","","",""};
+    if (m_hanMenu=="mod") {
+        const auto& g = generator();
+        return {"Return", QString("Type\n%1").arg(QString::fromStdString(g.modMode).toUpper()),
+                QString("Src\n%1").arg(QString::fromStdString(g.trigSource)),
+                QString("Shape\n%1").arg(QString::fromStdString(g.modShape)),
+                "ModFreq", "Depth/Dev"};
+    }
+    if (m_hanMenu=="sweep") {
+        const auto& g = generator();
+        return {"Return", g.sweepOn ? "Sweep\nON" : "Sweep\nOFF",
+                g.sweepLog ? "Type\nLog" : "Type\nLin", "Start\nFreq", "Stop\nFreq", "Sweep\nTime"};
+    }
+    if (m_hanMenu=="burst") {
+        const auto& g = generator();
+        return {"Return", g.burstOn ? "Burst\nON" : "Burst\nOFF",
+                QString("Mode\n%1").arg(QString::fromStdString(g.burstMode)),
+                "Cycles", "Period", QString("Trig\n%1").arg(QString::fromStdString(g.trigSource))};
+    }
     if (!m_hanEntry.isEmpty()) {
         if (m_hanParam=="freq" && m_hanPeriod) return {"Cancel","s","ms","µs","ns","Delete"};
         if (m_hanParam=="freq") return {"Cancel","Hz","kHz","MHz","mHz","Delete"};
         if (m_hanParam=="offset") return {"Cancel","V","mV","","","Delete"};
+        if (m_hanParam=="edge") return {"Cancel","ns","µs","","","Delete"};
+        if (m_hanParam=="harmorder") return {"Cancel","Order","","","","Delete"};
         if (m_hanParam=="vpp") return {"Cancel","Vpp","mVpp",genWave()=="sine"?"Vrms":"",
                                        lab::hdg3000b::allowDbm(generator())?"dBm":"","Delete"};
-        return {"Cancel",m_hanParam=="duty"?"%":"deg","","","", "Delete"};
+        return {"Cancel",(m_hanParam=="duty" || m_hanParam=="symmetry")?"%":"deg","","","", "Delete"};
     }
-    return {"Return",m_hanPeriod?"Period":"Frequency","Amplitude","Offset","Phase",genWave()=="square"?"Duty":""};
+    const QString w = genWave();
+    const QString fLbl = m_hanPeriod ? "Period" : "Frequency";
+    if (w == "square")   return {"Return", fLbl, "Amplitude", "Offset", "Phase", "Duty"};
+    if (w == "ramp")     return {"Return", fLbl, "Amplitude", "Offset", "Phase", "Symmetry"};
+    if (w == "pulse")    return {"Return", fLbl, "Amplitude", "Offset", "Duty", "Edge"};
+    if (w == "arb")      return {"Return", fLbl, "Amplitude", "Offset", "Phase", "Arb Type"};
+    if (w == "harmonic") return {"Return", fLbl, "Amplitude", "Offset", "Order", "HarmType"};
+    if (w == "dc")       return {"Return", "", "", "Offset", "", ""};
+    if (w == "noise")    return {"Return", "", "Amplitude", "Offset", "", ""};
+    return {"Return", fLbl, "Amplitude", "Offset", "Phase", ""};
 }
 
 void LabBridge::selectHanChannel(int channel) {
@@ -6343,21 +7589,24 @@ void LabBridge::setPsuFull(bool on, int mode, double ch1V, double ch1I, double c
     auto& ps = m_state.psu;
     mode = std::clamp(mode,0,2);
     const bool changed = mode != ps.mode;
+    const bool outChanged = on != ps.on;
     if (changed) {
         ps.mode = mode;
         if (mode != 0) m_leftIn = mode == 2;
         on = false; // manual p.25: tracking transitions disable output
+        m_psuLock = false;
+        m_psuView = false;
     } else {
         if (!m_psuLock) ps.voltage = std::clamp(ch1V,0.,32.);
         ps.ilimit = lab::PsuState::limitA(ch1I);
         if (mode == 0 && !m_psuLock) ps.ch2Voltage = std::clamp(ch2V,0.,32.);
         if (mode != 2) ps.ch2Ilimit = lab::PsuState::limitA(ch2I);
+        if (outChanged) m_psuView = false;
     }
     ps.on = on;
-    m_psuView = false;
     const char* mname = m_state.psu.mode == 1 ? "Series" : (m_state.psu.mode == 2 ? "Parallel" : "Independent");
     recompute(QString("GPE-2323 %1 | CH1=%2V CH2=%3V | %4").arg(on ? "ON" : "OFF")
-              .arg(m_state.psu.voltage, 0, 'f', 1).arg(psuCh2Voltage(), 0, 'f', 1).arg(mname));
+              .arg(m_state.psu.voltage, 0, 'f', 2).arg(psuCh2Voltage(), 0, 'f', 2).arg(mname));
 }
 
 bool LabBridge::addComponent(const QString& kind, const QString& a, const QString& b, double nominal) {
@@ -6948,9 +8197,9 @@ void LabBridge::refreshScopeCursors(const QString& message) {
 }
 
 void LabBridge::setScopeMathMode(int mode) {
-    m_state.scope.mathMode = std::max(0, std::min(3, mode));
+    m_state.scope.mathMode = std::max(0, std::min(4, mode));
     if (m_state.scope.mathMode) m_state.scope.fftOn=false;
-    static const char* kMathNames[4] = {"OFF", "CH1-CH2", "CH1+CH2", "CH1*CH2"};
+    static const char* kMathNames[5] = {"OFF", "CH1-CH2", "CH1+CH2", "CH1*CH2", "CH1/CH2"};
     recompute(QString("Math -> %1").arg(kMathNames[m_state.scope.mathMode]));
 }
 
@@ -7013,7 +8262,7 @@ bool LabBridge::setGenFullParams(bool on, const QString& wave, double freq, doub
     g.load50 = load50;
     const double factor = load50 ? .5 : 1.;
     g.on = on;
-    g.freq = std::clamp(freq,.1,5e6);
+    g.freq = std::clamp(freq,.1,hanMaxFreqHz());
     g.vpp = vpp;
     g.offset = offset;
     if (!std::isfinite(freq) || !std::isfinite(phaseDeg) || !std::isfinite(duty) ||
@@ -7935,9 +9184,9 @@ int LabBridge::scopeRefDefaultChannel() const {
 
 QVariantMap LabBridge::saveScopeReference(int slot, int sourceChannel, const QString& label) {
     QVariantMap res;
-    if (slot != 1 && slot != 2) {
+    if (slot < 1 || slot > 4) {
         res["ok"] = false;
-        res["error"] = "Slot de referencia invalido (use 1 o 2).";
+        res["error"] = "Slot de referencia invalido (use 1 a 4).";
         return res;
     }
     const auto& out = displayScopeOutput();
@@ -7985,24 +9234,30 @@ QVariantMap LabBridge::saveScopeReference(int slot, int sourceChannel, const QSt
 }
 
 bool LabBridge::setScopeReferenceVisible(int slot, bool visible) {
-    if (slot != 1 && slot != 2) return false;
+    if (slot < 1 || slot > 4) return false;
     auto& ref = m_scopeRefs[static_cast<std::size_t>(slot - 1)];
     if (!ref.valid) return false;
     ref.visible = visible;
+    m_gdsModel.settings().ref[static_cast<std::size_t>(slot - 1)].display = visible;
     refreshScopePanel(QString("Referencia R%1 %2").arg(slot).arg(visible ? "visible" : "oculta"));
     return true;
 }
 
 void LabBridge::clearScopeReference(int slot) {
-    if (slot == 1 || slot == 0) m_scopeRefs[0] = ScopeRefTrace{};
-    if (slot == 2 || slot == 0) m_scopeRefs[1] = ScopeRefTrace{};
-    refreshScopePanel(slot == 0 ? QStringLiteral("Referencias R1/R2 limpiadas")
+    for (int i = 0; i < 4; ++i) {
+        if (slot == 0 || slot == i + 1) {
+            m_scopeRefs[static_cast<std::size_t>(i)] = ScopeRefTrace{};
+            m_gdsModel.settings().ref[static_cast<std::size_t>(i)].display = false;
+            m_gdsModel.settings().ref[static_cast<std::size_t>(i)].samples.clear();
+        }
+    }
+    refreshScopePanel(slot == 0 ? QStringLiteral("Referencias R1–R4 limpiadas")
                                 : QString("Referencia R%1 limpiada").arg(slot));
 }
 
 QVariantMap LabBridge::compareScopeReference(int slot, int liveChannel) const {
     QVariantMap res;
-    if (slot != 1 && slot != 2) {
+    if (slot < 1 || slot > 4) {
         res["ok"] = false;
         res["error"] = "Slot invalido";
         return res;
@@ -8053,7 +9308,7 @@ QVariantMap LabBridge::compareScopeReference(int slot, int liveChannel) const {
 }
 
 QString LabBridge::scopeRefCompareSummary() const {
-    const int slot = scopeRef1Active() ? 1 : (scopeRef2Active() ? 2 : 0);
+    const int slot = scopeRef1Active() ? 1 : (scopeRef2Active() ? 2 : (scopeRef3Active() ? 3 : (scopeRef4Active() ? 4 : 0)));
     if (slot == 0) return {};
     const auto& ref = m_scopeRefs[static_cast<std::size_t>(slot - 1)];
     const QVariantMap cmp = compareScopeReference(slot, ref.sourceChannel);

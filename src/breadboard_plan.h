@@ -38,6 +38,11 @@ struct Plan {
 };
 
 namespace detail {
+inline bool validName(const std::string& text) {
+    return !text.empty() && text.size() <= 128 && text.front() != ' ' && text.back() != ' ' &&
+           std::none_of(text.begin(), text.end(), [](unsigned char ch) { return ch < 32 || ch == 127; });
+}
+
 // Research candidate only. Never apply this result directly to a bench.
 // Plan a fresh, empty board. The two supply PinNet entries are distinct
 // physical connectors, e.g. {"PSU_CH1_NEG", "terminal", "0"}. Names like
@@ -55,10 +60,6 @@ namespace detail {
     constexpr auto negative = "PSU_CH1_NEG";
     const auto failure = [](const std::string& code, const std::string& text) {
         return Plan{false, code, text, {}, {}};
-    };
-    const auto validName = [](const std::string& text) {
-        return !text.empty() && text.size() <= 128 && text.front() != ' ' && text.back() != ' ' &&
-               std::none_of(text.begin(), text.end(), [](unsigned char ch) { return ch < 32 || ch == 127; });
     };
     if (components.empty()) return failure("empty", "Faltan componentes para el montaje.");
     if (components.size() > maxCount)
@@ -613,12 +614,61 @@ inline bool isTwoPartNonpolarRc(const std::vector<Component>& parts) {
     result.ok = true;
     return result;
 }
+
+// A three-terminal potentiometer is not a two-terminal edge. Accept only a
+// loaded divider: A/B across CH1, one resistor from W to the return. Check
+// every declared lead before assigning any holes, independently of draw order.
+[[nodiscard]] inline Plan loadedPotLayout(const std::vector<Component>& parts,
+                                          const std::vector<PinNet>& pins) {
+    constexpr auto pos = "PSU_CH1_POS", neg = "PSU_CH1_NEG";
+    const auto unsupported = [] {
+        return manual("pot_shape", "Para el divisor use un potenciómetro entre los bornes de CH1 y una R de W a CH1−.");
+    };
+    if (parts.size() != 2) return unsupported();
+    const auto& pot = parts[parts.front().kind == "POT" ? 0 : 1];
+    const auto& load = parts[parts.front().kind == "POT" ? 1 : 0];
+    if (pot.kind != "POT" || load.kind != "R") return unsupported();
+    for (const auto& p : parts)
+        if (!validName(p.id) || p.id == pos || p.id == neg)
+            return manual("invalid_id", "Identificador inválido o reservado para la fuente.");
+    if (pot.id == load.id) return manual("duplicate_id", "Componente repetido: " + pot.id + ".");
+
+    std::string plus, minus, a, b, w, ra, rb;
+    const std::map<std::pair<std::string, std::string>, std::string*> expected{
+        {{pos,"terminal"},&plus}, {{neg,"terminal"},&minus},
+        {{pot.id,"a"},&a}, {{pot.id,"b"},&b}, {{pot.id,"c"},&w},
+        {{load.id,"a"},&ra}, {{load.id,"b"},&rb}};
+    for (const auto& p : pins) {
+        const auto it = expected.find({p.id,p.pin});
+        if (it == expected.end()) return manual("pin", "Patilla no prevista: " + p.id + "." + p.pin);
+        if (!it->second->empty()) return manual("duplicate_pin", "Patilla repetida: " + p.id + "." + p.pin);
+        if (!validName(p.net)) return manual("missing_net", "Red inválida en " + p.id + "." + p.pin);
+        *it->second = p.net;
+    }
+    for (const auto& [key,net] : expected)
+        if (net->empty()) return manual("open", "Falta conectar " + key.first + "." + key.second + ".");
+    if (plus == minus) return manual("short", "Ambos bornes de CH1 están en la misma red.");
+    if (!((a == plus && b == minus) || (a == minus && b == plus)) ||
+        w == plus || w == minus || !((ra == w && rb == minus) || (ra == minus && rb == w)))
+        return unsupported();
+
+    // A-W-B in one lane at 2.54 mm pitch. The load spans six pitches
+    // transversely separated by four lanes; all sleeves use distinct holes
+    // at least two pitches from a lead. Only the return needs a jumper.
+    return {true, {}, {},
+            {{pot.id,"a",seat(4,a == plus ? 27 : 25)}, {pot.id,"b",seat(4,b == plus ? 27 : 25)},
+             {pot.id,"c",seat(4,26)}, {load.id,"a",seat(0,ra == w ? 26 : 20)},
+             {load.id,"b",seat(0,rb == w ? 26 : 20)}},
+            {{pos,seat(2,27),"0"}, {neg,seat(4,20),"1"}, {seat(2,25),seat(2,20),"4"}}};
+}
 } // namespace detail
 
 // Single public route for preview and apply. Reject all other placements
 // atomically until a layout has physical evidence as well as connectivity.
 [[nodiscard]] inline Plan plan(const std::vector<Component>& components,
                                const std::vector<PinNet>& pins) {
+    if (std::any_of(components.begin(), components.end(), [](const auto& p) { return p.kind == "POT"; }))
+        return detail::loadedPotLayout(components, pins);
     const auto graph = detail::planCandidate(components, pins);
     if (!graph.ok) return graph;
     auto candidate = detail::stageLayout(components, pins);

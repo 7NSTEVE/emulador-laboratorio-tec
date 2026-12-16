@@ -11,14 +11,18 @@ namespace lab::hdg3000b {
 enum class Limit { inside, outside, unspecified };
 
 inline Limit envelope(std::string_view wave, double hz, double pp, double dc, bool ref50) {
+    const double s = ref50 ? 1. : .5;
+    const double d = s * dc;
+    constexpr double eps = 32. * std::numeric_limits<double>::epsilon();
+    if (wave == "dc") {
+        if (!std::isfinite(dc)) return Limit::outside;
+        return (d < -5. - eps || d > 5. + eps) ? Limit::outside : Limit::inside;
+    }
     if (!std::isfinite(hz) || hz <= 0. || !std::isfinite(pp) || pp <= 0. || !std::isfinite(dc))
         return Limit::outside;
     if (hz > 10.e6 || (wave!="sine" && wave!="triangle" && wave!="ramp" && wave!="square"))
         return Limit::unspecified; // Not an approval of other modes/bands.
-    const double s = ref50 ? 1. : .5;
     const double a = s * pp;
-    const double d = s * dc;
-    constexpr double eps = 32. * std::numeric_limits<double>::epsilon();
     if (a < .001-eps || a > 10.+eps || d-a*.5 < -5.-eps || d+a*.5 > 5.+eps)
         return Limit::outside;
     return Limit::inside;

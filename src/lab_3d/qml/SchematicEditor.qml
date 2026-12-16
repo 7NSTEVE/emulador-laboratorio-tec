@@ -368,7 +368,8 @@ Popup {
     ]
     function symbol(kind) { return symbolPalette.find(s => s.id === kind) || null }
     function hasSymbol(kind) { return !!symbol(kind) }
-    function assemblable(kind) { return ["CH1","R","C","CP"].includes(kind) }
+    readonly property var quickSymbols: ["CH1","R","C","CP"]
+    function assemblable(kind) { return kind === "POT" || quickSymbols.includes(kind) }
     function polarized(kind) { return kind === "CH1" || kind === "CP" || kind === "BATTERY" }
     function diode(kind) { return ["D","LED","SCHOTTKY","ZENER"].includes(kind) }
     function bipolar(kind) { return kind === "BJT_NPN" || kind === "BJT_PNP" }
@@ -1010,12 +1011,19 @@ Popup {
             if (threeLeads(p.kind)) {
                 const open = terminals(p.kind).filter(side => openPins.includes(p.id+side))
                 const missing = open.length ? " Pin libre: "+p.id+open[0]+" ("+pinout(p.kind)[terminals(p.kind).indexOf(open[0])]+")." : ""
-                note(p.id+": el armado automático no admite tres patillas."+missing+" Se conserva el dibujo completo.",true)
-            } else note(p.id+" ("+symbol(p.kind).name+"): puede dibujarlo y guardarlo. El armado automático admite CH1, R, C y C ±. La mesa no cambió.",true)
+                note(p.id+": el armado automático no admite este transistor."+missing+" Se conserva el dibujo completo.",true)
+            } else note(p.id+" ("+symbol(p.kind).name+"): puede dibujarlo y guardarlo. Se admiten CH1, R, C, C ± y el divisor de potenciómetro con R. La mesa no cambió.",true)
             return
         }
         if (!hasSource) { note("Coloque la fuente CH1 y conecte sus dos bornes.",true); return }
-        if (pinFindings.length) { note(pinFindings[0].message+" Revise las conexiones con F7.",true); return }
+        if (pinFindings.length) {
+            const first = pinFindings[0]
+            // Disconnecting the load can leave both R and W open. Identify
+            // the missing cursor explicitly without hiding source shorts.
+            const cursor = first.open && pinFindings.find(f => f.open && f.key.endsWith(".c"))
+            note((cursor || first).message+" Revise las conexiones con F7.",true)
+            return
+        }
         const doc = documentFromDrawing()
         if (independentR === true) doc.routing = "independent-r"
         const rev = revision
@@ -1370,6 +1378,7 @@ Popup {
         if (!ready) return ""
         const out = []
         if (typeof plan.summary === "string" && plan.summary.length) out.push(plan.summary + "\n")
+        if (parts.some(p => p.kind === "POT")) out.push("Cursor W (c) al 50 % · R de W a CH1−")
         const placements = plan.assignments || []
         const jumps = plan.jumpers || []
         for (const a of placements)
@@ -1814,6 +1823,7 @@ Popup {
                     enabled: modelData.id!=="CH1" || !ed.hasSource
                     readonly property bool current: row.ListView.isCurrentItem
                     readonly property string scope: !enabled ? "Ya en la hoja" :
+                                                     modelData.id === "POT" ? "Divisor + R" :
                                                      ed.assemblable(modelData.id) ? "2D + armado" : ed.pcbAvailable ? "2D + PCB" : "Dibujo 2D"
                     Accessible.name: modelData.name+" · "+scope
                     onClicked: library.pick(modelData.id)
@@ -2108,13 +2118,13 @@ Popup {
                 objectName:"edLibrary"; text:ed.tight ? "Añadir" : ed.narrow ? "+ Símbolo" : "+ Símbolo  ·  A"
                 primary:ed.pieceCount===0 && !ed.tool
                 implicitHeight:ed.compact ? 28 : 34
-                active:ed.tool!=="" && !ed.assemblable(ed.tool)
+                active:ed.tool!=="" && !ed.quickSymbols.includes(ed.tool)
                 Accessible.name:"Añadir símbolo (A)"
                 ToolTip.visible:hovered; ToolTip.text:"Buscar en la biblioteca de símbolos (A)"
                 onClicked: library.open()
             }
             Repeater {
-                model: ["CH1","R","C","CP"]
+                model: ed.quickSymbols
                 delegate: Act {
                     id: choice
                     required property string modelData
@@ -2134,7 +2144,7 @@ Popup {
                 Accessible.name:"¿Qué se puede montar automáticamente?"
                 onClicked: {
                     ed.arm("")
-                    ed.note("CH1: hasta 10 etapas en serie. Use una R o dos R en paralelo por etapa, incluso en etapas consecutivas. Puede terminar con C o C ±. También se admite un puente de Wheatstone de cinco R. Los CI requieren un adaptador.",true)
+                    ed.note("CH1: hasta 10 etapas en serie. Use una R o dos R en paralelo por etapa, incluso en etapas consecutivas. Puede terminar con C o C ±. También: puente de Wheatstone de cinco R o potenciómetro con R de W a CH1−. Los CI requieren un adaptador.",true)
                 }
             }
             Item { Layout.fillWidth: true }
@@ -2720,7 +2730,9 @@ Popup {
                                     if (ed.threeLeads(p.kind)) {
                                         const roles=ed.pinout(p.kind)
                                         return ed.terminals(p.kind).map((s,i) => s.slice(1)+"   "+roles[i]+"   →   "+label(p.id+s)).join("\n")+
-                                            "\n\n"+ed.symbol(p.kind).hint+".\n\nGirar no cambia qué pin es cada uno. Verifique el encapsulado físico. Sin armado automático."
+                                            "\n\n"+ed.symbol(p.kind).hint+".\n\n"+
+                                            (p.kind==="POT" ? "Divisor: conecte A y B a los bornes de CH1 y una R de W a CH1−. El cursor inicia al 50 %." :
+                                             "Girar no cambia qué pin es cada uno. Verifique el encapsulado físico. Sin armado automático.")
                                     }
                                     return (sign ? "a  (+)   " : ed.diode(p.kind) ? "a  (ánodo)   " : "a   ") + label(p.id+".a") +
                                         "\n" + (sign ? "b  (−)   " : ed.diode(p.kind) ? "b  (cátodo)   " : "b   ") + label(p.id+".b")+

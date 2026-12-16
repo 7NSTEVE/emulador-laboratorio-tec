@@ -19,30 +19,53 @@
 namespace lab {
 
 struct SourceDesc {
-    enum class Type { Dc, Step, Sine, Square, Triangle, Ramp, Noise, Pulse };
-    enum class ModMode { None = 0, AM, FM, PM, FSK, PWM };
+    enum class Type { Dc, Step, Sine, Square, Triangle, Ramp, Noise, Pulse, Arb, Harmonic };
+    enum class ModMode {
+        None = 0, AM, FM, PM, FSK, PWM,
+        DSBAM, ASK, PSK, BPSK, QPSK, FSK3, FSK4, OSK
+    };
     Type type = Type::Dc;
     double value = 0.0;   // Dc
     double v0 = 0.0, v1 = 0.0, t0 = 0.0;  // Step
     double vpp = 0.0, freq = 1000.0, offset = 0.0, phaseDeg = 0.0, duty = 0.5; // ondas
     int seed = 1;         // Noise (determinista)
     double rippleVrms = 0.0; // rizado opcional no ideal (p. ej. 2 mVrms GPE-2323)
-    // Modulación, barrido y ráfaga (Hantek HDG3000B)
+    // Modulación, barrido, ráfaga, simetría, flancos, Arb y armónicos (Hantek HDG3000B)
     ModMode modMode = ModMode::None;
-    double modFreqHz = 100.0;      // frecuencia moduladora o tasa FSK (Hz)
-    double modDepthPct = 50.0;     // profundidad AM (%) [0..120]
+    std::string modShape = "sine"; // "sine", "square", "ramp", "noise"
+    double modFreqHz = 100.0;      // frecuencia moduladora o tasa FSK/ASK/PSK (Hz)
+    double modDepthPct = 50.0;     // profundidad AM / DSB-AM (%) [0..120]
     double fmDevHz = 100.0;        // desviación FM (Hz)
-    double pmDevDeg = 90.0;        // desviación PM (deg)
+    double pmDevDeg = 90.0;        // desviación PM / PSK / BPSK (deg)
     double fskHopFreqHz = 2000.0;  // frecuencia de salto FSK (Hz)
+    double fskHop2FreqHz = 3000.0; // 3FSK / 4FSK segundo salto (Hz)
+    double fskHop3FreqHz = 4000.0; // 4FSK tercer salto (Hz)
+    double askAmpVpp = 1.0;        // amplitud estado bajo ASK (Vpp)
+    double oskTimeS = 0.005;       // tiempo de oscilación OSK (s, defecto 5 ms a 100 Hz)
     double pwmDevDuty = 0.2;       // desviación ciclo útil PWM [0..0.49]
+    double rampSymmetry = 1.0;     // simetría de rampa [0.0..1.0]; 1.0 conserva diente de sierra clásico
+    double leadEdgeS = 0.0;        // flanco ascendente Pulse (s)
+    double trailEdgeS = 0.0;       // flanco descendente Pulse (s)
     bool sweepOn = false;
     bool sweepLog = false;
     double sweepStartHz = 100.0;
     double sweepStopHz = 1000.0;
     double sweepTimeS = 0.01;
+    double sweepRetTimeS = 0.0;
+    double sweepHoldTimeS = 0.0;
     bool burstOn = false;
     int burstCycles = 3;
     double burstPeriodS = 0.01;
+    double burstPhaseDeg = 0.0;
+    std::string burstMode = "TRIG"; // "TRIG" (N-Cycle), "INF" (Infinite), "GAT" (Gated)
+    bool gatePolarityPos = true;
+    std::string trigSource = "INT"; // "INT", "EXT", "MAN", "BUS"
+    int manualTrigSeq = 0;          // contador de disparos manuales [Trigger] / *TRG
+    std::string arbPreset = "sinc"; // "sinc","expfall","exprise","ecg","gauss","haversine","lorentz","dualtone"
+    int harmonicOrder = 3;          // orden armónico 2..16
+    std::string harmonicType = "ALL"; // "ALL", "EVEN", "ODD"
+    double harmonicAmpRatio = 0.3;  // relación de amplitud armónica 0..1
+    double harmonicPhaseDeg = 0.0;  // fase armónica 0..360
 };
 
 struct Element {
@@ -134,9 +157,10 @@ struct TraceStats {
 };
 
 enum class ScopeCoupling { DC = 0, AC = 1, GND = 2 };
-enum class TrigSlope { Rising = 0, Falling = 1 };
+enum class TrigSlope { Rising = 0, Falling = 1, Either = 2 };
 enum class TrigMode { Auto = 0, Normal = 1 };
 enum class ScopeAcqMode { Sample = 0, PeakDetect = 1, Average = 2, HighRes = 3 };
+enum class FftWindow { Hanning = 0, Hamming = 1, Blackman = 2, Rectangular = 3 };
 
 struct ScopeAcqConfig {
     double voltsPerDiv = 2.0;
@@ -151,8 +175,13 @@ struct ScopeAcqConfig {
     double trigLevel = 0.0;     // en unidades de entrada (antes de escala de sonda en pantalla) o mostradas si trigOnDisplay
     TrigSlope trigSlope = TrigSlope::Rising;
     TrigMode trigMode = TrigMode::Auto;
+    int trigCoupling = 0;       // 0=DC, 1=AC, 2=HFRej, 3=LFRej, 4=NoiseRej
+    double trigHoldoffS = 0.0;  // tiempo de holdoff de disparo (s)
+    int trigType = 0;           // 0=Edge, 1=PulseWidth, 2=Video, 3=Delay, 4=Runt, 5=Timeout
+    double trigPulseWidthS = 1e-4;
     double expectedSignalMaxFreqHz = 0.0; // para detección explícita de aliasing (< f_s / 2)
     ScopeAcqMode acqMode = ScopeAcqMode::Sample;
+    int averageCount = 4;       // 2..256 promedios en modo Average
 };
 
 struct ScopeAcqResult {
@@ -171,11 +200,12 @@ struct ScopeAcqResult {
 struct FFTResult {
     std::vector<double> freqs;
     std::vector<double> magDb;
+    std::vector<double> magLinear;
     double peakFreq = 0.0;
     double peakDb = -120.0;
 };
 
-enum class DmmMode { DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ, DBM, DCACV };
+enum class DmmMode { DCV, ACV, DCI, ACI, OHM, CONT, DIODE, CAP, FREQ, DBM, DCACV, DCACI };
 
 struct DmmReading {
     double value = 0.0;
@@ -271,10 +301,10 @@ TraceStats analyzeTrace(const std::vector<double>& y, double dt);
 
 // Cadena metrológica GDS-1202B y GDM-8341
 ScopeAcqResult acquireScopeChannel(const std::vector<double>& rawTrace, double dt, const ScopeAcqConfig& cfg);
-FFTResult computeFFT(const std::vector<double>& y, double dt);
+FFTResult computeFFT(const std::vector<double>& y, double dt, FftWindow win = FftWindow::Hanning);
 double dmmShuntOhms(double rangeFullScaleA);
-double dmmInputOhms(double rangeFullScaleV);
-DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale = 0.0);
+double dmmInputOhms(double rangeFullScaleV, bool highInputZ = false);
+DmmReading measureDmm(double rawValue, DmmMode mode, double manualFullScale = 0.0, double contThresholdOhms = 10.0);
 DmmReading measureDmmDbm(double rmsVolts, double refOhms = 600.0);
 ThermalResult computeThermal(double voltageV, double currentA, double ratedPowerW, double rThetaJA = 220.0, double ambientC = 25.0);
 

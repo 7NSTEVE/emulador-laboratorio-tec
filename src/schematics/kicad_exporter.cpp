@@ -3184,9 +3184,48 @@ struct PadGeomSpec {
     double corner = .25; // first pad: 0=rect, .5=round, otherwise roundrect ratio
     bool libraryPads = false;
     std::optional<PcbCourtyard> courtyard{};
+    bool sot23 = false;
 };
+constexpr std::string_view sot23Footprint = "Package_TO_SOT_SMD:SOT-23";
+
+// Schematics only need electrical pins. An NC land still exists (e.g. BZX84
+// pad 2): include it in placement and clearance, not the logical netlist.
+ResolvedBench resolvePcbBench(const lab::LabBenchState& st,
+                              const std::map<std::string,std::string>& footprints) {
+    auto rb = resolveBench(st, footprints);
+    for (auto& d : rb.comps) {
+        if (d.footprint != sot23Footprint) continue;
+        for (const char* n : {"1","2","3"}) {
+            if (std::none_of(d.pins.begin(),d.pins.end(),[&](const auto& p){return p.number==n;}))
+                d.pins.push_back({n,"NC","","","",true});
+        }
+        if (d.pins.size()!=3)
+            throw std::invalid_argument(d.ref + ": patillas incompatibles con SOT-23.");
+    }
+    return rb;
+}
+
+struct PadSite {
+    double x, y;
+    std::size_t rank; // left-to-right escape order, NOT the electrical pin number
+};
+PadSite padSite(const PadGeomSpec& pg, std::size_t slot, const std::string& number) {
+    if (pg.sot23) {
+        // KiCad 10 Package_TO_SOT_SMD:SOT-23. Translate to pin 1 then
+        // (x,y) -> (y,-x), a rotation, never a mirror. Preserve 1,2,3 identity.
+        if (number=="1") return {0., 0., 0};
+        if (number=="2") return {1.90, 0., 2};
+        if (number=="3") return {.95, -1.875, 1};
+        throw std::invalid_argument("Pad SOT-23 desconocido: " + number);
+    }
+    return {static_cast<double>(slot)*pg.pitchX,number=="2" ? pg.padTwoY : 0.,slot};
+}
+
 PadGeomSpec padGeomForFp(const std::string& fpName, bool manual) {
     if (manual) {
+        // Exact copper only. The stepped F.CrtYd is not representable by
+        // the editor's current rectangle/capsule advisory.
+        if (fpName==sot23Footprint) return {.95,.60,1.475,0.,0.,.25,true,{},true};
         // Copper, PTH and F.CrtYd centrelines from the KiCad 10.0.3 THT libraries.
         // Local +X from first to last pad: rotate 3296W by 180°, 3386P by
         // 90° clockwise, and the pin header by 90° counterclockwise.
@@ -3269,7 +3308,7 @@ std::vector<PcbPart> describeBenchPcb(const lab::LabBenchState& st,
             throw std::invalid_argument("No hay conector para " + ep + ". Exporte el circuito sin el Arduino.");
     };
     for (const auto& w : st.wires) { guard(w.a); guard(w.b); }
-    const auto rb = resolveBench(st,footprints);
+    const auto rb = resolvePcbBench(st,footprints);
     std::vector<PcbPart> out;
     auto add = [&](const ResolvedDevice& dev) {
         PcbPart part;
@@ -3295,8 +3334,9 @@ std::vector<PcbPart> describeBenchPcb(const lab::LabBenchState& st,
         part.padHeight = pg.padH;
         for (auto index : physicalPadOrder(dev)) {
             const auto& p = dev.pins[index];
+            const auto site=padSite(pg,part.pads.size(),p.number);
             part.pads.push_back({p.number,p.name,p.disconnected ? "" : p.netLabel,p.rawEp,
-                                 p.number=="2" ? pg.padTwoY : 0.});
+                                 site.y,pg.sot23 ? std::optional<double>{site.x} : std::nullopt});
         }
         out.push_back(std::move(part));
     };
@@ -3432,7 +3472,7 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
         // Rounded pad = inner rectangle swept by a disk. For an oval the
         // inner rectangle is just a segment, for a circular pad a point.
         double hx, hy, radius;
-        bool placed;
+        bool placed, frontOnly;
     };
     struct Envelope { std::string ref; double x1,y1,x2,y2; };
     struct Segment { PcbPoint a,b; std::string layer,net,key; double r; int track; };
@@ -3447,10 +3487,12 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
             throw std::invalid_argument("Revise la identidad y geometría de la huella " + part.ref + ".");
         for (const auto& p : part.pads) {
             const auto key = part.ref + "." + p.number;
-            if (!validNumber(p.offsetY)) throw std::invalid_argument("Geometría de pad inválida: "+key);
+            if (!validNumber(p.offsetY) || (p.offsetX && !validNumber(*p.offsetX)))
+                throw std::invalid_argument("Geometría de pad inválida: "+key);
             const bool first = p.number=="1" || &p==&part.pads.front();
-            const auto radius=std::min(part.padWidth,part.padHeight)*(first ? part.corner : .5);
-            const Pad pad{p.net,{},.5*part.padWidth-radius,.5*part.padHeight-radius,radius,false};
+            const bool smd=part.drill<=0.;
+            const auto radius=std::min(part.padWidth,part.padHeight)*(smd ? .25 : first ? part.corner : .5);
+            const Pad pad{p.net,{},.5*part.padWidth-radius,.5*part.padHeight-radius,radius,false,smd};
             if (p.number.empty() || !pads.emplace(key,pad).second)
                 throw std::invalid_argument("Pad repetido o sin identificar: " + key + ".");
             if (p.net.empty()) ++review.disconnected;
@@ -3466,7 +3508,7 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
         Envelope box{pos.ref,pos.x,pos.y,pos.x,pos.y};
         for (std::size_t i=0; i < part.pads.size(); ++i) {
             auto& p = pads.at(pos.ref + "." + part.pads[i].number);
-            p.point = padPosition(pos,part.pitch*static_cast<double>(i),part.pads[i].offsetY);
+            p.point = padPosition(pos,part.pads[i].localX(i,part.pitch),part.pads[i].offsetY);
             box.x1=std::min(box.x1,p.point.x); box.y1=std::min(box.y1,p.point.y);
             box.x2=std::max(box.x2,p.point.x); box.y2=std::max(box.y2,p.point.y);
             if (pos.turn%2) std::swap(p.hx,p.hy);
@@ -3515,6 +3557,14 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
             t.bends.size() > 128 || segments.size()+t.bends.size()+1 > 2048)
             throw std::invalid_argument("Revise la capa, el ancho (0,2 a 2 mm) o el número de tramos.");
         const auto key = t.from + " → " + t.to;
+        // The editor has no vias. A track ending below a front SMD is
+        // an airwire, not an electrical connection; keep the draft repairable.
+        if (t.layer=="B.Cu" && (a.frontOnly || b.frontOnly)) {
+            const auto& id=a.frontOnly ? t.from : t.to;
+            issue("El pad SMD "+id+" solo conecta por F.Cu. Cambie la pista a la cara superior.",
+                  {"track-layer",pads.at(id).point,track,-1,id,{},{}});
+            continue;
+        }
         auto prev = a.point;
         const auto line = [&](PcbPoint next) {
             if (!validNumber(next.x) || !validNumber(next.y))
@@ -3530,10 +3580,9 @@ PcbReview inspectPcbLayout(const std::vector<PcbPart>& parts, const PcbLayout& l
                 issue("Pista " + key + " a menos de 0,5 mm del borde.",
                       {"track-edge",before<=after ? prev : next,track,-1,{},{},{}});
             for (const auto& [id,pad] : pads) {
-                if (!pad.placed || pad.net==a.net) continue;
-                // An enclosing circle causes false violations at 1.27 mm
-                // pitch. Test the actual rotated roundrect/oval, on BOTH
-                // faces since thru-hole copper crosses the board.
+                if (!pad.placed || pad.net==a.net || (pad.frontOnly && t.layer=="B.Cu")) continue;
+                // Test the rotated roundrect/oval on faces with copper.
+                // A plated through-hole is an obstacle on both faces.
                 const double clearance=r+pad.radius+gap-1.e-8;
                 const auto x0=pad.point.x-pad.hx, x1=pad.point.x+pad.hx;
                 const auto y0=pad.point.y-pad.hy, y1=pad.point.y+pad.hy;
@@ -3587,7 +3636,7 @@ static std::string emitKiCadPcb(
     int copperLayers, const PcbLayout* manual) {
     const int nLayers = (copperLayers >= 8) ? 8 : (copperLayers >= 6) ? 6 : (copperLayers >= 4) ? 4 : 2;
     const PcbStackup stackup = standardFr4Stackup(nLayers, 4.4, 0.02);
-    const ResolvedBench rb = resolveBench(st, footprints);
+    const ResolvedBench rb = resolvePcbBench(st, footprints);
     UuidGen ug;
 
     // Assign integer net indices (0 = unconnected "", 1..N = named electrical nets)
@@ -3628,7 +3677,7 @@ static std::string emitKiCadPcb(
         // Use the installed KiCad DO-41 copper/drill profile in auto mode too.
         // Keep padGeomForFp(false) unchanged for .tecpcb v1 fingerprints.
         const bool exactDo41=fpName=="Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal";
-        devGeom[i] = padGeomForFp(fpName,manual!=nullptr || exactDo41);
+        devGeom[i] = padGeomForFp(fpName,manual!=nullptr || exactDo41 || fpName==sot23Footprint);
         const std::size_t nPins = std::max<std::size_t>(1, dev->pins.size());
         maxPinsPerDev = std::max(maxPinsPerDev, nPins);
         maxDeviceSpanX = std::max(maxDeviceSpanX, static_cast<double>(nPins - 1) * devGeom[i].pitchX);
@@ -3677,6 +3726,7 @@ static std::string emitKiCadPcb(
         std::size_t devPinCount = 1;
         double x = 0.0;
         double y = 0.0;
+        double rowY = 0.0;
     };
     std::map<int, std::vector<PadAnchor>> netAnchors;
     std::ostringstream fpSs;
@@ -3702,14 +3752,15 @@ static std::string emitKiCadPcb(
             : fpFull;
         const std::size_t nPins = std::max<std::size_t>(1, dev.pins.size());
         const double spanX = static_cast<double>(nPins - 1) * pg.pitchX;
+        const double topY = pg.sot23 ? padSite(pg,2,"3").y : 0.;
 
         fpSs << "\t(footprint \"" << sexpEscape(fpLocal) << "\"\n"
              << "\t\t(layer \"F.Cu\")\n"
              << "\t\t(uuid \"" << ug.next("fp:" + dev.ref) << "\")\n"
              << "\t\t(at " << fmtCoord(fx) << " " << fmtCoord(fy) << rotation << ")\n"
-             << "\t\t(descr \"" << (manual ? "Educational THT carrier; verify package: " : "") << sexpEscape(fpFull) << "\")\n"
+             << "\t\t(descr \"" << (manual ? (pg.drill>0. ? "Educational THT carrier; verify package: " : "Educational SMD carrier; verify package: ") : "") << sexpEscape(fpFull) << "\")\n"
              << "\t\t(property \"Reference\" \"" << sexpEscape(dev.ref) << "\"\n"
-             << "\t\t\t(at " << fmtCoord(spanX * 0.5) << " -3.2 0)\n"
+             << "\t\t\t(at " << fmtCoord(spanX * 0.5) << " " << fmtCoord(topY-3.2) << " 0)\n"
              << "\t\t\t(layer \"F.SilkS\")\n"
              << "\t\t\t(uuid \"" << ug.next("fpref:" + dev.ref) << "\")\n"
              << "\t\t\t(effects (font (size 1.0 1.0) (thickness 0.15)))\n"
@@ -3721,10 +3772,10 @@ static std::string emitKiCadPcb(
              << "\t\t\t(effects (font (size 1.0 1.0) (thickness 0.15)))\n"
              << "\t\t)\n"
              << "\t\t(attr " << (pg.drill <= 0.0 ? "smd" : "through_hole") << ")\n"
-             << "\t\t(fp_rect (start -1.6 -1.8) (end " << fmtCoord(spanX + 1.6) << " " << fmtCoord(1.8+pg.padTwoY) << ")\n"
+             << "\t\t(fp_rect (start -1.6 " << fmtCoord(topY-1.8) << ") (end " << fmtCoord(spanX + 1.6) << " " << fmtCoord(1.8+pg.padTwoY) << ")\n"
              << "\t\t\t(stroke (width 0.12) (type solid)) (fill none) (layer \"F.Fab\")\n"
              << "\t\t\t(uuid \"" << ug.next("fpfab:" + dev.ref) << "\"))\n"
-             << "\t\t(fp_rect (start -2.0 -2.2) (end " << fmtCoord(spanX + 2.0) << " " << fmtCoord(2.2+pg.padTwoY) << ")\n"
+             << "\t\t(fp_rect (start -2.0 " << fmtCoord(topY-2.2) << ") (end " << fmtCoord(spanX + 2.0) << " " << fmtCoord(2.2+pg.padTwoY) << ")\n"
              << "\t\t\t(stroke (width 0.05) (type solid)) (fill none) (layer \"F.CrtYd\")\n"
              << "\t\t\t(uuid \"" << ug.next("fpcy:" + dev.ref) << "\"))\n";
 
@@ -3733,8 +3784,7 @@ static std::string emitKiCadPcb(
         const auto padOrder = physicalPadOrder(dev);
         for (std::size_t slot = 0; slot < padOrder.size(); ++slot) {
             const ResolvedPin& pin = dev.pins[padOrder[slot]];
-            const double lx = static_cast<double>(slot) * pg.pitchX;
-            const double ly = pin.number=="2" ? pg.padTwoY : 0.;
+            const auto [lx,ly,rank] = padSite(pg,slot,pin.number);
             int nid = 0;
             std::string netName;
             if (!pin.disconnected && !pin.canonNet.empty()) {
@@ -3764,7 +3814,7 @@ static std::string emitKiCadPcb(
             if (manual) {
                 manualPads[dev.ref + "." + pin.number] = {padPosition(place, lx, ly), nid};
             } else if (nid > 0) {
-                netAnchors[nid].push_back({nid, c, slot, dev.pins.size(), fx + lx, fy + ly});
+                netAnchors[nid].push_back({nid, c, rank, dev.pins.size(), fx + lx, fy + ly, fy});
             }
         }
         fpSs << "\t)\n";
@@ -3903,7 +3953,9 @@ static std::string emitKiCadPcb(
             const double colOriginX = originX + static_cast<double>(a.col) * pitchX;
             const double laneX = colOriginX + corridorOffsetX + static_cast<double>(lane) * laneStepX;
             const std::size_t invDepth = (a.devPinCount > a.pinIdx) ? (a.devPinCount - 1 - a.pinIdx) : 0;
-            const double escapeY = a.y + 2.54 + static_cast<double>(invDepth) * 1.27;
+            // Fan out triangular footprints relative to the same baseline;
+            // otherwise the middle lane crosses the lower right pad.
+            const double escapeY = a.rowY + 2.54 + static_cast<double>(invDepth) * 1.27;
 
             emitSeg(a.x, a.y, a.x, escapeY, "F.Cu", nid);
             emitSeg(a.x, escapeY, laneX, escapeY, "F.Cu", nid);
@@ -3956,8 +4008,10 @@ static std::string emitKiCadPcb(
     for (int inner = 1; inner <= nLayers - 2; ++inner) {
         pcb << "\t\t(" << inner << " \"In" << inner << ".Cu\" signal)\n";
     }
-    pcb << "\t\t(31 \"B.Cu\" signal)\n"
-        << "\t\t(36 \"B.SilkS\" user \"B.Silkscreen\")\n"
+    pcb << "\t\t(31 \"B.Cu\" signal)\n";
+    if (std::any_of(devGeom.begin(),devGeom.end(),[](const auto& pg){ return pg.drill<=0.; }))
+        pcb << "\t\t(35 \"F.Paste\" user)\n";
+    pcb << "\t\t(36 \"B.SilkS\" user \"B.Silkscreen\")\n"
         << "\t\t(37 \"F.SilkS\" user \"F.Silkscreen\")\n"
         << "\t\t(38 \"B.Mask\" user)\n"
         << "\t\t(39 \"F.Mask\" user)\n"
@@ -4285,13 +4339,22 @@ GerberExportResult exportPcbGerberAndDrill(
     const std::filesystem::path& outDir) {
     GerberExportResult res;
     try {
+        const auto parts = describeBenchPcb(st, footprints);
+        if (manualLayout) {
+            const auto review=inspectPcbLayout(parts,*manualLayout);
+            if (!review.ready())
+                throw std::invalid_argument(review.issues.empty() ?
+                    "Faltan huellas por colocar o redes por trazar." : review.issues.front());
+        }
         std::error_code ec;
         std::filesystem::create_directories(outDir, ec);
         if (ec) { res.error = "No se pudo crear directorio Gerber: " + ec.message(); return res; }
-        const auto parts = describeBenchPcb(st, footprints);
         const double bw = manualLayout ? manualLayout->width : 80.0;
         const double bh = manualLayout ? manualLayout->height : 50.0;
         auto toGerberCoord = [](double mm) -> long long { return static_cast<long long>(std::llround(mm * 1000000.0)); };
+        // Board coordinates grow down; Gerber and Excellon grow up. Flip
+        // every layer at the same origin, otherwise SOT-23 is mirrored.
+        const auto plotY = [&](double mm) { return -toGerberCoord(mm); };
         auto writeFile = [&](const std::string& name, const std::string& body) -> bool {
             const auto p = outDir / name;
             std::ofstream ofs(p, std::ios::binary | std::ios::trunc);
@@ -4314,13 +4377,46 @@ GerberExportResult exportPcbGerberAndDrill(
         std::ostringstream fCu, bCu, edge, silk, drl;
         fCu << gerberHeader("F.Cu");
         bCu << gerberHeader("B.Cu");
+        std::map<std::string, PcbPlacement> placeMap;
+        if (manualLayout)
+            for (const auto& pl : manualLayout->placements) placeMap[pl.ref] = pl;
+        int nextCode=14;
+        std::map<std::string,int> frontPads;
+        std::map<std::pair<double,double>,int> smdCodes;
+        for (const auto& part : parts) {
+            if (part.drill>0.) continue;
+            const bool rotated=placeMap.contains(part.ref) && (placeMap.at(part.ref).turn%2);
+            const auto w=rotated ? part.padHeight : part.padWidth;
+            const auto h=rotated ? part.padWidth : part.padHeight;
+            const auto [it,added]=smdCodes.try_emplace(std::pair{w,h},nextCode);
+            frontPads.emplace(part.ref,it->second);
+            if (!added) continue;
+            // Two overlapping rectangles + four circles form one solid
+            // roundrect, with the same radius as the KiCad front pad.
+            const auto radius=.25*std::min(w,h);
+            const auto dx=w*.5-radius, dy=h*.5-radius;
+            fCu << "%AMSmd" << nextCode << "*\n"
+                << "21,1," << fmtCoord(2*dx) << "," << fmtCoord(h) << ",0,0,0*\n"
+                << "21,1," << fmtCoord(w) << "," << fmtCoord(2*dy) << ",0,0,0*\n";
+            for (double x : {-dx,dx}) for (double y : {-dy,dy})
+                fCu << "1,1," << fmtCoord(2*radius) << "," << fmtCoord(x) << "," << fmtCoord(y) << ",0*\n";
+            fCu << "%\n%ADD" << nextCode << "Smd" << nextCode << "*%\n";
+            ++nextCode;
+        }
+        std::map<double,int> traceCodes{{.25,10},{.50,11}};
+        if (manualLayout) for (const auto& tr : manualLayout->tracks) {
+            if (!traceCodes.try_emplace(tr.width,nextCode).second) continue;
+            for (auto* copper : {&fCu,&bCu})
+                *copper << "%ADD" << nextCode << "C," << fmtCoord(tr.width) << "*%\n";
+            ++nextCode;
+        }
         edge << gerberHeader("Edge.Cuts") << "D13*\n";
         silk << gerberHeader("F.SilkS") << "D13*\n";
         drl << "M48\nMETRIC,TZ\nT1C0.850\nT2C0.400\n%\nG90\nG05\nT1\n";
 
         // Board outline on Edge.Cuts
         const long long x0 = toGerberCoord(0.0), y0 = toGerberCoord(0.0);
-        const long long x1 = toGerberCoord(bw), y1 = toGerberCoord(bh);
+        const long long x1 = toGerberCoord(bw), y1 = plotY(bh);
         edge << "X" << x0 << "Y" << y0 << "D02*\n"
              << "X" << x1 << "Y" << y0 << "D01*\n"
              << "X" << x1 << "Y" << y1 << "D01*\n"
@@ -4328,36 +4424,37 @@ GerberExportResult exportPcbGerberAndDrill(
              << "X" << x0 << "Y" << y0 << "D01*\nM02*\n";
 
         // Pads & drill hits
-        std::map<std::string, PcbPlacement> placeMap;
-        if (manualLayout) {
-            for (const auto& pl : manualLayout->placements) placeMap[pl.ref] = pl;
-        }
         std::map<std::string, PcbPoint> padPos;
         int idx = 0;
-        fCu << "D12*\n"; bCu << "D12*\n";
+        bCu << "D12*\n";
         for (const auto& part : parts) {
             PcbPlacement pl{part.ref, 12.0 + (idx % 4) * 16.0, 12.0 + (idx / 4) * 14.0, 0};
             if (auto it = placeMap.find(part.ref); it != placeMap.end()) pl = it->second;
             ++idx;
+            fCu << "D" << (part.drill>0. ? 12 : frontPads.at(part.ref)) << "*\n";
+            double left=pl.x,right=pl.x,top=pl.y,bottom=pl.y;
             for (std::size_t pi = 0; pi < part.pads.size(); ++pi) {
                 const auto& pad = part.pads[pi];
-                const PcbPoint pt = padPosition(pl, part.pitch * static_cast<double>(pi), pad.offsetY);
+                const PcbPoint pt = padPosition(pl, pad.localX(pi,part.pitch), pad.offsetY);
+                left=std::min(left,pt.x); right=std::max(right,pt.x);
+                top=std::min(top,pt.y); bottom=std::max(bottom,pt.y);
                 const double px = pt.x;
                 const double py = pt.y;
                 padPos[part.ref + "." + pad.number] = pt;
-                const long long gx = toGerberCoord(px), gy = toGerberCoord(py);
+                const long long gx = toGerberCoord(px), gy = plotY(py);
                 fCu << "X" << gx << "Y" << gy << "D03*\n";
                 if (part.drill > 0.0) {
                     bCu << "X" << gx << "Y" << gy << "D03*\n";
                     char dbuf[64];
-                    std::snprintf(dbuf, sizeof(dbuf), "X%.3fY%.3f\n", px, py);
+                    std::snprintf(dbuf, sizeof(dbuf), "X%.4fY%.4f\n", px, -py);
                     drl << dbuf;
                     ++res.drillHits;
                 }
             }
             // Silkscreen courtyard box
-            const long long sx0 = toGerberCoord(pl.x - 2.0), sy0 = toGerberCoord(pl.y - 2.0);
-            const long long sx1 = toGerberCoord(pl.x + 2.0), sy1 = toGerberCoord(pl.y + 2.0);
+            const auto mx=pl.turn%2 ? 1.8 : 1.6, my=pl.turn%2 ? 1.6 : 1.8;
+            const long long sx0 = toGerberCoord(left-mx), sy0 = plotY(top-my);
+            const long long sx1 = toGerberCoord(right+mx), sy1 = plotY(bottom+my);
             silk << "X" << sx0 << "Y" << sy0 << "D02*\nX" << sx1 << "Y" << sy0 << "D01*\n"
                  << "X" << sx1 << "Y" << sy1 << "D01*\nX" << sx0 << "Y" << sy1 << "D01*\n"
                  << "X" << sx0 << "Y" << sy0 << "D01*\n";
@@ -4367,18 +4464,18 @@ GerberExportResult exportPcbGerberAndDrill(
             for (const auto& tr : manualLayout->tracks) {
                 if (!padPos.count(tr.from) || !padPos.count(tr.to)) continue;
                 std::ostringstream& dst = (tr.layer == "B.Cu") ? bCu : fCu;
-                dst << (tr.width >= 0.45 ? "D11*\n" : "D10*\n");
+                dst << "D" << traceCodes.at(tr.width) << "*\n";
                 PcbPoint prev = padPos.at(tr.from);
-                dst << "X" << toGerberCoord(prev.x) << "Y" << toGerberCoord(prev.y) << "D02*\n";
+                dst << "X" << toGerberCoord(prev.x) << "Y" << plotY(prev.y) << "D02*\n";
                 for (const auto& b : tr.bends) {
-                    dst << "X" << toGerberCoord(b.x) << "Y" << toGerberCoord(b.y) << "D01*\n";
+                    dst << "X" << toGerberCoord(b.x) << "Y" << plotY(b.y) << "D01*\n";
                 }
                 const PcbPoint endP = padPos.at(tr.to);
-                dst << "X" << toGerberCoord(endP.x) << "Y" << toGerberCoord(endP.y) << "D01*\n";
+                dst << "X" << toGerberCoord(endP.x) << "Y" << plotY(endP.y) << "D01*\n";
             }
         }
         fCu << "M02*\n"; bCu << "M02*\n"; silk << "M02*\n"; drl << "M30\n";
-        res.apertureCount = 4;
+        res.apertureCount = nextCode-10;
         if (!writeFile("F_Cu.gbr", fCu.str()) || !writeFile("B_Cu.gbr", bCu.str()) ||
             !writeFile("Edge_Cuts.gbr", edge.str()) || !writeFile("F_SilkS.gbr", silk.str()) ||
             !writeFile("board.drl", drl.str())) {

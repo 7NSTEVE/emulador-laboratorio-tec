@@ -47,11 +47,15 @@ private:
 
     LabBenchState& m_state;
     char m_rate = 'M'; // Slow / Medium / Fast
-    std::string m_calcFunc = "NONE"; // NONE, NULL, DB, DBM, HOLD, COMP, MINMAX
+    std::string m_calcFunc = "NONE"; // NONE, NULL, DB, DBM, HOLD, COMP, MINMAX, MATH
     bool m_calcEnabled = false;
     double m_dbRefV = 1.0;
     double m_compLow = -1e9;
     double m_compHigh = 1e9;
+    std::string m_mathType = "MXB"; // MXB, INV, PERC
+    double m_mathM = 1.0;
+    double m_mathB = 0.0;
+    double m_mathPercRef = 1.0;
     double m_lastVal = 0.0;
     bool m_lastOverload = false;
     bool m_hasMeasurement = false;

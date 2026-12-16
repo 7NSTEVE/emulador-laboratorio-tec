@@ -27,7 +27,7 @@
     "visual3dDimKey": "lengthMm",
     "materialDimKey": "widthMm",
     "kicadFootprint": "Package_TO_SOT_SMD:SOT-23",
-    "footprintMetric": "minPitchMm",
+    "footprintMetric": "minPitchXMm",
     "pinoutChecks": {
       "1": "D",
       "2": "S",

@@ -1,0 +1,373 @@
+{
+  "alcance": "Lectura de CSV/JSON sin validar píxeles, uso manual ni hardware. Tolerancias de diagnóstico, no nota curricular.",
+  "datos": {
+    "lab7_live3d_fig1_ch1": {
+      "n": 923,
+      "dt_s": 5.41666666666667e-06,
+      "cobertura_s": 0.004999583333333337,
+      "Vpp1": 9.40625,
+      "freq1_Hz": 1000.0833402783558,
+      "error_CH1_pct": -5.9375
+    },
+    "lab7_live3d_fig1_400mV": {
+      "n": 923,
+      "dt_s": 5.41666666666667e-06,
+      "cobertura_s": 0.004999583333333337,
+      "Vpp1": 9.40625,
+      "freq1_Hz": 1000.0833402783558,
+      "error_CH1_pct": -5.9375,
+      "Vpp2": 0.39921875,
+      "delta_fase_grados": -0.08572000176670258
+    },
+    "lab7_live3d_fig1_800mV": {
+      "n": 923,
+      "dt_s": 5.41666666666667e-06,
+      "cobertura_s": 0.004999583333333337,
+      "Vpp1": 9.40625,
+      "freq1_Hz": 1000.0833402783558,
+      "error_CH1_pct": -5.9375,
+      "Vpp2": 0.80078125,
+      "delta_fase_grados": -179.95977802024626
+    },
+    "lab7_live3d_fig2_xy": {
+      "n": 686,
+      "dt_s": 2.9166666666666717e-05,
+      "cobertura_s": 0.020008333333333368,
+      "Vpp1": 8.90625,
+      "Vpp2": 10.703125,
+      "Vpp_generador_inferido": 20.0546875,
+      "Hz_inferido": 100.00208337673688,
+      "punto_V_XY": [
+        -8.8671875,
+        -0.703125
+      ],
+      "pico_diodo_mA_inferido": 8.8671875
+    },
+    "lab8_live3d_fig1_math": {
+      "n": 2000,
+      "dt_s": 1.0000000000000001e-07,
+      "cobertura_s": 0.0002,
+      "Vpp1": 19.765625,
+      "Vpp2": 16.6796875,
+      "VppM": 10.546875,
+      "error_max_Math_V": 0.0,
+      "freq1_Hz": 10000.0,
+      "delta_fase_grados": -32.11761102738799
+    },
+    "lab8_partA_math": {
+      "n": 2000,
+      "dt_s": 1.0000000000000001e-07,
+      "cobertura_s": 0.0002,
+      "Vpp1": 10.0,
+      "Vpp2": 8.375,
+      "VppM": 5.375,
+      "error_max_Math_V": 0.0,
+      "freq1_Hz": 9997.50062484379,
+      "delta_fase_grados": -32.115061365410426
+    },
+    "lab8_live3d_fig2_math": {
+      "n": 2000,
+      "dt_s": 1.0000000000000001e-07,
+      "cobertura_s": 0.0002,
+      "Vpp1": 10.0,
+      "Vpp2": 15.8984375,
+      "VppM": 18.828125,
+      "error_max_Math_V": 0.0,
+      "freq1_Hz": 10000.0,
+      "delta_fase_grados": -89.76422136369796
+    },
+    "lab8_partB_math": {
+      "n": 2000,
+      "dt_s": 1.0000000000000001e-07,
+      "cobertura_s": 0.0002,
+      "Vpp1": 5.625,
+      "Vpp2": 8.59375,
+      "VppM": 10.3125,
+      "error_max_Math_V": 0.0,
+      "freq1_Hz": 9999.999999999998,
+      "delta_fase_grados": -89.80237468902482
+    },
+    "lab10_live3d_ref_compare": {
+      "n": 185,
+      "dt_s": 0.00027083333333333316,
+      "cobertura_s": 0.05010416666666664,
+      "Vpp1": 18.75,
+      "Hz_ch1": 60.005580876197435,
+      "1k": {
+        "Vpp_ADC": 0.1875,
+        "media_V_todas": 7.030067567567568,
+        "media_V_sin_primera": 7.030230978260869,
+        "diferencia_V_max_con_fixture_ADC": 0.0625,
+        "Vpp_preADC_fixture": 0.036683744949999486,
+        "n_diferentes_ADC": 4
+      },
+      "5k": {
+        "Vpp_ADC": 0.1875,
+        "media_V_todas": 7.897972972972973,
+        "media_V_sin_primera": 7.898097826086956,
+        "diferencia_V_max_con_fixture_ADC": 0.0625,
+        "Vpp_preADC_fixture": 0.036775333339999605,
+        "n_diferentes_ADC": 5
+      },
+      "delta_Vg_ADC_V_max": 0.0
+    },
+    "pruebas_por_guia": {
+      "7": 3,
+      "8": 2,
+      "10": 20
+    },
+    "corrientes_mA": {
+      "Ig AAC RL=1k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 12.88281049228717,
+        "GDM": 12.88
+      },
+      "Ic ADC RL=1k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 0.2300064958861032,
+        "GDM": 0.23
+      },
+      "IL ADC RL=1k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 7.025515207619784,
+        "GDM": 7.026
+      },
+      "Ig AAC RL=5k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 5.106958868026051,
+        "GDM": 5.11
+      },
+      "Ic ADC RL=5k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 0.8745953068898595,
+        "GDM": 0.87
+      },
+      "IL ADC RL=5k": {
+        "n": 278,
+        "t_s": [
+          0.899979166667,
+          0.975
+        ],
+        "calculado": 1.5799084794274822,
+        "GDM": 1.58
+      }
+    },
+    "nominal": {
+      "1000": {
+        "MNA_V": 7.02963840267503,
+        "ngspice_V": 7.0306020811203185,
+        "delta_mV": 0.9636784452888847,
+        "pct_sobre_ngspice": 0.01370691207054238,
+        "delta_max_puntual_mV_reportado": 1.661507934548112
+      },
+      "5000": {
+        "MNA_V": 7.893927870843891,
+        "ngspice_V": 7.89488984483751,
+        "delta_mV": 0.9619739936193028,
+        "pct_sobre_ngspice": 0.012184767774161411,
+        "delta_max_puntual_mV_reportado": 1.2226424588863694
+      }
+    },
+    "huellas_desactualizadas_en_matriz": [
+      "el2110_empty_bench_results.json",
+      "lab8_live3d_fig1_math.png",
+      "lab8_live3d_fig2_math.png",
+      "lab10_gds_ref1_overlay.png"
+    ]
+  },
+  "controles": {
+    "7A ch1 frecuencia (±1%)": true,
+    "7A CH2 inactivo": true,
+    "7A §5.3 CH1 10±0.10 Vpp": false,
+    "7A 400mV frecuencia (±1%)": true,
+    "7A 400mV amplitud/fase (±2% y ±5°)": true,
+    "7A 800mV frecuencia (±1%)": true,
+    "7A 800mV amplitud/fase (±2% y ±5°)": true,
+    "7B fuente inferida con R1=1kΩ y Rs=50Ω (±2%)": true,
+    "7B ramas directa e inversa": true,
+    "lab8_live3d_fig1_math identidad Math y frecuencia": true,
+    "lab8_live3d_fig1_math amplitud CH1 (±2%)": true,
+    "lab8_live3d_fig1_math dos períodos nominales": true,
+    "lab8_live3d_fig1_math bytes de captura Qt idénticos": true,
+    "lab8_partA_math identidad Math y frecuencia": true,
+    "lab8_live3d_fig2_math identidad Math y frecuencia": true,
+    "lab8_live3d_fig2_math amplitud CH1 (±2%)": true,
+    "lab8_live3d_fig2_math dos períodos nominales": true,
+    "lab8_live3d_fig2_math bytes de captura Qt idénticos": true,
+    "lab8_partB_math identidad Math y frecuencia": true,
+    "10 1k malla y VL en ±1 código ADC de 62,5 mV": true,
+    "10 5k malla y VL en ±1 código ADC de 62,5 mV": true,
+    "10 Vg 5k vs CSV del banco": true,
+    "10 Ig AAC RL=1k vs redondeo GDM": true,
+    "10 Ic ADC RL=1k vs redondeo GDM": true,
+    "10 IL ADC RL=1k vs redondeo GDM": true,
+    "10 Ig AAC RL=5k vs redondeo GDM": true,
+    "10 Ic ADC RL=5k vs redondeo GDM": true,
+    "10 IL ADC RL=5k vs redondeo GDM": true,
+    "10 corrientes sin grupos omitidos": true,
+    "10 dos cargas": true,
+    "10 ngspice 1000 ficha comparable y sin fallback": true,
+    "10 ngspice 5000 ficha comparable y sin fallback": true
+  },
+  "no_superados": [
+    "7A §5.3 CH1 10±0.10 Vpp"
+  ],
+  "insumos": {
+    "Instructivos\\Laboratorio_7.pdf": {
+      "bytes": 220125,
+      "sha256": "779744bfd8903f66b955ee3a213ae7d6f5d4d7f7b35ee3076ead95d05fd8ae77"
+    },
+    "Instructivos\\Laboratorio_8.pdf": {
+      "bytes": 219561,
+      "sha256": "d047107b320b6efabb1ad67a49ee23e5d95bf2f8ac50a95993c31faa81aeda62"
+    },
+    "Instructivos\\Laboratorio_10.pdf": {
+      "bytes": 246105,
+      "sha256": "291acf1a8113ed747e38871b0b610d4062c7cde7e2b5c5a4bf7dcfbf2b92586a"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_ch1.csv": {
+      "bytes": 25419,
+      "sha256": "f00f5e0ea13d296d410f8e0201bdb1599443e2b0278a6cb0a3a3e03adfbacefa"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_400mV.csv": {
+      "bytes": 35154,
+      "sha256": "41f70f8c4eb17fb36cd0cc8b541a109597b62906bdc19af04ae1991729d519a5"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_800mV.csv": {
+      "bytes": 34033,
+      "sha256": "399e1a25bb77c96a0b668ec2baf9c1b834ecb76eca232d68916efd3a527c2220"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig2_xy.csv": {
+      "bytes": 22596,
+      "sha256": "e52705762ac5bbd0d2ad36e611a9c6486e04affc04618a5bee3f4ae362fb7828"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_live3d_fig1_math.csv": {
+      "bytes": 75861,
+      "sha256": "c26cb4b4741976bdf09ba93ac79bdec4ae54712fa087f60d4c2faaa46e891920"
+    },
+    "build\\test-results\\ui-fit\\lab-p8a-scope.csv": {
+      "bytes": 75861,
+      "sha256": "c26cb4b4741976bdf09ba93ac79bdec4ae54712fa087f60d4c2faaa46e891920"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_partA_math.csv": {
+      "bytes": 58065,
+      "sha256": "f3358a4e611856cf937e3d171e06dab13cc703411f87071ace8269084e22a65b"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_live3d_fig2_math.csv": {
+      "bytes": 75379,
+      "sha256": "bc93986a8ad7527d22f4077d962b85d1eec2fa148d1bed9bddac3e21b79b4be6"
+    },
+    "build\\test-results\\ui-fit\\lab-p8b-scope.csv": {
+      "bytes": 75379,
+      "sha256": "bc93986a8ad7527d22f4077d962b85d1eec2fa148d1bed9bddac3e21b79b4be6"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_partB_math.csv": {
+      "bytes": 63412,
+      "sha256": "93840a6101ea08be6f39da63fdf0a1c94c7f83ed4eef0f1c66fb4088dbff61dc"
+    },
+    "evidencias\\trazabilidad_curricular\\lab10_live3d_ref_compare.csv": {
+      "bytes": 6750,
+      "sha256": "3c7d1590561e3018737fad3eb6407779bce485b34debacc92e2fbbeac655df92"
+    },
+    "evidencias\\trazabilidad_curricular\\lab10_rl_comparison.csv": {
+      "bytes": 20699,
+      "sha256": "d5d4b8b0bbc512d80d2dc356bd1d91747134f4d7e7f095ea1c3d0f83353c66a9"
+    },
+    "evidencias\\trazabilidad_curricular\\el2110_empty_bench_results.json": {
+      "bytes": 32909,
+      "sha256": "16bf62587a15defaf82bb94775321fae5cd042dfaf567263fff95c41f80e590a"
+    },
+    "evidencias\\trazabilidad_curricular\\lab10_branch_currents.csv": {
+      "bytes": 70808,
+      "sha256": "90864e45bcf718718d2327eed0f34985684af7ccfcd710f8dca725159e0f99a4"
+    },
+    "evidencias\\trazabilidad_curricular\\lab10_nominal_solver_comparison.json": {
+      "bytes": 1537,
+      "sha256": "515e585f7ea327ea4bc73c72cb91204f985baff68349598351f06ee5ffb2b53e"
+    },
+    "docs\\MATRIZ_TRAZABILIDAD_CURRICULAR.md": {
+      "bytes": 41175,
+      "sha256": "78aa687601cdb0d55942ca4ea03f7bf7037cd6776ea23f8796db63270ff5d213"
+    },
+    "evidencias\\trazabilidad_curricular\\lab10_gds_ref1_overlay.png": {
+      "bytes": 241948,
+      "sha256": "2bdfa81b851b355e90e50e1257e8cdd78d14984754a05661a22c7b9ca733b525"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_400mV.png": {
+      "bytes": 395298,
+      "sha256": "9768085d7e016734eb48f2833bb94bf491049d0ca1fab06fc8fb05b38dd7f256"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_800mV.png": {
+      "bytes": 412091,
+      "sha256": "dfa5e88bd1ac1d12fe4bf8bfc87c5422c7e473ac5b58759585212ecc1f823783"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig1_cursors.png": {
+      "bytes": 247658,
+      "sha256": "172cf7f3cc4d7e06dea3ef69463498f80074e21b3e7ae1bdf9903105bba31d60"
+    },
+    "evidencias\\trazabilidad_curricular\\lab7_live3d_fig2_xy.png": {
+      "bytes": 116793,
+      "sha256": "8e83993da40f8f10a44db33148b48032106520519da112d0f0082733c12db57e"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_live3d_fig1_math.png": {
+      "bytes": 312138,
+      "sha256": "57112f7b758d45db645fab4c73dea68aa5e0273c26fbe46fcf18d46b420b4572"
+    },
+    "evidencias\\trazabilidad_curricular\\lab8_live3d_fig2_math.png": {
+      "bytes": 307692,
+      "sha256": "78b88288a7ffc1cc5739a21f927fb0c94cc20bf614cbbb96b5ea9a172582bdb7"
+    },
+    "build\\test-results\\ui-fit\\lab-p8a-scope.png": {
+      "bytes": 328062,
+      "sha256": "50bcdf8aa4c59b750dfc2b3411595bb7dcf2a78d1bce026aa6b13adcebeb482f"
+    },
+    "build\\test-results\\ui-fit\\lab-p8b-scope.png": {
+      "bytes": 307692,
+      "sha256": "78b88288a7ffc1cc5739a21f927fb0c94cc20bf614cbbb96b5ea9a172582bdb7"
+    },
+    "build\\test-results\\ui-fit\\ui_test_report.json": {
+      "bytes": 25702,
+      "sha256": "2ae61bc02859011ddc620c881641dc24efb7d6e6f5f5877009dafc26adc66ae2"
+    },
+    "tests\\el2110_empty_bench_guides_tests.cpp": {
+      "bytes": 108865,
+      "sha256": "54bac7b83e9c2f37f674d5248cba1f85ce626db7da966140905c5b32fe64afc4"
+    },
+    "tests\\test_lab3d_scope_ref_and_guides.py": {
+      "bytes": 29265,
+      "sha256": "361dd74992d06cf20e698753b38937cee5049216c42ef1cca4d225dd94e83855"
+    },
+    "src\\lab_3d\\ScreenRenderer.cpp": {
+      "bytes": 122900,
+      "sha256": "ee0371a9b03b6455cfcb15946bb3cb14bb14d0681e3a3443764bd58186b93382"
+    },
+    "src\\lab_3d\\main.cpp": {
+      "bytes": 362948,
+      "sha256": "0cef7023703c8164c504ccd8b906deca48092dec5e0ee4470a81659e83f4e08b"
+    },
+    "src\\electronics\\tec_labs_catalog.cpp": {
+      "bytes": 123884,
+      "sha256": "8e5c48445ecc52c7f207b3316e3cf81c82bd141686a26969a8cffae626bf82c2"
+    }
+  }
+}

@@ -209,16 +209,13 @@ static void checkIndependentDmm2() {
           trip.dmm2.probeR.empty() && trip.dmm2.probeB.empty());
 }
 
-int main(int argc, char** argv) {
-    if (argc != 1 && (argc != 3 || std::string_view(argv[1]) != "--rc-step-csv" || !*argv[2])) {
-        std::fprintf(stderr, "usage: engine_tests [--rc-step-csv path.csv]\n");
-        return 2;
-    }
-    std::printf("CXX_MODE __cplusplus=%ld __cpp_lib_expected=%ld", long(__cplusplus), long(__cpp_lib_expected));
-#ifdef _MSVC_LANG
-    std::printf(" _MSVC_LANG=%ld _MSC_VER=%d", long(_MSVC_LANG), int(_MSC_VER));
+#if defined(_MSC_VER)
+#define LAB_TEST_NOINLINE __declspec(noinline)
+#else
+#define LAB_TEST_NOINLINE __attribute__((noinline))
 #endif
-    std::printf("\n");
+
+LAB_TEST_NOINLINE static int runEngineTestsPart1(int argc, char** argv) {
     checkIndependentDmm2();
     {
         const auto malformed = parseBenchStateJson("{");
@@ -603,6 +600,10 @@ int main(int argc, char** argv) {
               shape ? "Vc0="+num(y[0],9)+" Vc_tau="+num(y[200],9)+" Vc_5tau="+num(y[1000],9)
                     : "invalid record: samples="+std::to_string(y.size()));
     }
+    return 0;
+}
+
+LAB_TEST_NOINLINE static void runEngineTestsPart2() {
     std::printf("== RL transitorio ==\n");
     {
         Element vs; vs.id="V1"; vs.kind=Element::Kind::VSource; vs.a="in"; vs.b="0";
@@ -951,6 +952,9 @@ int main(int argc, char** argv) {
         auto th = computeThermal(10.0, 0.1, 0.25);
         check("Termico: 1W > 0.25W dañado", th.damaged && th.hot && th.tempC > 150.0, num(th.tempC, 1));
     }
+}
+
+LAB_TEST_NOINLINE static void runEngineTestsPart3() {
     std::printf("== GPE-2323 dual canal / serie / paralelo / CC (H05) ==\n");
     {
         // Independiente: CH1=10V, CH2=5V sobre cargas separadas
@@ -1140,6 +1144,9 @@ int main(int argc, char** argv) {
         dual.scope.trigLevel=10.;
         check("Unreachable trigger threshold",!solveBench(dual).triggerCrossed);
     }
+}
+
+LAB_TEST_NOINLINE static void runEngineTestsPart4() {
     {
         std::printf("== R4: classroom faults, leads, and nonlinear light ==\n");
         auto normal=makePresetBench(6);
@@ -1677,6 +1684,22 @@ int main(int argc, char** argv) {
                   approx(parsedSer->externalPinResistances.at("ARD:D13"), 25.0, 1e-9));
         }
     }
+}
+
+int main(int argc, char** argv) {
+    if (argc != 1 && (argc != 3 || std::string_view(argv[1]) != "--rc-step-csv" || !*argv[2])) {
+        std::fprintf(stderr, "usage: engine_tests [--rc-step-csv path.csv]\n");
+        return 2;
+    }
+    std::printf("CXX_MODE __cplusplus=%ld __cpp_lib_expected=%ld", long(__cplusplus), long(__cpp_lib_expected));
+#ifdef _MSVC_LANG
+    std::printf(" _MSVC_LANG=%ld _MSC_VER=%d", long(_MSVC_LANG), int(_MSC_VER));
+#endif
+    std::printf("\n");
+    if (int rc = runEngineTestsPart1(argc, argv); rc != 0) return rc;
+    runEngineTestsPart2();
+    runEngineTestsPart3();
+    runEngineTestsPart4();
     std::printf("\nRESULTADO: %d ok, %d fallos\n", pass, fail);
     return fail ? 1 : 0;
 }

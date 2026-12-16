@@ -66,6 +66,21 @@ const auto runSchematicUi = [&]() {
 	// This small integration target reaches the same SVG, inspector, Qt Quick
 	// 3D hit test and bench history as a user; no desktop focus is requested.
 	if (cliArgs.contains("--live-sync-only")) {
+		const auto typeLedEntry=[&](const QString& name,const QString& value) {
+			auto* field=item(name);
+			if (!field || !field->isEnabled() || field->window()!=win) return false;
+			field->forceActiveFocus();
+			const auto key=[&](int code, Qt::KeyboardModifiers mods, const QString& text) {
+				QKeyEvent down(QEvent::KeyPress,code,mods,text), up(QEvent::KeyRelease,code,mods,text);
+				QCoreApplication::sendEvent(field,&down); QCoreApplication::sendEvent(field,&up);
+			};
+			key(Qt::Key_A,Qt::ControlModifier,"a");
+			for (const auto ch:value) key(ch.toUpper().unicode(),Qt::NoModifier,QString(ch));
+			if (!field->property("dirty").toBool() || field->property("text").toString()!=value) return false;
+			key(Qt::Key_Return,Qt::NoModifier,{});
+			waitRenderedFrames(win,2);
+			return true;
+		};
 		// EL2110 Guía 9, Fig. 1 and Table 2. Eight individual placements
 		// and six jumpers on the existing empty bench; no Lab 9 fixture/load.
 		const auto runLab9 = [&]() {
@@ -156,21 +171,7 @@ const auto runSchematicUi = [&]() {
 			const bool panelOpen=win->property("schematicPanelOpen").toBool() || click("btnSchematicPanel");
 			bridge.setSelectedCompId("LED_BLUE");
 			waitRenderedFrames(win,2);
-			const auto typeCurrent=[&](const QString& value) {
-				auto* field=item("schLedOnCurrent");
-				if (!field || !field->isEnabled() || field->window()!=win) return false;
-				field->forceActiveFocus();
-				const auto key=[&](int code, Qt::KeyboardModifiers mods, const QString& text) {
-					QKeyEvent down(QEvent::KeyPress,code,mods,text), up(QEvent::KeyRelease,code,mods,text);
-					QCoreApplication::sendEvent(field,&down); QCoreApplication::sendEvent(field,&up);
-				};
-				key(Qt::Key_A,Qt::ControlModifier,"a");
-				for (const auto ch:value) key(ch.toUpper().unicode(),Qt::NoModifier,QString(ch));
-				if (!field->property("dirty").toBool() || field->property("text").toString()!=value) return false;
-				key(Qt::Key_Return,Qt::NoModifier,{});
-				waitRenderedFrames(win,2);
-				return true;
-			};
+			const auto typeCurrent=[&](const QString& value) { return typeLedEntry("schLedOnCurrent",value); };
 			const auto editRev=bridge.schematicBenchRevision();
 			const bool rejects=setup && panelOpen && typeCurrent(QStringLiteral("4 V")) && item("schEditError") &&
 				snapshot()==beforeThreshold && bridge.schematicBenchRevision()==editRev;
@@ -390,27 +391,45 @@ const auto runSchematicUi = [&]() {
 			addCheck("lab9_gdm2_end_to_end",meter2,"Opt-in GDM2 series measurement, same board, history, save and private fuse");
 		};
 		runLab9();
-		// Consume the actual app report with a project fixture. This checks HTML/MD
-		// delivery, not that the student completed a sequential worksheet.
+		// Use the real P9 template, then edit the same LED through the inspector.
+		// Do not inject a new JSON bench to manufacture the 5.11 failure.
 		const auto testP9Reports = [&] {
 			if (!bridge.loadTecLab("lab9_led_fuse_protection")) return false;
-			auto reportState=bridge.state();
-			auto led=std::find_if(reportState.comps.begin(),reportState.comps.end(),
-				[](const auto& p){ return p.id=="LED_BLUE"; });
-			auto pot=std::find_if(reportState.comps.begin(),reportState.comps.end(),
-				[](const auto& p){ return p.id=="P1"; });
-			const auto cut=std::erase_if(reportState.wires,[](const auto& w){return w.id=="W6";});
-			if (led==reportState.comps.end() || pot==reportState.comps.end() || cut!=1u) return false;
-			reportState.dmm2={true,false,"H:2:17","H:7:23"};
-			led->ratedPowerW=.100; led->ledOnCurrentA=.004; pot->potPos=.50;
-			QTemporaryDir fixtures;
-			if (!fixtures.isValid()) return false;
-			const auto fixture=fixtures.filePath("p9-report-fixture.json");
-			const auto loadFixture=[&] {
-				const auto bytes=QByteArray::fromStdString(lab::benchStateToJson(reportState));
-				QSaveFile out(fixture);
-				return out.open(QIODevice::WriteOnly) && out.write(bytes)==bytes.size() &&
-					out.commit() && bridge.loadJson(fixture);
+			bridge.setPsuParams(false,12.,.5);
+			bridge.removeWire("W6");
+			if (!bridge.dmm2Installed() && !bridge.setDmm2Installed(true)) return false;
+			const auto seatAux=[&](const QString& tool,const QString& endpoint) {
+				bridge.setActiveTool(tool);
+				const auto pos=bridge.endpointWorldPos(endpoint);
+				bridge.aimDmm2(QVector3D(pos.value("x").toFloat(),pos.value("y").toFloat(),pos.value("z").toFloat()),true);
+			};
+			seatAux("dmm2_r","H:2:17");
+			seatAux("dmm2_b","H:7:23");
+			bridge.setActiveTool("inspect");
+			if (bridge.dmm2ProbeR()!="H:2:17" || bridge.dmm2ProbeB()!="H:7:23" || !click("btnSchematicPanel")) return false;
+			const auto closePanel=qScopeGuard([&] { win->setProperty("schematicPanelOpen",false); });
+			bridge.setSelectedCompId("LED_BLUE");
+			waitRenderedFrames(win,2);
+			if (!typeLedEntry("schLedOnCurrent","4 mA") || item("schEditError") || !click("schLedPowerMode")) return false;
+			const auto typePower=[&](const QString& value) { return typeLedEntry("schLedRatedPower",value); };
+			const auto before=snapshot();
+			const auto rev=bridge.schematicBenchRevision();
+			const bool rejected=typePower("10 mA") && item("schEditError") && !enabled("schLedCurrentMode") &&
+				typePower("250 mW") && item("schEditError") && typePower("0 mW") && item("schEditError") &&
+				snapshot()==before && bridge.schematicBenchRevision()==rev;
+			addCheck("lab9_power_reject",rejected,"Wrong units, legacy 250 mW marker and zero leave LED and revision untouched");
+			const bool changed=rejected && typePower("0,1 W") && !item("schEditError") &&
+				bridge.schematicSelection().value("ledRatedPowerText").toString()=="100" &&
+				bridge.schematicSelection().value("ledOnCurrentText").toString()=="4";
+			const auto after=snapshot();
+			const bool history=changed && !bridge.editSchematicLedRatedPower("LED_BLUE",rev,"10 mW").isEmpty() &&
+				snapshot()==after && bridge.undo() && snapshot()==before && bridge.redo() && snapshot()==after;
+			addCheck("lab9_power_edit",history,"Qt 10→100 mW, 4 mA retained, stale edits rejected, undo/redo on the same bench");
+			if (!history) return false;
+			bridge.setPsuParams(true,12.,.5);
+			const auto ledDiag=[&]() -> lab::CompDiag {
+				for (const auto& d:bridge.output().compDiags) if (d.id=="LED_BLUE") return d;
+				return {};
 			};
 			const auto exportBoth=[&](const QString& name,const QString& state) {
 				for (const auto& ext : {QStringLiteral(".html"),QStringLiteral(".md")}) {
@@ -426,11 +445,18 @@ const auto runSchematicUi = [&]() {
 				}
 				return true;
 			};
-			const bool optical=loadFixture() && bridge.evaluateCurrentTecLab().value("passed").toBool() &&
+			const bool optical=bridge.setPotPosition("P1",.49) && ledDiag().ledLight>0. &&
+				bridge.setPotPosition("P1",.50) && ledDiag().id=="LED_BLUE" && !ledDiag().openBranch &&
+				ledDiag().ledLight==0. && ledDiag().thermal.powerW>.010 && ledDiag().thermal.powerW<.100 &&
+				bridge.evaluateCurrentTecLab().value("passed").toBool() &&
 				exportBoth("lab9-observacion-optica",QStringLiteral("LED apagado, rama no abierta"));
-			led->ratedPowerW=.010;
-			const bool burnt=optical && loadFixture() && !bridge.evaluateCurrentTecLab().value("passed").toBool() &&
+			const bool burnt=optical && typePower("10m") && !item("schEditError") &&
+				bridge.schematicSelection().value("ledRatedPowerText").toString()=="10" &&
+				bridge.schematicSelection().value("ledOnCurrentText").toString()=="4" &&
+				ledDiag().openBranch && !bridge.evaluateCurrentTecLab().value("passed").toBool() &&
 				exportBoth("lab9-observacion-dano",QStringLiteral("LED abierto por el fallo simulado observado"));
+			addCheck("lab9_power_failure",burnt,"P9 §5.11 typed 10m at first dark point; same LED, both meters and 4 mA threshold",
+				snap("lab9-led-rated-power.png"));
 			return burnt;
 		};
 		addCheck("lab9_gdm2_report_consumer",testP9Reports(),
@@ -2738,7 +2764,33 @@ const auto runSchematicUi = [&]() {
 		const bool blockedW=wire("RV1_c","R1_b") && click("edPreview") && problem("RV1.c") && cableCount(3,3) && pinCheck(true);
 		addCheck("sch_pot_open_wiper",blockedW,"Disconnected W stays on pad 2 as independent net, no hidden short or 3D mutation",
 			snap("editor_pot_open.png"));
-		return blockedW && click("edBack") && pinCheck(false) && click("edNew") &&
+		const bool preview=blockedW && click("edBack") && pinCheck(false) && click("edPreview") && ready() &&
+			prop("plan").toMap().value("assignments").toList().size()==5 &&
+			prop("plan").toMap().value("jumpers").toList().size()==3 && isolated() && original==snapshot();
+		addCheck("sch_pot_preview",preview,"Connected W: five pins, two leads and a return jumper, bench unchanged");
+		if (!preview || !click("edApply") || !waitDialog(false) || !clearInspect()) return false;
+		const auto& board=bridge.state();
+		const auto rv=std::ranges::find_if(board.comps,[](const auto& c){return c.id=="RV1";});
+		const auto load=std::ranges::find_if(board.comps,[](const auto& c){return c.id=="R1";});
+		const bool mounted=isolated() && board.psu.ch1On && board.comps.size()==2 && board.wires.size()==3 &&
+			bridge.canUndo() && bridge.dynamicMeshes()!=meshesBefore && rv!=board.comps.end() && load!=board.comps.end() &&
+			rv->kind=="POT" && rv->actual==10000. && rv->potPos==.5 && rv->a=="H:4:27" && rv->b=="H:4:25" &&
+			rv->c=="H:4:26" && load->kind=="R" && load->actual==1000. && load->a=="H:0:20" && load->b=="H:0:26";
+		auto local=board;
+		local.solverBackend="mna"; local.psu.on=true;
+		const auto solved=lab::solveBench(local);
+		const auto d=std::ranges::find_if(solved.compDiags,[](const auto& part){return part.id=="R1";});
+		// R1.a is the return: Vab is negative. W sees 5k in parallel with the 1k load.
+		const bool correct=mounted && solved.ok && solved.dc.ok && !solved.psuCC && solved.psuVout>4.9 &&
+			d!=solved.compDiags.end() && !d->openBranch && std::abs(d->voltageV+solved.psuVout/7.)<1.e-5 &&
+			std::abs(d->currentA+solved.psuVout/7000.)<1.e-8 && isolated();
+		edCamera(-50.,174.,.20); waitRenderedFrames(win,2);
+		addCheck("sch_pot_mna",correct,"Only the detached copy energized: V(W) = V(CH1)/7, signed R1 drop and current",
+			snap("sch_pot_mounted.png"));
+		const bool reverted=correct && open() && enabled("edUndoBoard") && click("edUndoBoard") &&
+			blocked() && bridge.canRedo() && original==snapshot() && before==drawingNow() && pinCheck(false);
+		addCheck("sch_pot_undo",reverted,"One undo restores the empty bench and keeps the complete 2D draft");
+		return reverted && click("edNew") &&
 			click("edCancel") && waitDialog(false) && click("btnSchematicPanel") && cableCount(0,0) && original==snapshot();
 	};
 	addCheck("sch_pot_roundtrip",checkPotDraft(),"Full POT drawing, PCB, persistence, open cursor and undo through real app");
